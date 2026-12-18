@@ -2,7 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 
-import { enquiriesByPerson, loadInbox, loadThread, type EnquiryTopicRow } from "./conversations";
+import {
+  enquiriesByPerson,
+  loadInbox,
+  loadThread,
+  markConversationRead,
+  unreadShown,
+  validThreadBefore,
+  type EnquiryTopicRow,
+} from "./conversations";
 
 const ME = "buyer";
 const SELLER = "seller";
@@ -90,5 +98,105 @@ describe("R-directcontact: listing enquiries are deals in the inbox and the thre
     // The fake answers both offer reads with the row; each carries the price.
     expect(thread.offers.length).toBeGreaterThan(0);
     for (const offer of thread.offers) expect(offer).toMatchObject({ id: "o1", asking_cents: 120000 });
+  });
+});
+
+describe("review finding 17: only messages read successfully are marked read", () => {
+  /** A client that records every messages update and its filters. */
+  function recordingSupabase(messages: { data: unknown[] | null; error: unknown }) {
+    const updates: { values: unknown; filters: unknown[][] }[] = [];
+    const reads: unknown[][] = [];
+    const client = {
+      rpc: async () => ({ data: [], error: null }),
+      storage: { from: () => ({ createSignedUrls: async () => ({ data: [], error: null }) }) },
+      from: (table: string) => {
+        const filters: unknown[][] = [];
+        const query: Record<string, unknown> = {};
+        for (const method of ["select", "eq", "in", "or", "is", "not", "order", "lt", "limit"]) {
+          query[method] = (...args: unknown[]) => {
+            filters.push([method, ...args]);
+            return query;
+          };
+        }
+        query.update = (values: unknown) => {
+          updates.push({ values, filters });
+          return query;
+        };
+        query.then = (resolve: (value: unknown) => void) => {
+          if (table === "messages" && !updates.some((u) => u.filters === filters)) {
+            reads.push(filters);
+            return resolve(messages);
+          }
+          return resolve({ data: [], error: null });
+        };
+        return query;
+      },
+    };
+    return { client: client as unknown as Parameters<typeof loadThread>[0], updates, reads };
+  }
+
+  const row = (id: string, over: Record<string, unknown> = {}) => ({
+    id, sender_id: SELLER, body: "hi", created_at: "2026-12-18T10:00:00.123456Z", kind: "message",
+    attachments: [], order_id: null, offer_id: null, listing_id: null, read_at: null, ...over,
+  });
+  const target = { conversationId: "c1", otherId: SELLER, dealKey: null };
+
+  it("accepts the thread's own history place, microseconds kept, and nothing else", () => {
+    expect(validThreadBefore("2026-12-18T10:00:00.123456+00:00")).toBe(true);
+    expect(validThreadBefore("2026-12-18T10:00:00Z")).toBe(true);
+    for (const bad of ["yesterday", "2026-12-18", "2026-13-40T99:00:00Z", "2026-12-18T10:00:00Z'); drop", undefined, 42]) {
+      expect(validThreadBefore(bad)).toBe(false);
+    }
+  });
+
+  it("invalid history cursor performs no message read and no update", async () => {
+    const { client, updates, reads } = recordingSupabase({ data: [row("m1")], error: null });
+    const thread = await loadThread(client, ME, target, "not-a-time");
+    expect(thread.messagesFailed).toBe(true);
+    expect(reads).toEqual([]);
+    await markConversationRead(client, ME, "c1", unreadShown(thread, ME));
+    expect(updates).toEqual([]);
+  });
+
+  it("message read failure performs no receipt update", async () => {
+    const { client, updates } = recordingSupabase({ data: null, error: { message: "down" } });
+    const thread = await loadThread(client, ME, target);
+    expect(thread.messagesFailed).toBe(true);
+    expect(thread.messages).toEqual([]);
+    await markConversationRead(client, ME, "c1", unreadShown(thread, ME));
+    expect(updates).toEqual([]);
+  });
+
+  it("receipt update contains only unread IDs returned to this recipient", async () => {
+    const { client, updates, reads } = recordingSupabase({
+      data: [row("m3"), row("m2", { sender_id: ME }), row("m1", { read_at: "2026-12-18T09:00:00Z" }), row("m0")],
+      error: null,
+    });
+    const thread = await loadThread(client, ME, target);
+    // Newest first, ties broken by id, so a history page never skips or repeats.
+    expect(reads[0]).toContainEqual(["order", "created_at", { ascending: false }]);
+    expect(reads[0]).toContainEqual(["order", "id", { ascending: false }]);
+    await markConversationRead(client, ME, "c1", unreadShown(thread, ME));
+    expect(updates).toHaveLength(1);
+    expect(updates[0].filters).toContainEqual(["in", "id", ["m0", "m3"]]);
+    expect(updates[0].filters).toContainEqual(["eq", "recipient_id", ME]);
+    expect(updates[0].filters).toContainEqual(["is", "read_at", null]);
+  });
+
+  it("a message arriving between read and update stays unread", async () => {
+    const { client, updates } = recordingSupabase({ data: [row("m1")], error: null });
+    const thread = await loadThread(client, ME, target);
+    // m2 arrives now, after the read: the update names m1 alone, so the
+    // database leaves m2 unread whatever the conversation holds.
+    await markConversationRead(client, ME, "c1", unreadShown(thread, ME));
+    expect(updates[0].filters).toContainEqual(["in", "id", ["m1"]]);
+    expect(JSON.stringify(updates)).not.toContain("m2");
+  });
+
+  it("nothing shown unread, nothing updated", async () => {
+    const { client, updates } = recordingSupabase({ data: [row("m1", { sender_id: ME })], error: null });
+    const thread = await loadThread(client, ME, target);
+    await markConversationRead(client, ME, "c1", unreadShown(thread, ME));
+    expect(updates).toEqual([]);
   });
 });
