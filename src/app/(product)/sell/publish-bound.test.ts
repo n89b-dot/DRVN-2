@@ -23,7 +23,7 @@ vi.mock("@/lib/payments/connect", () => ({ sellerCanPublish: async () => true })
 vi.mock("@/lib/media-lifecycle", () => ({ deleteMediaIfUnreferenced: vi.fn(), finalizeMediaUrls: vi.fn(), scheduleMediaCleanup: vi.fn() }));
 vi.mock("@/lib/listing-import/consume", () => ({ consumeListingImport: vi.fn() }));
 vi.mock("@/features/agent/actions", () => ({
-  saveListingAgent: async (input: unknown) => {
+  saveListingAgentForRequest: async (input: unknown) => {
     state.order.push("agent");
     return state.agent(input);
   },
@@ -139,11 +139,21 @@ describe("Publish on a draft (round 9, findings 10 and 15)", () => {
       agent_present: "1",
       agent_on: "on",
       agent_ack: "on",
+      agent_stamp: "none",
     });
 
-  it("makes live the version its own save wrote, then sets the agent's limits", async () => {
+  it("makes live the version its own save wrote, then sets the agent's limits, bound to this save's request and the live version", async () => {
     const result = await updateListing({}, publish());
     expect(state.order).toEqual(["save_listing_edit", "live", "agent"]);
+    expect(state.agent).toHaveBeenCalledWith(expect.objectContaining({
+      requestId: "6f1d1a52-5a3b-4c1e-9d2f-0a1b2c3d4e5f",
+      creation: false,
+      listingVersion: "2026-12-17T10:01:00.000001+00:00",
+      expectedStamp: "none",
+      on: true,
+      minimumCents: 40000,
+    }));
+    expect(state.agent.mock.calls[0][0].payloadHash).toMatch(/^[0-9a-f]{64}$/);
     expect(state.updates[0].filters).toContainEqual(["eq", "updated_at", "2026-12-17T10:00:30.000001+00:00"]);
     expect(result).toMatchObject({ ok: "Published. It's on the market now.", outcome: "saved", version: "2026-12-17T10:01:00.000001+00:00" });
   });
@@ -162,14 +172,34 @@ describe("Publish on a draft (round 9, findings 10 and 15)", () => {
     expect(result.error).toBe("Saved as a draft, but not published: It changed since this was saved — reload to see the latest, then try again.");
   });
 
-  it("a replay of a publish that already went live says it is published, and sets the agent's limits (round 9, finding 11)", async () => {
+  it("a replay of a published draft never sets the agent from the old form (review finding 5)", async () => {
     state.replayed = true;
     state.listing = { id: "listing-1", status: "active", price_cents: 50000 };
+    // The first attempt recorded its agent step: the replay is answered from it.
     const result = await updateListing({}, publish());
     expect(state.updates).toEqual([]);
     expect(result.error).toBeUndefined();
     expect(result.ok).toBe("Published. It's on the market now.");
     expect(state.order).toEqual(["save_listing_edit", "agent"]);
+    // Bound to the draft version this save wrote, which publishing replaced:
+    // with no record, the database refuses it as stale instead of applying it.
+    expect(state.agent).toHaveBeenCalledWith(expect.objectContaining({ listingVersion: "2026-12-17T10:00:30.000001+00:00" }));
+  });
+
+  it("says to check the agent when a replay's agent step had nothing recorded (review finding 5)", async () => {
+    state.replayed = true;
+    state.listing = { id: "listing-1", status: "active", price_cents: 50000 };
+    state.agent.mockResolvedValue({ error: "Your agent settings changed. Open the listing to check them.", stale: true });
+    const result = await updateListing({}, publish());
+    expect(result.ok).toBe("Published. It's on the market now. Open the listing to check your agent's settings.");
+  });
+
+  it("refuses a form that carries no agent stamp, saving nothing", async () => {
+    const data = publish();
+    data.delete("agent_stamp");
+    const result = await updateListing({}, data);
+    expect(result).toMatchObject({ error: "Reload the listing form and try again.", outcome: "rejected" });
+    expect(state.order).toEqual([]);
   });
 });
 

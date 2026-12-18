@@ -7042,6 +7042,22 @@ export type Database = {
         Args: { p_body: string; p_href: string; p_key: string; p_title: string }
         Returns: number
       }
+      apply_listing_agent_request: {
+        Args: {
+          p_acknowledge_binding: boolean
+          p_creation: boolean
+          p_expected_stamp: string
+          p_listing: string
+          p_listing_version: string
+          p_minimum_cents: number
+          p_on: boolean
+          p_payload_hash: string
+          p_request: string
+          p_style: string
+          p_target_cents: number
+        }
+        Returns: Json
+      }
       apply_stripe_dispute_event: {
         Args: {
           p_amount: number
@@ -7631,6 +7647,7 @@ export type Database = {
         }
         Returns: Json
       }
+      listing_agent_snapshot: { Args: { p_listing: string }; Returns: Json }
       listing_edit_status: {
         Args: { p_listing: string; p_request: string }
         Returns: Json
