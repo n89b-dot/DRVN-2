@@ -89,10 +89,8 @@ test.afterAll(async () => {
   if (made.make) await admin.from("catalog_makes").delete().eq("id", made.make).throwOnError();
 });
 
-/** A context inherits the config's reduced motion, so a test of movement asks
- *  for motion. */
-async function signedIn(browser: Browser, baseURL: string, width: number, motion = false) {
-  const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, ...(motion ? { reducedMotion: "no-preference" as const } : {}) });
+async function signedIn(browser: Browser, baseURL: string, width: number) {
+  const context = await browser.newContext({ baseURL, viewport: { width, height: 900 } });
   const page = await context.newPage();
   await page.goto("/login");
   await page.getByLabel(/email/i).fill(email);
@@ -289,7 +287,7 @@ const stopRise = (page: Page) =>
 for (const width of [390, 1440]) {
   test(`at ${width} wide, the new words rise 8px over their whole time, and the old leaving never cuts it short (Astra 7)`, async ({ browser }, testInfo) => {
     const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
-    const { context, page } = await signedIn(browser, baseURL, width, true);
+    const { context, page } = await signedIn(browser, baseURL, width);
     try {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale, yours first");
       await settled(page);
