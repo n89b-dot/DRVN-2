@@ -51,3 +51,13 @@ export const WithError: Example = {
     </div>
   ),
 };
+
+export const Pill: Example = {
+  name: "Pill: a filter among pills, off and on",
+  render: () => (
+    <div className="grid max-w-[320px] gap-2">
+      <Checkbox look="pill" name="ex-checkbox-fit" label="Potential matches for my garage" />
+      <Checkbox look="pill" name="ex-checkbox-fit-on" label="Potential matches for 2022 BMW M4 Competition xDrive Coupe" defaultChecked />
+    </div>
+  ),
+};
