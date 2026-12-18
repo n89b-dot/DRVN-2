@@ -71,7 +71,7 @@
   --text-readout-3xl--letter-spacing: -0.06em;
   --text-readout-3xl--font-weight: 600;
   --text-readout-3xl-long: clamp(36px, 19cqi, 148px);
-  --text-readout-2xl: clamp(40px, 27cqi, 78px);
+  --text-readout-2xl: clamp(40px, 20cqi, 78px); /* ~64 in a phone's panel, 78 in the wide rail */
   --text-readout-2xl--line-height: 1;
   --text-readout-2xl--letter-spacing: -0.05em;
   --text-readout-2xl--font-weight: 600;

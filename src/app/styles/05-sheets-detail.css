@@ -284,33 +284,38 @@
   .cartline__remove > .relbtn:first-child {
     margin-left: -12px;
   }
-  /* Sticky phone purchase bar — fixed to the bottom edge while the real
-     purchase controls are off-screen. Desktop keeps the full rail instead. */
+  /* Sticky phone purchase bar — while the real purchase controls are
+     off-screen. Desktop keeps the full rail instead. It is a raised card
+     floating 12px in from the edges, its corners a block's, so it reads as
+     a thing over the page rather than a strip of it. Its own box stays
+     under 64px, inside the page's 80px clearance. */
   .buybar {
     position: fixed;
     z-index: 40;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
     display: flex;
     align-items: center;
     /* The figure and the button never touch: 16px, as between blocks. */
     gap: 16px;
-    padding: 12px clamp(16px, 4vw, 24px) calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+    border-radius: var(--radius-block);
     /* It floats over the page, so it is the one raised thing with a shadow. */
     background: var(--raised);
     box-shadow: var(--shadow-float);
     transition: transform var(--t-settle) var(--ease-settle), visibility var(--t-settle);
   }
   .buybar[data-hidden="true"] {
-    transform: translateY(110%);
+    transform: translateY(calc(100% + var(--space-6)));
     visibility: hidden;
   }
   .buybar__price {
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     font-weight: 600;
-    font-size: var(--text-section);
+    font-size: var(--text-price-22);
+    letter-spacing: -0.035em;
     line-height: 24px;
     white-space: nowrap;
   }

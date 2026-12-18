@@ -5,6 +5,7 @@ import { useOptimistic, useState, useTransition } from "react";
 
 import {
   Badge,
+  Block,
   EmptyState,
   FieldError,
   Message,
@@ -199,11 +200,12 @@ export function QASection({
   const topLevel = optimisticItems.filter((i) => !i.parent_id);
   const repliesFor = (id: string) => optimisticItems.filter((i) => i.parent_id === id);
 
+  // A raised block like Fitment and Buyer protection above it, at the
+  // column's own gap.
   return (
-    <div className="mt-10">
+    <Block>
       <TileHead
         label={isSeller ? "Buyers' questions" : "Questions for the seller"}
-        end={topLevel.length > 0 ? <Badge tone="muted">{topLevel.length}</Badge> : undefined}
       />
       <Note className="!mt-1">
         {isSeller
@@ -267,6 +269,6 @@ export function QASection({
           {state.error}
         </FieldError>
       )}
-    </div>
+    </Block>
   );
 }

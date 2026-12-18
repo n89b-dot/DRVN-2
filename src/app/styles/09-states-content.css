@@ -666,11 +666,12 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
+  /* A fact is a small raised tile, not a field: a block's corners. */
   .factgrid__item {
     display: grid;
     gap: 4px;
-    padding: 12px 16px;
-    border-radius: var(--radius-field);
+    padding: 16px;
+    border-radius: var(--radius-block);
     background: var(--raised);
     min-width: 0;
   }
@@ -682,7 +683,8 @@
   .factgrid__value {
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
-    font-weight: 500;
+    font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--ink);
     overflow-wrap: anywhere;
   }
@@ -972,6 +974,11 @@
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
+  }
+  /* The ask field is a pill, as the Ask button beside it is. */
+  .composer .ctl {
+    border-radius: var(--radius-pill);
+    padding-inline: var(--space-5);
   }
   /* Measured, not guessed. The row survives on one line all the way down to
      320px — it never overflowed — but the field it leaves behind shrinks with
