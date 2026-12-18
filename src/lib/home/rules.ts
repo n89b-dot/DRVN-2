@@ -237,6 +237,21 @@ export function historyMode(from: WallState, to: WallState): "push" | "replace" 
   return depth(from) === depth(to) ? "replace" : "push";
 }
 
+/**
+ * The kinds and part types the wall has any part of, for what is chosen
+ * (the drawing dims the rest). `subs` names a part type as "kind/type". Null
+ * when it is not known (not read, or the read failed): every choice is lit,
+ * as a read that failed is never drawn as empty.
+ */
+export type KindsPresent = { kinds: readonly string[]; subs: readonly string[] } | null;
+
+/** Whether a kind (or, with `sub`, a part type) can be pressed. The one
+ *  chosen always can, so the member can always leave it the same way. */
+export function kindLit(present: KindsPresent, chosen: boolean, cat: string, sub?: string): boolean {
+  if (chosen || !present) return true;
+  return sub === undefined ? present.kinds.includes(cat) : present.subs.includes(`${cat}/${sub}`);
+}
+
 /** The car a state names, among the member's cars. */
 export function chosenCar<C extends { slug: string }>(state: WallState, cars: readonly C[]): C | null {
   return state.whose.startsWith("car:") ? cars.find((car) => `car:${car.slug}` === state.whose) ?? null : null;

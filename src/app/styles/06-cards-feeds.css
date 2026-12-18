@@ -490,6 +490,16 @@ a.cartbtn:hover {
   .fbtn:hover {
     background: var(--canvas-3);
   }
+  /* A choice with nothing behind it (Home's kinds and part types with no
+     part for what is chosen, as the drawing): dimmed to its 36%, not
+     pressable, its grey kept under the pointer. An inactive control is
+     outside WCAG's contrast minimum (1.4.3); it says it is unavailable. */
+  .fbtn:disabled {
+    opacity: 0.36;
+  }
+  .fbtn:disabled:hover {
+    background: var(--canvas-2);
+  }
   .fbtn:active {
     transform: scale(var(--press-scale));
     transition-duration: var(--t-press);

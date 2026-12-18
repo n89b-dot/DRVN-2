@@ -212,3 +212,35 @@ describe("Home's sentence (round 9)", () => {
     expect(clears[0].getAttribute("aria-hidden")).toBeNull();
   });
 });
+
+describe("Home's bar: a kind with nothing for what is chosen is dimmed (Neil, 18 Dec: as the drawing)", () => {
+  const bar = (state: WallState, present: { kinds: string[]; subs: string[] } | null) =>
+    act(() =>
+      root.render(
+        <WallProvider state={state}>
+          <WallBar cars={[]} present={present} />
+        </WallProvider>
+      )
+    );
+  const kind = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('[aria-label="What kind of part"] button')].find((b) => b.textContent?.includes(name))!;
+  const type = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Which Engine part"] button')].find((b) => b.textContent?.includes(name))!;
+
+  it("a kind and a part type with no part cannot be pressed, and say so", () => {
+    bar({ whose: "all", cat: "engine", sub: null } as WallState, { kinds: ["engine"], subs: ["engine/internals"] });
+    expect(kind("Wheels").disabled).toBe(true);
+    expect(kind("Engine").disabled).toBe(false);
+    expect(type("Internals").disabled).toBe(false);
+    expect(type("Drivetrain").disabled).toBe(true);
+  });
+
+  it("the one chosen is never dimmed, so the member can always leave it the same way", () => {
+    bar({ whose: "all", cat: "wheels-tires", sub: null } as WallState, { kinds: [], subs: [] });
+    expect(kind("Wheels").disabled).toBe(false);
+    expect(kind("Engine").disabled).toBe(true);
+  });
+
+  it("not known (not read, or the read failed): every kind is lit", () => {
+    bar({ whose: "all", cat: "engine", sub: null } as WallState, null);
+    expect([...host.querySelectorAll("button:disabled")]).toHaveLength(0);
+  });
+});

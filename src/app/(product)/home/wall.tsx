@@ -45,6 +45,8 @@ import {
   ALL_PARTS,
   KIND_SHORT,
   historyMode,
+  kindLit,
+  type KindsPresent,
   unseen,
   wallHref,
   type SaidPiece,
@@ -375,7 +377,15 @@ function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
  * is black with a ×; pressing it again clears it. Each row scrolls sideways
  * when it has to, never wraps.
  */
-export function WallBar({ cars }: { cars: VehicleSummary[] }) {
+export function WallBar({
+  cars,
+  present = null,
+}: {
+  cars: VehicleSummary[];
+  /** The kinds and part types with a part for what is chosen; the rest are
+   *  dimmed and cannot be pressed (the drawing). Null: all are lit. */
+  present?: KindsPresent;
+}) {
   const { state, go, wallTop } = useWall();
   const category = state.cat ? getCategory(state.cat) : null;
   // The kind that opened the row below, for its pills to be dealt from.
@@ -399,6 +409,7 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
                 <FilterButton
                   key={c.slug}
                   pressed={chosen}
+                  disabled={!kindLit(present, chosen, c.slug)}
                   onClick={() => go({ ...state, cat: chosen ? null : c.slug, sub: null })}
                 >
                   <CategoryShape category={c.slug} className="wallbar__shape" />
@@ -422,7 +433,12 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
                     All {KIND_SHORT[category.slug] ?? category.label}
                   </FilterButton>
                   {category.subcategories.map((s) => (
-                    <FilterButton key={s.slug} pressed={state.sub === s.slug} onClick={() => go({ ...state, sub: s.slug })}>
+                    <FilterButton
+                      key={s.slug}
+                      pressed={state.sub === s.slug}
+                      disabled={!kindLit(present, state.sub === s.slug, category.slug, s.slug)}
+                      onClick={() => go({ ...state, sub: s.slug })}
+                    >
                       {/* One word on a phone, as the kinds are ("Turbos"). */}
                       <span className="wallbar__short">{s.short ?? s.label}</span>
                       <span className="wallbar__full">{s.label}</span>

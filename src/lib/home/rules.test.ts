@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  kindLit,
   arrangeBySeller,
   byNewest,
   ALL_PARTS,
@@ -339,5 +340,17 @@ describe("Home: a kind in the sentence is the bar's word (round 9)", () => {
   it("one word, said naturally", () => {
     expect(CATEGORIES.map((c) => kindWord(c.slug, c.label))).toEqual(["Performance", "Engine", "Exterior", "Interior", "Brake", "Wheel"]);
     expect(CATEGORIES.map((c) => KIND_SHORT[c.slug])).toEqual(["Performance", "Engine", "Exterior", "Interior", "Brakes", "Wheels"]);
+  });
+});
+
+describe("Home: which kinds can be pressed (the drawing dims the empty ones)", () => {
+  it("lit when present, when chosen, or when not known", () => {
+    const present = { kinds: ["engine"], subs: ["engine/turbo"] };
+    expect(kindLit(present, false, "engine")).toBe(true);
+    expect(kindLit(present, false, "wheels-tires")).toBe(false);
+    expect(kindLit(present, true, "wheels-tires")).toBe(true);
+    expect(kindLit(present, false, "engine", "turbo")).toBe(true);
+    expect(kindLit(present, false, "engine", "intake")).toBe(false);
+    expect(kindLit(null, false, "wheels-tires")).toBe(true);
   });
 });
