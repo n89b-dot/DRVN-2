@@ -10,7 +10,6 @@ import {
   PlainInput,
   Select,
   TextField,
-  TextLink,
 } from "@/components/ui";
 
 /**
@@ -18,7 +17,8 @@ import {
  * (brief §E): choose it from the DRVN catalogue (year, then a searchable
  * make, then its model), decode a VIN, or type it in. Shared by Add a car
  * (the garage's dialog) and onboarding's car step (7.2). The caller owns
- * the form, its submit button and where it says to switch way.
+ * the form, its submit button and where it says to switch way: said once,
+ * under the form, not again in the make and model menus (walk-through 7).
  */
 export type CarIdentityMode = "picker" | "vin" | "manual";
 
@@ -30,12 +30,10 @@ type ModelOption = { id: number; name: string; aliases?: string[] };
 
 export function CarIdentityFields({
   mode,
-  onModeChange,
   load = true,
   onCanSubmit,
 }: {
   mode: CarIdentityMode;
-  onModeChange: (mode: CarIdentityMode) => void;
   /** Fetch the makes now (a closed dialog waits until it opens). */
   load?: boolean;
   /** Whether what's chosen is enough to submit (a make and a model). */
@@ -95,9 +93,6 @@ export function CarIdentityFields({
     label: model.name,
     keywords: model.aliases,
   }));
-  const manualLink = (
-    <TextLink onClick={() => onModeChange("manual")}>Can&rsquo;t find your vehicle? Enter it manually</TextLink>
-  );
 
   return (
     <>
@@ -126,7 +121,6 @@ export function CarIdentityFields({
               setMakeId(option ? Number(option.id) : null);
               setModelId(null);
             }}
-            footer={manualLink}
           />
           <ComboField
             id={`${idBase}-model`}
@@ -137,7 +131,6 @@ export function CarIdentityFields({
             loading={makeId !== null && models === null}
             placeholder={makeId === null ? "Pick a make first" : "Search models…"}
             onChange={(option) => setModelId(option ? Number(option.id) : null)}
-            footer={manualLink}
           />
         </>
       )}

@@ -58,3 +58,8 @@ export function payoutSetupState(setup: StoredPayoutSetup): PayoutSetupState {
 export function canTakeSales(state: PayoutSetupState): boolean {
   return state === "enabled" || state === "verifying";
 }
+
+/** A buyer's view of a live part whose seller can't take payment yet: on
+ *  the part page, in the cart and at add to cart. */
+export const PART_NOT_BUYABLE_YET_MESSAGE =
+  "This part can't be bought yet: the seller hasn't finished setting up payouts. Save it to come back to it.";

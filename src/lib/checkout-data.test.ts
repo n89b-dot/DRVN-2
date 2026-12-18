@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 
 function builder(result: () => unknown, single?: () => unknown) {
   const query: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "in", "is", "not", "contains"]) {
+  for (const method of ["select", "eq", "in", "is", "not", "contains", "order"]) {
     query[method] = (...args: unknown[]) => {
       mocks.filters.push([method, ...args]);
       return query;
