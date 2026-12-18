@@ -1123,9 +1123,11 @@ a.cartbtn:hover {
   }
 
   /* ---------- The Garage's cards (G-7) ----------
-     One card per car at a fixed width: one car is one card, not a stretched
-     one, and twelve wrap. On a phone each card lies sideways, its photo a
-     fixed 120px so a long name wraps beside it and never squeezes it. */
+     One card per car at a fixed width, and twelve wrap; one or two cars are
+     laid two across so they fill the row (one car is one card, not a
+     stretched one). On a phone each card lies sideways, its photo a fixed
+     120px wide so a long name wraps beside it and never squeezes it, and as
+     tall as the card. */
   .garagecards {
     display: grid;
     gap: var(--space-2);
@@ -1147,11 +1149,18 @@ a.cartbtn:hover {
     background: var(--raised);
   }
   .gcard__photo {
+    position: relative;
     display: block;
-    aspect-ratio: 1;
+    align-self: stretch;
+    min-height: 120px;
     overflow: hidden;
     border-radius: var(--radius-photo);
     background: var(--canvas-3);
+  }
+  /* The photo fills its column, whatever height the name gives the card. */
+  .gcard__photo > * {
+    position: absolute;
+    inset: 0;
   }
   .gcard__body {
     display: flex;
@@ -1162,7 +1171,7 @@ a.cartbtn:hover {
   }
   .gcard__name {
     margin: 0;
-    font-size: var(--text-price);
+    font-size: var(--text-body-17);
     line-height: var(--text-price--line-height);
     letter-spacing: var(--text-price--letter-spacing);
     font-weight: 600;
@@ -1202,11 +1211,17 @@ a.cartbtn:hover {
       grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
       gap: var(--space-4);
     }
+    .garagecards:has(> li:only-child),
+    .garagecards:has(> li:nth-child(2):last-child) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .gcard {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto 1fr;
     }
     .gcard__photo {
+      align-self: auto;
+      min-height: 0;
       aspect-ratio: 4 / 3;
     }
     .gcard__body {
