@@ -4,12 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { arriveHome } from "./arrival";
 
 const animate = vi.fn();
-const motion = (reduce: boolean) =>
-  (window.matchMedia = (() => ({ matches: reduce, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia);
 
 beforeEach(() => {
   animate.mockClear();
-  motion(false);
   (HTMLElement.prototype as unknown as { animate: unknown }).animate = animate;
   document.body.innerHTML = `
     <header class="wallhead">
@@ -37,11 +34,5 @@ describe("arriving on Home (round 9, 25)", () => {
     expect(animate.mock.calls[0][0][0]).toEqual({ translate: "-160px 0" });
     // The categories one after another; the second row is not dealt.
     expect(animate.mock.calls.slice(3).map((call) => call[1].delay)).toEqual([120, 154, 188]);
-  });
-
-  it("with reduce motion on, nothing moves", () => {
-    motion(true);
-    arriveHome();
-    expect(animate).not.toHaveBeenCalled();
   });
 });

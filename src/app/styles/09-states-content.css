@@ -2295,8 +2295,7 @@
     display: none;
   }
   /* sweep: no choices, the needle runs along the ticks and back while
-     something is read (the movement is in 10-unlayered-motion.css). With
-     reduced movement it stands in the middle. */
+     something is read (the movement is in 10-unlayered-motion.css). */
   .ruler--sweep {
     container-type: inline-size;
   }
@@ -2562,12 +2561,6 @@
   }
   .shaperow__s:nth-child(6) {
     --close-at: 5;
-  }
-  /* With less movement the shapes are simply there: nothing waits. */
-  @media (prefers-reduced-motion: reduce) {
-    .shaperow--reveal .shaperow__s {
-      animation: none;
-    }
   }
 
   @media (min-width: 768px) {

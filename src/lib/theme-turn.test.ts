@@ -3,10 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { isNight, turnTheme } from "./theme-turn";
 
-/** The theme turns over behind the red line, or at once with less movement (round 9, 28). */
-
-const reduced = (on: boolean) =>
-  vi.stubGlobal("matchMedia", (query: string) => ({ matches: on && query.includes("reduce"), media: query }));
+/** The theme turns over behind the red line (round 9, 28). */
 
 let finish: () => void;
 beforeEach(() => {
@@ -25,7 +22,6 @@ afterEach(() => {
 
 describe("turnTheme", () => {
   it("crosses the red line over the page, then clears it away", async () => {
-    reduced(false);
     const changed = vi.fn();
     turnTheme(changed);
     expect(document.startViewTransition).toHaveBeenCalledOnce();
@@ -38,16 +34,6 @@ describe("turnTheme", () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(document.documentElement.dataset.turning).toBeUndefined();
-    expect(document.querySelector(".turnline")).toBeNull();
-  });
-
-  it("changes at once, with no line, for a person who asked for less movement", () => {
-    reduced(true);
-    document.documentElement.dataset.theme = "dark";
-    turnTheme();
-    expect(document.startViewTransition).not.toHaveBeenCalled();
-    expect(isNight()).toBe(false);
-    expect(document.cookie).toContain("ls-theme=day");
     expect(document.querySelector(".turnline")).toBeNull();
   });
 });

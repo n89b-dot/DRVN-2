@@ -83,7 +83,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "foundation",
     status: "active",
-    description: "The top bar (64px; 56 on a phone). One search to a page, labelled “Search parts”: a field from 901px (on the Marketplace it is that page's search, and the page's own field is not drawn), and on a phone a button that opens the field over the bar, not drawn where the page has its own search. Cart for everyone, bell and saved for members, counts in black, the theme switch. Signed out it is the public header, a rounded bar of its own colour floating over the page's top: wordmark, search, then Marketplace, Sell, the icons, Sign in and a grey Join DRVN on the right. On a phone the round menu button opens the phone menu, a drawer from the left that pushes the page aside and dims it, and closes with a press on the page, Escape, a sideways drag to the left or a new page (a cut with reduced motion): the member on one line (or the DRVN mark, then Join DRVN and Sell my parts) and Close, every section in two tones in a list that scrolls, and a foot that never scrolls: Sign out (a form POST to /logout) when signed in, on one line with the moon, the members' only theme control besides the bar's.",
+    description: "The top bar (64px; 56 on a phone). One search to a page, labelled “Search parts”: a field from 901px (on the Marketplace it is that page's search, and the page's own field is not drawn), and on a phone a button that opens the field over the bar, not drawn where the page has its own search. Cart for everyone, bell and saved for members, counts in black, the theme switch. Signed out it is the public header, a rounded bar of its own colour floating over the page's top: wordmark, search, then Marketplace, Sell, the icons, Sign in and a grey Join DRVN on the right. On a phone the round menu button opens the phone menu, a drawer from the left that pushes the page aside and dims it, and closes with a press on the page, Escape, a sideways drag to the left or a new page: the member on one line (or the DRVN mark, then Join DRVN and Sell my parts) and Close, every section in two tones in a list that scrolls, and a foot that never scrolls: Sign out (a form POST to /logout) when signed in, on one line with the moon, the members' only theme control besides the bar's.",
     use: "Via AppShell / group layouts only.",
     cssRecipe: ".bar",
   },
@@ -295,20 +295,6 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     a11y: "Native details/summary: works without script and from the keyboard.",
   },
 
-  /* ---------------- motion / signature behaviors ---------------- */
-  {
-    name: "MotionPolicy",
-    importPath: UI,
-    file: "src/components/ui/motion-policy.tsx",
-    layer: "primitive",
-    category: "motion",
-    status: "active",
-    description:
-      "App-level Motion for React policy: with reduce motion on, every Motion animation is a cut. The movement values live in `src/lib/motion`.",
-    use: "Mounted once in the root layout. Never nest a second one.",
-    avoid: "Per-feature MotionConfig overrides — the global policy is the contract.",
-    a11y: "With reduce motion on, every Motion animation is a plain cut: no movement and no fade.",
-  },
   /* ---------------- Tuner's signature pieces (DESIGN.md, "Signature pieces") ---------------- */
   {
     name: "Statement",
@@ -368,7 +354,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     use: "A long ranked list of tiles of different heights that grows as the member scrolls (Home's wall of parts). Give `items` keyed by what each tile is.",
     avoid: "A short list or one whose tiles are all one height (use a grid, as PartGrid), a list read across in rows, or tiles that are not one kind of thing.",
     states: ["before its script runs: a grid with the same columns", "placed in columns", "tiles added later (rise into place)", "one tile changing height (only the tiles under it move)", "narrowed after a tap (`keep`, `glide`): the tiles it shares with the last wall glide, new ones rise after them"],
-    a11y: "One list in the order given, so reading and Tab follow the rank across columns. Movement is a plain cut with reduce motion on, and nothing is hidden before the script has run.",
+    a11y: "One list in the order given, so reading and Tab follow the rank across columns. Nothing is hidden before the script has run.",
     responsive: "The count follows the wall's own width, not the window's: 2, then 3 from 560px, 4 from 900px, 5 from 1280px. A tile keeps its column until the count changes.",
   },
   {
@@ -382,8 +368,8 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
       "A row of ticks with the red needle, under a row of choices, marking the chosen one. The needle swings to a new choice on the shared spring; the ticks beside it stand taller.",
     use: "Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars). With `at`, a gauge between two ends (an offer's counter).",
     avoid: "More than one needle in view, a row with no chosen state, or a progress bar or a count. Red is a mark, never a surface: nothing else on the row is red.",
-    states: ["a choice chosen (needle)", "nothing chosen (ticks only)", "no choices (draws nothing)", "sweep: no choices, the needle runs along the ticks and back while something is read (Import); still in the middle with reduced movement", "gauge (`at`): no choices, the needle at a fraction between two ends the words beside it name (a counter between their offer and your asking price)"],
-    a11y: "The ticks and the needle are hidden from screen readers; the choices say what is chosen. A `sweep` is hidden too: say what is being read in words beside it. The row keeps room on every side for a choice's whole focus ring. A plain cut with reduce motion on.",
+    states: ["a choice chosen (needle)", "nothing chosen (ticks only)", "no choices (draws nothing)", "sweep: no choices, the needle runs along the ticks and back while something is read (Import)", "gauge (`at`): no choices, the needle at a fraction between two ends the words beside it name (a counter between their offer and your asking price)"],
+    a11y: "The ticks and the needle are hidden from screen readers; the choices say what is chosen. A `sweep` is hidden too: say what is being read in words beside it. The row keeps room on every side for a choice's whole focus ring.",
     responsive: "Scrolls sideways with a row wider than the screen, and keeps the chosen choice in view: centred when it fits, its start lined up when it is wider, the needle always in view. Only the row scrolls, never the page.",
   },
   {
@@ -399,7 +385,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     avoid: "A number of parts, ever (a count is a word in a sentence), a figure that can grow without limit, or several on one view.",
     variants: ["s (32)", "m (32, then 40 from 768px)", "l (40, then 48)", "xl (48, then 64; default)", "2xl (a listing's price: up to 78, fitted to its place)", "3xl (an offer's amount: up to 148, fitted to its place)"],
     states: ["a price (`cents`)", "a whole figure (`value`)", "nothing (draws nothing)"],
-    a11y: "A screen reader hears the figure once, as one piece of text (\"$129.99\"), never the rolling digits. `announce` says the new figure once when it changes. A plain cut with reduce motion on.",
+    a11y: "A screen reader hears the figure once, as one piece of text (\"$129.99\"), never the rolling digits. `announce` says the new figure once when it changes.",
     responsive: "Statement's sizes, one step up from 768px wide. 2xl and 3xl take the width of their place and shrink to fit it, a long amount (eight characters or more) a step smaller, on a phone too.",
   },
   {
@@ -423,7 +409,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "commerce",
     status: "active",
     description:
-      "The six category shapes together as one mark: one row on a phone, two rows of three wide. With `chosen`, the other five step back. With `reveal`, they rise and turn into place one after another the first time the row is seen (DESIGN.md, Movement: Close); with less movement they are simply there.",
+      "The six category shapes together as one mark: one row on a phone, two rows of three wide. With `chosen`, the other five step back. With `reveal`, they rise and turn into place one after another the first time the row is seen (DESIGN.md, Movement: Close).",
     use: "An ending that speaks for the whole catalogue: Home's end panel. Built from CategoryShape.",
     avoid: "A way to choose a category (that is a FilterButton or a FilterLink tile, with the name), or more than one on a page.",
     variants: ["chosen", "reveal"],
@@ -441,7 +427,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
       "The short fade when the page changes: the page that leaves fades out over the one that has arrived. Drawn by the browser's view transitions; the frame stays still.",
     use: "Only in `template.tsx` files (the root one and each page group's), around `{children}`. They all have one.",
     avoid: "Wrapping part of a page, or a layout (a layout stays mounted, so it never fades). Movement inside a page uses `src/lib/motion`.",
-    a11y: "A plain cut with reduce motion on. Only the leaving page is captured, so a tap during the fade lands on the new page's bar or rail; React shows the new page's own content when the fade ends, at most 140ms later.",
+    a11y: "Only the leaving page is captured, so a tap during the fade lands on the new page's bar or rail; React shows the new page's own content when the fade ends, at most 140ms later.",
   },
   {
     name: "Rv",
@@ -451,9 +437,9 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "motion",
     status: "active",
     description:
-      "Livesheet spring reveal, staggered per index, reduced-motion safe. Motion for React drives the animation (shared `reveal` recipe from `src/lib/motion`).",
+      "Livesheet spring reveal, staggered per index. Motion for React drives the animation (shared `reveal` recipe from `src/lib/motion`).",
     use: "Entry reveal on page heads, tiles, cards. Pass `immediate` around a page's leading media (hero, first card) so it renders settled — a hidden hero delays the largest paint.",
-    a11y: "Skips animation under prefers-reduced-motion; failsafe guarantees content never stays hidden.",
+    a11y: "A failsafe guarantees content never stays hidden.",
   },
   {
     name: "LiveDim",
@@ -1184,10 +1170,10 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "motion",
     status: "active",
-    description: "A photo the browser carries from one page to the next: wrap it on both pages in a SharedPhoto with the same name (`partPhotoName(id)`) and, as the page changes, the one grows into the other and goes back the same way (React's ViewTransition, `.part-photo` in 10-unlayered-motion.css). It moves on nothing else. Without view transitions, or with reduce motion, the page simply changes.",
+    description: "A photo the browser carries from one page to the next: wrap it on both pages in a SharedPhoto with the same name (`partPhotoName(id)`) and, as the page changes, the one grows into the other and goes back the same way (React's ViewTransition, `.part-photo` in 10-unlayered-motion.css). It moves on nothing else. Without view transitions the page simply changes.",
     use: "The part card's photo on Home and the Marketplace (PartCard `share`) and the first photo on the part's page (Gallery `share`).",
     avoid: "A photo that can be on the page twice under one name (a rail, a list that repeats a part): the browser drops the whole movement.",
-    a11y: "Draws nothing of its own. With reduce motion on, a cut.",
+    a11y: "Draws nothing of its own.",
   },
   {
     name: "SheetTabs",
@@ -1388,7 +1374,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "navigation",
     status: "internal",
-    description: "The black piece under the chosen chip or tab. It finds the one chosen sibling by its state and slides there on the shared spring when the choice moves, across wrapped lines and inside a sideways scroll; with none or several chosen it stands down and each chosen sibling draws its own black. In a dealt row (FilterGroup `deal`) it waits until the pills have landed, the chosen pill painting its own black meanwhile, and a choice during the deal ends it at once; every other row is unchanged. A cut with reduced movement.",
+    description: "The black piece under the chosen chip or tab. It finds the one chosen sibling by its state and slides there on the shared spring when the choice moves, across wrapped lines and inside a sideways scroll; with none or several chosen it stands down and each chosen sibling draws its own black. In a dealt row (FilterGroup `deal`) it waits until the pills have landed, the chosen pill painting its own black meanwhile, and a choice during the deal ends it at once; every other row is unchanged.",
     use: "Drawn by FilterGroup, SheetTabs and SellingNav as the first child of their row. `remember` names a row each page draws afresh, so the piece slides on from the page before.",
     avoid: "Placing it on a page, or in a row of toggles where several can be chosen at once (it stands down there anyway).",
     cssRecipe: ".chosen-piece",
@@ -1624,7 +1610,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     description:
       "Action outcome line — ok chip or error text, role=alert. Motion-driven enter/exit presence.",
     use: "useActionState results next to a form.",
-    a11y: "role=alert + aria-live announce regardless of motion; reduced motion keeps the opacity change only.",
+    a11y: "role=alert + aria-live announce regardless of motion.",
   },
   {
     name: "UnconfirmedOutcome",
@@ -2174,7 +2160,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     use: "Home's first step, whose parts the wall shows (PRD H-15). The caller keeps the choice (`all`, `car:<slug>`, `following`) and reads the wall.",
     avoid: "Filters or categories (FilterGroup), tabs between pages, or anywhere but Home. Never a count of parts.",
     states: ["All parts chosen", "a car chosen", "Following chosen", "no cars (All parts and Following)", "a car with no photo"],
-    a11y: "A labelled group of toggle buttons (`aria-pressed`); a car's photo is decorative, its name says which car. Left and Right move between choices; Tab reaches each. A plain cut with reduce motion on.",
+    a11y: "A labelled group of toggle buttons (`aria-pressed`); a car's photo is decorative, its name says which car. Left and Right move between choices; Tab reaches each.",
     responsive: "Scrolls sideways when wider than the screen, with the next choice showing; the Ruler keeps the chosen one in view. The chosen car's long name wraps onto the lines it needs and is never cut; the others keep to two lines. Larger photos and more room from 768px.",
     cssRecipe: ".carband",
   },

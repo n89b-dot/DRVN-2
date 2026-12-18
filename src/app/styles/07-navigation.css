@@ -3,8 +3,7 @@
 @layer components {
   /* ---------- the chosen piece ----------
      The black under the chosen chip or tab (`ChosenPiece`). It slides to the
-     new choice on the shared spring; with reduced movement it is a cut (the
-     global rule in 10-unlayered-motion.css). Its row is its positioning
+     new choice on the shared spring. Its row is its positioning
      parent, so it rides along when the row wraps or scrolls. */
   .chosen-piece {
     position: absolute;

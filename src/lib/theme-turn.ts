@@ -5,8 +5,7 @@
  *
  * The page's root is captured only while it turns (`html[data-turning]`,
  * 10-unlayered-motion.css): the new theme is uncovered left to right behind
- * a 2px red line. Without view transitions, or when a person has asked for
- * less movement, the theme changes at once.
+ * a 2px red line. Without view transitions the theme changes at once.
  */
 
 import { useSyncExternalStore } from "react";
@@ -50,8 +49,7 @@ export function turnTheme(changed?: () => void): void {
     setNight(night);
     changed?.();
   };
-  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  if (typeof document.startViewTransition !== "function" || still || root.dataset.turning !== undefined) {
+  if (typeof document.startViewTransition !== "function" || root.dataset.turning !== undefined) {
     apply();
     return;
   }

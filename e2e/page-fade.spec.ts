@@ -9,11 +9,7 @@ import { expect, test } from "@playwright/test";
  * React shows the new page's own content once the fade has ended; what is
  * there to tap during the fade is the frame (the bar, the rail, the menu).
  * So the tap here is on the new page's bar.
- *
- * Runs with motion on: the suite's default is reduce motion, under which
- * there is no fade to tap through.
  */
-test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
 /** `settled`: the transition's `ready` has settled, either way. */
 type Fade = { started: boolean; settled: boolean; done: boolean; tapDuringFade: boolean | null };

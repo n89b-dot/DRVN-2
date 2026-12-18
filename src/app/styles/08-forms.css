@@ -316,11 +316,6 @@
     height: 100%;
     object-fit: cover;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .menu__list {
-      animation: none;
-    }
-  }
   /* Search suggestions — the `.search` plate's popover. Sans like the field
      and the group heads (mono options read as a different system), labels
      truncate before the dim sub column, and the list ends on "Search for …". */

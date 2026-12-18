@@ -26,7 +26,7 @@ const REMEMBER_MS = 6000;
  * With no chosen sibling, or more than one (a row of toggles), it stands down
  * and each chosen sibling draws its own black, as it does before this runs.
  * It is decoration only: hidden from assistive technology and never under the
- * pointer. Reduced movement makes the slide a cut (the stylesheet).
+ * pointer.
  *
  * `remember` names a row that each page draws afresh (the Selling sections),
  * so the piece starts where it stood on the page before and slides on.
@@ -57,8 +57,7 @@ export function ChosenPiece({ remember, dealFrom }: { remember?: string; dealFro
 
     // A dealt row: the piece waits until its pills have arrived.
     const pills = row.classList.contains("filters--deal") ? [...row.querySelectorAll<HTMLElement>(":scope > .fbtn")] : [];
-    const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let dealt = !pills.length || still;
+    let dealt = !pills.length;
     let dealtFor: Element | null = null;
     let arrived = 0;
     let timer = 0;

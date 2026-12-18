@@ -12,8 +12,6 @@
  * - Small things spring (about 4% past, then back). Large things settle
  *   without bouncing.
  * - What leaves goes first and fast; what arrives comes after.
- * - With "reduce motion" on, every movement is a plain cut (MotionPolicy for
- *   Motion, the stylesheet for CSS).
  *
  * Pure configuration (no components, no "use client"), so it can be imported
  * anywhere without creating a client boundary.

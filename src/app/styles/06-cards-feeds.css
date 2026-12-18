@@ -826,10 +826,7 @@ a.cartbtn:hover {
     left: 0;
     width: var(--tw);
     transform: translate3d(var(--x, 0px), var(--y, 0px), 0);
-    /* A tile goes to its place at once. With reduce motion every element
-       gets a 0.01ms transition (10-unlayered-motion.css) on all properties,
-       so a new --y started one, and Back measured the part at its start,
-       at the wall's top (asked 78 for 762). The wall moves tiles itself. */
+    /* A tile goes to its place at once: the wall moves tiles itself. */
     transition: none;
   }
   /* A photo that arrives with a tile added later fades up once loaded. */
@@ -838,11 +835,6 @@ a.cartbtn:hover {
   }
   .colwall__item img[data-arriving] {
     opacity: 0;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .colwall__item img {
-      transition: none;
-    }
   }
 
   .partcard {
@@ -887,12 +879,6 @@ a.cartbtn:hover {
   @media (hover: hover) {
     .partcard:has(.partcard__photo:hover, .partcard__title a:hover) .partcard__photo img {
       transform: scale(1.035);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .partcard__media,
-    .partcard__photo img {
-      transition: none;
     }
   }
   /* Through the photo filter, which the dark theme sets on every photo
@@ -1402,16 +1388,6 @@ a.cartbtn:hover {
     }
     .wallhead__clear {
       vertical-align: middle;
-    }
-  }
-  /* With less movement, the words are a cut: no old copy, no rise. After
-     the wide rules, which show the old copy, so this wins at every width. */
-  @media (prefers-reduced-motion: reduce) {
-    .wallhead__leaving {
-      display: none;
-    }
-    .wallhead__h1.is-arriving {
-      animation: none;
     }
   }
   /* From 901px to 1199px the sentence has the page's width and no side

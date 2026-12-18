@@ -31,7 +31,6 @@ const MOTION_TAGS = {
 export type RvTag = keyof typeof MOTION_TAGS;
 
 import { reveal } from "@/lib/motion";
-import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { SectionLabel } from "@/components/ui/section-label";
 
 /* ------------------------------------------------------------------ */
@@ -75,7 +74,6 @@ export function Rv({
   // here renders an HTMLElement, so the div signature is safe to assume.
   const MotionTag = MOTION_TAGS[as ?? "div"] as typeof motion.div;
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
   const inView = useInView(ref, { once: true, amount: 0.15 });
   const [forced, setForced] = useState(false);
 
@@ -89,7 +87,7 @@ export function Rv({
 
   // Page headers must be readable before hydration/IntersectionObserver.
   const immediate = immediateProp || as === "header";
-  const shown = immediate || reduce || inView || forced;
+  const shown = immediate || inView || forced;
 
   return (
     <MotionTag
@@ -103,9 +101,7 @@ export function Rv({
       style={style}
       variants={reveal}
       custom={stagger * 0.07}
-      // Under reduced motion the content simply starts settled — no hidden
-      // frame, no animation, matching the old `.rv` contract exactly.
-      initial={immediate || reduce ? false : "hidden"}
+      initial={immediate ? false : "hidden"}
       animate={shown ? "visible" : "hidden"}
     >
       {children}

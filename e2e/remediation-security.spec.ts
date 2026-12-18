@@ -48,7 +48,6 @@ test("admin access requires TOTP and respects membership revocation", async ({ p
     // N136: the console opens only once the operator confirms the authenticator.
     await confirmAdminAuthenticator(page, user.client, user.id, "/admin");
     await expect(page).toHaveURL(/\/admin$/);
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await assertAccessible(page, "admin overview");
     await page.goto("/admin/settings");
     await expect(page.locator("main")).toBeVisible();

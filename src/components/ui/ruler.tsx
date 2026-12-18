@@ -15,15 +15,14 @@ import { springs } from "@/lib/motion";
  * The needle stands under the centre of whichever choice inside is chosen
  * (`aria-pressed`, `aria-selected`, `aria-checked` or `aria-current`), and
  * the ticks beside it stand taller. When the choice changes the needle
- * swings to it on 2.2's spring (`--t-slide`, `--ease-spring`); with reduce
- * motion on it is a cut. The first placing does not swing. With nothing
+ * swings to it on 2.2's spring (`--t-slide`, `--ease-spring`). The first placing does not swing. With nothing
  * chosen there is no needle; with no choices it draws nothing.
  *
  * When the row is wider than the screen it scrolls sideways, and the Ruler
  * keeps the chosen choice in view: centred when it fits, its start lined up
  * when it is wider than the row, and the needle always in view. Only the row
  * scrolls, never the page. On the first draw it is placed without movement;
- * on a change it slides with the shared spring, a cut with reduce motion on.
+ * on a change it slides with the shared spring.
  * The row has room on every side for a choice's focus ring.
  *
  * The ticks and the needle are drawn for the eye only: the choices carry
@@ -31,13 +30,11 @@ import { springs } from "@/lib/motion";
  *
  * `sweep`: with no choices, the needle runs along the ticks and back while
  * something is being read (Import), the ticks by it standing taller. Drawn
- * for the eye only: say what is happening in words beside it. With reduced
- * movement it stands still in the middle.
+ * for the eye only: say what is happening in words beside it.
  *
  * `at`: with no choices, a gauge between two ends (an offer against the
  * asking price): the needle stands at that fraction of the way along, 0 the
- * start and 1 the end, and swings when it changes (a cut with reduce motion
- * on, and on the first draw). null draws the ticks with no needle. Drawn for
+ * start and 1 the end, and swings when it changes (not on the first draw). null draws the ticks with no needle. Drawn for
  * the eye only: say the two ends in words beside it.
  */
 const CHOSEN = '[aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"])';
@@ -129,7 +126,6 @@ export function Ruler({
     let frame = 0;
     let slide: AnimationPlaybackControls | null = null;
     let shown: Element | null = null;
-    const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // Which ends have more to scroll to: the row fades out there.
     const edges = () => {
@@ -173,7 +169,7 @@ export function Ruler({
       const to = rulerScrollFor(measure(chosen));
       if (to === row.scrollLeft) return;
       slide?.stop();
-      if (!live || still()) row.scrollLeft = to; // the first draw, or reduce motion: no movement
+      if (!live) row.scrollLeft = to; // the first draw: no movement
       else slide = animate(row.scrollLeft, to, { ...springs.spring, onUpdate: (x) => (row.scrollLeft = x) });
     };
     place();

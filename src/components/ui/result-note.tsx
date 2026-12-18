@@ -12,8 +12,7 @@ import { springs, transitions } from "@/lib/motion";
  *
  * Motion gives the note presence: it rises in when a result lands and fades
  * out when the state clears, instead of popping — cause (the action) and
- * effect (the outcome) read as connected. Under reduced motion the rise is
- * dropped and only the opacity communicates the change.
+ * effect (the outcome) read as connected.
  */
 export function ResultNote({
   error,

@@ -72,7 +72,7 @@ for(const [file,functions] of Object.entries(loaders)){
 }
 // Open the current signed-in Home surface at the shared root URL.
 write('src/app/page.tsx',`import Page from './(product)/home/page';import Shell from './(product)/layout';export default function PreviewHome(){return <Shell><Page/></Shell>}`);
-let layout=fs.readFileSync(path.join(dest,'src/app/layout.tsx'),'utf8');layout=layout.replace('<MotionPolicy>{children}</MotionPolicy>','<div style={{position:"fixed",bottom:8,right:8,zIndex:9999,padding:"6px 10px",background:"#151515",color:"white",fontSize:12,borderRadius:4}}>DRVN 2 · Interface demo · Sample data</div><MotionPolicy>{children}</MotionPolicy>');write('src/app/layout.tsx',layout);
+let layout=fs.readFileSync(path.join(dest,'src/app/layout.tsx'),'utf8');layout=layout.replace(/\{children\}(\s*<\/body>)/,'<div style={{position:"fixed",bottom:8,right:8,zIndex:9999,padding:"6px 10px",background:"#151515",color:"white",fontSize:12,borderRadius:4}}>DRVN 2 · Interface demo · Sample data</div>{children}$1');write('src/app/layout.tsx',layout);
 const hashes={};for(const p of [...walk(path.join(root,'src/components')),...walk(path.join(root,'src/features')).filter(p=>p.endsWith('.tsx'))].filter(p=>!(/\.(test|stories)\.[^.]+$/.test(p))))hashes[path.relative(root,p)]=createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 hashes['src/app/globals.css']=createHash('sha256').update(fs.readFileSync(path.join(root,'src/app/globals.css'))).digest('hex');
 for(const [p,h]of Object.entries(hashes))if(createHash('sha256').update(fs.readFileSync(path.join(dest,p))).digest('hex')!==h)throw Error('Canonical UI changed in preview: '+p);

@@ -20,9 +20,8 @@ import { cx } from "@/lib/format";
  *   nothing already placed. A tile that changes height moves only the tiles
  *   under it, in its own column.
  * - Tiles added later rise into place, and their photos fade up when they
- *   arrive; a photo already loaded (Back) shows at once. With reduced
- *   movement, both are a plain cut. Nothing is ever hidden until the script
- *   has run.
+ *   arrive; a photo already loaded (Back) shows at once. Nothing is
+ *   ever hidden until the script has run.
  *
  * `items` are keyed by what each tile is, so a tile drawn again (its marks
  * read afresh) keeps its place.
@@ -155,7 +154,6 @@ export function planGlide(before: Map<string, Spot>, after: Map<string, Spot>) {
 
 /** Tiles that stay glide from where they stood; new ones rise after them. */
 export function glideFrom(list: HTMLElement, before: Map<string, Spot>) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const { glide, rise } = planGlide(before, where(list));
   const byKey = new Map((Array.from(list.children) as HTMLElement[]).map((kid) => [kid.dataset.key, kid]));
   const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-settle").trim() || "ease-out";
@@ -251,9 +249,8 @@ function placeWall(list: HTMLUListElement, state: Placed) {
 }
 
 /** Tiles added later rise into place, a step apart; their photos fade up
- *  once loaded. Never with reduced movement. */
+ *  once loaded. */
 function arrive(tiles: HTMLElement[], after = 0) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const root = getComputedStyle(document.documentElement);
   const easing = root.getPropertyValue("--ease-settle").trim() || "ease-out";
   tiles.forEach((tile, i) => {

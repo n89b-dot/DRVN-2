@@ -63,11 +63,9 @@
   initial-value: 0px;
 }
 /* Ruler sweep: the needle runs along the ticks and back while something is
-   read. Under reduced movement the cut below leaves it in the middle. */
-@media (prefers-reduced-motion: no-preference) {
-  .ruler--sweep .ruler__in {
-    animation: ruler-sweep 2.4s var(--ease-settle) infinite alternate;
-  }
+   read. */
+.ruler--sweep .ruler__in {
+  animation: ruler-sweep 2.4s var(--ease-settle) infinite alternate;
 }
 @keyframes ruler-sweep {
   from {
@@ -102,8 +100,7 @@
 /* ---------- opening a part: its photo grows into the page ----------
    DESIGN.md, "Movement". SharedPhoto (src/components/ui/shared-photo.tsx)
    names the card's photo and the part page's photo alike; the browser moves
-   the one into the other, and back on the way out. With less movement it is
-   a cut (below). */
+   the one into the other, and back on the way out. */
 ::view-transition-group(.part-photo) {
   animation-duration: var(--t-slide);
   animation-timing-function: var(--ease-settle);
@@ -118,7 +115,7 @@
 /* ---------- changing theme: the red line crosses once ----------
    DESIGN.md, "Movement". src/lib/theme-turn.ts starts it. While the theme
    turns, and only then, the root is captured: the new theme is uncovered
-   left to right behind a 2px red line. With less movement it is a cut. */
+   left to right behind a 2px red line. */
 html[data-turning] {
   view-transition-name: root;
 }
@@ -169,28 +166,6 @@ html[data-turning]::view-transition-new(turnline) {
   }
   to {
     transform: translateX(100vw);
-  }
-}
-
-/* ---------- less movement: every movement is a plain cut ----------
-   DESIGN.md: when a person has asked their device for less movement, every
-   movement is a cut. 0.01ms rather than 0, so code that waits for a
-   transition or an animation to end still hears it end. Motion's own
-   animations are cut by MotionPolicy. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0s !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
-  }
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
   }
 }
 

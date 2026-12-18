@@ -83,7 +83,7 @@ type Theme = (typeof THEMES)[number];
 async function openDoor(page: Page, theme: Theme) {
   const baseURL = test.info().project.use.baseURL ?? "http://localhost:3000";
   await page.context().addCookies([{ name: "ls-theme", value: theme === "dark" ? "night" : "day", url: baseURL }]);
-  await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+  await page.emulateMedia({ colorScheme: theme });
   await page.goto("/");
   const html = page.locator("html");
   if (theme === "dark") await expect(html).toHaveAttribute("data-theme", "dark");

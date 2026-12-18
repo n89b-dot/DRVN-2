@@ -23,7 +23,7 @@ import type { ReactNode } from "react";
  * The browser's view transitions draw it (React's `<ViewTransition>`); the
  * time lives in `10-unlayered-motion.css` (`.tuner-page`). Where a browser
  * has no view transitions, or React has no `ViewTransition`, the page simply
- * changes. With "reduce motion" on, the stylesheet makes it a cut.
+ * changes.
  */
 const ViewTransition = (React as { ViewTransition?: React.ComponentType<{
   enter?: string;

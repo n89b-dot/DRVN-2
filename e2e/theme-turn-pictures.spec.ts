@@ -6,13 +6,8 @@ import { takePicture } from "./take-picture";
  * line part-way across the Marketplace, the night uncovered behind it, at
  * 390 and 1440, kept with the run (test-results/design/theme-turn/). The
  * turn is held at its middle so the picture is the same every run.
- *
- * Movement is on here (the rest of the suite runs with reduced motion, where
- * the theme changes at once: theme-turn.test.ts covers that).
  */
 const SHOTS = "test-results/design/theme-turn";
-
-test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
 /** Hold the turn's own animations (the view transition's, not the page's
  *  others, some of which loop for ever and have no middle) at `fraction`

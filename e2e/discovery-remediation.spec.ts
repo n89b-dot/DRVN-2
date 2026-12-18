@@ -1185,9 +1185,6 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
           baseURL,
           viewport: { width, height: 900 },
           storageState: signedIn[three.id],
-          // The suite runs with reduced movement (playwright.config.ts), under
-          // which the wall rightly does not move: this step needs it on.
-          reducedMotion: "no-preference",
         });
         try {
           const page = await context.newPage();
@@ -1459,27 +1456,6 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         carName,
       );
       await page.unroute(firstTap);
-    });
-
-    await test.step("with reduced movement, a tap draws the new wall without moving anything (5.2c)", async () => {
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.goto("/home");
-      const wall = page.getByRole("list", { name: "Parts for sale" });
-      await expect(wall.getByRole("listitem").first()).toBeVisible();
-      await page
-        .getByRole("group", { name: "What kind of part" })
-        .getByRole("button", { name: "Engine" })
-        .click();
-      await expect(page).toHaveURL(/cat=engine/);
-      await expect(page.getByRole("heading", { level: 1 })).toContainText(
-        "Engine",
-      );
-      await expect(wall.getByRole("listitem").first()).toBeVisible();
-      expect(
-        await wall.evaluate((el) => el.getAnimations({ subtree: true }).length),
-        "nothing on the wall moves",
-      ).toBe(0);
-      await page.emulateMedia({ reducedMotion: null });
     });
 
     await test.step("the wall is in columns: four beside the open menu at 1440, Tab in rank order, a second page moves nothing (5.2c)", async () => {

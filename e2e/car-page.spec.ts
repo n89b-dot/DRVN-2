@@ -201,7 +201,6 @@ test("the owner sees Manage, not Save or Like (W-9)", async ({ browser }, testIn
 
 for (const theme of ["light", "night"] as const) {
   test(`axe (${theme}): a car's page`, async ({ page, baseURL }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
     if (theme === "night") await page.context().addCookies([{ name: "ls-theme", value: "night", url: baseURL ?? "http://localhost:3000" }]);
     await page.goto(`/cars/${cars.built.slug}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);

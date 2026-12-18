@@ -14,8 +14,7 @@ import { glideFrom, where, type Spot } from "./column-wall";
  * stand. The next list of the same `keep` name, whether this one drawn again
  * or a new one after the page's loading state, glides from those places, and
  * the dim goes as soon as any list comes in, the same parts or not. A Back,
- * a fresh visit or a link elsewhere draws it still. With reduce motion on
- * there is no glide.
+ * a fresh visit or a link elsewhere draws it still.
  *
  * It listens in the capture phase: Next's links and forms call
  * preventDefault in React's own listener, which runs before any listener on

@@ -52,7 +52,7 @@ test("the conversation composer at 390, full height and at keyboard height, with
   const password = `Composer-${randomUUID()}!`;
   const email = `e2e-composer-buyer-${randomUUID()}@drvn.test`;
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
-  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   try {
     for (const [address, name] of [
@@ -113,7 +113,7 @@ test("the agent composer at 390, full height and at keyboard height (6.4b)", asy
   await db.connect();
   const before = await db.query<{ open: boolean }>("select open from public.agent_beta_steps where step = 'chat'");
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
-  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   try {
     await admin.from("profiles").update({ username: `compa${randomUUID().replaceAll("-", "").slice(0, 15)}`, display_name: "Composer" }).eq("id", memberId).throwOnError();
