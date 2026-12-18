@@ -266,6 +266,22 @@
   --t-say-leave: 200ms; /* ... as the old ones fade out, sooner */
   --t-close: 720ms; /* Close: an ending's marks turn into place */
   --t-close-step: 50ms; /* ... one after another */
+  --press-scale-row: 0.985; /* Give: a row, a card or a list item gives a little */
+  --press-scale-photo: 0.975; /* Give: a part's photo */
+  --t-leave: 180ms; /* Narrow: what goes shrinks and fades, first and fast */
+  --leave-scale: 0.94; /* ... to 94% */
+  --t-wave: 70ms; /* Narrow: what stays glides, in a wave down the screen at most this long */
+  --t-rise-start: 90ms; /* Narrow: new parts rise after what stays has started */
+  --t-rise-step: 30ms; /* ... one after another */
+  --t-arrive: 520ms; /* Arrive: a page's first screen comes in */
+  --t-arrive-step: 40ms; /* ... one row after another, at most six */
+  --t-tick: 300ms; /* Tick: a tick draws itself (the turn arrow's time) */
+  --t-send: 360ms; /* Send: a new message of mine joins the thread */
+  /* How far things travel, on the 4 pixel grid. */
+  --rise-s: 8px; /* Say, Send, Arrive */
+  --rise-m: 12px; /* Unfold: a dealt pill */
+  --rise-l: 16px; /* Close; a band's words come in from the side */
+  --rise-xl: 24px; /* Narrow: a new part */
 
   /* Content is at most 1240px wide (DESIGN.md, "Layout"). */
   --maxw: 1240px;

@@ -873,7 +873,7 @@ a.cartbtn:hover {
   /* Movement (DESIGN.md): the photo gives under the finger while the part is
      pressed, and springs back; under a pointer it draws a little closer. */
   .partcard:has(.partcard__photo:active, .partcard__title a:active) .partcard__media {
-    scale: 0.975;
+    scale: var(--press-scale-photo);
     transition-duration: var(--t-press);
   }
   @media (hover: hover) {

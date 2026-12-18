@@ -1,8 +1,8 @@
 /**
  * DRVN movement — the single source of the movement values (DESIGN.md,
  * "Movement"), mirrored by the CSS values in `00-tokens-base.css`
- * (`--t-press`, `--t-fade`, `--t-slide`, `--t-settle`, `--t-roll`,
- * `--ease-settle`, `--ease-spring`, `--ease-fade`).
+ * (`--t-*`, `--press-scale*`, `--leave-scale`, `--rise-*`, `--ease-settle`,
+ * `--ease-spring`, `--ease-fade`). `motion.test.ts` checks they agree.
  *
  * Motion for React (`motion/react`) owns movement with behaviour (presence,
  * layout, gestures); CSS keeps simple changes of colour and opacity. Both use
@@ -40,6 +40,46 @@ export const durations = {
   roll: 0.64,
   /** Each column of a rolling figure starts this long after the one to its right. CSS `--t-roll-step`. */
   rollStep: 0.045,
+  /** Choose: the × grows in after the word. CSS `--t-grow`. */
+  grow: 0.32,
+  /** Choose: a category's shape turns its own way. CSS `--t-choose`. */
+  choose: 0.42,
+  /** Unfold: a chosen pill's own row opens. CSS `--t-unfold`. */
+  unfold: 0.42,
+  /** Unfold: its pills are dealt out. CSS `--t-deal`. */
+  deal: 0.48,
+  /** ... the first after the row starts opening. CSS `--t-deal-start`. */
+  dealStart: 0.05,
+  /** ... one after another. CSS `--t-deal-step`. */
+  dealStep: 0.028,
+  /** Unfold: the turn arrow draws itself. CSS `--t-trace`. */
+  trace: 0.3,
+  /** Appear beside: Clear springs in. CSS `--t-appear`. */
+  appear: 0.42,
+  /** Say: a statement's new words fade up. CSS `--t-say`. */
+  say: 0.36,
+  /** ... as the old ones fade out, sooner. CSS `--t-say-leave`. */
+  sayLeave: 0.2,
+  /** Close: an ending's marks turn into place. CSS `--t-close`. */
+  close: 0.72,
+  /** ... one after another. CSS `--t-close-step`. */
+  closeStep: 0.05,
+  /** Narrow: what goes shrinks and fades. CSS `--t-leave`. */
+  leave: 0.18,
+  /** Narrow: what stays glides in a wave down the screen, at most this long. CSS `--t-wave`. */
+  wave: 0.07,
+  /** Narrow: new parts rise after what stays has started. CSS `--t-rise-start`. */
+  riseStart: 0.09,
+  /** ... one after another. CSS `--t-rise-step`. */
+  riseStep: 0.03,
+  /** Arrive: a page's first screen comes in. CSS `--t-arrive`. */
+  arrive: 0.52,
+  /** ... one row after another. CSS `--t-arrive-step`. */
+  arriveStep: 0.04,
+  /** Tick: a tick draws itself. CSS `--t-tick`. */
+  tick: 0.3,
+  /** Send: a new message of mine joins the thread. CSS `--t-send`. */
+  send: 0.36,
   /** Older names, until phase 3 gives each piece its Tuner movement. */
   fast: 0.14,
   standard: 0.26,
@@ -49,6 +89,24 @@ export const durations = {
 
 /** How far a press gives. CSS `--press-scale`. */
 export const pressScale = 0.96;
+
+/** How far each kind of thing gives under a press (DESIGN.md, Give). */
+export const pressScales = {
+  /** A pill or a button. CSS `--press-scale`. */
+  pill: pressScale,
+  /** A round icon button. CSS `--press-scale-icon`. */
+  icon: 0.88,
+  /** A row, a card or a list item. CSS `--press-scale-row`. */
+  row: 0.985,
+  /** A part's photo. CSS `--press-scale-photo`. */
+  photo: 0.975,
+} as const;
+
+/** What goes when a list narrows shrinks to this. CSS `--leave-scale`. */
+export const leaveScale = 0.94;
+
+/** Arrive: at most this many steps, however many rows a page has. */
+export const arriveMost = 6;
 
 /* ------------------------------------------------------------------ */
 /* Curves                                                              */
@@ -82,14 +140,20 @@ export const springs = {
 } as const;
 
 /* ------------------------------------------------------------------ */
-/* Distances — conceptual travel ranges (px). Keep travel short.       */
+/* Distances — how far things travel (px), on the 4 pixel grid.        */
 /* ------------------------------------------------------------------ */
 
 export const distances = {
-  micro: 2,
-  small: 6,
+  /** A surface settling as it leaves. */
+  micro: 4,
+  /** Say, Send, Arrive. CSS `--rise-s`. */
+  small: 8,
+  /** Unfold: a dealt pill. CSS `--rise-m`. */
   medium: 12,
-  large: 24,
+  /** Close; a band's words from the side. CSS `--rise-l`. */
+  large: 16,
+  /** Narrow: a new part. CSS `--rise-xl`. */
+  xlarge: 24,
 } as const;
 
 /* ------------------------------------------------------------------ */
