@@ -61,7 +61,7 @@ Review finding 16: the register's rows left out an offer past its expiry that th
 
 | File | Applied to |
 | --- | --- |
-| `20261226110000_seller_live_offer_counts.sql` | not applied |
+| `20261226110000_seller_live_offer_counts.sql` | shared-dev 2026-12-18; staging 2026-12-18 |
 
 ## December 26 — a listing save turns the seller's agent on or off once, and never from an old form
 
@@ -75,7 +75,7 @@ Review finding 5: a listing form saved the listing, then set the seller's agent 
 
 | File | Applied to |
 | --- | --- |
-| `20261226100000_listing_agent_request_outcome.sql` | not applied |
+| `20261226100000_listing_agent_request_outcome.sql` | shared-dev 2026-12-18; staging 2026-12-18 |
 
 ## December 26 — a refund's notices come from the refund itself, worded by why DRVN made it
 
@@ -93,7 +93,7 @@ Review findings 3, 4 and 14:
 
 | File | Applied to |
 | --- | --- |
-| `20261226090000_trusted_refund_notices.sql` | not applied |
+| `20261226090000_trusted_refund_notices.sql` | shared-dev 2026-12-18; staging 2026-12-18 |
 
 ## December 24 — "Fits my garage" and one vehicle walk the fit index, newest first
 
