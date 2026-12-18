@@ -56,7 +56,7 @@ export const Clear: Example = {
   render: () => (
     <FilterGroup label="Browse">
       <FilterButton selected clear={{ href: "#all-parts", label: "Show all parts" }} aria-haspopup="dialog">
-        <span className="fbtn__words">Brakes &amp; Suspension</span>
+        Brakes &amp; Suspension
       </FilterButton>
     </FilterGroup>
   ),

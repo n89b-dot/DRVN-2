@@ -1382,7 +1382,7 @@
     background: transparent;
   }
   /* The sell form's categories: two across on a phone, three from 901px;
-     each tile's shape at its top-left and the name at its foot, in the
+     each tile's shape (32px) at its top-left and the name at its foot, in the
      body's size. */
   .choicegroup__row--tiles {
     display: grid;

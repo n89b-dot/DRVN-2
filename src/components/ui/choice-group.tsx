@@ -128,7 +128,7 @@ export function ChoiceGroup({
           disabled={disabled}
           onChange={() => choose(option.value)}
         />
-        {look === "tiles" && option.shape && <CategoryShape category={option.shape} className="h-7 w-7" />}
+        {look === "tiles" && option.shape && <CategoryShape category={option.shape} className="h-8 w-8" />}
         {look === "rows" && option.photo !== undefined && (
           <span className="choice__photo" aria-hidden="true">
             <Media src={option.photo ?? undefined} alt="" className="h-full w-full" sizes="60px" fallback="car" focal={option.focal} />

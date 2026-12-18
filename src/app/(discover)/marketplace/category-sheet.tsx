@@ -28,19 +28,13 @@ export function CategorySheet({ chosen, label, slug, clearHref, children }: {
       <FilterButton
         selected={chosen}
         clear={chosen ? { href: clearHref, label: "Show all parts" } : undefined}
+        icon={chosen && slug ? <CategoryShape category={slug} className="h-4 w-4 shrink-0" /> : undefined}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={`Browse categories, now ${label}`}
         onClick={() => setOpen(true)}
       >
-        {chosen ? (
-          <>
-            {slug ? <CategoryShape category={slug} className="h-4 w-4 shrink-0" /> : null}
-            <span className="fbtn__words">{label}</span>
-          </>
-        ) : (
-          "Categories"
-        )}
+        {chosen ? label : "Categories"}
       </FilterButton>
       <BottomSheet open={open} onClose={() => setOpen(false)} label="Browse by category" title="Categories">
         {children}
