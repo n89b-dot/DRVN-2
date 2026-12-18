@@ -86,7 +86,7 @@ it("walk-through issue 2: another visitor's Let it go releases nothing and reads
 
 it("walk-through issue 2: letting a checkout go says so plainly", async () => {
   mocks.release.mockResolvedValue({ outcome: "released" });
-  expect((await removeFromCart(form())).ok).toBe("Checkout cancelled. Nothing was charged, and its parts are back on sale.");
+  expect((await removeFromCart(form())).ok).toBe("Checkout cancelled. The hold was released.");
 });
 
 const hold = (kind: "cart" | "offer") => new Map([["part", { kind, orderId: "o1", href: "/x", title: null, reservedUntil: null }]]);
@@ -107,5 +107,5 @@ it("review finding 12: a cart checkout's hold is released whatever the form says
   data.set("cart_only", "1");
   const result = await removeFromCart(data);
   expect(mocks.release).toHaveBeenCalledWith({}, { listingId: "part", buyerId: "buyer" });
-  expect(result.ok).toBe("Checkout cancelled. Nothing was charged, and its parts are back on sale.");
+  expect(result.ok).toBe("Checkout cancelled. The hold was released.");
 });

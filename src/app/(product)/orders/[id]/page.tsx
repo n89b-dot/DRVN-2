@@ -52,6 +52,7 @@ import { formatPrice } from "@/lib/payments/fee";
 import { adjustmentsByOrder } from "@/lib/payments/adjustments";
 import { orderCarry, readSellerCarry } from "@/lib/payments/carry";
 import { sellerProceeds } from "@/lib/payments/proceeds";
+import { lateCaptureState } from "@/lib/payments/order-refund-state";
 import { countryLabel } from "@/lib/geo/countries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -494,11 +495,15 @@ export default async function OrderDetailPage({
   // The Dispatch tile stays for what the top can't hold: a label to buy or
   // print first, or tracking to add while a never-arrived case is open.
   const dispatchTile = canDispatch && (Boolean(pendingLabel || boughtLabel) || order.status === "disputed");
-  // Money only moved once the order was paid. An unpaid or failed checkout,
-  // or one cancelled before payment, charged nobody and pays nobody out.
+  // Money only moved once the order was paid. An unpaid checkout, or one
+  // that ended or was cancelled before payment, charged nobody and pays
+  // nobody out. Review finding 3: a checkout that ended can still have taken
+  // a payment late; that payment is the buyer's, returned, never a sale.
+  const captured = ["succeeded", "refunded", "partially_refunded"].includes(payment?.status ?? "");
+  const lateCapture = lateCaptureState(order);
   const moneyMoved =
-    !["pending", "requires_action", "payment_failed"].includes(order.status) &&
-    !(order.status === "cancelled" && !["succeeded", "refunded", "partially_refunded"].includes(payment?.status ?? ""));
+    !["pending", "requires_action"].includes(order.status) &&
+    !(["cancelled", "payment_failed"].includes(order.status) && !captured);
 
   const myReview = (reviews ?? []).find((r) => r.reviewer_id === user.id);
   const reviewedByMe = Boolean(myReview);
@@ -562,7 +567,15 @@ export default async function OrderDetailPage({
           The move itself is here: its button, or what it needs shown. */}
       <OrderNext
         className="mb-6"
-        label={<StatusChip status={order.status} late={isLate(order, nowMs)} />}
+        label={
+          lateCapture ? (
+            <StatusChip tone={lateCapture === "refunded" ? "quiet" : "warn"}>
+              {lateCapture === "refunded" ? "Refunded" : "Refund pending"}
+            </StatusChip>
+          ) : (
+            <StatusChip status={order.status} late={isLate(order, nowMs)} />
+          )
+        }
         when={top.when ? { value: top.when.value, digits: 2, unit: top.when.unit, label: top.when.label } : undefined}
         actions={
           <>
@@ -625,7 +638,15 @@ export default async function OrderDetailPage({
           ) : undefined
         }
         bodyFirst={Boolean(top.body) && !top.action}
-        steps={orderSteps(order.status, { progressStatus: order.pre_dispute_status, collection: order.is_collection })}
+        steps={
+          // A late payment returned: paid, then refunded (or being refunded),
+          // never "Not paid" beside a refund.
+          lateCapture
+            ? orderSteps("refunded", { collection: order.is_collection }).map((step) =>
+                step.state === "stop" && lateCapture === "pending" ? { ...step, label: "Refund pending" } : step,
+              )
+            : orderSteps(order.status, { progressStatus: order.pre_dispute_status, collection: order.is_collection })
+        }
         note={
           top.note === "confirming" ? (
             "Payment received — the bank is confirming it. There's nothing else to do; this page updates once it clears."
@@ -787,8 +808,9 @@ export default async function OrderDetailPage({
                   <div className="mt-3 grid gap-4">
                     {returnUnderWay(activeReturn?.status) && (
                       <Note>
-                        A return is under way, so a refund can&apos;t be offered now. The buyer gets the
-                        return&apos;s refund once you have the part back.
+                        {activeReturn?.status === "received"
+                          ? "The return was confirmed. The refund is being processed."
+                          : "A return is under way, so a refund can't be offered now. The buyer gets the return's refund once you have the part back."}
                       </Note>
                     )}
                     {/* Offering a refund is the top's black button (a
@@ -1095,20 +1117,30 @@ export default async function OrderDetailPage({
               <SummaryLine
                 total
                 label={
-                  order.status === "cancelled" && !moneyMoved
-                    ? "Cancelled — nothing charged"
-                    : isSeller
-                      ? moneyMoved
-                        ? "Payout to you"
-                        : "Payout once paid"
-                      : moneyMoved
-                        ? "You paid"
-                        : "To pay"
+                  isSeller && lateCapture
+                    ? "No payout — checkout ended"
+                    : order.status === "cancelled" && !moneyMoved
+                      ? "Cancelled — nothing charged"
+                      : isSeller
+                        ? moneyMoved
+                          ? "Payout to you"
+                          : "Payout once paid"
+                        : moneyMoved
+                          ? "You paid"
+                          : "To pay"
                 }
-                value={!isSeller ? formatPrice(order.total_cents) : proceeds ? formatPrice(proceeds.payoutCents) : "Unavailable"}
+                value={
+                  isSeller && lateCapture
+                    ? formatPrice(0)
+                    : !isSeller
+                      ? formatPrice(order.total_cents)
+                      : proceeds
+                        ? formatPrice(proceeds.payoutCents)
+                        : "Unavailable"
+                }
               />
             </div>
-            {isSeller && moneyMoved && !["cancelled", "refunded"].includes(order.status) && (
+            {isSeller && moneyMoved && !lateCapture && !["cancelled", "refunded", "payment_failed"].includes(order.status) && (
               <LiveDim
                 label="Payout releases"
                 value={

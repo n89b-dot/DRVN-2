@@ -32,6 +32,7 @@ globalThis.ResizeObserver ??= class {
 
 const { SellForm } = await import("./sell-form");
 type Props = Parameters<typeof SellForm>[0];
+type ListingDraft = NonNullable<Props["listing"]>;
 
 const USER = "00000000-0000-4000-8000-000000000001";
 const CARS = [
@@ -117,6 +118,7 @@ describe("what the sell form posts (6.3)", () => {
       posted({
         canPublish: true,
         agentBeta: true,
+        agentStamp: "0123456789abcdef0123456789abcdef",
         drvnShipping: { enabled: true, profileReady: true },
         listingAgent: { targetCents: 140000, style: "firm", acknowledged: true },
         listing: {
@@ -174,35 +176,17 @@ describe("what the sell form posts (6.3)", () => {
   });
 
   it("a pickup-only edit, with the agent beta on but the agent off", () => {
-    const entries = posted({
-      agentBeta: true,
-      listing: {
-        id: "listing-2",
-        title: "Seats",
-        description: null,
-        category: "interior-lighting",
-        subcategory: null,
-        condition: "new",
-        grade: null,
-        condition_checklist: null,
-        part_number: null,
-        brand: null,
-        part_miles: null,
-        part_miles_unit: null,
-        price_cents: 50000,
-        shipping_cents: 0,
-        shipping_mode: "pickup_only",
-        offer_floor_cents: null,
-        allows_collection: true,
-        location: null,
-        compatibility_notes: null,
-        source_car_id: null,
-        status: "draft",
-        images: [],
-        fitments: [],
-      },
-    });
+    const entries = posted({ agentBeta: true, listing: PICKUP_LISTING });
     expect(entries).toEqual(byName(PICKUP_EDIT));
+  });
+
+  // Review finding 5: an agent that couldn't be read is never taken to be
+  // off. No switch is posted, so the save leaves the agent as it is.
+  it("an edit whose agent couldn't be read posts no agent choice", () => {
+    const sent = new Map(posted({ agentBeta: true, agentStamp: null, listing: PICKUP_LISTING }));
+    expect(sent.has("agent_present")).toBe(false);
+    expect(sent.has("agent_stamp")).toBe(false);
+    expect(sent.has("agent_on")).toBe(false);
   });
 });
 
@@ -300,6 +284,7 @@ const AN_EDIT: [string, string][] = [
   ["compatibility_notes", ""],
   ["price", "1450.00"],
   ["agent_present", "1"],
+  ["agent_stamp", "0123456789abcdef0123456789abcdef"],
   ["agent_on", "on"],
   ["offer_floor", "1200.00"],
   ["agent_target", "1400.00"],
@@ -313,6 +298,32 @@ const AN_EDIT: [string, string][] = [
   ["height_in", "12"],
   ["location", "Portland, OR"],
 ];
+
+const PICKUP_LISTING = {
+  id: "listing-2",
+  title: "Seats",
+  description: null,
+  category: "interior-lighting",
+  subcategory: null,
+  condition: "new",
+  grade: null,
+  condition_checklist: null,
+  part_number: null,
+  brand: null,
+  part_miles: null,
+  part_miles_unit: null,
+  price_cents: 50000,
+  shipping_cents: 0,
+  shipping_mode: "pickup_only",
+  offer_floor_cents: null,
+  allows_collection: true,
+  location: null,
+  compatibility_notes: null,
+  source_car_id: null,
+  status: "draft",
+  images: [],
+  fitments: [],
+} satisfies ListingDraft;
 
 const PICKUP_EDIT: [string, string][] = [
   ["image_urls", "[]"],
@@ -331,6 +342,7 @@ const PICKUP_EDIT: [string, string][] = [
   ["price", "500.00"],
   ["offer_floor", ""],
   ["agent_present", "1"],
+  ["agent_stamp", "none"],
   ["shipping_mode", "pickup_only"],
   ["location", ""],
 ];

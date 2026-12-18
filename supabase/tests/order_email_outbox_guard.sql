@@ -100,6 +100,22 @@ rollback;
 
 begin;
 
+-- A refund as it really runs (20261226090000): reserved, confirmed by the
+-- provider, settled. Its notices come from the operation, not the order row.
+create function pg_temp.refund(p_order uuid, p_amount integer, p_reason text, p_by text, p_role text, p_external boolean default false)
+returns void language plpgsql as $f$
+declare r jsonb; op uuid;
+begin
+  r := public.begin_refund_operation(p_order, p_amount, p_reason, p_by, p_role, false, null, null, null, p_external);
+  if not coalesce((r->>'ok')::boolean, false) then raise exception 'fixture: refund reservation failed: %', r; end if;
+  op := (r->>'operation_id')::uuid;
+  if not p_external then
+    update public.refund_operations set status = 'provider_succeeded', refund_reference = 're_' || replace(op::text, '-', '') where id = op;
+  end if;
+  perform public.settle_refund_operation(op);
+end $f$;
+grant execute on all routines in schema pg_temp to public;
+
 do $$
 declare
   seller uuid := gen_random_uuid();
@@ -395,7 +411,7 @@ begin
   -- ---------- F: a partial refund raises its own notice ----------
   insert into public.orders (id, buyer_id, seller_id, status, subtotal_cents, shipping_cents, platform_fee_cents, total_cents, currency) values
     (o_part, buyer, holder, 'paid', 5000, 0, 500, 5000, 'USD');
-  update public.orders set refunded_cents = 1550 where id = o_part;
+  perform pg_temp.refund(o_part, 1550, 'Partial', 'seller:' || holder, 'seller');
   if (select count(*) from public.notifications where kind = 'order_partially_refunded' and href = '/orders/' || o_part and body like '$15.50 %') <> 2
      or exists (select 1 from public.notifications where kind = 'order_partially_refunded' and href = '/orders/' || o_part and body like '%USD%')
      or not exists (select 1 from public.notifications where kind = 'order_partially_refunded' and user_id = buyer and href = '/orders/' || o_part and title = 'Part of your order was refunded')
@@ -404,15 +420,15 @@ begin
       (select string_agg(title || ' / ' || coalesce(body, ''), ' | ') from public.notifications where href = '/orders/' || o_part));
   end if;
   -- A second part: its own amount, not the running total.
-  update public.orders set refunded_cents = 2000 where id = o_part;
+  perform pg_temp.refund(o_part, 450, 'Partial', 'seller:' || holder, 'seller');
   if (select count(*) from public.notifications where kind = 'order_partially_refunded' and href = '/orders/' || o_part and body like '$4.50 %') <> 2 then
     fails := fails || 'FAIL F2: a second partial refund did not give its own amount (N1063)'::text;
   end if;
   -- The rest, making it a full refund, and a card dispute the bank decided: neither is a partial refund from DRVN.
-  update public.orders set refunded_cents = 5000, status = 'refunded' where id = o_part;
+  perform pg_temp.refund(o_part, null, 'The rest', 'seller:' || holder, 'seller');
   insert into public.orders (id, buyer_id, seller_id, status, subtotal_cents, shipping_cents, platform_fee_cents, total_cents, currency) values
     (o_later, buyer, holder, 'paid', 5000, 0, 500, 5000, 'USD');
-  update public.orders set refunded_cents = 2500, cancel_reason = 'Card dispute lost (dp_n1063)' where id = o_later;
+  perform pg_temp.refund(o_later, 2500, 'Card dispute lost (dp_n1063)', 'stripe:dispute_lost', 'system', true);
   if (select count(*) from public.notifications where kind = 'order_partially_refunded' and href = '/orders/' || o_part) <> 4
      or exists (select 1 from public.notifications where kind = 'order_partially_refunded' and href = '/orders/' || o_later) then
     fails := fails || 'FAIL F3: a full refund or a lost card dispute was announced as a partial refund (N1063)'::text;
@@ -421,8 +437,8 @@ begin
   -- An earlier part-refund from DRVN on the same order was announced (two notices); the bank's decision adds none.
   insert into public.orders (id, buyer_id, seller_id, status, subtotal_cents, shipping_cents, platform_fee_cents, total_cents, currency) values
     (o_lost, buyer, holder, 'paid', 5000, 0, 500, 5000, 'USD');
-  update public.orders set refunded_cents = 1000 where id = o_lost;
-  update public.orders set refunded_cents = 5000, status = 'refunded', cancel_reason = 'Card dispute lost (dp_n1063b)' where id = o_lost;
+  perform pg_temp.refund(o_lost, 1000, 'Partial', 'seller:' || holder, 'seller');
+  perform pg_temp.refund(o_lost, null, 'Card dispute lost (dp_n1063b)', 'stripe:dispute_lost', 'system', true);
   if (select count(*) from public.notifications where kind = 'order_partially_refunded' and href = '/orders/' || o_lost) <> 2 then
     fails := fails || format('FAIL F4: a lost card dispute that booked the whole remainder left %s partial-refund notices, not the 2 from the earlier part-refund (N1063)',
       (select count(*) from public.notifications where kind = 'order_partially_refunded' and href = '/orders/' || o_lost));

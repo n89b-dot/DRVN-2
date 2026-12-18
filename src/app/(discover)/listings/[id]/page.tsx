@@ -192,14 +192,14 @@ export default async function ListingPage({
     { data: publicOfferFloor },
   ] = await Promise.all([
     // The viewer's own live offer, so the page points at it instead of
-    // inviting a second one the server would refuse.
+    // inviting a second one the server would refuse. Live as the database
+    // decides it (review finding 16): one past its expiry is over, even
+    // before the sweep closes it.
     user && !isOwn
       ? supabase
-          .from("offers")
+          .rpc("live_listing_offers", { p_listing: listing.id })
           .select("id, amount_cents, counter_amount_cents")
-          .eq("listing_id", listing.id)
           .eq("buyer_id", user.id)
-          .in("status", ["open", "countered"])
           .limit(1)
           .maybeSingle()
       : Promise.resolve({ data: null }),
@@ -265,13 +265,10 @@ export default async function ListingPage({
     // "Mark sold" clicks, which anyone could make; profile_sales_count counts
     // paid orders, as the profile's trust line does.
     supabase.rpc("profile_sales_count", { p_profile: listing.seller_id }),
-    // The owner panel's one open question: offers waiting on them.
+    // The owner panel's one open question: offers waiting on them, by the
+    // same rule as the register's "Under offer" (review finding 16).
     isOwn
-      ? supabase
-          .from("offers")
-          .select("id", { count: "exact", head: true })
-          .eq("listing_id", id)
-          .in("status", ["open", "countered"])
+      ? supabase.rpc("live_listing_offers", { p_listing: id }, { count: "exact", head: true })
       : Promise.resolve({ count: 0 }),
     // The minimum shows only when the seller chose to show it (O-3,
     // migration 20261018100000); the amount otherwise stays private.

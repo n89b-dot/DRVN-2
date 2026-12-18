@@ -49,6 +49,52 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 26 — the seller's counts read live offers by one rule
+
+`20261226110000_seller_live_offer_counts.sql`. Adds one function, `public.live_listing_offers` (caller's rights, signed-in members and the server), and restates `public.seller_listing_stats` and `public.seller_register_tally` to read it. Changes no row.
+
+Review finding 16: the register's rows left out an offer past its expiry that the sweep had not closed, while its tally and the listing page's owner panel still counted it. With 51 listings under offer and one expired, the tally said 51, the rows came to 50, page two of "Under offer" was empty and the page did not fall back to page one. Now all three read `live_listing_offers` (open or countered, no expiry or one still ahead), and the rows break a `created_at` tie by id so pages never repeat or skip a row. Offer RLS still decides which offers a member sees.
+
+`supabase/tests/seller_live_offer_counts_guard.sql` seeds 52 listings with an expired and an ending-now offer among them.
+
+**Order with the app:** migration first. The listing page reads `live_listing_offers` for the owner panel and the buyer's own offer; before the migration those reads fail (the owner count reads as none, and the buyer's own offer is not found).
+
+| File | Applied to |
+| --- | --- |
+| `20261226110000_seller_live_offer_counts.sql` | shared-dev 2026-12-18; staging 2026-12-18 |
+
+## December 26 — a listing save turns the seller's agent on or off once, and never from an old form
+
+`20261226100000_listing_agent_request_outcome.sql`. Adds one column to each of `private.listing_creation_requests` and `private.listing_edit_requests` (`agent_result`), and three functions: `private.listing_agent_stamp` (closed), `public.listing_agent_snapshot` and `public.apply_listing_agent_request` (both for signed-in members only). Restates `public.agent_audit_vocabulary` with `apply_listing_agent_request` added to its tool list, so the agent audit records that capability under its own name; its grants are unchanged. Changes no row.
+
+Review finding 5: a listing form saved the listing, then set the seller's agent in a second call that remembered nothing, so a resent Publish set the agent again from the old form, and an agent the seller had turned off since came back on and made binding counters again. Now the agent step is recorded on the save's own request: the same request answers from that record and never writes twice, a different agent choice under the same request is refused, and the step changes nothing (it answers `stale`) if the agent's rows or the listing have changed since the form opened. The listing save and the agent change stay two transactions, so a refused agent change never undoes a saved listing. `agent_mandate_set` and `agent_mandate_set_status` are called as they are, after the listing and member locks.
+
+`supabase/tests/listing_agent_request_guard.sql` runs the real save and agent functions as the signed-in seller.
+
+**Order with the app:** migration first. The listing edit page reads `listing_agent_snapshot` and the save calls `apply_listing_agent_request`; before the migration the page can't read the agent (the form then leaves it alone) and the save's agent step fails, while the listing itself still saves.
+
+| File | Applied to |
+| --- | --- |
+| `20261226100000_listing_agent_request_outcome.sql` | shared-dev 2026-12-18; staging 2026-12-18 |
+
+## December 26 — a refund's notices come from the refund itself, worded by why DRVN made it
+
+`20261226090000_trusted_refund_notices.sql`. Adds one column, `orders.refund_cause` (members who are a party to the order may read it), restates one function (`public.notify_on_order_status`), drops one trigger and its function (`orders_notify_partial_refund`, `private.notify_on_partial_refund`) and adds one trigger and its function (`refund_operations_record_notice`, `private.record_refund_notice`). Changes no row and no money: `settle_refund_operation`, `purchase_finalize` and the provider ledger are as they were.
+
+Review findings 3, 4 and 14:
+
+- A payment that arrived after its checkout had ended was returned to the buyer without a word, because the order keeps its ended status and the notice was raised by a change of status. Now the order records `late_capture` when that refund is reserved, the buyer is told at once ("Your payment arrived after checkout ended") and again when it has been returned ("Your payment was refunded"); the seller, who never had the sale, is told nothing.
+- A refund's words were picked by matching the order's cancel reason, which is the seller's own text when they cancel: "Card dispute lost (…)" typed by a seller announced a bank dispute. A refund's notices, full or part, are now raised when its operation settles, once, and worded by who asked for it (`requested_by` and `actor_role`, written by DRVN). A lost card dispute is booked as `stripe:dispute_lost` (the app change in the same pull request); a dashboard refund stays `stripe:external` and gets the ordinary words. A replacement for a refund the provider failed after it had settled keeps the order's cause and announces nothing again.
+- A checkout that ended unpaid told the buyer everything in it was back on sale, which a suspended seller's part is not. It now says "The hold was released."
+
+`supabase/tests/plain_order_notices_guard.sql` and the new `supabase/tests/trusted_refund_notices_guard.sql` run the real refund and capture functions; `order_email_outbox_guard.sql`, `purchase_guard.sql` and `remediation_guard.sql` now refund through them too, since editing the order row no longer announces a refund. Existing rows are test data: no backfill.
+
+**Order with the app:** migration first. The app reads `orders.refund_cause` on the order page, the Orders list and the order emails; before the migration that read fails.
+
+| File | Applied to |
+| --- | --- |
+| `20261226090000_trusted_refund_notices.sql` | shared-dev 2026-12-18; staging 2026-12-18 |
+
 ## December 24 — "Fits my garage" and one vehicle walk the fit index, newest first
 
 `20261224090000_marketplace_fit_walk.sql`. Restates one function, `public.marketplace_query_sql`, with `create or replace`: its arguments, owner, access, `SECURITY INVOKER` and search path stay as they are. Changes no row.

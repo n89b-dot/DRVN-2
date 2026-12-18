@@ -21,7 +21,7 @@ vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/payments/connect", () => ({ sellerCanPublish: async () => true }));
 vi.mock("@/lib/media-lifecycle", () => ({ deleteMediaIfUnreferenced: vi.fn(), finalizeMediaUrls: vi.fn(), scheduleMediaCleanup: vi.fn() }));
 vi.mock("@/lib/listing-import/consume", () => ({ consumeListingImport: vi.fn() }));
-vi.mock("@/features/agent/actions", () => ({ saveListingAgent: vi.fn() }));
+vi.mock("@/features/agent/actions", () => ({ saveListingAgentForRequest: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: "seller" } } }) },
