@@ -65,7 +65,7 @@ typography:
   label:        { fontSize: "12px", fontWeight: 500, lineHeight: 1.35 }
 
 spacing: [4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96]
-touch: { minimum: "40px", control: "44px", small: "32px pill, 40px reach" }
+touch: { minimum: "40px", control: "44px", small: "32px pill, 40px reach", large: "56px pill" }
 
 rounded:
   pill:  "999px"  # anything you press
@@ -187,7 +187,7 @@ The moon icon is the only theme control for members: in the top bar on a wide sc
 
 ## Shape
 
-Anything you press is a pill, 44px tall. A small pill, 32px in the small type, sits beside larger words it must not outweigh (Clear beside Home's sentence); an invisible edge round it keeps its reach at 40px. Anything that holds things is a block with soft corners. A photo inside a block has corners that run parallel to the block's.
+Anything you press is a pill, 44px tall. A page's one main action (Buy now, an offer's Accept, the front door's first button) may be the large pill, 56px with its words at 17px. A small pill, 32px in the small type, sits beside larger words it must not outweigh (Clear beside Home's sentence); an invisible edge round it keeps its reach at 40px. A chip, a pill you choose with (a filter, a category, a grade), is a step under a button: the small type at the control's weight, 40px tall. A segmented pair is a page's tabs and keeps the control type. Anything that holds things is a block with soft corners. A photo inside a block has corners that run parallel to the block's.
 
 Parts are photographed at **4:3 or square**, never taller than wide. A car is the member's own photo. When there is none, the space is held by a plain grey block with the garage mark. Nothing is written over a photo of a car.
 

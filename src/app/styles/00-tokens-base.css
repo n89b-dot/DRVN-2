@@ -130,6 +130,7 @@
   --text-price-22: 22px;
   --text-title-22: 22px;
   --text-body-17: 17px;
+  --text-control-17: 17px; /* the large pill's words (Button size "l") */
   --text-body-15: 15px;
   --text-small-13: 13px;
   --text-label-11: 11px;
@@ -285,6 +286,8 @@
   /* Touch: nothing a thumb has to hit is under 40px; a control is 44. */
   --touch: 40px;
   --touch-control: 44px;
+  /* The large pill: a page's one main action (Buy now). */
+  --touch-large: 56px;
 
   /* Bottom-surface contract — one number every fixed bottom bar (buybar,
      savebar, thread composer) and every page-clearance rule agree on: the
