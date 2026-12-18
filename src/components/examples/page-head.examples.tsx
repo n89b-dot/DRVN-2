@@ -29,10 +29,6 @@ export const LongCarName: Example = {
   ),
 };
 
-export const Revealed: Example = {
-  name: "Revealed on entry",
-  render: () => <PageHead reveal eyebrow="Marketplace" title="Used parts off modified cars" />,
-};
 
 export const Task: Example = {
   name: "A task head, its sub line kept on a phone",

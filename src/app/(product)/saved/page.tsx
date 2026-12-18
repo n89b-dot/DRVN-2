@@ -244,7 +244,7 @@ export default async function SavedPage({
   const sortHref = (next: SortKey) => withParams({ q: query || undefined }, { sort: next === "price" ? "price" : undefined, tab: undefined, page: undefined });
 
   const parts = (
-    <Block as="section" aria-label="Parts" reveal>
+    <Block as="section" aria-label="Parts">
       <TileHead as="h2" label="Parts" />
       {totalListingSaves > 0 && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -288,7 +288,7 @@ export default async function SavedPage({
   );
 
   const searchesBlock = searches.length > 0 && (
-    <Block as="section" aria-label="Searches" reveal>
+    <Block as="section" aria-label="Searches">
       <TileHead as="h2" label="Searches" />
       {/* Named from what's set, so searches saved before names said
           "2003 BMW M3 · KW" read the same as new ones. */}
@@ -304,7 +304,7 @@ export default async function SavedPage({
   );
 
   const carsBlock = totalCarSaves > 0 && (
-    <Block as="section" aria-label="Cars" reveal>
+    <Block as="section" aria-label="Cars">
       <TileHead as="h2" label="Cars" />
       <RowList>
         {savedCars.map((car) => (
@@ -330,7 +330,7 @@ export default async function SavedPage({
   return (
     // One measure with Cart and Notifications (the bar's three icons).
     <PageFrame width="wide">
-      <PageHead reveal task eyebrow="Saved">
+      <PageHead task eyebrow="Saved">
         <Statement>
           <strong>Everything</strong> you&apos;re keeping an eye on.
         </Statement>
@@ -348,7 +348,6 @@ export default async function SavedPage({
       {failed ? (
         <EmptyState
           hero
-          reveal
           title="We couldn't load what you've saved"
           action={<ButtonLink href={withParams(currentParams, {})}>Try again</ButtonLink>}
         >
@@ -359,7 +358,6 @@ export default async function SavedPage({
         <EmptyState
           icon="bookmark"
           hero
-          reveal
           title="Nothing saved yet"
           action={
             <ButtonLink href="/marketplace" variant="live">
@@ -386,7 +384,7 @@ export default async function SavedPage({
         </Deck>
       ) : (
         <Deck as="div">
-          <Block as="section" aria-label="Sellers you follow" reveal>
+          <Block as="section" aria-label="Sellers you follow">
             <TileHead as="h2" label="Sellers you follow" />
             {sellerCount > 0 ? (
               <>

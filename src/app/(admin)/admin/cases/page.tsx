@@ -74,7 +74,6 @@ export default async function AdminCasesPage({
   return (
     <>
       <PageHead
-        reveal
         eyebrow="Cases"
         figure={
           !resolved && oldestDays != null

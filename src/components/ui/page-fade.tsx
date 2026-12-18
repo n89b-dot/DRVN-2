@@ -3,6 +3,8 @@
 import * as React from "react";
 import type { ReactNode } from "react";
 
+import { arrivePage } from "@/lib/motion/arrive";
+
 /**
  * PageFade — DESIGN.md, "Movement": you change page, a short fade.
  *
@@ -20,6 +22,9 @@ import type { ReactNode } from "react";
  * React shows the new page's own content when the fade ends, at most
  * 140ms later). e2e/page-fade.spec.ts holds this.
  *
+ * Coming from another section, the page's first screen also rises into
+ * place, top first, at most six steps (Arrive, `src/lib/motion/arrive.ts`).
+ *
  * The browser's view transitions draw it (React's `<ViewTransition>`); the
  * time lives in `10-unlayered-motion.css` (`.tuner-page`). Where a browser
  * has no view transitions, or React has no `ViewTransition`, the page simply
@@ -33,6 +38,12 @@ const ViewTransition = (React as { ViewTransition?: React.ComponentType<{
 }> }).ViewTransition;
 
 export function PageFade({ children }: { children: ReactNode }) {
+  // Arrive: a template mounts again on a change of page, so this is the
+  // moment a page is drawn. Coming from another section, its first screen
+  // rises into place (src/lib/motion/arrive.ts says when).
+  React.useLayoutEffect(() => {
+    arrivePage();
+  }, []);
   if (!ViewTransition) return <>{children}</>;
   return (
     <ViewTransition exit="tuner-page" enter="none" default="none">

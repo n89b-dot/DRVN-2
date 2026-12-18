@@ -59,7 +59,7 @@ export default function FeesPage() {
             `.spec` put "fee $5.80 → seller gets $52.20" in one right-aligned
             cell, which broke mid-phrase on phones; each number now has its
             own column, so the key figures scan down a line. */}
-        <Block reveal>
+        <Block>
           <TileHead label="Worked examples" />
           <table className="feetable">
             <thead>
@@ -98,7 +98,7 @@ export default function FeesPage() {
           </Note>
         </Block>
 
-        <Block stagger={1}>
+        <Block>
           <TileHead label="What the buyer pays" />
           <p className="text-body leading-relaxed">
             The item price plus shipping. When the seller sets the shipping, the listing shows it and
@@ -109,7 +109,7 @@ export default function FeesPage() {
           </p>
         </Block>
 
-        <Block stagger={2}>
+        <Block>
           <TileHead label="Why charge from day one" />
           <p className="text-body leading-relaxed">
             Because introducing a fee later, once people have built their listings around free, is a
@@ -118,7 +118,7 @@ export default function FeesPage() {
         </Block>
 
         {paymentsAreLive() && (
-          <Block stagger={3}>
+          <Block>
             <TileHead label="Payments are live" />
             <p className="text-body leading-relaxed">
               Payments run live through Stripe: orders move real money and payouts are made on the

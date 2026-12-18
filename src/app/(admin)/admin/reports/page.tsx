@@ -185,7 +185,6 @@ export default async function AdminReportsPage({
   return (
     <>
       <PageHead
-        reveal
         eyebrow="Reports"
         figure={oldest != null ? { value: oldest, unit: oldest === 1 ? "day" : "days", label: "the oldest has waited" } : undefined}
       >

@@ -161,7 +161,6 @@ export default async function AdminDisputesPage({
   return (
     <>
       <PageHead
-        reveal
         eyebrow="Disputes"
         figure={
           openDisputes > 0

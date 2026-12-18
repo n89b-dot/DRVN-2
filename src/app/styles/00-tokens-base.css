@@ -247,8 +247,6 @@
   /* A rolling figure turns its units first, each column this much after
      the one to its right, as a real counter turns. */
   --t-roll-step: 45ms;
-  /* A dimension line drawing itself in. */
-  --t-draw: 650ms;
   /* The theme turning over: the red line's one crossing. */
   --t-turn: 620ms;
   /* DESIGN.md, Movement, "The patterns, with their times". */

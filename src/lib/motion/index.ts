@@ -84,7 +84,6 @@ export const durations = {
   fast: 0.14,
   standard: 0.26,
   move: 0.58,
-  draw: 0.65,
 } as const;
 
 /** How far a press gives. CSS `--press-scale`. */
@@ -169,7 +168,6 @@ export const transitions = {
   fast: { duration: durations.fast, ease } satisfies Transition,
   standard: { duration: durations.standard, ease } satisfies Transition,
   move: { duration: durations.move, ease } satisfies Transition,
-  draw: { duration: durations.draw, ease } satisfies Transition,
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -209,20 +207,6 @@ export const listItem: Variants = {
   },
 };
 
-/**
- * Reveal-on-scroll — the Rv contract: rise ~12px with the spring curve.
- * Matches the retired `.rv → .is-in` CSS so existing pages read identically.
- * Dynamic: pass the entry delay (seconds) through `custom`.
- */
-export const reveal: Variants = {
-  hidden: { opacity: 0, y: distances.medium, scale: 0.985 },
-  visible: (delay: number = 0) => ({
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { ...transitions.move, delay, opacity: { ...transitions.move, ease: "easeOut", delay } },
-  }),
-};
 
 /** Expand/collapse for disclosure regions driven by Motion height animation. */
 export const expand: Variants = {

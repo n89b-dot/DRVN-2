@@ -73,7 +73,6 @@ export default async function TermsPage() {
   return (
     <>
       <PageHead
-        reveal
         eyebrow={<>Terms of Service · updated {UPDATED}</>}
         title="The ground rules."
         sub="DRVN is a home for modified cars and a marketplace for the parts that come off them. These terms cover what you can expect from us, and what we expect from you."

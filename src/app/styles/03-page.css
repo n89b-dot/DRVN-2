@@ -378,15 +378,12 @@
     color: var(--ink-3);
   }
 
-  /* horizontal draw-in for dims inside revealed tiles */
+  /* a horizontal dimension line */
   .dimline-h {
     height: 1px;
     background: var(--dimline);
     position: relative;
     margin: 8px 0;
-    transform-origin: left;
-    transform: scaleX(0);
-    transition: transform var(--t-draw) var(--ease-settle) 120ms;
   }
   .dimline-h::before,
   .dimline-h::after {
@@ -402,9 +399,6 @@
   }
   .dimline-h::after {
     right: 0;
-  }
-  .is-in .dimline-h {
-    transform: scaleX(1);
   }
 
   /* A status tag: a small pill of words in sentence case, told by its

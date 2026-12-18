@@ -90,7 +90,6 @@ export default async function AdminOrdersPage({
   return (
     <>
       <PageHead
-        reveal
         title="Orders"
         sub={<>Search by order id, payment reference (pi_…), or either party&apos;s username.</>}
       />

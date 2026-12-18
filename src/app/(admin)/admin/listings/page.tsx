@@ -81,7 +81,6 @@ export default async function AdminListingsPage({
   return (
     <>
       <PageHead
-        reveal
         title="Listings"
         sub="Takedowns are recorded with a reason the seller sees; restores land as paused."
       />

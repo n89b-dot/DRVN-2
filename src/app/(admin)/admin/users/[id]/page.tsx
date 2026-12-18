@@ -119,7 +119,6 @@ export default async function AdminUserPage({
       </nav>
 
       <PageHead
-        reveal
         eyebrow={`@${user.username ?? "—"} · joined ${dateSaid(user.createdAt)}${user.isAdmin ? " · console admin" : ""}`}
       >
         {/* The state is the first word, in ink; the person follows in grey. */}

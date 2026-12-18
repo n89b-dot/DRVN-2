@@ -348,7 +348,6 @@ export default async function OrdersPage({
     <PageFrame>
       <SellingNav current="orders" />
       <PageHead
-        reveal
         task
         eyebrow={
           <>
@@ -461,7 +460,7 @@ export default async function OrdersPage({
         ) : rows.length > 0 ? (
           // A white block: the rows are the page's content, not a summary
           // beside it (they had looked grey beside Offers' white).
-          <Block stagger={1}>
+          <Block>
             <TileHead
               label={
                 <>

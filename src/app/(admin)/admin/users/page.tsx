@@ -76,7 +76,6 @@ export default async function AdminUsersPage({
   return (
     <>
       <PageHead
-        reveal
         title="Users"
         sub={<>Suspension pauses a seller&apos;s live stock and blocks new listings; the database enforces both. Admin membership is managed in SQL, never from here.</>}
       />

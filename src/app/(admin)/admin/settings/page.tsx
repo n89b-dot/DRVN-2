@@ -114,7 +114,7 @@ export default async function AdminSettingsPage() {
 
   return (
     <>
-      <PageHead reveal eyebrow="Settings">
+      <PageHead eyebrow="Settings">
         <Statement size="s">
           <strong>What the console can change</strong> from here.
         </Statement>

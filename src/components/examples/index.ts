@@ -133,7 +133,6 @@ import * as RowList from "./row-list.examples";
 import * as RowMeta from "./row-meta.examples";
 import * as RowTitle from "./row-title.examples";
 import * as Ruler from "./ruler.examples";
-import * as Rv from "./rv.examples";
 import * as Said from "./said.examples";
 import * as ScrollActiveIntoView from "./scroll-active-into-view.examples";
 import * as SearchField from "./search-field.examples";
@@ -310,7 +309,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   RowMeta,
   RowTitle,
   Ruler,
-  Rv,
   Said,
   ScrollActiveIntoView,
   SearchField,

@@ -247,7 +247,7 @@ export default async function SellerListingsPage({
   return (
     <PageFrame>
       <SellingNav current="listings" />
-      <PageHead reveal task>
+      <PageHead task>
         <SectionLabel>My listings</SectionLabel>
         <Statement>
           <strong>Every part</strong> you&apos;ve listed.

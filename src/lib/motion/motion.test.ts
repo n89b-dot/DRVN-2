@@ -28,7 +28,6 @@ describe("movement values, CSS and Motion", () => {
       ["settle", "t-settle"],
       ["roll", "t-roll"],
       ["rollStep", "t-roll-step"],
-      ["draw", "t-draw"],
       ["grow", "t-grow"],
       ["choose", "t-choose"],
       ["unfold", "t-unfold"],

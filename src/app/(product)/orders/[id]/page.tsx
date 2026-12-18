@@ -537,7 +537,6 @@ export default async function OrderDetailPage({
 
       <SellingNav current="orders" />
       <PageHead
-        reveal
         task
         eyebrow={
           <>
@@ -680,7 +679,7 @@ export default async function OrderDetailPage({
           {/* A dispute and a return are what the order is waiting on: first,
               in the wide column (right under the top on a phone). */}
           {order.status === "disputed" && (
-            <Block quiet reveal>
+            <Block quiet>
               <TileHead label="Dispute" end={<Badge tone={order.dispute_escalated_at ? "live" : "spent"}>
                   {order.dispute_escalated_at
                     ? "With DRVN support"
@@ -845,7 +844,7 @@ export default async function OrderDetailPage({
           {/* Return / RMA (0055): its own tile — goods moving back is a
               domain, not another order status. */}
           {activeReturn && (
-            <Block id="return" quiet stagger={1} className="jumptarget">
+            <Block id="return" quiet className="jumptarget">
               <TileHead
                 label="Return"
                 end={
@@ -923,7 +922,7 @@ export default async function OrderDetailPage({
             </Block>
           )}
 
-          <Block reveal>
+          <Block>
             <SectionLabel variant="heading">
               What&apos;s on this order
             </SectionLabel>
@@ -1035,7 +1034,7 @@ export default async function OrderDetailPage({
           </Block>
 
           {canReview && (
-            <Block stagger={3}>
+            <Block>
               <SectionLabel variant="heading">
                 Rate this trade
               </SectionLabel>
@@ -1046,7 +1045,7 @@ export default async function OrderDetailPage({
           )}
 
           {reviewWindowOpen && buyerUnproven && (
-            <Block stagger={3}>
+            <Block>
               <SectionLabel variant="heading">
                 Rate this trade
               </SectionLabel>
@@ -1055,7 +1054,7 @@ export default async function OrderDetailPage({
           )}
 
           {myReview && (
-            <Block stagger={3}>
+            <Block>
               <SectionLabel variant="heading">Your review</SectionLabel>
               <p className="mt-2">
                 <RatingStars rating={myReview.rating} className="!ml-0" />
@@ -1065,7 +1064,7 @@ export default async function OrderDetailPage({
         </div>
 
         <div className="grid grid-cols-1 gap-4">
-          <Block reveal quiet>
+          <Block quiet>
             <TileHead label={<>{isSeller ? "Payout breakdown" : "Payment summary"}</>} end={<SectionLabel>{order.currency}</SectionLabel>} />
             {/* Werkbank C3 — the seller's side is arithmetic they can check
                 line by line, so every step is its own ruled row rather than a
@@ -1136,7 +1135,7 @@ export default async function OrderDetailPage({
             )}
           </Block>
 
-          <Block stagger={1}>
+          <Block>
             <SectionLabel variant="heading" className="block">
               {isBuyer ? "The seller" : "The buyer"}
             </SectionLabel>
@@ -1205,7 +1204,7 @@ export default async function OrderDetailPage({
           {/* Shipment tracking (0052): parcel-level truth for both parties —
               per-parcel detail lives here rather than in more order states. */}
           {liveShipments.length > 0 && (
-            <Block stagger={2}>
+            <Block>
               <SectionLabel variant="heading">Tracking</SectionLabel>
               <div className="mt-2 grid gap-3">
                 {liveShipments.map((shipment) => {
@@ -1248,7 +1247,7 @@ export default async function OrderDetailPage({
               it available and the handoff itself both stay possible; the
               case stays open (pickup_mint_pass / pickup_redeem). */}
           {isSeller && caseBeforeDispatch && order.is_collection && (
-            <Block stagger={3}>
+            <Block>
               <SectionLabel variant="heading">Pickup</SectionLabel>
               <Note>
                 {order.pickup_ready_at
@@ -1269,7 +1268,7 @@ export default async function OrderDetailPage({
             caseHandoffOpen &&
             order.is_collection &&
             order.pickup_ready_at && (
-              <Block stagger={3}>
+              <Block>
                 <SectionLabel variant="heading">Pickup Pass</SectionLabel>
                 <div className="mt-3">
                   <PickupPassPanel orderId={id} />
@@ -1278,7 +1277,7 @@ export default async function OrderDetailPage({
             )}
 
           {dispatchTile && (
-            <Block id="dispatch" stagger={3} className="jumptarget">
+            <Block id="dispatch" className="jumptarget">
               <SectionLabel variant="heading">Dispatch</SectionLabel>
               {order.status === "disputed" ? (
                 <Note>
@@ -1321,7 +1320,7 @@ export default async function OrderDetailPage({
           )}
 
           {isSeller && ["pending", "paid"].includes(order.status) && (
-            <Block quiet stagger={4}>
+            <Block quiet>
               <SectionLabel variant="heading">
                 Can&apos;t fulfil this?
               </SectionLabel>
@@ -1337,7 +1336,7 @@ export default async function OrderDetailPage({
 
           {isBuyer &&
             ["shipped", "delivered", "completed"].includes(order.status) && (
-              <Block quiet stagger={4}>
+              <Block quiet>
                 <SectionLabel variant="heading">
                   Something wrong?
                 </SectionLabel>
@@ -1375,7 +1374,7 @@ export default async function OrderDetailPage({
             )}
 
           {shopReturn === "unknown" && (
-            <Block stagger={5}>
+            <Block>
               <SectionLabel variant="heading">Returns</SectionLabel>
               <Note className="mt-3">
                 We couldn&apos;t read this order&apos;s return policy just now, so we can&apos;t say whether the shop takes
@@ -1385,7 +1384,7 @@ export default async function OrderDetailPage({
           )}
 
           {canRequestShopReturn && shopReturnDeadline && frozenPolicy && (
-            <Block stagger={5}>
+            <Block>
               <SectionLabel variant="heading">Returns</SectionLabel>
               <div className="mt-3">
                 <RequestShopReturnForm

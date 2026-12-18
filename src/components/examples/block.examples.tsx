@@ -1,4 +1,4 @@
-import { Block, SectionLabel, TextLink, TileHead } from "@/components/ui";
+import { Block, SectionLabel, TileHead } from "@/components/ui";
 
 import { LISTINGS, LONG_CAR_NAME } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
@@ -41,17 +41,6 @@ export const Link: Example = {
   ),
 };
 
-export const Reveal: Example = {
-  name: "Comes in with the page",
-  render: () => (
-    <div className="max-w-[480px]">
-      <Block reveal>
-        <p className="text-body">Arrives with the page&apos;s entrance movement.</p>
-        <TextLink href="/orders">All orders →</TextLink>
-      </Block>
-    </div>
-  ),
-};
 
 export const Choice: Example = {
   name: "One choice to press",

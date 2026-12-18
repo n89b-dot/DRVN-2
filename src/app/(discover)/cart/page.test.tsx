@@ -38,9 +38,6 @@ vi.mock("@/lib/checkout-data", () => ({ loadOwnCheckoutHolds: mocks.holds }));
 vi.mock("@/lib/payments/provider", () => ({ paymentsAreLive: () => false }));
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/features/commerce/cart-remove-button", () => ({ CartRemoveButton: () => <button>Remove</button> }));
-vi.mock("@/components/livesheet", () => ({
-  Rv: ({ children, className }: { children: ReactNode; className?: string }) => <div className={className}>{children}</div>,
-}));
 
 const { default: CartPage } = await import("./page");
 

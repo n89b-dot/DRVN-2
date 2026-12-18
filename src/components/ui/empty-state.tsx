@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { Rv } from "@/components/livesheet";
 import { cx } from "@/lib/format";
 
 import { Block } from "./block";
@@ -16,15 +15,13 @@ import { SectionLabel } from "./section-label";
  *
  * `icon` names what is missing (Saved passes the bookmark); with none, no
  * mark is drawn. `action` renders after the body — a `ButtonLink`, a
- * `TextLink`, or a short form. `reveal` brings it in with the page's entrance
- * movement.
+ * `TextLink`, or a short form.
  */
 export function EmptyState({
   icon,
   title,
   children,
   action,
-  reveal = false,
   hero = false,
   className,
 }: {
@@ -38,7 +35,6 @@ export function EmptyState({
   /** Body copy — rendered inside the `<p>`. */
   children?: ReactNode;
   action?: ReactNode;
-  reveal?: boolean;
   className?: string;
 }) {
   const body = (
@@ -54,7 +50,6 @@ export function EmptyState({
     </>
   );
   const cls = cx("undrawn", hero && "undrawn--hero", className);
-  if (reveal) return <Rv className={cls}>{body}</Rv>;
   return <div className={cls}>{body}</div>;
 }
 

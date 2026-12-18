@@ -1,6 +1,5 @@
 import { createElement, type ReactNode } from "react";
 
-import { Rv } from "@/components/livesheet";
 import { cx } from "@/lib/format";
 import { Readout } from "./readout";
 import { SectionLabel } from "./section-label";
@@ -10,7 +9,8 @@ import { SectionLabel } from "./section-label";
  * sub line — previously hand-assembled as `<Rv as="header" className="pagehead">`
  * on 40+ pages. Extra rows (actions, `.pagehead__row`) go in `children`.
  *
- * Headings are visible in server HTML. Opt into reveal only for secondary UI.
+ * Headings are visible in server HTML. Coming from another section, the head
+ * is the first thing to rise into place (Arrive, `PageFade`).
  */
 export function PageHead({
   eyebrow,
@@ -18,7 +18,6 @@ export function PageHead({
   sub,
   task = false,
   keepSub = false,
-  reveal = false,
   titleAs = "h1",
   figure,
   className,
@@ -37,7 +36,6 @@ export function PageHead({
   /** Keep the sub line on a phone, where a task head drops it: for a line
    *  that says something the page shows nowhere else. */
   keepSub?: boolean;
-  reveal?: boolean;
   /** `p` where the page's h1 is further down: the thing open beside a list
    *  (a Settings pane), so the page still has one h1. */
   titleAs?: "h1" | "p";
@@ -80,14 +78,7 @@ export function PageHead({
   );
 
   const cls = cx("pagehead", task && "pagehead--task", drawFigure && "pagehead--figure", className);
-  if (!reveal) {
-    return <header className={cls}>{content}</header>;
-  }
-  return (
-    <Rv as="header" className={cls}>
-      {content}
-    </Rv>
-  );
+  return <header className={cls}>{content}</header>;
 }
 
 /**

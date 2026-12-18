@@ -30,7 +30,7 @@ export const metadata = {
 export default function ProtectionPage() {
   return (
     <>
-      <PageHead reveal eyebrow="Protection · plainly">
+      <PageHead eyebrow="Protection · plainly">
         <Statement>
           <strong>Used parts, honestly sold.</strong> Backed up.
         </Statement>
@@ -44,7 +44,7 @@ export default function ProtectionPage() {
       <Prose foot={<LegalPages current="protection" />}>
       <Deck as="section">
         {/* ---------- The listing is the contract ---------- */}
-        <Block reveal quiet>
+        <Block quiet>
           <SectionLabel variant="heading">The listing is the contract</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Everything a seller represents on a listing — the photos, description, part numbers,
@@ -59,7 +59,7 @@ export default function ProtectionPage() {
         </Block>
 
         {/* ---------- Grades ---------- */}
-        <Block stagger={1}>
+        <Block>
           <SectionLabel variant="heading">Condition grades</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Used parts carry a seller-declared letter grade. The scale is deliberately short and
@@ -91,7 +91,7 @@ export default function ProtectionPage() {
         </Block>
 
         {/* ---------- Checklists ---------- */}
-        <Block stagger={2}>
+        <Block>
           <SectionLabel variant="heading">Condition checklists</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Alongside the grade, sellers answer a short checklist that changes with the kind of
@@ -107,7 +107,7 @@ export default function ProtectionPage() {
         </Block>
 
         {/* ---------- Fitment ---------- */}
-        <Block stagger={3}>
+        <Block>
           <SectionLabel variant="heading">Fitment — always seller-stated</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Sellers declare what a part fits as structured rows — make, model, year range — plus
@@ -128,7 +128,7 @@ export default function ProtectionPage() {
         </Block>
 
         {/* ---------- The dispute process ---------- */}
-        <Block quiet stagger={4}>
+        <Block quiet>
           <SectionLabel variant="heading">If something&apos;s wrong: the process</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Problems are handled on the order page, in the open, with a clock on every step. Valid
@@ -202,7 +202,7 @@ export default function ProtectionPage() {
         </Block>
 
         {/* ---------- Returns ---------- */}
-        <Block quiet stagger={4}>
+        <Block quiet>
           <SectionLabel variant="heading">When the part goes back: returns</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             When a resolution requires the item back, the refund waits for the item — a seller is
@@ -259,7 +259,7 @@ export default function ProtectionPage() {
         </Block>
 
         {/* ---------- Seller protection ---------- */}
-        <Block stagger={5}>
+        <Block>
           <SectionLabel variant="heading">Sellers are protected too</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             The same records that protect buyers protect sellers: the frozen listing snapshot
@@ -273,7 +273,7 @@ export default function ProtectionPage() {
         </Block>
 
         {/* ---------- Accountability ---------- */}
-        <Block stagger={6}>
+        <Block>
           <SectionLabel variant="heading">Accountability, both directions</SectionLabel>
           <p className="mt-2 text-body leading-relaxed">
             Disputes a seller loses — refunds accepted, forced, or automatic — go on their record

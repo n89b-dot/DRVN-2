@@ -87,7 +87,7 @@ export default async function AdminOverviewPage() {
 
   return (
     <>
-      <PageHead reveal eyebrow="Operations">
+      <PageHead eyebrow="Operations">
         <Statement size="s">
           {waiting.length > 0 ? (
             <>
