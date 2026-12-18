@@ -2052,6 +2052,30 @@
 
   /* Statement: grey, with the words that carry it (<strong>) in black; with
      none picked out, all black. Phone sizes here, wide ones below. */
+  /* ---------- Lead: a page's few sentences after its statement ----------
+     18 on a phone, 20 from 768px, weight 500. The picked words black, the
+     rest the dark grey (the statement's lighter tone is for 24px and up). */
+  .lead {
+    margin: 0;
+    max-width: 34ch;
+    font-size: var(--text-lead);
+    line-height: var(--text-lead--line-height);
+    letter-spacing: var(--text-lead--letter-spacing);
+    font-weight: var(--text-lead--font-weight);
+    color: var(--ink-2);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .lead strong,
+  .lead b {
+    font-weight: inherit;
+    color: var(--ink);
+  }
+  @media (min-width: 768px) {
+    .lead {
+      font-size: var(--text-lead-wide);
+    }
+  }
   .statement {
     margin: 0;
     font-size: var(--text-statement-s);

@@ -13,6 +13,7 @@ import {
   Breadcrumb,
   type LineFact,
 } from "@/components/ui";
+import { firstName } from "@/components/profile/helpers";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { showAskAgent } from "@/lib/agent/show-ask";
 import { LikeButton, SaveButton } from "@/features/social/buttons";
@@ -249,7 +250,10 @@ export default async function CarPage({
         actions={
           isOwner ? (
             <>
-              <ButtonLink href={`/garage/${car.id}/edit`}>Manage</ButtonLink>
+              {/* The next thing to do with your own car, then the Garage's
+                  view of it: the same place the Garage card's Manage opens. */}
+              <ButtonLink variant="live" href={`/sell?car=${car.id}`}>List a part off it</ButtonLink>
+              <ButtonLink href={`/garage?car=${car.id}`}>Manage</ButtonLink>
               {/* "Update my build" and parts for this car, from the agent (A3c). */}
               {agentChat && <AskAgentButton about={{ kind: "car", id: car.id }} />}
             </>
@@ -287,11 +291,16 @@ export default async function CarPage({
       />
 
       {/* N53: anyone but the owner can flag a car's details, words or
-          photos; and the builder's shop is one tap away. */}
-      {!isOwner && (
+          photos; and the builder's shop is one tap away. The owner gets the
+          way back to their Garage instead. */}
+      {isOwner ? (
+        <div className="mt-10 flex justify-end">
+          <TextLink tone="quiet" href="/garage">Your garage →</TextLink>
+        </div>
+      ) : (
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
           <ReportButton subjectType="car" subjectId={car.id} subjectLabel="this car" triggerLabel="Report this car" isLoggedIn={Boolean(user)} />
-          {owner?.username && <TextLink href={profileHref(owner.username, "parts")}>{owner.display_name ?? `@${owner.username}`}&apos;s shop →</TextLink>}
+          {owner?.username && <TextLink tone="quiet" href={profileHref(owner.username, "parts")}>{firstName(owner.display_name, owner.username)}&apos;s shop →</TextLink>}
         </div>
       )}
 
