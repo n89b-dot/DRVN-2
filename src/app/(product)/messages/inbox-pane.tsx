@@ -41,6 +41,13 @@ export function inboxQuery(params: InboxParams, overrides: Record<string, string
   return withParams("", {}, values);
 }
 
+export type Inbox = Awaited<ReturnType<typeof loadInbox>>;
+
+/** One page of the people list, as the params ask for it. */
+export function readInbox(supabase: Supabase, me: string, params: InboxParams): Promise<Inbox> {
+  return loadInbox(supabase, me, { filter: params.filter, query: params.q, page: params.page });
+}
+
 /**
  * How long ago, coarse and timezone-free — this renders on the server, where
  * a clock time would be the server's zone, not the reader's.
@@ -70,15 +77,21 @@ export async function InboxPane({
   me,
   params,
   activeId,
+  peekId,
+  loaded,
 }: {
   supabase: Supabase;
   me: string;
   params: InboxParams;
   /** The open conversation (or the order/offer id a new one was opened by). */
   activeId?: string;
+  /** The newest, open beside the list on a wide screen without being read. */
+  peekId?: string;
+  /** The list, when the page has already read it (to pick the peek). */
+  loaded?: Inbox;
 }) {
   const [inbox, questions] = await Promise.all([
-    loadInbox(supabase, me, { filter: params.filter, query: params.q, page: params.page }),
+    loaded ?? readInbox(supabase, me, params),
     loadOpenQuestions(supabase),
   ]);
   const base = activeId ? `/messages/${activeId}` : "/messages";
@@ -163,16 +176,22 @@ export async function InboxPane({
             <ConversationRow
               key={row.id}
               href={`/messages/${row.id}${inboxQuery(params)}`}
-              active={row.id === activeId}
+              active={row.id === activeId || row.id === peekId}
+              peek={row.id === peekId}
               name={row.person.name}
               avatar={row.person.avatar}
               when={row.lastAt}
               whenLabel={row.lastAt ? sinceLabel(row.lastAt) : null}
               preview={row.preview}
               unread={row.unread}
-              deals={inboxDeals(row.deals).map((deal) => (
-                <DealChip key={deal.key} side={deal.side} title={shortTitle(deal.title)} label={deal.label} tone={deal.tone} />
-              ))}
+              deals={(() => {
+                // One line: the deal first in line (an open one before a
+                // closed one), and how many more there are between you.
+                const [deal] = inboxDeals(row.deals, 1);
+                return deal ? (
+                  <DealChip plain side={deal.side} title={shortTitle(deal.title)} label={deal.label} tone={deal.tone} more={row.deals.length - 1} />
+                ) : undefined;
+              })()}
             />
           ))}
         </nav>
