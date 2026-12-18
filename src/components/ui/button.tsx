@@ -23,6 +23,11 @@ import { cx } from "@/lib/format";
  *   release and remove actions inside ledgers and lists.
  * - `quiet-destructive` — the same, for a row-level action that ends or
  *   removes something (delete a draft, withdraw).
+ *
+ * Sizes: `m` (default) is the 44px control. `s` is a 32px pill in the small
+ * type, for an action that sits beside larger words and must not outweigh
+ * them (Clear beside Home's sentence). Its reach is still 40px tall: an
+ * invisible edge round it takes the tap (DESIGN.md, touch minimum).
  */
 export type ButtonVariant = "default" | "live" | "ghost" | "destructive" | "quiet" | "quiet-destructive";
 
@@ -37,13 +42,17 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   "quiet-destructive": "relbtn relbtn--danger !static",
 };
 
+export type ButtonSize = "m" | "s";
+
 /** Pure class resolver — exported so the contract is unit-testable. */
-export function buttonClass(variant: ButtonVariant = "default", className?: string) {
-  return cx(VARIANT_CLASS[variant], className);
+export function buttonClass(variant: ButtonVariant = "default", className?: string, size: ButtonSize = "m") {
+  return cx(VARIANT_CLASS[variant], size === "s" && "btn--s", className);
 }
 
 type ButtonOwnProps = {
   variant?: ButtonVariant;
+  /** `m` (default), the 44px control; `s`, the 32px pill with a 40px reach. */
+  size?: ButtonSize;
   /** Defined loading state: disables the control, sets aria-busy, and swaps
    *  the label to `pendingLabel` so async work is always narrated. */
   loading?: boolean;
@@ -57,6 +66,7 @@ type ButtonOwnProps = {
 
 export function Button({
   variant = "default",
+  size = "m",
   loading = false,
   pendingLabel,
   className,
@@ -68,7 +78,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={buttonClass(variant, className)}
+      className={buttonClass(variant, className, size)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...rest}
@@ -83,13 +93,14 @@ export function Button({
  *  middle-click and new-tab keep working. */
 export function ButtonLink({
   variant = "default",
+  size = "m",
   className,
   children,
   ...rest
 }: Omit<ButtonOwnProps, "loading" | "pendingLabel"> &
   ComponentPropsWithoutRef<typeof Link>) {
   return (
-    <Link className={buttonClass(variant, className)} {...rest}>
+    <Link className={buttonClass(variant, className, size)} {...rest}>
       {children}
     </Link>
   );

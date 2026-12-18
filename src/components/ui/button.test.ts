@@ -21,4 +21,10 @@ describe("buttonClass", () => {
   it("appends layout-only classes after the recipe", () => {
     expect(buttonClass("live", "mt-4 w-full")).toBe("btn btn--live mt-4 w-full");
   });
+
+  it("the small size adds its recipe; the default adds nothing", () => {
+    expect(buttonClass("default", undefined, "s")).toBe("btn btn--s");
+    expect(buttonClass("live", "mt-4", "s")).toBe("btn btn--live btn--s mt-4");
+    expect(buttonClass("ghost", undefined, "m")).toBe("btn btn--ghost");
+  });
 });

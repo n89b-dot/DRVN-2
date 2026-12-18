@@ -28,4 +28,13 @@ describe("the Home wall's spacing (round 9, 22)", () => {
   it("a phone's Home card takes up to three lines of title", () => {
     expect(declOf(".partcard--home .partcard__title", "-webkit-line-clamp", "colwall (max-width: 559px)")).toBe("3");
   });
+
+  it("Home's card: 12 under the text, the text 16 in from the edge, the title at weight 500 (Tuner's wall tile)", () => {
+    expect(declOf(".partcard--home", "padding-bottom", null)).toBe("var(--space-3)");
+    expect(declOf(".partcard--home .partcard__body", "padding", null)).toBe("var(--space-2) var(--space-2) 0");
+    expect(declOf(".partcard--home .partcard__title", "font-weight", null)).toBe("500");
+  });
+  it("the sentence stands 48 above the band on a phone", () => {
+    expect(declOf(".wallhead > .wallhead__said", "margin-bottom", null)).toBe("var(--space-8)");
+  });
 });

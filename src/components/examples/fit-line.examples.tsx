@@ -23,3 +23,8 @@ export const LongName: Example = {
     </div>
   ),
 };
+
+export const CarNamed: Example = {
+  name: "The page has named the car: Fits, and what it came off",
+  render: () => <FitLine fit={{ text: "Fits", stated: true }} more="Off a 2003 BMW M3" />,
+};

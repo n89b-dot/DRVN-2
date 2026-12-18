@@ -53,4 +53,10 @@ describe("the fit line on a part card says only what the listing's own fitment s
     expect(firstFit(cars, (car) => (car.model === "M4" ? "year_needed" : "outside_years"))).toEqual({ kind: "outside_years", car: cars[0] });
     expect(firstFit(cars, () => "unknown")).toBeNull();
   });
+
+  it("where the page has named the car, a stated fit says only Fits; the rest are unchanged", () => {
+    expect(fitLine({ kind: "seller_stated", car: m4 }, { carNamed: true })).toEqual({ text: "Fits", stated: true });
+    expect(fitLine({ kind: "source_model", car: m4 }, { carNamed: true })?.text).toBe("Same model as yours, check it fits");
+    expect(fitLine({ kind: "seller_stated", car: m4 })?.text).toMatch(/^Fits your /);
+  });
 });
