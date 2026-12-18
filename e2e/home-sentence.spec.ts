@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
 import { CATEGORIES } from "../src/lib/marketplace/taxonomy";
@@ -91,14 +91,27 @@ test.afterAll(async () => {
 
 /** A context inherits the config's reduced motion, so a test of movement asks
  *  for motion. */
+/** The member, signed in once a worker: auth allows 30 sign-ins in five
+ *  minutes from one address, and this file's tests in three engines would
+ *  ask for more. */
+let session: Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
 async function signedIn(browser: Browser, baseURL: string, width: number, motion = false) {
-  const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, ...(motion ? { reducedMotion: "no-preference" as const } : {}) });
+  if (!session) {
+    const login = await browser.newContext({ baseURL });
+    try {
+      const page = await login.newPage();
+      await page.goto("/login");
+      await page.getByLabel(/email/i).fill(email);
+      await page.getByLabel(/^password$/i).fill(password);
+      await page.getByRole("button", { name: /log in|sign in/i }).click();
+      await expect(page).not.toHaveURL(/\/login/);
+      session = await login.storageState();
+    } finally {
+      await login.close();
+    }
+  }
+  const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, storageState: session, ...(motion ? { reducedMotion: "no-preference" as const } : {}) });
   const page = await context.newPage();
-  await page.goto("/login");
-  await page.getByLabel(/email/i).fill(email);
-  await page.getByLabel(/^password$/i).fill(password);
-  await page.getByRole("button", { name: /log in|sign in/i }).click();
-  await expect(page).not.toHaveURL(/\/login/);
   await page.goto("/home");
   return { context, page };
 }
@@ -371,6 +384,21 @@ const ringCut = (page: Page) =>
     return cut;
   });
 
+const seen = (pill: Locator) => pill.evaluate((el) => el === document.activeElement && el.matches(":focus-visible"));
+
+/** Keyboard focus on a pill, so its ring shows. A key and then focus asked
+ *  to be seen is enough in most engines; where it isn't, Tab from the
+ *  element before it until the pill has it. */
+async function keyboardFocus(page: Page, pill: Locator) {
+  await page.keyboard.press("Shift");
+  await pill.evaluate((el) => (el as HTMLElement).focus({ focusVisible: true } as FocusOptions));
+  if (await seen(pill)) return;
+  await pill.focus();
+  await page.keyboard.press("Shift+Tab");
+  for (let i = 0; i < 6 && !(await seen(pill)); i++) await page.keyboard.press("Tab");
+  expect(await seen(pill), `${await pill.textContent()} has keyboard focus and its ring shows`).toBe(true);
+}
+
 for (const width of [390, 768, 901, 1440]) {
   test(`at ${width} wide, the first and last pill of each row keep a whole focus ring (Astra 9)`, async ({ browser }, testInfo) => {
     const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
@@ -383,13 +411,7 @@ for (const width of [390, 768, 901, 1440]) {
       for (const row of [kinds(page), parts]) {
         const pills = row.getByRole("button");
         for (const pill of [pills.first(), pills.last()]) {
-          // Keyboard focus, so the ring shows: a key, then focus asked to be
-          // seen. Shift+Tab and Tab back don't land on the same pill in
-          // every engine.
-          await page.keyboard.press("Shift");
-          await pill.evaluate((el) => (el as HTMLElement).focus({ focusVisible: true } as FocusOptions));
-          await expect(pill).toBeFocused();
-          expect(await pill.evaluate((el) => el.matches(":focus-visible")), "the ring shows").toBe(true);
+          await keyboardFocus(page, pill);
           await expect.poll(() => ringCut(page), `${await pill.textContent()} at ${width}`).toEqual([]);
         }
       }
