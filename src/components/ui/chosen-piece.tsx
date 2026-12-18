@@ -9,6 +9,18 @@ const CHOSEN =
 /** Where each remembered row's piece last stood, so a row drawn again on the next page slides from there. */
 const lastPlace = new Map<string, { x: number; y: number; w: number; h: number; at: number }>();
 
+/** Whether the last thing the member did was press a key (not point or
+ *  touch): a focus that follows a key shows its ring. Kept for the page, by
+ *  one pair of listeners however many rows there are. */
+let keyboardLast = false;
+let keysWatched = false;
+function watchKeys() {
+  if (keysWatched || typeof document === "undefined") return;
+  keysWatched = true;
+  document.addEventListener("keydown", () => (keyboardLast = true), true);
+  document.addEventListener("pointerdown", () => (keyboardLast = false), true);
+}
+
 /** How long a remembered place counts, from when its row was left: long
  *  enough for a slow page change, not for a later visit. It is timed from
  *  leaving, not from when the piece was placed, so a long stay on a page
@@ -178,14 +190,15 @@ export function ChosenPiece({ remember, dealFrom }: { remember?: string; dealFro
 
     // While a chip of the row's own has a keyboard ring, the row says so
     // (`data-ring`), so a row that fades at its edge can stand the fade down
-    // (Home's bar). Read from the focus itself: WebKit does not always
-    // re-read a stylesheet's `:has(:focus-visible)` when focus moves, and
-    // may only count the focus as seen after its event, so it is read
-    // again on the next frame.
+    // (Home's bar). WebKit does not always re-read a stylesheet's
+    // `:has(:focus-visible)` when focus moves, nor always say the focus is
+    // seen when asked, so the row also counts a focus that follows a key
+    // (heardKeys), and reads again on the next frame and on each key.
+    watchKeys();
     let ringFrame = 0;
     const markRing = () => {
       const at = document.activeElement;
-      row.toggleAttribute("data-ring", !!at && at.parentElement === row && at.matches(":focus-visible"));
+      row.toggleAttribute("data-ring", !!at && at.parentElement === row && (keyboardLast || at.matches(":focus-visible")));
     };
     const ring = () => {
       markRing();
@@ -194,6 +207,8 @@ export function ChosenPiece({ remember, dealFrom }: { remember?: string; dealFro
     };
     row.addEventListener("focusin", ring);
     row.addEventListener("focusout", ring);
+    row.addEventListener("keydown", ring);
+    row.addEventListener("keyup", ring);
 
     return () => {
       window.clearTimeout(timer);
@@ -206,6 +221,8 @@ export function ChosenPiece({ remember, dealFrom }: { remember?: string; dealFro
       row.removeEventListener("focusin", reveal);
       row.removeEventListener("focusin", ring);
       row.removeEventListener("focusout", ring);
+      row.removeEventListener("keydown", ring);
+      row.removeEventListener("keyup", ring);
       cancelAnimationFrame(ringFrame);
       row.removeAttribute("data-ring");
       changes.disconnect();
