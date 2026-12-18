@@ -104,7 +104,7 @@ export function ReportButton({
   return (
     <>
       {controlled ? null : (
-        <TextLink tone="fine" onClick={() => {
+        <TextLink tone="fine" press onClick={() => {
             if (!isLoggedIn) {
               router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
               return;
