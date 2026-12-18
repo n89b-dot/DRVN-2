@@ -1,5 +1,7 @@
+import { CarPill } from "@/components/commerce";
 import { Deck, StatementBlock, TextLink } from "@/components/ui";
 
+import { CARS } from "./fixtures";
 import type { Example, ExampleMeta } from "./types";
 
 export default {
@@ -105,6 +107,22 @@ export const Row: Example = {
     <StatementBlock
       row
       line="Parts off a car in your garage carry the car with them: open the car's mods and use List it on the line."
+      link={{ href: "#", label: "Open the Garage" }}
+    >
+      List <strong>from your garage.</strong>
+    </StatementBlock>
+  ),
+};
+
+export const RowWithPills: Example = {
+  name: "As a row with the member's cars as pills under its line",
+  render: () => (
+    <StatementBlock
+      row
+      line="Parts off a car in your garage carry the car with them: open the car's mods and use List it on the line."
+      more={[CARS.golfR, CARS.giulia].map((car) => (
+        <CarPill key={car.id} href="#" car={{ year: car.year, make: car.make, model: car.model, cover: car.cover_image_url }} />
+      ))}
       link={{ href: "#", label: "Open the Garage" }}
     >
       List <strong>from your garage.</strong>
