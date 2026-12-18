@@ -333,6 +333,12 @@
   .rail__me:hover {
     background: var(--canvas-2);
   }
+  /* Sign out, a quiet row under who is signed in (walk-through 12). */
+  .rail__out {
+    width: 100%;
+    color: var(--ink-3);
+    font-size: var(--text-small);
+  }
   .rail__me-name {
     min-width: 0;
     overflow: hidden;

@@ -25,22 +25,42 @@
     padding-top: clamp(20px, 2vw, 24px);
   }
   /* The title is an h1, or a `.pagehead__title` paragraph where the page's
-     h1 is the thing open beside a list (Settings' open pane). */
-  .pagehead :is(h1, .pagehead__title) {
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    /* 1.05 set two-line headlines almost touching — display heads keep a
-       visible channel of air between their lines. */
-    line-height: 1.14;
-    font-size: var(--text-statement-l-32-48);
+     h1 is the thing open beside a list (Settings' open pane), or a
+     Statement the page draws in the head. A Statement keeps its own size,
+     leading and tracking (DESIGN.md, "Type"); the head only spaces it. */
+  .pagehead :is(h1, .pagehead__title, .statement) {
     margin-top: 16px;
+  }
+  /* A plain title is set as a statement: the statement's weight, leading
+     and tracking, growing from 32 on a phone to 48 wide. (`:where` keeps
+     the weight of the rule as it was, so the admin console's smaller
+     titles below still hold.) */
+  .pagehead :is(h1, .pagehead__title):where(:not(.statement)) {
+    font-weight: 600;
+    letter-spacing: var(--text-statement-s--letter-spacing);
+    line-height: var(--text-statement-s--line-height);
+    font-size: var(--text-statement-l-32-48);
     /* No one-word orphan on the second line ("That's / it."). */
     text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  /* The line under a title, in the head or under a Statement a page lays
+     out itself: the second grey, a step over body, wrapping at about 54
+     characters, so the title stays the only black. */
+  .sub {
+    color: var(--ink-2);
+    font-size: var(--text-body-17);
+    line-height: 1.4;
+    max-width: 54ch;
   }
   .pagehead .sub {
-    color: var(--ink-3);
-    max-width: 52ch;
     margin-top: 16px;
+  }
+  /* In a head that is not a task's (Fees, Protection), a Statement at its
+     default size grows to 48 wide as a plain title does; a size the page
+     chose is its own. */
+  .pagehead:not(.pagehead--task) .statement--m {
+    font-size: var(--text-statement-l-32-48);
   }
   /* Task heads — the management and transaction surfaces (Home, Marketplace,
      Garage, Listings, Offers, Orders, Messages, Notifications, Saved,
@@ -54,10 +74,19 @@
        each other, and the head read as part of the first tile row. */
     padding: clamp(16px, 2.2vw, 24px) 0 clamp(24px, 3.5vw, 40px);
   }
-  .pagehead--task :is(h1, .pagehead__title) {
-    font-size: var(--text-statement-s-24-34);
-    line-height: 1.22;
+  /* A task head's title is a page title all the same: 32 on a phone
+     (DESIGN.md, statement-s), 40 from 768px, as a Statement's default. */
+  .pagehead--task :is(h1, .pagehead__title, .statement) {
     margin-top: 8px;
+  }
+  .pagehead--task :is(h1, .pagehead__title):where(:not(.statement)) {
+    font-size: var(--text-statement-s);
+  }
+  @media (min-width: 768px) {
+    .pagehead--task :is(h1, .pagehead__title):where(:not(.statement)) {
+      font-size: var(--text-statement);
+      line-height: var(--text-statement--line-height);
+    }
   }
   /* Under a breadcrumb the head is already introduced: the crumb's own
      touch height is the gap the drawing has, not that plus the head's
@@ -65,7 +94,7 @@
   .crumbs + .pagehead {
     padding-top: 0;
   }
-  .crumbs + .pagehead :is(h1, .pagehead__title) {
+  .crumbs + .pagehead :is(h1, .pagehead__title, .statement) {
     margin-top: 0;
   }
   /* A segmented pair straight under the head (Saved · Following) is the

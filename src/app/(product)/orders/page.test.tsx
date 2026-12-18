@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   orders: { data: [] as unknown[] | null, count: 0 as number | null, error: null as unknown },
   counts: { count: 0 },
+  calls: [] as unknown[][],
 }));
 
 // The reader's zone is a cookie; here it is not known yet.
@@ -20,9 +21,14 @@ vi.mock("next/navigation", () => ({
 }));
 
 /** A query that answers whatever it is asked with `result`. */
-function query(result: unknown) {
+function query(result: unknown, record = false) {
   const chain: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "in", "not", "or", "order", "range", "limit"]) chain[method] = () => chain;
+  for (const method of ["select", "eq", "in", "not", "or", "order", "range", "limit"]) {
+    chain[method] = (...args: unknown[]) => {
+      if (record) state.calls.push([method, ...args]);
+      return chain;
+    };
+  }
   chain.then = (resolve: (value: unknown) => unknown) => Promise.resolve(result).then(resolve);
   return chain;
 }
@@ -30,7 +36,7 @@ function query(result: unknown) {
 vi.mock("@/lib/supabase/page-context", () => ({
   getPageClient: async () => {
     let reads = 0;
-    return { from: () => query((reads += 1) === 1 ? state.orders : state.counts) };
+    return { from: () => ((reads += 1) === 1 ? query(state.orders, true) : query(state.counts)) };
   },
   getViewer: async () => ({ id: "me" }),
 }));
@@ -91,6 +97,7 @@ describe("Your orders (7.1b)", () => {
   beforeEach(() => {
     state.orders = { data: [], count: 0, error: null };
     state.counts = { count: 0 };
+    state.calls = [];
   });
 
   it("says a read that failed, instead of an empty list", async () => {
@@ -110,8 +117,20 @@ describe("Your orders (7.1b)", () => {
     expect(active).not.toContain("requires action");
     // A state chosen on its own shows as the current filter, the same way.
     const one = await render({ view: "purchases", status: "payment_failed" });
-    expect(one).toContain("Payment failed");
+    expect(one).toContain("Not paid");
     expect(one).not.toContain("payment failed");
+  });
+
+  it("walk-through issue 3: a checkout the buyer walked away from isn't listed as a purchase", async () => {
+    await render({ view: "purchases" });
+    expect(state.calls).toContainEqual(["not", "status", "in", "(payment_failed)"]);
+    expect(state.calls).toContainEqual(["or", 'status.neq.cancelled,cancel_reason.is.null,cancel_reason.neq."checkout not completed in time"']);
+    // A checkout still waiting for payment stays, so the buyer can finish it.
+    expect(state.calls).not.toContainEqual(["not", "status", "in", "(pending,requires_action,payment_failed)"]);
+    // The state asked for on its own still shows (the escape hatch).
+    state.calls = [];
+    await render({ view: "purchases", status: "payment_failed" });
+    expect(state.calls.some((call) => call[0] === "not")).toBe(false);
   });
 
   it("keeps a row's date whole, so it moves down as one", async () => {

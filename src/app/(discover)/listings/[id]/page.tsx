@@ -51,6 +51,9 @@ import { resolveVehicleFilter } from "@/lib/vehicles/catalog";
 import { ReportButton } from "@/features/moderation/report-button";
 import { MessageSellerButton } from "@/features/commerce/message-seller";
 import { PurchaseActions } from "./purchase-actions";
+import { partBuyState } from "./buy-state";
+import { sellersNotTakingPayment } from "@/lib/payments/connect";
+import { loadOwnCheckoutHolds } from "@/lib/checkout-data";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
 import { loadAgentMode } from "@/lib/agent/member-mode";
@@ -61,14 +64,6 @@ import { profileHref } from "@/lib/profile-href";
 
 /** What a listing that can't be bought says about itself — the same words
  *  the cart uses, never the raw status value. */
-const UNAVAILABLE_STATUS: Record<string, string> = {
-  sold: "Sold",
-  paused: "Paused by the seller",
-  archived: "No longer listed",
-  removed: "Taken down",
-  draft: "Not published yet",
-};
-
 /** The listing row and its photos, read once per request and shared by the
  *  metadata and the page (each used to fetch its own). React's cache is per
  *  render, never shared between users. */
@@ -351,14 +346,20 @@ export default async function ListingPage({
 
   const gallery = images ?? [];
   const isActive = listing.status === "active";
-  const statusWords =
-    listing.status === "reserved"
-      ? "Reserved"
-      : !isActive
-        ? (UNAVAILABLE_STATUS[listing.status] ?? "No longer available")
-        : isOwn
-          ? "Your listing · Live"
-          : null;
+  // Walk-through issues 1 and 2: whether this viewer can buy the part, and
+  // what to say when they can't (the seller can't be paid yet; their own
+  // checkout is holding it).
+  const [unpaidSellers, ownHolds] = await Promise.all([
+    isActive && !isOwn ? sellersNotTakingPayment([listing.seller_id]) : Promise.resolve(new Set<string>()),
+    listing.status === "reserved" && !isOwn ? loadOwnCheckoutHolds(user?.id ?? null) : Promise.resolve(new Map<string, string>()),
+  ]);
+  const buyState = partBuyState({
+    status: listing.status,
+    isOwn,
+    sellerCanTakePayment: !unpaidSellers.has(listing.seller_id),
+    ownHoldHref: ownHolds.get(listing.id),
+  });
+  const statusWords = buyState.badge;
   const watching = watchCount ?? 0;
   const facts: Fact[] = [
     { label: "Category", value: category?.label ?? null },
@@ -460,13 +461,16 @@ export default async function ListingPage({
           <Block>
             {statusWords ? (
               <div className="mb-4">
-                <Badge tone={isActive ? "live" : "spent"}>{statusWords}</Badge>
-                {listing.status === "reserved" ? (
+                <Badge tone={buyState.tone}>{statusWords}</Badge>
+                {buyState.note ? (
                   <Note plain className="mt-1">
-                    {isOwn
-                      ? "A buyer is paying for this. It goes back on sale if the payment doesn't complete."
-                      : "Someone is buying this right now. If the sale doesn't go through, it goes back on sale."}
+                    {buyState.note}
                   </Note>
+                ) : null}
+                {buyState.finishHref ? (
+                  <ButtonLink href={buyState.finishHref} variant="live" className="mt-3 w-full">
+                    Finish checkout
+                  </ButtonLink>
                 ) : null}
               </div>
             ) : null}
@@ -538,7 +542,7 @@ export default async function ListingPage({
                 listingId={listing.id}
                 isLoggedIn={Boolean(user)}
                 isOwn={false}
-                isActive={isActive}
+                isActive={buyState.buyable}
                 paymentsLive={paymentsAreLive()}
                 priceCents={listing.price_cents}
                 shippingCents={listing.shipping_cents}
@@ -561,7 +565,7 @@ export default async function ListingPage({
                 <AskAgentButton about={{ kind: "listing", id: listing.id }} className="w-full" />
               </div>
             )}
-            {isActive && !isOwn && <Note plain className="mt-3">Any tax and your delivery choice are confirmed at checkout.</Note>}
+            {buyState.buyable && <Note plain className="mt-3">Any tax and your delivery choice are confirmed at checkout.</Note>}
           </Block>
 
           {/* Who is selling: their record, a way to ask, and the report path. */}
@@ -676,7 +680,7 @@ export default async function ListingPage({
                 Report a problem within {DISPUTE_WINDOW_DAYS} days of delivery and the seller has {SELLER_RESPONSE_DAYS} business days to
                 respond before DRVN can step in.
               </Note>
-              <TextLink href="/protection" className="mt-2 inline-flex">
+              <TextLink href="/protection" press className="mt-2">
                 How protection and disputes work
               </TextLink>
             </Block>
