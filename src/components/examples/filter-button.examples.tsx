@@ -50,3 +50,14 @@ export const Opens: Example = {
     </FilterGroup>
   ),
 };
+
+export const Clear: Example = {
+  name: "Clear: names what is chosen and ends in a × that lets it go",
+  render: () => (
+    <FilterGroup label="Browse">
+      <FilterButton selected clear={{ href: "#all-parts", label: "Show all parts" }} aria-haspopup="dialog">
+        <span className="fbtn__words">Brakes &amp; Suspension</span>
+      </FilterButton>
+    </FilterGroup>
+  ),
+};

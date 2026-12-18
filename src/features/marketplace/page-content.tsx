@@ -151,7 +151,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
           header's, so a short result (nothing found) never opens a gap
           under the header. */}
       <div className="grid grid-cols-1 min-[1024px]:grid-cols-[304px_minmax(0,1fr)] min-[1024px]:grid-rows-[auto_1fr] min-[1024px]:gap-x-10">
-        <header className="pt-4 min-[1024px]:col-start-2 min-[1024px]:pb-6">
+        <header className="pt-4 min-[1024px]:col-start-2 min-[1024px]:pb-6 min-[1024px]:pt-8">
           {/* The statement: "Marketplace", and on a category page the grey
               "Marketplace" (and the category, on a part type) are the way
               back, with where you are in black. */}
@@ -199,7 +199,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
             Every order is covered by <TextLink href="/protection">buyer protection</TextLink>
           </PageSub>
         </header>
-        <div className="contents min-[1024px]:col-start-1 min-[1024px]:row-span-2 min-[1024px]:row-start-1 min-[1024px]:block min-[1024px]:pt-4">
+        <div className="contents min-[1024px]:col-start-1 min-[1024px]:row-span-2 min-[1024px]:row-start-1 min-[1024px]:block min-[1024px]:pt-8">
           <div className="grid gap-6 max-[1023px]:contents">
             <FilterBar
               key={`filters:${marketplaceHref(filters)}`}
@@ -209,7 +209,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
               brands={brands}
               conditions={conditions}
               browse={
-                <CategorySheet chosen={Boolean(category)} label={title ?? "All parts"}>
+                <CategorySheet chosen={Boolean(category)} label={title ?? "All parts"} slug={category?.slug} clearHref={categoryHref(filters)}>
                   <CategoryPicker {...pickerProps} />
                 </CategorySheet>
               }
