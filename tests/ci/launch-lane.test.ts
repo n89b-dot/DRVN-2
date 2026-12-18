@@ -94,6 +94,22 @@ describe("the launch lane's environment is the recorded launch configuration (N1
     expect(new URL(env.ADMIN_ALERT_WEBHOOK_URL!).hostname).toMatch(/\.invalid$/);
   });
 
+  it("R-email: runs with order email on, as the launch does, and sends none", () => {
+    const env = laneEnv(runner({ RESEND_API_KEY: "re_the_real_one", EMAIL_FROM: "DRVN <orders@drvn.example>" }));
+    expect(env.EMAIL_PROVIDER).toBe("resend");
+    // Never a key or sender from the runner: a throwaway key, new each run,
+    // and a sender on a domain that cannot exist.
+    expect(env.RESEND_API_KEY).toMatch(/^re_lane_[0-9a-f]{64}$/);
+    expect(env.EMAIL_FROM).toMatch(/@[a-z-]+\.invalid>$/);
+    // Emails are sent only by the money pass (/api/jobs/transfers, or an
+    // admin's "run now") and the digest job. No lane spec calls them.
+    const specs = fs.readdirSync(path.join(root, "e2e-launch")).filter((file) => /\.(ts|mjs)$/.test(file));
+    for (const file of specs) {
+      const text = fs.readFileSync(path.join(root, "e2e-launch", file), "utf8");
+      expect(text, file).not.toMatch(/\/api\/jobs\/|runMoneyWorkerPass|processOrderEmails|api\.resend\.com/);
+    }
+  });
+
   it("signs with throwaway webhook secrets, new on every run", () => {
     const first = laneEnv(runner({ STRIPE_WEBHOOK_SECRET: "whsec_the_real_one" }));
     const second = laneEnv(runner());
@@ -117,8 +133,8 @@ describe("the launch lane can only reach Stripe in test mode (N1078)", () => {
   });
 
   it("refuses a record that gains a present variable the lane has no value for", () => {
-    const changed = { variables: { ...record.variables, EMAIL_PROVIDER: "present" as const } };
-    expect(() => launchEnvironment(changed, runner(), { siteUrl: SITE })).toThrow(/EMAIL_PROVIDER is present, and the lane has no value/);
+    const changed = { variables: { ...record.variables, POSTHOG_KEY: "present" as const } };
+    expect(() => launchEnvironment(changed, runner(), { siteUrl: SITE })).toThrow(/POSTHOG_KEY is present, and the lane has no value/);
   });
 
   it("refuses to guess if the record ever sets the cache switch", () => {

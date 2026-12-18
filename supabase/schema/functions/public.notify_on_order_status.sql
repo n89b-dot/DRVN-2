@@ -59,16 +59,53 @@ begin
         else 'The buyer marked the order received' end,
       '/orders/' || new.id, new.buyer_id
     );
-  elsif new.status in ('cancelled', 'refunded', 'payment_failed') then
+  elsif new.status = 'payment_failed' then
+    -- A checkout that ended before anyone paid. The seller never had a sale,
+    -- so is told nothing. The buyer is told in plain words, unless they
+    -- ended it themselves by starting their checkout again.
+    if coalesce(new.cancel_reason, '') <> 'buyer restarted checkout before paying' then
+      perform public.notify(
+        new.buyer_id, 'order_payment_failed', 'marketplace',
+        'Your checkout ended',
+        case when new.cancel_reason = 'checkout expired after payment cancellation or verified absence'
+          then 'You didn''t finish paying, so nothing was charged and the part is back on sale.'
+          else 'Nothing was charged, and the part is back on sale.' end,
+        '/orders/' || new.id, null
+      );
+    end if;
+  elsif new.status = 'refunded' then
+    -- The words are DRVN's, by case, never the system reason the refund
+    -- was recorded with. No body: the order page and the email say the rest.
     perform public.notify(
-      new.buyer_id, 'order_' || new.status, 'marketplace',
-      'Order ' || replace(new.status, '_', ' '),
-      coalesce(new.cancel_reason, null), '/orders/' || new.id, null
+      new.buyer_id, 'order_refunded', 'marketplace',
+      case
+        when coalesce(new.cancel_reason, '') ~ '^Card dispute lost \(' then 'Your bank returned your payment'
+        when coalesce(new.cancel_reason, '') ~* 'payouts weren''t set up within' then 'Order cancelled: your refund is on its way'
+        else 'Your refund is on its way' end,
+      null, '/orders/' || new.id, null
+    );
+    -- A payment taken after its checkout had ended is returned to the buyer,
+    -- but the seller never had that sale.
+    if old.status not in ('payment_failed', 'cancelled') then
+      perform public.notify(
+        new.seller_id, 'order_refunded', 'marketplace',
+        case
+          when coalesce(new.cancel_reason, '') ~ '^Card dispute lost \(' then 'The buyer''s bank took the payment back'
+          when coalesce(new.cancel_reason, '') ~* 'payouts weren''t set up within' then 'Order cancelled: your payouts weren''t set up in time'
+          else 'The buyer was refunded' end,
+        null, '/orders/' || new.id, null
+      );
+    end if;
+  elsif new.status = 'cancelled' then
+    perform public.notify(
+      new.buyer_id, 'order_cancelled', 'marketplace',
+      'Order cancelled',
+      new.cancel_reason, '/orders/' || new.id, null
     );
     perform public.notify(
-      new.seller_id, 'order_' || new.status, 'marketplace',
-      'Order ' || replace(new.status, '_', ' '),
-      coalesce(new.cancel_reason, null), '/orders/' || new.id, null
+      new.seller_id, 'order_cancelled', 'marketplace',
+      'Order cancelled',
+      new.cancel_reason, '/orders/' || new.id, null
     );
   end if;
 

@@ -35,6 +35,9 @@ function launchEnv(): Record<string, string | undefined> {
     STRIPE_WEBHOOK_SECRET: "whsec_x",
     STRIPE_CONNECT_WEBHOOK_SECRET: "whsec_connect_x",
     ANTHROPIC_API_KEY: "sk-ant-x",
+    EMAIL_PROVIDER: "resend",
+    EMAIL_FROM: "DRVN <orders@drvn.example>",
+    RESEND_API_KEY: "re_x",
   };
   const env: Record<string, string | undefined> = {
     NODE_ENV: "production",
@@ -94,7 +97,7 @@ describe("the recorded launch configuration (plan 2 A5, R-unproven)", () => {
     expect(resolveShippingMode({ ...env, FLAG_INTEGRATED_SHIPPING_V1: "true", EASYPOST_API_KEY: "EZAK_x" })).toBe("easypost");
   });
 
-  it("health does not page for the three providers the launch leaves out", () => {
+  it("health does not page for the two providers the launch leaves out, and judges email (R-email)", () => {
     const env = launchEnv();
     const stale = { stale: true, reason: "never_succeeded", last_success: null };
     const snapshot = {
@@ -108,8 +111,20 @@ describe("the recorded launch configuration (plan 2 A5, R-unproven)", () => {
       analyticsEnabled: Boolean(env.POSTHOG_KEY),
       emailEnabled: Boolean(env.EMAIL_PROVIDER?.trim()),
     });
-    // The only problem left is the secret this test did not supply.
-    expect(result.problems.filter((p) => p.area !== "config")).toEqual([]);
+    // Search and analytics are not judged; email is, so its digest job and
+    // family that never ran are the problems left (beside the secret this
+    // test did not supply).
+    expect(result.problems.filter((p) => p.area !== "config").map((p) => `${p.area}:${p.name}`).sort()).toEqual(["family:savedSearchDigests", "job:drvn-saved-search-digests"]);
+  });
+
+  it("order email is on, and the boot check refuses the launch's live key without any of its three variables (R-email)", () => {
+    expect(record.resolvesTo.email).not.toBe("none");
+    for (const name of ["EMAIL_PROVIDER", "EMAIL_FROM", "RESEND_API_KEY"]) {
+      expect(record.variables[name], name).toBe("present");
+      const env: Record<string, string | undefined> = { ...launchEnv(), VERCEL: "1" };
+      delete env[name];
+      expect(() => validatePaymentsEnv(env), name).toThrow(new RegExp(name));
+    }
   });
 });
 

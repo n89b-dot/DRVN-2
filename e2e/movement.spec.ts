@@ -178,6 +178,31 @@ async function watchPhotoGroups(page: Page) {
   });
 }
 
+/** The loading frames' words read out after a tap, in the order they
+ *  appear, until the part's page is drawn (its heading, `name`): the part's
+ *  own frame says "Loading the part…", a frame above it only "Loading…". */
+async function watchLoadingWords(page: Page, name: string) {
+  await page.evaluate((title) => {
+    const w = window as unknown as { e2eLoading: string[] };
+    w.e2eLoading = [];
+    const seen = new WeakSet<Element>();
+    const observer = new MutationObserver(() => read());
+    const read = () => {
+      const drawn = Array.from(document.querySelectorAll("h1")).some((h1) => h1.textContent?.trim() === title);
+      if (drawn) return observer.disconnect();
+      for (const status of Array.from(document.querySelectorAll('[role="status"]'))) {
+        const text = status.textContent?.trim() ?? "";
+        if (seen.has(status) || !/^Loading/.test(text)) continue;
+        seen.add(status);
+        w.e2eLoading.push(text);
+      }
+    };
+    // Frames already on the page (Home's own) are not the tap's.
+    for (const status of Array.from(document.querySelectorAll('[role="status"]'))) seen.add(status);
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }, name);
+}
+const loadingWords = (page: Page) => page.evaluate(() => (window as unknown as { e2eLoading: string[] }).e2eLoading);
 const dimmed = (page: Page) => page.evaluate(() => (window as unknown as { e2eDimmed: boolean }).e2eDimmed);
 const photoGroups = (page: Page) => page.evaluate(() => (window as unknown as { e2eGroups: string[] }).e2eGroups);
 const canTransition = (page: Page) => page.evaluate(() => typeof document.startViewTransition === "function");
@@ -268,52 +293,40 @@ for (const reduce of [false, true]) {
       const target = ours.last();
       const name = ((await target.getByRole("heading").textContent()) ?? "").trim();
       const photo = target.getByTestId("partcard-photo");
-      // The photo grows into the part's page often, not every time: in about
-      // one run in ten, in one engine, the page changes with the page's own
-      // group only and the photo is not in it (LATER.md, "the photo does not
-      // always grow"). The page works either way, so the part is opened up to
-      // three times and the photo has to grow at least once.
+      // The photo grows into the part's page on the first tap. The first
+      // loading frame drawn on the way is the part's own, which carries the
+      // photo's name, never a bare "Loading" frame above it, which does not
+      // (LATER.md, "the part's photo does not always grow", fixed).
       const grows = !reduce && (await canTransition(page));
-      const tries = grows ? 3 : 1;
-      const misses: string[] = [];
-      for (let attempt = 1; ; attempt += 1) {
-        // The part a third of the way down the screen, its whole photo in view:
-        // a photo partly off screen does not grow (React's view transitions
-        // pair only what is on screen), and the member taps what they see.
-        await target.evaluate((tile) => window.scrollBy({ top: tile.getBoundingClientRect().top - 250, behavior: "instant" }));
-        // (WebKit measures a whole photo at 0.9987 of itself on screen.)
-        await expect(photo, "the part's whole photo is on screen").toBeInViewport({ ratio: 0.99 });
-        await page.evaluate(() =>
-          document.addEventListener("click", () => sessionStorage.setItem("e2e-left-at", String(window.scrollY)), { capture: true, once: true })
-        );
-        await watchPhotoGroups(page);
-        await photo.click();
-        await expect(page).toHaveURL(/\/listings\//);
-        // The part's own page, not one that failed to load.
-        await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-        if (!grows) break;
-        const grew = await expect
-          .poll(async () => (await photoGroups(page)).length, { timeout: 3000 })
-          .toBeGreaterThan(0)
-          .then(
-            () => true,
-            () => false
-          );
-        if (grew) break;
-        // Which: no transition, one that did not run, or one without the photo.
-        misses.push(`try ${attempt}: transitions ${await transitions(page)}`);
-        if (attempt === tries) break;
-        await page.goBack();
-        await expect(page).toHaveURL(/\/home$/);
-        await expectSettled(page, wall);
-      }
+      // The part a third of the way down the screen, its whole photo in view:
+      // a photo partly off screen does not grow (React's view transitions
+      // pair only what is on screen), and the member taps what they see.
+      await target.evaluate((tile) => window.scrollBy({ top: tile.getBoundingClientRect().top - 250, behavior: "instant" }));
+      // (WebKit measures a whole photo at 0.9987 of itself on screen.)
+      await expect(photo, "the part's whole photo is on screen").toBeInViewport({ ratio: 0.99 });
+      await page.evaluate(() =>
+        document.addEventListener("click", () => sessionStorage.setItem("e2e-left-at", String(window.scrollY)), { capture: true, once: true })
+      );
+      await watchPhotoGroups(page);
+      await watchLoadingWords(page, name);
+      await photo.click();
+      await expect(page).toHaveURL(/\/listings\//);
+      // The part's own page, not one that failed to load.
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+      const words = await loadingWords(page);
+      expect(words.slice(0, 1), `the first loading words after the tap are the part's — seen: ${JSON.stringify(words)}`).toEqual(
+        words.length ? ["Loading the part…"] : []
+      );
+      if (grows)
+        await expect
+          .poll(async () => (await photoGroups(page)).length, {
+            timeout: 3000,
+            message: `the part's photo grew into its page — transitions ${await transitions(page)}`,
+          })
+          .toBeGreaterThan(0);
       if (reduce) {
         await page.waitForTimeout(600);
         expect(await photoGroups(page), "with reduce motion the photo does not grow").toEqual([]);
-      }
-      if (grows) {
-        expect(misses.length, `the part's photo grew into its page at least once in ${tries} — ${misses.join("; ")}`).toBeLessThan(tries);
-        if (misses.length) console.warn(`[movement ${testInfo.project.name}] the photo grew after ${misses.length} miss(es): ${misses.join("; ")}`);
       }
 
       const left = Number(await page.evaluate(() => sessionStorage.getItem("e2e-left-at")));
