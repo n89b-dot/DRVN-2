@@ -161,3 +161,22 @@ it("walk-through issue 1: a part whose seller can't be paid yet says so, and isn
   expect(html).toContain("1 part can&#x27;t be bought right now");
   expect(html).not.toContain("Proceed to checkout");
 });
+
+it("walk-through issue 2: a part the buyer's own checkout holds shows in the cart even when the cart lost it", async () => {
+  mocks.cartIds.mockResolvedValue([]);
+  mocks.listings.mockReturnValue({ data: [listing("reserved")], error: null });
+  mocks.holds.mockResolvedValue(new Map([["listing-1", "/checkout?order=11111111-1111-4111-8111-111111111111"]]));
+
+  const html = await render();
+
+  expect(html).not.toContain("Your cart is empty");
+  expect(html).toContain("Your checkout is holding this");
+  expect(html).toContain('href="/checkout?order=11111111-1111-4111-8111-111111111111"');
+});
+
+it("an accepted offer's held order isn't added to the cart", async () => {
+  mocks.cartIds.mockResolvedValue([]);
+  mocks.holds.mockResolvedValue(new Map([["listing-1", "/orders/11111111-1111-4111-8111-111111111111/checkout"]]));
+  const html = await render();
+  expect(html).toContain("Your cart is empty");
+});

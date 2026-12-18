@@ -287,7 +287,8 @@ export async function loadOwnCheckoutHolds(userId: string | null): Promise<Map<s
     .select("id, origin_offer_id, order_items(listing_id)")
     .in("status", ["pending", "requires_action"]);
   query = userId ? query.eq("buyer_id", userId) : query.in("id", guestOrderIds);
-  const { data, error } = await query;
+  // Newest first: the checkout a come-back resumes is the latest one.
+  const { data, error } = await query.order("created_at", { ascending: false });
   if (error || !data) return holds;
   for (const order of data) {
     // A signed-in buyer's cart checkout resumes by its order, so the link

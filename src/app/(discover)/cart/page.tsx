@@ -72,14 +72,20 @@ export default async function CartPage({
   const { error: errorCode } = await searchParams;
   // OS-W17 (N482): a checkout that sends the buyer back here says why.
   const checkoutError = cartErrorMessage(errorCode);
-  const ids = await getCartIds();
+  const cartIds = await getCartIds();
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   // OS-W17 (N85): parts the buyer's own checkout is holding are theirs to
   // finish paying for, not "someone else's reservation".
-  const ownHolds = ids.length ? await loadOwnCheckoutHolds(user?.id ?? null) : new Map<string, string>();
+  const ownHolds = await loadOwnCheckoutHolds(user?.id ?? null);
+  // Walk-through issue 2: and they show here whether or not this cart still
+  // lists them (back from the payment step, or another device), so the
+  // buyer can finish or remove them. An accepted offer's order is finished
+  // on its own page and was never in the cart.
+  const heldByCartCheckout = [...ownHolds].filter(([, href]) => href.startsWith("/checkout")).map(([id]) => id);
+  const ids = [...new Set([...cartIds, ...heldByCartCheckout])];
   // OS-W31: checkout is open to everyone, guests included (their holds are
   // capped in the database, N89).
   const checkoutHref = "/checkout";
