@@ -42,6 +42,8 @@ export const REFERENCE_TABLES = {
   "public.agent_beta_steps": { omit: ["changed_at"] },
   "public.agent_controls": { omit: ["id", "set_at"] },
   "public.agent_spend_limits": { omit: ["changed_at"] },
+  "public.catalog_makes": { omit: ["created_at", "updated_at"] },
+  "public.catalog_models": { omit: ["created_at", "updated_at"] },
   "public.policy_announcements": { omit: ["announced_at"] },
   "public.settlement_settings": { omit: ["updated_at"] },
 };
