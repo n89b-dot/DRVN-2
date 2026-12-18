@@ -161,3 +161,49 @@ describe("DRVN Shipping takes no offers (round 9, 6)", () => {
     expect(host.querySelector('a[href="/offers/offer-1"]')).not.toBeNull();
   });
 });
+
+describe("the phone bar waits until Buy now has gone up past the top (mockup comparison, part page)", () => {
+  // Where the actions' bottom edge sits, as the page scrolls.
+  let bottom = 0;
+  const real = HTMLDivElement.prototype.getBoundingClientRect;
+
+  beforeEach(() => {
+    bottom = 0;
+    HTMLDivElement.prototype.getBoundingClientRect = function () {
+      return { top: bottom - 120, bottom, left: 0, right: 0, width: 0, height: 120, x: 0, y: bottom - 120, toJSON() {} } as DOMRect;
+    };
+  });
+  afterEach(() => {
+    HTMLDivElement.prototype.getBoundingClientRect = real;
+  });
+
+  const tucked = () => buybar().getAttribute("data-hidden") === "true";
+  const scrollTo = (at: number) =>
+    act(() => {
+      bottom = at;
+      window.dispatchEvent(new Event("scroll"));
+    });
+
+  it("is tucked while Buy now is still below the screen, and on it", () => {
+    bottom = 1020;
+    render(null);
+    expect(tucked()).toBe(true);
+    scrollTo(520);
+    expect(tucked()).toBe(true);
+  });
+
+  it("comes up once Buy now has scrolled off the top, even in one jump from below, and goes when it is back", () => {
+    bottom = 1020;
+    render(null);
+    scrollTo(-2400);
+    expect(tucked()).toBe(false);
+    scrollTo(320);
+    expect(tucked()).toBe(true);
+  });
+
+  it("Buy now is the large pill", () => {
+    render(null);
+    const buy = [...host.querySelectorAll("button")].find((b) => b.textContent === "Buy now");
+    expect(buy?.className).toContain("btn--l");
+  });
+});

@@ -101,21 +101,27 @@ export function PurchaseActions({
   const [cartPending, startCartTransition] = useTransition();
   const [cartState, setCartState] = useState<CommerceState | null>(null);
 
-  // The sticky phone bar shows only while the real controls are off-screen,
-  // so the same action never appears twice at once. Starts hidden: on load
-  // the purchase tile sits right under the gallery and is usually visible.
+  // The sticky phone bar shows only once the real controls have scrolled up
+  // past the top, so the same action never appears twice at once and the
+  // bar never sits over the price before the buyer has reached it. Below
+  // the screen (a phone's first view, under the photo) counts as not yet
+  // reached. Starts hidden. Read on every scroll, not by an
+  // IntersectionObserver: a jump from below the screen to above it (the End
+  // key, a long fling) never crosses the screen, so an observer never hears it.
   const actionsRef = useRef<HTMLDivElement>(null);
   const [actionsInView, setActionsInView] = useState(true);
 
   useEffect(() => {
     const node = actionsRef.current;
-    if (!node || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setActionsInView(entry.isIntersecting),
-      { rootMargin: "0px 0px -56px 0px" }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
+    if (!node) return;
+    const check = () => setActionsInView(node.getBoundingClientRect().bottom > 0);
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
   }, []);
 
   // Strip `?action=` once so a refresh (or a shared link) doesn't reopen the
@@ -196,7 +202,7 @@ export function PurchaseActions({
     <div ref={actionsRef} className="mt-5 flex flex-col gap-2">
       {/* Buy now is the page's one black button; Add to cart and the offer
           sit side by side under it in grey. */}
-      <Button variant="live" disabled={pending} onClick={runBuyNow} className="w-full">
+      <Button variant="live" size="l" disabled={pending} onClick={runBuyNow} className="w-full">
         {pending ? "Processing…" : "Buy now"}
       </Button>
       <div className={cx("grid gap-2", (myOffer || offerable) && "grid-cols-2")}>

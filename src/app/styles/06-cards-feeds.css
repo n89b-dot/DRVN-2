@@ -59,8 +59,11 @@ a.cartbtn:hover {
   width: 16px;
   height: 16px;
 }
-/* Save beside Like on the part page's price: a grey circle, no outline. */
+/* Save beside Like on the part page's price: a grey circle, no outline,
+   at the control's 44px with a 20px mark. */
 .savebtn--round {
+  width: var(--touch-control);
+  height: var(--touch-control);
   border-radius: var(--radius-pill);
   background: var(--canvas-2);
   box-shadow: none;
@@ -70,6 +73,10 @@ a.cartbtn:hover {
 }
 .savebtn--round.is-on {
   color: var(--ink);
+}
+.savebtn--round .savebtn__ico {
+  width: 20px;
+  height: 20px;
 }
 /* Touch screens get the 40px floor (docs/site/rules.md); a pointer keeps the
    compact 32px square that fits the wall's engagement strip. */
@@ -1160,6 +1167,8 @@ a.cartbtn:hover {
   }
   /* Like beside Save on the part page's price: the same grey circle. */
   .likebtn--round {
+    width: var(--touch-control);
+    height: var(--touch-control);
     margin: 0;
     background: var(--canvas-2);
     color: var(--ink);
@@ -1169,8 +1178,8 @@ a.cartbtn:hover {
     background: var(--canvas-3);
   }
   .likebtn--round .likebtn__ico {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
   }
 
   /* ---------- The Garage's cards (G-7) ----------
