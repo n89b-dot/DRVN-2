@@ -161,3 +161,47 @@ describe("DRVN Shipping takes no offers (round 9, 6)", () => {
     expect(host.querySelector('a[href="/offers/offer-1"]')).not.toBeNull();
   });
 });
+
+describe("the phone bar waits until Buy now has gone up past the top (mockup comparison, part page)", () => {
+  type Seen = { isIntersecting: boolean; boundingClientRect: { top: number } };
+  let report: ((entries: Seen[]) => void) | null = null;
+  const real = globalThis.IntersectionObserver;
+
+  beforeEach(() => {
+    report = null;
+    globalThis.IntersectionObserver = class {
+      constructor(callback: (entries: Seen[]) => void) {
+        report = callback;
+      }
+      observe() {}
+      disconnect() {}
+    } as unknown as typeof IntersectionObserver;
+  });
+  afterEach(() => {
+    globalThis.IntersectionObserver = real;
+  });
+
+  const tucked = () => buybar().getAttribute("data-hidden") === "true";
+
+  it("is tucked while Buy now is still below the screen, and on it", () => {
+    render(null);
+    act(() => report?.([{ isIntersecting: false, boundingClientRect: { top: 900 } }]));
+    expect(tucked()).toBe(true);
+    act(() => report?.([{ isIntersecting: true, boundingClientRect: { top: 400 } }]));
+    expect(tucked()).toBe(true);
+  });
+
+  it("comes up once Buy now has scrolled off the top, and goes when it is back", () => {
+    render(null);
+    act(() => report?.([{ isIntersecting: false, boundingClientRect: { top: -120 } }]));
+    expect(tucked()).toBe(false);
+    act(() => report?.([{ isIntersecting: true, boundingClientRect: { top: 200 } }]));
+    expect(tucked()).toBe(true);
+  });
+
+  it("Buy now is the large pill", () => {
+    render(null);
+    const buy = [...host.querySelectorAll("button")].find((b) => b.textContent === "Buy now");
+    expect(buy?.className).toContain("btn--l");
+  });
+});

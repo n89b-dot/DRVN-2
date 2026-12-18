@@ -277,7 +277,8 @@
     list-style: none;
   }
   /* The car a part came off, on the part page: one raised block holding a
-     small square photo, a grey line, the car's name and a chevron, and
+     small landscape photo (4:3, as every car photo is), a grey line, the
+     car's name and a drawn chevron, and
      under it the part's fit line. Nothing is written on the photo. */
   .vehicle-source {
     display: grid;
@@ -293,14 +294,14 @@
     padding-inline: 8px;
   }
   .vehicle--source {
-    grid-template-columns: 72px minmax(0, 1fr) auto;
+    grid-template-columns: 76px minmax(0, 1fr) auto;
     gap: 12px;
     align-items: center;
     color: var(--ink);
   }
   .vehicle--source .vehicle__img {
-    width: 72px;
-    aspect-ratio: 1;
+    width: 76px;
+    aspect-ratio: 4 / 3;
     border-radius: var(--radius-field);
     background: var(--canvas-3);
   }
@@ -311,7 +312,7 @@
     color: var(--ink-3);
   }
   .vehicle--source .vehicle__name {
-    font-weight: 500;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
   .vehicle--source .vehicle__stats {
@@ -320,10 +321,17 @@
     color: var(--ink-2);
   }
   .vehicle--source .vehicle__go {
-    padding-right: 8px;
-    font-family: inherit;
-    font-size: var(--text-body);
+    display: flex;
+    padding-right: 4px;
     color: var(--ink-3);
+  }
+  @media (min-width: 901px) {
+    .vehicle--source {
+      grid-template-columns: 92px minmax(0, 1fr) auto;
+    }
+    .vehicle--source .vehicle__img {
+      width: 92px;
+    }
   }
   /* ---------- stock rows: the seller's own parts (ListingRow stock) ----------
      Each part a white row of its own, not a ruled line in a tile. On a phone

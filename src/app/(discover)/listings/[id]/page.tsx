@@ -15,6 +15,7 @@ import {
   Deck,
   FactGrid,
   Foot,
+  Icon,
   Note,
   PageFrame,
   Panel,
@@ -44,7 +45,7 @@ import { paymentsAreLive } from "@/lib/payments/provider";
 import { getPublicPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { classifyArrival } from "@/lib/marketplace/arrival";
-import { listingHref, normalizeMarketplaceState, shoppingReturn } from "@/lib/marketplace/state";
+import { categoryHref, listingHref, normalizeMarketplaceState, shoppingReturn } from "@/lib/marketplace/state";
 import { listingShareDescription } from "@/lib/share-copy";
 import { resolveVehicleFilter } from "@/lib/vehicles/catalog";
 
@@ -471,7 +472,7 @@ export default async function ListingPage({
               </div>
             ) : null}
             <div className="flex items-center justify-between gap-2">
-              <SectionLabel>Asking</SectionLabel>
+              <p className="text-body-15 text-ink-3">Asking</p>
               {!isOwn && (marks.like || marks.save) && (
                 <div className="flex gap-2">
                   {marks.like && <LikeButton
@@ -573,14 +574,12 @@ export default async function ListingPage({
               >
                 <Avatar size="sm" src={seller.avatar_url} name={sellerName} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body font-medium text-ink">{sellerName}</span>
+                  <span className="block truncate text-body font-semibold text-ink">{sellerName}</span>
                   {sellerRecord && <span className="block text-small text-ink-2">
                     {sellerRecord}
                   </span>}
                 </span>
-                <span aria-hidden="true" className="text-ink-3">
-                  ›
-                </span>
+                <Icon name="chevron-right" className="h-5 w-5 shrink-0 text-ink-3" />
               </Link>
               {/* R-directcontact: a buyer may ask the seller about this part;
                   the conversation is theirs to continue in Messages. */}
@@ -604,40 +603,62 @@ export default async function ListingPage({
         </div>
 
         <div
-          className="flex min-w-0 flex-col gap-8 min-[901px]:col-start-1 min-[901px]:row-start-2"
+          className="flex min-w-0 flex-col gap-3 min-[901px]:col-start-1 min-[901px]:row-start-2"
           data-testid="listing-content"
         >
           {listing.description && (
-            <section>
-              <SectionLabel variant="heading">Description</SectionLabel>
-              <p className="mt-2 whitespace-pre-line text-body">{listing.description}</p>
+            <section className="pb-4 pt-2">
+              <TileHead as="h2" label="Description" />
+              <p className="mt-2 max-w-[60ch] whitespace-pre-line text-body-17">{listing.description}</p>
             </section>
           )}
 
           <FactGrid label="About this part" facts={facts} />
 
-          {/* Fit, as the seller listed it: the page's one Panel. It says
-              what was listed and never more (FT-3, FT-4). */}
-          {fitmentWords.length > 0 || listing.compatibility_notes ? (
-            <Panel aria-labelledby="part-fit-head">
-              <SectionLabel as="p" id="part-fit-head">
-                Fitment
-              </SectionLabel>
-              {fitmentWords.length > 0 && (
-                <Statement as="p" size="s">
-                  {fitmentWords.join(", ")}
-                </Statement>
-              )}
-              {listing.compatibility_notes && <p className="whitespace-pre-line text-body">{listing.compatibility_notes}</p>}
-              <p className="text-small">Stated by the seller, not checked by DRVN.</p>
-            </Panel>
-          ) : (
-            <Block>
-              <TileHead label="Fitment" />
-              <p className="mt-2 text-body">The seller hasn&apos;t listed which cars this fits.</p>
-              {!isOwn && <Note plain className="mt-1">Ask them below before you buy.</Note>}
-            </Block>
-          )}
+          {/* Fit and buyer protection side by side from 901px, as a pair of
+              blocks; stacked on a phone. */}
+          <div className="grid gap-3 min-[901px]:grid-cols-2">
+            {/* Fit, as the seller listed it: the page's one Panel. It says
+                what was listed and never more (FT-3, FT-4). */}
+            {fitmentWords.length > 0 || listing.compatibility_notes ? (
+              <Panel aria-labelledby="part-fit-head">
+                <SectionLabel as="p" id="part-fit-head">
+                  Fitment
+                </SectionLabel>
+                {fitmentWords.length > 0 && (
+                  <Statement as="p" size="s">
+                    {fitmentWords.join(", ")}
+                  </Statement>
+                )}
+                {listing.compatibility_notes && <p className="whitespace-pre-line text-body">{listing.compatibility_notes}</p>}
+                <p className="text-small">Stated by the seller, not checked by DRVN.</p>
+              </Panel>
+            ) : (
+              <Block>
+                <TileHead label="Fitment" />
+                <p className="mt-2 text-body">The seller hasn&apos;t listed which cars this fits.</p>
+                {!isOwn && <Note plain className="mt-1">Ask them below before you buy.</Note>}
+              </Block>
+            )}
+
+            {/* Buyer protection, short: the rules are on /protection. Buyers
+                only: the seller's side of a dispute is explained where they list. */}
+            {!isOwn && (
+              <Block>
+                <TileHead label="Buyer protection" />
+                <p className="mt-2 text-body">
+                  Covered: the item never arrives, arrives damaged, is significantly not as described, or is the wrong item.
+                </p>
+                <Note plain className="mt-2">
+                  Report a problem within {DISPUTE_WINDOW_DAYS} days of delivery and the seller has {SELLER_RESPONSE_DAYS} business days to
+                  respond before DRVN can step in.
+                </Note>
+                <TextLink href="/protection" className="mt-2 inline-flex">
+                  How protection and disputes work
+                </TextLink>
+              </Block>
+            )}
+          </div>
 
           {/* The contract half of the listing (0024): grade + checklist,
               exactly what freezes onto the order at purchase. */}
@@ -661,24 +682,6 @@ export default async function ListingPage({
                 </ul>
               )}
               <Note plain className="mt-3">Declared by the seller when listing, and recorded on the order if you buy.</Note>
-            </Block>
-          )}
-
-          {/* Buyer protection, short: the rules are on /protection. Buyers
-              only: the seller's side of a dispute is explained where they list. */}
-          {!isOwn && (
-            <Block>
-              <TileHead label="Buyer protection" />
-              <p className="mt-2 text-body">
-                Covered: the item never arrives, arrives damaged, is significantly not as described, or is the wrong item.
-              </p>
-              <Note plain className="mt-2">
-                Report a problem within {DISPUTE_WINDOW_DAYS} days of delivery and the seller has {SELLER_RESPONSE_DAYS} business days to
-                respond before DRVN can step in.
-              </Note>
-              <TextLink href="/protection" className="mt-2 inline-flex">
-                How protection and disputes work
-              </TextLink>
             </Block>
           )}
 
@@ -745,7 +748,10 @@ async function SimilarInCategory({
 
   return (
     <Deck as="section">
-      <TileHead label="Similar in this category" />
+      <TileHead
+        label="Similar in this category"
+        end={<TextLink href={categoryHref({}, category)}>All {getCategory(category)?.label ?? "parts"} →</TextLink>}
+      />
       <PartGrid label="Similar in this category">
         {cards.map((card) => (
           <PartCard key={card.id} part={card} isLoggedIn={isLoggedIn} viewerId={viewerId} path={path} />
