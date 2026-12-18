@@ -28,6 +28,22 @@
 \else
   \set parts 60000
 \endif
+-- The catalogue's size: 40 makes of 10 models unless set (-v makes=400
+-- -v models=250 gives 100,000 models, most of them with few cars or none).
+\if :{?makes}
+\else
+  \set makes 40
+\endif
+\if :{?models}
+\else
+  \set models 10
+\endif
+-- search_indexes=off leaves out the trigram and listing_search GIN indexes,
+-- which a 3 GB Docker VM can't build at 2M parts (README.md).
+\if :{?search_indexes}
+\else
+  \set search_indexes on
+\endif
 \timing on
 -- One transaction: a failure part-way leaves the database as it was,
 -- indexes included.
@@ -35,10 +51,10 @@ begin;
 set local session_replication_role = replica;
 set local maintenance_work_mem = '512MB';
 
-select :parts::bigint as parts,
+select :parts::bigint as parts, case when :models < 100 then 100 else 10000 end as model_stride,
        greatest(200, round(:parts * 0.075))::bigint as members,
        greatest(100, :parts / 5)::bigint as cars \gset
-\echo seeding :parts parts, :members members, :cars cars
+\echo seeding :parts parts, :members members, :cars cars, :makes makes of :models models
 
 -- A uniform number in [0, 1) from a row number and a salt.
 create function pg_temp.u(salt int, n bigint) returns float8 language sql immutable parallel safe
@@ -76,11 +92,11 @@ select 'drop index ' || name from seed_indexes \gexec
 
 -- ── Catalogue ────────────────────────────────────────────────────────────
 insert into public.catalog_makes (id, name, popularity_decile) overriding system value
-select 900000 + m, 'Make' || m, 1 + m % 10 from generate_series(1, 40) m
+select 900000 + m, 'Make' || m, 1 + m % 10 from generate_series(1, :makes) m
 on conflict do nothing;
 insert into public.catalog_models (id, make_id, name, popularity_decile) overriding system value
-select 900000 + m * 100 + o, 900000 + m, 'Model' || o, 1 + o % 10
-from generate_series(1, 40) m, generate_series(1, 10) o
+select 900000 + m * :model_stride + o, 900000 + m, 'Model' || o, 1 + o % 10
+from generate_series(1, :makes) m, generate_series(1, :models) o
 on conflict do nothing;
 
 -- ── Members ──────────────────────────────────────────────────────────────
@@ -97,8 +113,8 @@ from generate_series(1, :members) n;
 create temp table seed_cars as
 select n,
        1 + floor(:members * pg_temp.u(2, n) ^ 1.5)::bigint as owner_n,
-       1 + floor(40 * pg_temp.u(3, n) ^ 3)::int as make_n,
-       1 + floor(10 * pg_temp.u(4, n) ^ 2)::int as model_n,
+       1 + floor(:makes * pg_temp.u(3, n) ^ 3)::int as make_n,
+       1 + floor(:models * pg_temp.u(4, n) ^ 2)::int as model_n,
        2024 - floor(40 * pg_temp.u(5, n) ^ 2)::int as yr,
        pg_temp.u(6, n) >= 0.1 as is_public,
        pg_temp.zipf(8, n) as w_about
@@ -112,7 +128,7 @@ select pg_temp.id('c', n), pg_temp.id('p', owner_n), 'perf-car-' || n,
        'Make' || make_n, 'Model' || model_n, yr,
        'Street build with coilovers, an exhaust and a tune. ' || pg_temp.word(w_about) || ' track days twice a year.',
        'https://example.test/c/' || n || '.jpg', is_public, now() - pg_temp.u(9, n) * 600 * interval '1 day',
-       900000 + make_n, 900000 + make_n * 100 + model_n, 'picker'
+       900000 + make_n, 900000 + make_n * :model_stride + model_n, 'picker'
 from seed_cars;
 insert into public.car_images (car_id, url, position)
 select pg_temp.id('c', n), 'https://example.test/c/' || n || '-' || p || '.jpg', p from seed_cars, generate_series(0, 3) p;
@@ -179,7 +195,7 @@ from seed_listings l join seed_cars c on c.n = l.car_n where pg_temp.u(25, l.n) 
 insert into public.listing_fitments (listing_id, make, model, year_start, year_end)
 select pg_temp.id('l', n), 'Make' || mk, 'Model' || md,
        case when pg_temp.u(29, n) < 0.3 then null else yr - 4 end, case when pg_temp.u(29, n) < 0.3 then null else yr + 4 end
-from (select n, 1 + floor(40 * pg_temp.u(26, n) ^ 3)::int mk, 1 + floor(10 * pg_temp.u(27, n) ^ 2)::int md,
+from (select n, 1 + floor(:makes * pg_temp.u(26, n) ^ 3)::int mk, 1 + floor(:models * pg_temp.u(27, n) ^ 2)::int md,
              2024 - floor(40 * pg_temp.u(28, n) ^ 2)::int yr
       from seed_listings where pg_temp.u(30, n) < 0.15) x;
 insert into public.listing_questions (listing_id, author_id, body)
@@ -211,7 +227,8 @@ select pg_temp.id('o', l.n), pg_temp.id('p', 1 + floor(:members * pg_temp.u(90, 
 from seed_listings l left join seed_cars c on c.n = l.car_n where l.status = 'sold';
 
 -- ── Rebuild the indexes dropped above ────────────────────────────────────
-select def from seed_indexes \gexec
+select def from seed_indexes
+where :'search_indexes' <> 'off' or (def not ilike '%gin_trgm_ops%' and def not ilike '%using gin (listing_search%') \gexec
 commit;
 
 -- Tables the triggers keep, which the replica-role load skipped.
