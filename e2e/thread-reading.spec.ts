@@ -108,9 +108,12 @@ test.describe("reading a conversation", () => {
       await page.goto(`/messages/${fixture.offerId}`);
       await expect(thread(page).getByText("Earlier message 40")).toBeInViewport();
 
-      // Scrolled up, reading.
+      // Scrolled up, reading. Beside the list the history is its own column,
+      // under the person and the deal; the page itself barely scrolls.
+      const historyTop = () => thread(page).evaluate((el) => el.scrollTop);
+      await thread(page).evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      await expect.poll(historyTop).toBe(0);
       const send = (body: string) =>
         fixture.admin.from("messages").insert({
           offer_id: fixture.offerId,
@@ -124,7 +127,7 @@ test.describe("reading a conversation", () => {
       const jump = page.getByRole("button", { name: /1 new message/ });
       // Live delivery, or the 20-second fallback refresh.
       await expect(jump).toBeInViewport({ timeout: 35_000 });
-      expect(await page.evaluate(() => window.scrollY)).toBeLessThan(50);
+      expect(await historyTop()).toBeLessThan(50);
       // RR-22: the thread with its new-messages control meets WCAG A/AA.
       await assertAccessible(page, "conversation with the new-messages control");
 

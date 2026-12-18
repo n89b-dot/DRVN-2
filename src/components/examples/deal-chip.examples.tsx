@@ -28,3 +28,13 @@ export const LongTitle: Example = {
     </div>
   ),
 };
+
+export const Plain: Example = {
+  name: "Plain: as words on an inbox row's line, with +1 for a second deal",
+  render: () => (
+    <div className="flex max-w-[320px] flex-col items-start gap-2">
+      <DealChip plain side="selling" title="Recaro Pole Position seats" label="Ship it" tone="move" more={1} />
+      <DealChip plain side="buying" title="Akrapovič exhaust" label="On its way" tone="ok" />
+    </div>
+  ),
+};
