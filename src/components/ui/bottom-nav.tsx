@@ -179,7 +179,7 @@ export function BottomNav({
               aria-label={(item.badge ?? 0) > 0 ? item.badgeLabel : undefined}
             >
               <span className="bnav__ico" aria-hidden="true">
-                <Icon name={item.icon} className="h-6 w-6" />
+                <Icon name={item.icon} className="bnav__glyph" />
                 {(item.badge ?? 0) > 0 && <span className="railrow__dot" />}
               </span>
               <span className="bnav__label sr-only">{item.label}</span>

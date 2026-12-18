@@ -191,7 +191,7 @@ Anything you press is a pill, 44px tall. A page's one main action (Buy now, an o
 
 Parts are photographed at **4:3 or square**, never taller than wide. A car is the member's own photo. When there is none, the space is held by a plain grey block with the garage mark. Nothing is written over a photo of a car.
 
-The six categories each have one solid shape, and they are the only solid icons; every other icon is a line.
+The six categories each have one solid shape, and they are the only solid icons; every other icon is a line, drawn 2px thick. On the phone's bottom bar the icons are 26px and the current one's line is 2.5px, so it reads heavier as well as darker; List a part's plus is 22px inside its pill.
 
 | Category | Shape |
 |---|---|
