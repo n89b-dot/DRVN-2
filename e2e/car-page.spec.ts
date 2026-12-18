@@ -193,7 +193,8 @@ test("the owner sees List a part off it and Manage, not Save or Like, and the wa
     await expect(page.getByRole("link", { name: "List a part off it" })).toHaveAttribute("href", `/sell?car=${cars.built.id}`);
     // Manage opens the Garage's view of the car, as the Garage card's does.
     await expect(page.getByRole("link", { name: "Manage", exact: true })).toHaveAttribute("href", `/garage?car=${cars.built.id}`);
-    await expect(page.getByRole("link", { name: "Your garage →" })).toHaveAttribute("href", "/garage");
+    // Said once: Manage opens the Garage, so there is no second way there at the foot.
+    await expect(page.locator('main a[href="/garage"]')).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Save\b/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Like / })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Report this car" })).toHaveCount(0);

@@ -73,10 +73,10 @@ export function BlockButton({
   if (state.ok) return <ResultNote ok={state.ok} />;
 
   // The same small grey words as Report beside it: two quiet ways out,
-  // neither louder than the other.
+  // neither louder than the other. Still a full 40px to press on a phone.
   if (!confirming && !blocked) {
     return (
-      <TextLink tone="fine" onClick={() => setConfirming(true)}>
+      <TextLink tone="fine" press onClick={() => setConfirming(true)}>
         Block
       </TextLink>
     );
