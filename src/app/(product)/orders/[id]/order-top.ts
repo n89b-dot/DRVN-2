@@ -41,6 +41,8 @@ export type OrderTop = {
   quiet?: TopAction[];
   body?: TopBody;
   note?: TopNote;
+  /** A checkout nobody paid for: no sale, so nothing to message about. */
+  unpaid?: true;
 };
 
 export type OrderTopInput = {
@@ -211,7 +213,12 @@ export function orderTop(input: OrderTopInput): OrderTop {
     case "cancelled":
       return { lead: "Cancelled." };
     case "payment_failed":
-      return { lead: "Payment failed." };
+      // Walk-through issue 3: the checkout ended before anyone paid (walked
+      // away from, or ended before payment). Nothing failed and nothing was
+      // charged.
+      return isBuyer
+        ? { lead: "Checkout not finished.", rest: "Nothing was charged, and the part went back on sale.", unpaid: true }
+        : { lead: "Not paid.", rest: "The buyer didn't finish paying, so the part went back on sale.", unpaid: true };
     case "completed":
       return { lead: "Completed." };
     default:
@@ -233,6 +240,35 @@ const RETURN_WORDS: Record<string, string> = {
   cancelled: "Withdrawn",
   escalated: "With DRVN support",
 };
+
+/** Walk-through issue 6: the return's refund, as it stands now. Null when
+ *  there is no refund to speak of (none agreed, or the return ended
+ *  without one). */
+export function returnRefundNote(ret: {
+  status: string;
+  refund_amount_cents: number | null;
+  label_deduction_cents: number;
+}): string | null {
+  if (ret.refund_amount_cents == null) return null;
+  const amount =
+    formatPrice(ret.refund_amount_cents) +
+    (ret.label_deduction_cents > 0 ? ` − ${formatPrice(ret.label_deduction_cents)} return postage` : "");
+  switch (ret.status) {
+    case "completed":
+      return `Refunded ${amount}.`;
+    case "approved":
+    case "awaiting_shipment":
+    case "in_transit":
+      return `Agreed refund ${amount} — moves once the part is back with the seller.`;
+    case "delivered":
+    case "received":
+      return `Agreed refund ${amount} — moves once the seller has checked the part.`;
+    case "escalated":
+      return `Agreed refund ${amount} — DRVN support decides.`;
+    default:
+      return null;
+  }
+}
 
 export function returnStateWord(status: string): string {
   const words = RETURN_WORDS[status] ?? status.replace(/_/g, " ");

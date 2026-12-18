@@ -26,7 +26,7 @@ export function OnboardingCar({ next }: { next?: string }) {
       />
       <form action={action} className="grid gap-4">
         {next && <HiddenField name="next" value={next} />}
-        <CarIdentityFields mode={mode} onModeChange={setMode} onCanSubmit={setCanSubmit} />
+        <CarIdentityFields mode={mode} onCanSubmit={setCanSubmit} />
         {state.error && <FieldError aria-live="polite">{state.error}</FieldError>}
         <Button type="submit" variant="live" loading={pending} pendingLabel="Adding…" disabled={!canSubmit}>
           Add my car

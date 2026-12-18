@@ -58,13 +58,14 @@ typography:
   title:        { fontSize: "24px", fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.025em" }
   section:      { fontSize: "20px", fontWeight: 600, lineHeight: 1.2,  letterSpacing: "-0.025em" }
   price:        { fontSize: "18px", fontWeight: 600, lineHeight: 1.2,  letterSpacing: "-0.025em" }
+  lead:         { fontSize: "18px, 20px from 768px", fontWeight: 500, lineHeight: 1.3, letterSpacing: "-0.02em" }  # a page's few sentences after its statement (Lead): never more than 20
   body:         { fontSize: "16px", fontWeight: 400, lineHeight: 1.45, letterSpacing: "-0.006em" }
   control:      { fontSize: "16px", fontWeight: 600, lineHeight: 1.2,  letterSpacing: "-0.012em" }
   small:        { fontSize: "14px", fontWeight: 400, lineHeight: 1.4 }
   label:        { fontSize: "12px", fontWeight: 500, lineHeight: 1.35 }
 
 spacing: [4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96]
-touch: { minimum: "40px", control: "44px", small: "32px pill, 40px reach" }
+touch: { minimum: "40px", control: "44px", small: "32px pill, 40px reach", large: "56px pill" }
 
 rounded:
   pill:  "999px"  # anything you press
@@ -94,7 +95,7 @@ Someone tunes DRVN to their car. A page starts as everything, in grey, and each 
 
 1. **The page says what it shows, in a sentence.** Not a title and a row of filters, but one statement in two tones. Once something is chosen, its black words are exactly what was chosen. With nothing chosen, the sentence's lead carries it ("Parts for sale").
 2. **Black is emphasis, and it is kept for a few things.** It marks the chosen control, the one thing to press next, and the strongest facts, such as a seller-stated fit. Grey holds the supporting words. No bold for decoration. Red marks one place only: where you are.
-3. **Words outweigh controls.** A control beside a statement is small and quiet. Clear is a 32px pill with a 40px reach, beside words up to 64px. It stands at the right of the sentence's first line at every width, apart from the filters, where it can't be lost among them; the first line keeps its room. The statement leads; the control serves it.
+3. **Words outweigh controls.** A control beside a statement is small and quiet. Clear is a 32px pill with a 40px reach, beside words up to 64px. It follows the sentence's last word and wraps with it, so it has room however long a car's name is, and it is never lost among the filters. The sentence is one size at each width and wraps as it needs to. The head keeps the height of three lines on a phone and two wide, so the cars below stay put as kinds are chosen; a name that needs more takes another line, and what is below slides once. The statement leads; the control serves it.
 4. **Space says what belongs together.** Tight inside a thing: the text in a Home card is 4px apart. Wide between things: 48px between the sentence and the cars on a phone. Nothing is separated by a line when space can do it.
 5. **Photographs carry most of the colour.** The interface is grey and black, so the parts and the cars are the colour on the page. The red needle marks the chosen place. Other colour follows "Colour" below.
 6. **Name things short where room is short.** A pill on a phone has a short name you still know ("Turbos", "Big brake kits"). The sentence and wide screens say the full name ("Turbos & Superchargers").
@@ -156,6 +157,7 @@ One typeface, **Inter Tight**. Nothing in capitals, no second typeface.
 
 - **A statement is the largest thing on a page and has two tones.** It is grey, with the words that carry it in black: "Nothing listed for your **2019 Alfa Romeo Giulia Quadrifoglio** yet". Where the person has chosen something, the black words are what they chose and nothing more: "**Performance** parts for sale", "**9** parts in **Exhaust & Downpipes** for your **2022 BMW M4**". With no words picked out, it is all black.
 - A car's name is ordinary text that wraps. Try every layout with a long one.
+- **A lead** is the few sentences a page leads with after its statement, such as the owner's words about their car: a size above body, 18px on a phone and 20 from 768px, never more (Neil, 18 December 2026). Its first sentence is black and the rest dark grey.
 - A label is a short grey line above what it names, in sentence case.
 - Figures that line up or change use equal-width digits.
 
@@ -185,7 +187,7 @@ The moon icon is the only theme control for members: in the top bar on a wide sc
 
 ## Shape
 
-Anything you press is a pill, 44px tall. A small pill, 32px in the small type, sits beside larger words it must not outweigh (Clear beside Home's sentence); an invisible edge round it keeps its reach at 40px. Anything that holds things is a block with soft corners. A photo inside a block has corners that run parallel to the block's.
+Anything you press is a pill, 44px tall. A page's one main action (Buy now, an offer's Accept, the front door's first button) may be the large pill, 56px with its words at 17px. A small pill, 32px in the small type, sits beside larger words it must not outweigh (Clear beside Home's sentence); an invisible edge round it keeps its reach at 40px. A chip, a pill you choose with (a filter, a category, a grade), is a step under a button: the small type at the control's weight, 40px tall. A segmented pair is a page's tabs and keeps the control type. Anything that holds things is a block with soft corners. A photo inside a block has corners that run parallel to the block's.
 
 Parts are photographed at **4:3 or square**, never taller than wide. A car is the member's own photo. When there is none, the space is held by a plain grey block with the garage mark. Nothing is written over a photo of a car.
 

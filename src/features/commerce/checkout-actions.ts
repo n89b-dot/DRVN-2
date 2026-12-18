@@ -15,6 +15,7 @@ import { recordAgeConfirmation } from "@/lib/age-confirmation-record";
 import { admitGuestHolds, releaseGuestHolds } from "./guest-holds";
 import { freezeOrderShipping, hashDestination, planCartFulfillment, type FulfillmentPlan } from "./checkout-shipping";
 import { getPaymentProvider } from "@/lib/payments/provider";
+import { sellersNotTakingPayment } from "@/lib/payments/connect";
 import { getStripeCustomerId } from "@/lib/payments/customers";
 import { CHARGE_OUT_OF_BOUNDS_CODE, CHECKOUT_OUT_OF_BOUNDS_MESSAGE } from "@/lib/payments/charge-bounds";
 import { PAYOUTS_NOT_READY_CODE, SELLER_CANNOT_TAKE_PAYMENT_MESSAGE } from "@/lib/payments/payout-readiness";
@@ -25,7 +26,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Json, OrderStatus, PurchaseBeginResult, ShippingRateQuote } from "@/lib/database.types";
 import { reportError } from "@/lib/monitoring";
 import { cartCheckoutRequestKey, forgetCheckoutKey, rememberCheckoutKey } from "@/lib/checkout-key";
-import { CART_ATTEMPT_COLUMNS, findOwnCartAttemptForOrder, isOrderId } from "@/lib/checkout-data";
+import { CART_ATTEMPT_COLUMNS, findOwnCartAttemptForOrder, isOrderId, loadOwnCheckoutHolds } from "@/lib/checkout-data";
 import type { CheckoutBreakdown, CommerceState, CheckoutOutcome, ShippingDetails } from "./action-types";
 import { releaseCartCheckout } from "./checkout-release";
 
@@ -44,9 +45,9 @@ const TERMINAL_ORDER_STATUSES = new Set(["payment_failed", "cancelled"]);
 /** purchase_begin's refusal text for the per-buyer cap (5 unfinished). */
 const UNRESOLVED_CHECKOUT_CAP_ERROR = "Too many unresolved checkouts";
 const UNRESOLVED_CHECKOUT_CAP_MESSAGE =
-  "You have 5 checkouts waiting for payment. Finish one from your orders, or wait for an unpaid one to lapse (holds last 15 minutes), then try again. Nothing was charged.";
+  "You have 5 checkouts waiting for payment. Finish one from your orders, or wait for an unpaid one to lapse (a hold ends within half an hour), then try again. Nothing was charged.";
 const OWN_HOLD_MESSAGE =
-  "Your checkout is already holding these parts. Finish paying in the checkout you started, or check your orders. If you don't, the hold lapses within 15 minutes. Nothing new was charged.";
+  "Your checkout is already holding these parts. Finish paying in the checkout you started, or check your orders. If you don't, the hold ends within half an hour. Nothing new was charged.";
 const RELEASE_UNRESOLVED_MESSAGE =
   "Your earlier payment for these parts is still being confirmed, so they stay held for now. Check your orders in a few minutes before trying again. Nothing new was charged.";
 
@@ -73,6 +74,17 @@ async function ownHeldListingIds(
     }
   }
   return held;
+}
+
+/** Walk-through issue 2: where the buyer's own held cart checkout carries
+ *  on — the newest one, or the one holding `listingIds` when given (every
+ *  one of them). Resumed by its order, so it works whatever this browser
+ *  holds. Null when no cart checkout of theirs holds them. */
+async function ownHeldCheckoutHref(buyerId: string, listingIds?: string[]): Promise<string | null> {
+  const holds = await loadOwnCheckoutHolds(buyerId);
+  const hrefs = listingIds ? listingIds.map((id) => holds.get(id)) : [...holds.values()];
+  if (hrefs.some((href) => !href)) return null;
+  return hrefs.find((href): href is string => Boolean(href?.startsWith("/checkout?order="))) ?? null;
 }
 
 /** The order ids a saved attempt reserved. */
@@ -112,7 +124,7 @@ function attemptFingerprint(
 const GUEST_ATTEMPT_UNREADABLE =
   "We couldn't check the checkout you started. Nothing new was charged. Try again.";
 const GUEST_DELIVERY_UNRECOVERABLE =
-  "Your checkout is holding these parts, but we couldn't recover its delivery plan. Nothing was charged. The hold lapses within 15 minutes; check out again then.";
+  "Your checkout is holding these parts, but we couldn't recover its delivery plan. Nothing was charged. The hold ends within half an hour; check out again then.";
 
 type GuestAttempt =
   /** No attempt under this key: plan and reserve afresh. */
@@ -261,7 +273,7 @@ async function purchaseListings(
   // Titles for the receipt/skip messages — read before the claim mutates state.
   const { data: requested } = await admin
     .from("listings")
-    .select("id, title")
+    .select("id, title, seller_id")
     .in("id", listingIds);
   const titleFor = (id: string) =>
     requested?.find((l) => l.id === id)?.title ?? "That part";
@@ -316,11 +328,20 @@ async function purchaseListings(
     const heldByBuyer = skipped.length
       ? await ownHeldListingIds(admin, buyerId, skipped.map((s) => s.listingId))
       : new Set<string>();
+    // Walk-through issue 1: purchase_begin leaves out a part whose seller
+    // can't be paid yet; say that, not "sold".
+    const sellerOf = (id: string) => requested?.find((l) => l.id === id)?.seller_id ?? null;
+    const unpaidSellers =
+      skipped.length && !skipped.every((s) => heldByBuyer.has(s.listingId))
+        ? await sellersNotTakingPayment(skipped.flatMap((s) => sellerOf(s.listingId) ?? []))
+        : new Set<string>();
     return {
       ...empty,
       skipped,
       error: skipped.length && skipped.every((s) => heldByBuyer.has(s.listingId))
         ? OWN_HOLD_MESSAGE
+        : skipped.length && skipped.every((s) => unpaidSellers.has(sellerOf(s.listingId) ?? ""))
+          ? SELLER_CANNOT_TAKE_PAYMENT_MESSAGE
         : skipped.length
           ? "Nothing was available — those parts have sold or are your own."
           : "Nothing purchasable in that request.",
@@ -855,16 +876,23 @@ export async function checkoutCart(
               .digest("hex") !== attempt.idempotency_key;
         cartIds = await getCartIds();
         const requested = new Set(listingIds);
-        const cartChanged =
-          !resumingByOrder &&
-          cartIds.length > 0 &&
-          (cartIds.length !== requested.size || cartIds.some((id) => !requested.has(id)));
+        // Walk-through issue 2: parts added beside this live checkout are a
+        // checkout of their own. They are bought on their own, and this one
+        // is left exactly as it is, finished from the cart. (Removing one of
+        // its parts from the cart releases it there.)
+        const ownHeld = resumingByOrder ? new Set<string>() : await ownHeldListingIds(admin, user.id);
+        const newParts = resumingByOrder
+          ? []
+          : cartIds.filter((id) => !requested.has(id) && !ownHeld.has(id));
 
-        if (quoteSelectionChanged || detailsChanged || cartChanged) {
-          // "Edit address", another service or a changed cart: a changed
-          // checkout can never be attached to the existing payment, so the
-          // buyer's own hold is released (payment cancelled first) and the
-          // checkout restarts with what they asked for now.
+        if (newParts.length) {
+          cartIds = newParts;
+          startNewAttempt();
+        } else if (quoteSelectionChanged || detailsChanged) {
+          // "Edit address" or another service: a changed checkout can never
+          // be attached to the existing payment, so the buyer's own hold is
+          // released (payment cancelled first) and the checkout restarts
+          // with what they asked for now.
           const release = await releaseCartCheckout(admin, {
             buyerId: user.id,
             idempotencyKey: attempt.idempotency_key,
@@ -905,12 +933,28 @@ export async function checkoutCart(
   const requestHeaders = await headers();
   const subject = abuseIdentity(requestHeaders, user?.id);
   if (!(await allowAction(RATE_LIMITS.checkout, subject))) return { error: rateLimitMessage(RATE_LIMITS.checkout) };
-  const ids = replay?.listingIds ?? restartBasket ?? cartIds ?? await getCartIds();
+  let ids = replay?.listingIds ?? restartBasket ?? cartIds ?? await getCartIds();
+  if (user && !replay && !restartBasket && ids.length) {
+    // Walk-through issue 2: a part the buyer's own live checkout holds is
+    // finished there, never reserved again by this one.
+    const held = await ownHeldListingIds(createAdminClient(), user.id, ids);
+    if (held.size) {
+      const fresh = ids.filter((id) => !held.has(id));
+      if (!fresh.length) {
+        const href = await ownHeldCheckoutHref(user.id, ids);
+        if (href) redirect(href);
+      }
+      ids = fresh;
+    }
+  }
   if (!ids.length) {
-    // "Finish checkout" from an order on another device lands on an empty
-    // cart: say what is actually holding the parts.
-    if (user && (await ownHeldListingIds(createAdminClient(), user.id)).size) {
-      return { error: OWN_HOLD_MESSAGE };
+    // Back from the payment step, or "Finish checkout" on another device,
+    // lands on an empty cart: carry on with the buyer's own held checkout
+    // (walk-through issue 2). With none to open, say what holds the parts.
+    if (user) {
+      const held = await ownHeldCheckoutHref(user.id);
+      if (held) redirect(held);
+      if ((await ownHeldListingIds(createAdminClient(), user.id)).size) return { error: OWN_HOLD_MESSAGE };
     }
     return { error: "Your cart is empty." };
   }
@@ -1093,6 +1137,13 @@ export async function checkoutCart(
     // restarted one was handled above.)
     if (!resumingByOrder) await rememberCheckoutKey(effectiveRawKey);
     return { payment: outcome.payment };
+  }
+
+  // Walk-through issue 2: every part is held by the buyer's own unfinished
+  // checkout. That checkout is the one to carry on with, by its order.
+  if (user && outcome.error === OWN_HOLD_MESSAGE && !outcome.orderIds.length) {
+    const held = await ownHeldCheckoutHref(user.id, ids);
+    if (held) redirect(held);
   }
 
   if (!outcome.purchased.length) {

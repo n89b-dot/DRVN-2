@@ -100,11 +100,12 @@
   .tabstrip .n {
     font-variant-numeric: tabular-nums;
   }
-  /* On a narrow phone the tabs tighten so four fit inside the page's edge
-     (a profile's Overview · Garage · Parts · Reviews); a fifth scrolls. */
+  /* On a narrow phone the tabs tighten so five fit inside the page's edge
+     at 390 wide (your own profile's Overview · Garage · Parts · Reviews ·
+     Saved, as drawn); on a narrower phone the last scrolls. */
   @media (max-width: 479px) {
     .tabstrip [role="tab"] {
-      padding: 8px 12px;
+      padding: 8px;
       font-size: var(--text-body-15);
     }
   }
@@ -542,6 +543,13 @@
     }
     .foot__link {
       display: flex;
+      align-items: center;
+      min-height: var(--touch);
+    }
+    /* A page's own foot ("← Back to the marketplace", "All offers →"): the
+       same, without changing its line (walk-through 14). */
+    .foot a:not(.foot__link) {
+      display: inline-flex;
       align-items: center;
       min-height: var(--touch);
     }

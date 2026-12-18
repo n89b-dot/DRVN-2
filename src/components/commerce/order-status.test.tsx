@@ -20,7 +20,7 @@ describe("orderSteps: a step not yet done never reads as done (7.1a)", () => {
   });
 
   it("ends at the stop when nothing more is coming", () => {
-    expect(said(orderSteps("payment_failed"))).toEqual(["Placed:done", "Payment failed:stop"]);
+    expect(said(orderSteps("payment_failed"))).toEqual(["Placed:done", "Not paid:stop"]);
     expect(said(orderSteps("cancelled"))).toEqual(["Placed:done", "Cancelled:stop"]);
     expect(said(orderSteps("refunded"))).toEqual(["Placed:done", "Paid:done", "Refunded:stop"]);
     expect(said(orderSteps("cancelled", { collection: true }))).toEqual(["Placed:done", "Cancelled:stop"]);
@@ -52,7 +52,7 @@ describe("StatusChip: the colour on the dot, the word in ink (7.1a)", () => {
     expect(["paid", "delivered", "completed", "accepted"].map(statusTone)).toEqual(["ok", "ok", "ok", "ok"]);
     expect(["pending", "requires_action", "open", "countered", "disputed"].map(statusTone)).toEqual(Array(5).fill("warn"));
     expect(statusTone("shipped")).toBe("info");
-    expect(statusTone("payment_failed")).toBe("danger");
+    expect(statusTone("payment_failed")).toBe("quiet");
     expect(["cancelled", "refunded", "declined", "expired", "withdrawn"].map(statusTone)).toEqual(Array(5).fill("quiet"));
   });
 
@@ -72,7 +72,8 @@ describe("StatusChip: the colour on the dot, the word in ink (7.1a)", () => {
 describe("statusWord: one set of words for a state (7.1b)", () => {
   it("says a state in sentence case, the words StatusChip draws", () => {
     expect(statusWord("requires_action")).toBe("Requires action");
-    expect(statusWord("payment_failed")).toBe("Payment failed");
+    // Walk-through issue 3: never paid, not failed.
+    expect(statusWord("payment_failed")).toBe("Not paid");
     expect(statusWord("paid", { late: true })).toBe("Late");
     expect(renderToStaticMarkup(<StatusChip status="requires_action" />)).toContain(">Requires action<");
   });

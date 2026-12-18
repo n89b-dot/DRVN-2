@@ -1,6 +1,6 @@
 {
-  "description": "The switch settings DRVN launches with (plan 2 item A5, approved by Neil on 10 November 2026). Changed on 24 November 2026 by Neil's ruling: listing import is on at launch, so the model key is present; the agent stays off. Each variable is either absent from the host (null) or present. docs/release-evidence/launch-configuration.md is the same record in words; tests/ci/launch-configuration.test.ts holds the two together and proves, with the app's own code, what each setting resolves to. The launch-configuration browser lane (plan 2 item A4) builds its environment from this file.",
-  "recorded": "2026-11-24",
+  "description": "The switch settings DRVN launches with (plan 2 item A5, approved by Neil on 10 November 2026). Changed on 24 November 2026 by Neil's ruling: listing import is on at launch, so the model key is present; the agent stays off. Changed on 18 December 2026 by Neil's ruling: order emails are on at launch, so an email provider, its sender and its key are present (docs/decisions/order-emails-at-launch.md). Each variable is either absent from the host (null) or present. docs/release-evidence/launch-configuration.md is the same record in words; tests/ci/launch-configuration.test.ts holds the two together and proves, with the app's own code, what each setting resolves to. The launch-configuration browser lane (plan 2 item A4) builds its environment from this file.",
+  "recorded": "2026-12-18",
   "variables": {
     "PAYMENTS_MODE": null,
     "STRIPE_SECRET_KEY": "present",
@@ -27,7 +27,9 @@
     "TYPESENSE_URL": null,
     "TYPESENSE_API_KEY": null,
     "POSTHOG_KEY": null,
-    "EMAIL_PROVIDER": null
+    "EMAIL_PROVIDER": "present",
+    "EMAIL_FROM": "present",
+    "RESEND_API_KEY": "present"
   },
   "resolvesTo": {
     "payments": "stripe",
@@ -39,6 +41,6 @@
     "publicDataCache": "on",
     "searchEngine": "postgres",
     "analytics": "off",
-    "email": "none"
+    "email": "resend"
   }
 }

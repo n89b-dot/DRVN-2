@@ -2085,8 +2085,6 @@
      Statement, Panel, Ruler, Readout and the six category shapes. Each is a
      component in src/components/ui; pages draw them, never these names. */
 
-  /* Statement: grey, with the words that carry it (<strong>) in black; with
-     none picked out, all black. Phone sizes here, wide ones below. */
   /* Say (DESIGN.md, Movement): words that change in place (Said). The new
      words fade up from 8px below as the old fade out over them, sooner.
      Both copies stand in one cell, so neither moves the words around them;
@@ -2107,6 +2105,32 @@
     pointer-events: none;
     animation: said-leave var(--t-say-leave) var(--ease-fade) both;
   }
+  /* ---------- Lead: a page's few sentences after its statement ----------
+     18 on a phone, 20 from 768px, weight 500. The picked words black, the
+     rest the dark grey (the statement's lighter tone is for 24px and up). */
+  .lead {
+    margin: 0;
+    max-width: 34ch;
+    font-size: var(--text-lead);
+    line-height: var(--text-lead--line-height);
+    letter-spacing: var(--text-lead--letter-spacing);
+    font-weight: var(--text-lead--font-weight);
+    color: var(--ink-2);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .lead strong,
+  .lead b {
+    font-weight: inherit;
+    color: var(--ink);
+  }
+  @media (min-width: 768px) {
+    .lead {
+      font-size: var(--text-lead-wide);
+    }
+  }
+  /* Statement: grey, with the words that carry it (<strong>) in black; with
+     none picked out, all black. Phone sizes here, wide ones below. */
   .statement {
     margin: 0;
     font-size: var(--text-statement-s);
@@ -2134,6 +2158,13 @@
     font-size: var(--text-statement-l);
     line-height: var(--text-statement-l--line-height);
     letter-spacing: var(--text-statement-l--letter-spacing);
+  }
+  /* page: a page's own name in a large head (Marketplace): 40 on a
+     phone, growing with the window to 64. */
+  .statement--page {
+    font-size: var(--text-statement-xl-40-64);
+    line-height: var(--text-statement-xl--line-height);
+    letter-spacing: var(--text-statement-xl--letter-spacing);
   }
   /* xs: the small statement inside a block (StatementBlock). 24, then 32
      from 1181px. */

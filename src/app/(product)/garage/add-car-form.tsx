@@ -10,6 +10,7 @@ import {
   DialogTitle,
   FieldError,
   FieldHint,
+  Icon,
   TextLink,
 } from "@/components/ui";
 import { CarIdentityFields, type CarIdentityMode } from "@/features/garage/car-identity-fields";
@@ -39,6 +40,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
   return (
     <>
       <Button variant={quiet ? "ghost" : "live"} onClick={() => setOpen(true)}>
+        <Icon name="plus" className="h-4 w-4" />
         Add a car
       </Button>
 
@@ -53,7 +55,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
           </FieldHint>
 
           <form action={action} className="mt-4">
-            <CarIdentityFields mode={mode} onModeChange={setMode} load={open} onCanSubmit={setCanSubmit} />
+            <CarIdentityFields mode={mode} load={open} onCanSubmit={setCanSubmit} />
 
             {state.error && (
               <FieldError aria-live="polite">

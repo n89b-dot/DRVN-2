@@ -130,15 +130,15 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     expect(clear).toMatch(/is-off/);
   });
 
-  it("a kind chosen is pressed, and the one Clear stands in the head, after the sentence", async () => {
+  it("a kind chosen is pressed, and the one Clear follows the sentence's last word", async () => {
     state.params = { cat: CATEGORIES[1].slug };
     const html = await render();
     expect(html).toMatch(new RegExp(`aria-pressed="true"[^>]*>.*?${CATEGORIES[1].label}`));
     // Clear is beside the heading, not in it: the page's title is only its words.
     const heading = html.slice(html.indexOf("<h1"), html.indexOf("</h1>") + 5);
     expect(text(heading)).toBe(`${CATEGORIES[1].label} parts for sale`);
-    // After the sentence, in its own place at the right of the first line.
-    expect(html.slice(html.indexOf("</h1>"))).toMatch(/^<\/h1>\s*<span class="wallhead__clearat">\s*<button[^>]*>\s*Clear\s*<\/button>\s*<\/span>/);
+    // After the sentence's last word, in the same flow.
+    expect(html.slice(html.indexOf("</h1>"))).toMatch(/^<\/h1>(?:\s|<!-- -->)*<button[^>]*>\s*Clear\s*<\/button>/);
     // The only Clear on Home: none in the bar.
     expect(html.match(/>\s*Clear\s*<\/button>/g)).toHaveLength(1);
   });

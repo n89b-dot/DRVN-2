@@ -26,6 +26,7 @@ import {
   loadCheckoutResume,
   loadCheckoutResumeForOrder,
   loadInFlightCheckout,
+  loadOwnCheckoutHolds,
 } from "@/lib/checkout-data";
 import { readCheckoutKey } from "@/lib/checkout-key";
 import { listSavedCards } from "@/lib/payments/customers";
@@ -71,15 +72,9 @@ export default async function CheckoutPage({
   // again mid-payment the cart legitimately holds nothing `active`. Falling
   // back to the in-flight orders keeps the buyer on the Payment Element
   // instead of bouncing them to /cart with the charge already started.
-  const cart = byOrder
-    ? await loadInFlightCheckout(user?.id ?? null, byOrder.orderIds)
-    : ((await loadCartSummary().then((summary) =>
-        summary.lines.length ? summary : null
-      )) ?? (await loadInFlightCheckout(user?.id ?? null)));
-  if (!cart?.lines.length) redirect("/cart");
-
-  // Guest checkout remains available outside the controlled-beta rollout.
-  const savedCards = user ? await listSavedCards(user.id).catch(() => []) : [];
+  const cartSummary = byOrder
+    ? null
+    : await loadCartSummary().then((summary) => (summary.lines.length ? summary : null));
 
   // OS-W17 (N85): one key per checkout, not per render. A checkout that has
   // reserved the basket left its key in a cookie; rendering it back means a
@@ -87,8 +82,28 @@ export default async function CheckoutPage({
   // second one that finds the buyer's own parts reserved. A member also gets
   // the details it was started with, so resuming is one press.
   const rememberedKey = await readCheckoutKey();
+  const keyedResume = byOrder ? null : await loadCheckoutResume(user?.id ?? null, rememberedKey);
+
+  // Walk-through issue 2: a member who went back from the payment step has
+  // nothing new to buy, and their own checkout holds the parts. Unless this
+  // browser can resume it by its key, it is opened by its order, so
+  // Continue carries on with that checkout (and its payment) instead of a
+  // fresh one their own hold refuses.
+  if (user && !byOrder && !cartSummary && !keyedResume) {
+    const held = [...(await loadOwnCheckoutHolds(user.id)).values()].find((href) => href.startsWith("/checkout?order="));
+    if (held) redirect(held);
+  }
+
+  const cart = byOrder
+    ? await loadInFlightCheckout(user?.id ?? null, byOrder.orderIds)
+    : (cartSummary ?? (await loadInFlightCheckout(user?.id ?? null)));
+  if (!cart?.lines.length) redirect("/cart");
+
+  // Guest checkout remains available outside the controlled-beta rollout.
+  const savedCards = user ? await listSavedCards(user.id).catch(() => []) : [];
+
   const idempotencyKey = rememberedKey ?? randomUUID();
-  const resume = byOrder?.resume ?? (await loadCheckoutResume(user?.id ?? null, rememberedKey));
+  const resume = byOrder?.resume ?? keyedResume;
 
   return (
     <PageFrame width="wide" className="pb-10">

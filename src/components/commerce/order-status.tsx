@@ -13,17 +13,18 @@ import type { OrderStatus } from "@/lib/database.types";
 export type StatusTone = "ok" | "warn" | "info" | "danger" | "quiet";
 
 /** The colour of an order/offer lifecycle state's dot. Green: done, paid,
- *  delivered. Amber: money held or something due. Blue: on its way. Deep
- *  red: failed. */
+ *  delivered. Amber: money held or something due. Blue: on its way. Grey:
+ *  over, including a checkout that was never paid. */
 export function statusTone(status: string): StatusTone {
   if (["paid", "delivered", "completed", "accepted"].includes(status)) return "ok";
   if (["pending", "requires_action", "open", "countered", "disputed", "late"].includes(status)) return "warn";
   if (status === "shipped") return "info";
-  if (status === "payment_failed") return "danger";
   return "quiet";
 }
 
-const WORDS: Record<string, string> = { late: "Late" };
+/** payment_failed is a checkout nobody paid for (walked away from, or ended
+ *  before payment): never paid, not a failure (walk-through issue 3). */
+const WORDS: Record<string, string> = { late: "Late", payment_failed: "Not paid" };
 
 /** The words for an order or offer state, in sentence case ("Requires
  *  action"): what StatusChip says, and what a filter for that state says,
@@ -68,7 +69,7 @@ export function StatusChip(
 /** Where an order stopped short of its last step, said in place of it. */
 const TERMINAL: Partial<Record<OrderStatus, string>> = {
   cancelled: "Cancelled",
-  payment_failed: "Payment failed",
+  payment_failed: "Not paid",
   refunded: "Refunded",
   disputed: "In dispute",
 };
@@ -89,8 +90,8 @@ const COLLECTION_STAGES: Stage[] = [PLACED, PAID, { done: "Handed over", todo: "
  * step is named as done (Placed, Paid, Dispatched, Delivered); the current
  * step and those to come are named as work (Payment, Dispatch, Delivery,
  * Handover), so nothing not yet done reads as done. An order that stopped
- * (Cancelled, Payment failed, Refunded, In dispute) shows the stop in place
- * of the step it stopped before. After Cancelled, Payment failed or Refunded
+ * (Cancelled, Not paid, Refunded, In dispute) shows the stop in place
+ * of the step it stopped before. After Cancelled, Not paid or Refunded
  * nothing more is coming, so the steps end at the stop; In dispute keeps the
  * steps still to come, since the order may go on.
  *

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { orderTop, returnStateWord, type OrderTopInput } from "./order-top";
+import { orderTop, returnRefundNote, returnStateWord, type OrderTopInput } from "./order-top";
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
 const DAY = 86_400_000;
@@ -312,5 +312,55 @@ describe("dates and deadlines are the reader's (review of #342)", () => {
     const rest = (zone: string | null) => orderTop(input(dispatch, { isSeller: true, canDispatch: true, zone })).rest;
     expect(rest("America/New_York")).toMatch(/^by Dec 18(, 2026)?$/);
     expect(rest(null)).toMatch(/^by Dec 19(, 2026)?$/);
+  });
+});
+
+// Walk-through issue 6: a refunded order still said "Agreed refund $50 —
+// moves once the part is back with the seller".
+describe("a return's refund says where it stands (walk-through issue 6)", () => {
+  const ret = (status: string, deduction = 0) => ({ status, refund_amount_cents: 5000, label_deduction_cents: deduction });
+
+  it("a completed return says it was refunded", () => {
+    expect(returnRefundNote(ret("completed"))).toBe("Refunded $50.");
+    expect(returnRefundNote(ret("completed", 800))).toBe("Refunded $50 − $8 return postage.");
+  });
+
+  it("before the part is back, the refund waits for it", () => {
+    for (const status of ["approved", "awaiting_shipment", "in_transit"]) {
+      expect(returnRefundNote(ret(status))).toBe("Agreed refund $50 — moves once the part is back with the seller.");
+    }
+  });
+
+  it("with the part back, it waits for the seller's check", () => {
+    for (const status of ["delivered", "received"]) {
+      expect(returnRefundNote(ret(status))).toBe("Agreed refund $50 — moves once the seller has checked the part.");
+    }
+  });
+
+  it("with DRVN support, it waits for their decision", () => {
+    expect(returnRefundNote(ret("escalated"))).toBe("Agreed refund $50 — DRVN support decides.");
+  });
+
+  it("a return that ended without one says nothing of a refund", () => {
+    for (const status of ["rejected", "expired", "cancelled", "requested"]) expect(returnRefundNote(ret(status))).toBeNull();
+    expect(returnRefundNote({ status: "approved", refund_amount_cents: null, label_deduction_cents: 0 })).toBeNull();
+  });
+});
+
+// Walk-through issue 3: a checkout the buyer walked away from was never
+// paid; it did not fail. Nothing was charged and there is no one to message.
+describe("a checkout that was never paid", () => {
+  it("tells the buyer the checkout wasn't finished and nothing was charged", () => {
+    const top = orderTop(input({ status: "payment_failed" }));
+    expect(top.lead).toBe("Checkout not finished.");
+    expect(top.rest).toContain("Nothing was charged");
+    expect(`${top.lead} ${top.rest}`).not.toMatch(/fail/i);
+    expect(top.unpaid).toBe(true);
+  });
+  it("tells the seller it wasn't paid for", () => {
+    const top = orderTop(input({ status: "payment_failed" }, { isSeller: true }));
+    expect(top.lead).toBe("Not paid.");
+    expect(top.rest).toContain("back on sale");
+    expect(top.unpaid).toBe(true);
   });
 });

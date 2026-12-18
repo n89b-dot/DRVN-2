@@ -183,3 +183,44 @@ export async function getConnectStatus(userId: string): Promise<ConnectStatus> {
     requirementsDue: data?.payout_requirements_due ?? null,
   };
 }
+
+/**
+ * Of these sellers, the ones a buyer can't pay right now: the same answer as
+ * `private.seller_can_take_payment`, from the same stored columns
+ * (`payoutSetupState`). Empty with the stub provider, which has no gate.
+ *
+ * The part page, the cart and add to cart ask this so a part that can't be
+ * bought says so before anyone fills in a checkout. It is a courtesy read:
+ * a failed one is reported and treated as "all can", because the database
+ * still refuses to reserve such a seller's part at checkout.
+ */
+export async function sellersNotTakingPayment(sellerIds: string[]): Promise<Set<string>> {
+  const ids = [...new Set(sellerIds.filter(Boolean))];
+  const blocked = new Set<string>();
+  if (!ids.length) return blocked;
+  const { getPaymentProvider } = await import("./provider");
+  if (getPaymentProvider().name !== "stripe") return blocked;
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("profiles")
+    .select("id, stripe_account_id, payouts_enabled, payout_details_submitted, payout_restricted_at")
+    .in("id", ids);
+  if (error || !Array.isArray(data)) {
+    reportError("[connect] seller payment read failed", { error });
+    return blocked;
+  }
+  const rows = new Map(data.map((row) => [row.id, row]));
+  for (const id of ids) {
+    const row = rows.get(id);
+    const state = row
+      ? payoutSetupState({
+          accountId: row.stripe_account_id ?? null,
+          payoutsEnabled: row.payouts_enabled ?? false,
+          detailsSubmitted: row.payout_details_submitted ?? false,
+          restricted: Boolean(row.payout_restricted_at),
+        })
+      : "not_started";
+    if (!canTakeSales(state)) blocked.add(id);
+  }
+  return blocked;
+}

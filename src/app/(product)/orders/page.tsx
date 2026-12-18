@@ -68,12 +68,23 @@ function withParams(
   return query ? `${base}?${query}` : base;
 }
 
-/** Drops checkouts that were never paid for: still at the payment step,
- *  failed, or cancelled because checkout ran out of time (0012's sweep). */
-function hideUnpaidCheckouts<Q extends { not(column: "status", operator: "in", value: string): Q; or(filters: string): Q }>(query: Q): Q {
-  return query
-    .not("status", "in", "(pending,requires_action,payment_failed)")
-    .or('status.neq.cancelled,cancel_reason.is.null,cancel_reason.neq."checkout not completed in time"');
+type StatusFilterable<Q> = { not(column: "status", operator: "in", value: string): Q; or(filters: string): Q };
+
+/** A checkout that ended before anyone paid: payment_failed (walked away
+ *  from, or ended before payment), or cancelled because checkout ran out of
+ *  time (0012's sweep). */
+const ENDED_UNPAID_CANCEL = 'status.neq.cancelled,cancel_reason.is.null,cancel_reason.neq."checkout not completed in time"';
+
+/** Drops checkouts that were never paid for: still at the payment step, or
+ *  ended unpaid. */
+function hideUnpaidCheckouts<Q extends StatusFilterable<Q>>(query: Q): Q {
+  return query.not("status", "in", "(pending,requires_action,payment_failed)").or(ENDED_UNPAID_CANCEL);
+}
+
+/** Walk-through issue 3: a buyer's checkout that ended unpaid isn't a
+ *  purchase. One still waiting for payment stays, to finish. */
+function hideEndedCheckouts<Q extends StatusFilterable<Q>>(query: Q): Q {
+  return query.not("status", "in", "(payment_failed)").or(ENDED_UNPAID_CANCEL);
 }
 
 /** Milestone dates shown per row — every one that's actually set. There is
@@ -140,20 +151,36 @@ export default async function OrdersPage({
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  // Orders sits in the Selling family, so with no explicit view a seller
-  // lands on their sales — reached from the Selling nav or the rail, the
-  // buyer's view was the wrong half of the page. Members who have never
-  // listed a part keep purchases as the default. An explicit ?view= always
+  // With no view asked for, Orders opens on the side the member's newest
+  // order is on (walk-through issue 4: a member who also sells paid for a
+  // part and found only old sales here), and on Purchases straight after a
+  // checkout. A checkout that ended unpaid doesn't count. With no orders
+  // yet, a member who lists parts opens on Sales (Orders sits in the
+  // Selling family) and anyone else on Purchases. An explicit ?view= always
   // wins, and both chips carry one.
   let view: "sales" | "purchases";
   if (viewParam === "sales" || viewParam === "purchases") view = viewParam;
+  else if (placed || processing) view = "purchases";
   else {
-    const { count: listingCount } = await supabase
-      .from("listings")
-      .select("id", { count: "exact", head: true })
-      .eq("seller_id", user.id)
-      .limit(1);
-    view = (listingCount ?? 0) > 0 ? "sales" : "purchases";
+    const newest = (column: "buyer_id" | "seller_id") =>
+      supabase
+        .from("orders")
+        .select("created_at")
+        .eq(column, user.id)
+        .not("status", "in", "(payment_failed)")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .then(({ data }) => (data?.[0]?.created_at as string | undefined) ?? null);
+    const [bought, sold] = await Promise.all([newest("buyer_id"), newest("seller_id")]);
+    if (bought || sold) view = bought && (!sold || bought >= sold) ? "purchases" : "sales";
+    else {
+      const { count: listingCount } = await supabase
+        .from("listings")
+        .select("id", { count: "exact", head: true })
+        .eq("seller_id", user.id)
+        .limit(1);
+      view = (listingCount ?? 0) > 0 ? "sales" : "purchases";
+    }
   }
 
   const roleColumn = view === "purchases" ? "buyer_id" : "seller_id";
@@ -180,6 +207,7 @@ export default async function OrdersPage({
   // seller a "Waiting on the buyer to pay" order. Sellers see paid orders;
   // an explicit ?status= still shows everything (the operational escape hatch).
   if (view === "sales" && !rawStatus) ordersQuery = hideUnpaidCheckouts(ordersQuery);
+  if (view === "purchases" && !rawStatus) ordersQuery = hideEndedCheckouts(ordersQuery);
 
   const [
     { data: orders, count, error: ordersError },
@@ -202,7 +230,7 @@ export default async function OrdersPage({
         .from("orders")
         .select("id", { count: "exact", head: true })
         .eq(roleColumn, user.id);
-      return view === "sales" ? hideUnpaidCheckouts(all) : all;
+      return view === "sales" ? hideUnpaidCheckouts(all) : hideEndedCheckouts(all);
     })(),
   ]);
 
@@ -366,7 +394,10 @@ export default async function OrdersPage({
                   className="decoration-dotted underline-offset-4"
                 >
                   <AttentionText>
-                    <Said words={`${needsDispatchCount}`}>{needsDispatchCount} to dispatch</Said>
+                    {/* Said as sales: it shows over Purchases too. */}
+                    <Said words={`${needsDispatchCount}`}>
+                      {needsDispatchCount} {needsDispatchCount === 1 ? "sale" : "sales"} to dispatch
+                    </Said>
                   </AttentionText>
                 </TextLink>
               </>

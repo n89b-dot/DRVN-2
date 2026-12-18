@@ -5,17 +5,20 @@ import { createClient } from "@supabase/supabase-js";
 
 import { CATEGORIES } from "../src/lib/marketplace/taxonomy";
 import { assertIsolatedTestTarget } from "../tests/support/test-target";
+import { expectSettledWithin } from "./helpers";
 
 /**
  * Home's sentence (round 9). A tap changes it once, when the server has
  * answered, from the old words to the new in place: never the wanted words
- * first and the server's after. It keeps the same two lines for All parts,
- * each car, Following, every kind, and a car with a kind, with a count, with
- * none and when there is nothing, at 360, 390, 430, 768 and 1440 wide, for a
- * name as long as "2013 Hyundai Genesis Coupe", so the band of cars below never
- * moves. Each tap is recorded every frame: the heading's words and where the
- * band is. Every kind and every part type is measured for overflow at the
- * narrowest. Runs in all three browser engines.
+ * first and the server's after. The sentence is one size and wraps as it
+ * needs to; the head keeps three lines' height on a phone and two wide, so
+ * for All parts, each car, Following, every kind, and a car with a kind, at
+ * 360, 390, 430, 768 and 1440 wide, the band of cars below stays put while
+ * the words fit that height, and slides once, one way, when a long name
+ * needs another line. Each tap is recorded every frame: the heading's words,
+ * where the band is and how many lines the sentence takes. Every kind and
+ * every part type is measured for overflow at the narrowest, and Clear is
+ * checked beside the longest names. Runs in all three browser engines.
  */
 assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef: process.env.E2E_TEST_PROJECT_REF });
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -29,6 +32,11 @@ const made = { member: "", seller: "", make: 0, models: [] as number[] };
 // The long one is as long as "2013 Hyundai Genesis Coupe".
 const short = `2003 ${make} M3`;
 const long = `2013 ${make} Genesis Coupe`;
+// Longer still, typed in by hand (no catalogue rows), as a member may.
+const longer = [
+  { slug: `alfa-${stamp}`, make: "Alfa Romeo", model: "Giulia Quadrifoglio", year: 2024 },
+  { slug: `amg-${stamp}`, make: "Mercedes-AMG", model: "GT 63 S 4MATIC+ 4-Door Coupe", year: 2021 },
+] as const;
 
 test.beforeAll(async () => {
   const user = await admin.auth.admin.createUser({ email, password, email_confirm: true });
@@ -71,6 +79,10 @@ test.beforeAll(async () => {
         .throwOnError();
       await admin.from("listing_fitments").insert({ listing_id: part.data.id, make, model, year_start: year - 2, year_end: year + 2 }).throwOnError();
     }
+  }
+  // None of the member's cars has a photo: the car with no photo is every one.
+  for (const car of longer) {
+    await admin.from("cars").insert({ owner_id: made.member, slug: car.slug, make: car.make, model: car.model, year: car.year, is_public: false }).throwOnError();
   }
 });
 
@@ -159,12 +171,16 @@ const record = (page: Page) =>
     w.recording = true;
     const band = document.querySelector('[role="group"][aria-label="Whose parts to show"]')!;
     const step = () => {
-      const said = document.querySelector("header h1")!.parentElement!;
-      const lineHeight = parseFloat(getComputedStyle(said).lineHeight);
+      const h1 = document.querySelector("header h1") as HTMLElement;
+      // The heading is inline: one box a line, and Clear may take one more.
+      const boxes = [...h1.getClientRects()].filter((box) => box.width > 0);
+      const clear = h1.nextElementSibling?.getBoundingClientRect();
+      const clearMid = clear ? (clear.top + clear.bottom) / 2 : null;
+      const ownLine = clearMid !== null && !boxes.some((box) => clearMid >= box.top && clearMid <= box.bottom);
       w.frames_.push({
-        text: document.querySelector("header h1")?.textContent ?? "",
+        text: h1.textContent ?? "",
         top: Math.round(band.getBoundingClientRect().top + window.scrollY),
-        lines: Math.round(document.querySelector("header h1")!.getBoundingClientRect().height / lineHeight),
+        lines: new Set(boxes.map((box) => Math.round(box.top))).size + (ownLine ? 1 : 0),
       });
       if (w.recording) requestAnimationFrame(step);
     };
@@ -197,7 +213,7 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const kindName = (kind: (typeof KINDS)[number]) => new RegExp(`^(?:${escape(kind.short)}|${escape(kind.label)})$`);
 
 for (const width of [360, 390, 430, 768, 1440]) {
-  test(`at ${width} wide, each tap changes the sentence once, on its two lines, and the band never moves (round 9)`, async ({ browser }, testInfo) => {
+  test(`at ${width} wide, each tap changes the sentence once, and the band stays put while the words fit the head (round 9)`, async ({ browser }, testInfo) => {
     test.setTimeout(240_000);
     const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
     const { context, page } = await signedIn(browser, baseURL, width);
@@ -221,15 +237,23 @@ for (const width of [360, 390, 430, 768, 1440]) {
         ...KINDS.slice(0, 5).map((kind): [Tap, RegExp] => [{ where: "kind", name: kindName(kind), final: /./ }, forSale(kind)]),
         [{ where: "clear", name: "Clear", final: /./ }, /^Parts for sale, yours first$/],
       ];
+      // The head keeps three lines' height on a phone, two wide.
+      const kept = width <= 900 ? 3 : 2;
       for (const [step, final] of steps) {
         const frames = await tap(page, step, final);
         const what = `${String(step.name)} at ${width}`;
         const changes = frames.filter((frame, i) => i > 0 && frame.text !== frames[i - 1].text).map((frame) => frame.text);
         expect(changes, `${what}: the words changed ${changes.length} times: ${JSON.stringify(changes)}`).toHaveLength(1);
         const tops = frames.map((frame) => frame.top);
-        expect(Math.max(...tops) - Math.min(...tops), `${what}: the band moved`).toBeLessThanOrEqual(1);
-        expect(Math.abs(tops[0] - start), `${what}: the band is not where it started`).toBeLessThanOrEqual(1);
-        expect([...new Set(frames.map((frame) => frame.lines))], `${what}: not two lines`).toEqual([2]);
+        if (frames.every((frame) => frame.lines <= kept)) {
+          // Within the head's height the band never moves.
+          expect(Math.max(...tops) - Math.min(...tops), `${what}: the band moved`).toBeLessThanOrEqual(1);
+          expect(Math.abs(tops[0] - start), `${what}: the band is not where it started`).toBeLessThanOrEqual(1);
+        } else {
+          // A name that needs another line: what is below slides once, one way.
+          const steps = tops.slice(1).map((top, i) => Math.sign(Math.round(top - tops[i])));
+          expect(new Set(steps.filter(Boolean)).size, `${what}: the band went back and forth`).toBeLessThanOrEqual(1);
+        }
       }
     } finally {
       await context.close();
@@ -343,18 +367,14 @@ test("no kind or part type runs off a 360-wide phone, for the long name (round 9
         const fit = await heading.evaluate((h1) => {
           const said = h1.parentElement!;
           const right = Math.max(...[...h1.querySelectorAll("span, strong")].map((el) => el.getBoundingClientRect().right));
-          const lineHeight = parseFloat(getComputedStyle(said).lineHeight);
           return {
             overflow: said.scrollWidth > said.clientWidth + 1 || right > document.documentElement.clientWidth,
             dots: [...h1.querySelectorAll("*")].some((el) => getComputedStyle(el).textOverflow === "ellipsis"),
-            lines: Math.round(h1.getBoundingClientRect().height / lineHeight),
           };
         });
         const what = `${category.label}${sub ? ` / ${sub}` : ""}`;
         expect(fit.overflow, `${what} runs off the screen`).toBe(false);
         expect(fit.dots, `${what} is cut off with dots`).toBe(false);
-        // A kind keeps to two lines; a part type may take another.
-        if (!sub) expect(fit.lines, `${what} is not two lines`).toBe(2);
       }
     }
   } finally {
@@ -362,47 +382,70 @@ test("no kind or part type runs off a 360-wide phone, for the long name (round 9
   }
 });
 
-/** Where Clear stands against the sentence's first line and the band. */
-const clearPlace = async (page: Page) => {
+/** Clear beside the sentence: in the head, clear of every word, whole, and
+ *  the thing a tap anywhere in its 40px reach lands on. */
+const clearAt = async (page: Page) => {
   const bandTop = (await band(page).boundingBox())!.y;
   return page.getByRole("heading", { level: 1 }).evaluate((h1, bandTop) => {
     const head = h1.closest("header")!.getBoundingClientRect();
-    const said = h1.parentElement!;
-    const clear = [...said.querySelectorAll("button")].find((b) => b.textContent === "Clear")!.getBoundingClientRect();
-    const first = h1.children[0] as HTMLElement;
-    const words = document.createRange();
-    words.selectNodeContents(first);
-    const line = first.getBoundingClientRect();
-    const lineHeight = parseFloat(getComputedStyle(said).lineHeight);
+    const clear = h1.nextElementSibling as HTMLElement;
+    const box = clear.getBoundingClientRect();
+    const reach = { left: box.left - 4, right: box.right + 4, top: box.top - 4, bottom: box.bottom + 4 };
+    const over = (a: { left: number; right: number; top: number; bottom: number }, b: DOMRect) =>
+      a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+    const cut: string[] = [];
+    for (let at = clear.parentElement; at && at !== document.body; at = at.parentElement) {
+      const s = getComputedStyle(at);
+      if (s.overflowX !== "visible" || s.overflowY !== "visible") {
+        const a = at.getBoundingClientRect();
+        if (box.left < a.left - 0.5 || box.right > a.right + 0.5 || box.top < a.top - 0.5 || box.bottom > a.bottom + 0.5) cut.push(`a ${at.tagName} clips it`);
+      }
+    }
+    // Where a thumb lands: the middle and the four corners of its reach.
+    const points = [
+      [(box.left + box.right) / 2, (box.top + box.bottom) / 2],
+      [reach.left + 1, reach.top + 1],
+      [reach.right - 1, reach.top + 1],
+      [reach.left + 1, reach.bottom - 1],
+      [reach.right - 1, reach.bottom - 1],
+    ];
+    const landsOn = points.map(([x, y]) => clear.contains(document.elementFromPoint(x, y)));
     return {
-      inHead: clear.top >= head.top - 0.5 && clear.bottom <= bandTop + 0.5,
-      onFirstLine: Math.abs((clear.top + clear.bottom) / 2 - (line.top + lineHeight / 2)),
-      wordsClear: Math.round(clear.left - words.getBoundingClientRect().right),
-      atRight: Math.abs(clear.right - said.getBoundingClientRect().right),
-      lines: Math.round(h1.getBoundingClientRect().height / lineHeight),
-      size: parseFloat(getComputedStyle(said).fontSize),
-      clears: [...document.querySelectorAll("button")].filter((b) => b.textContent === "Clear").length,
+      text: clear.textContent,
+      shown: getComputedStyle(clear).visibility === "visible" && box.width > 0,
+      inHead: box.left >= head.left - 0.5 && box.right <= head.right + 0.5 && box.top >= head.top - 0.5 && reach.bottom <= bandTop + 0.5,
+      overWords: [...h1.getClientRects()].some((line) => over(box, line)),
+      cut,
+      landsOn,
+      offScreen: box.right > document.documentElement.clientWidth + 0.5,
+      size: getComputedStyle(h1.parentElement!).fontSize,
     };
   }, bandTop);
 };
 
-for (const width of [390, 1440]) {
-  test(`at ${width} wide, Clear stands in the head at the right of the first line, above the band, for every kind of the long name`, async ({ browser }, testInfo) => {
+for (const width of [360, 390, 1440]) {
+  test(`at ${width} wide, Clear follows the longest names whole, in the head and in reach`, async ({ browser }, testInfo) => {
     const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
     const { context, page } = await signedIn(browser, baseURL, width);
     try {
-      for (const category of CATEGORIES) {
-        await page.goto(`/home?${new URLSearchParams({ whose: `car:genesis-${stamp}`, cat: category.slug })}`);
-        await expect(page.getByRole("heading", { level: 1 })).toContainText(long);
+      // Performance: the longest kind's words ("99+ Performance parts for your").
+      for (const car of [{ slug: `genesis-${stamp}`, name: long }, ...longer.map((c) => ({ slug: c.slug, name: `${c.year} ${c.make} ${c.model}` }))]) {
+        await page.goto(`/home?${new URLSearchParams({ whose: `car:${car.slug}`, cat: "performance" })}`);
+        await expect(page.getByRole("heading", { level: 1 })).toContainText(car.name);
         await expect(page.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
-        const at = await clearPlace(page);
-        const what = `${category.label} at ${width} (${at.size}px)`;
-        expect(at.clears, `${what}: one Clear on Home`).toBe(1);
-        expect(at.inHead, `${what}: Clear is in the head, above the band`).toBe(true);
-        expect(at.onFirstLine, `${what}: Clear is level with the first line`).toBeLessThanOrEqual(2);
-        expect(at.atRight, `${what}: Clear is at the right`).toBeLessThanOrEqual(1);
-        expect(at.wordsClear, `${what}: no word runs under Clear`).toBeGreaterThanOrEqual(0);
-        expect(at.lines, `${what}: two lines`).toBe(2);
+        await settled(page);
+        const at = await clearAt(page);
+        const what = `${car.name} at ${width} (${at.size})`;
+        expect(at.text, `${what}: Clear follows the heading`).toBe("Clear");
+        expect(at.shown, `${what}: Clear shows`).toBe(true);
+        expect(at.inHead, `${what}: Clear and its reach are in the head, above the band`).toBe(true);
+        expect(at.overWords, `${what}: Clear lies over a word`).toBe(false);
+        expect(at.cut, `${what}: Clear is clipped`).toEqual([]);
+        expect(at.landsOn, `${what}: a tap in Clear's reach lands on it`).toEqual([true, true, true, true, true]);
+        expect(at.offScreen, `${what}: Clear runs off the screen`).toBe(false);
+        // The page is no wider than the window, by the same measure as every
+        // picture test, which names what sticks out if anything does.
+        await expectSettledWithin(page, width, what);
       }
     } finally {
       await context.close();
