@@ -26,8 +26,8 @@ const orderOf = (selector: string, prop: string) => {
   return seen;
 };
 
-/** DESIGN.md, Layout: cards 8px apart on a phone; 20px sideways and 24px
- *  down on a wide screen. Home's phone cards allow three lines of title
+/** DESIGN.md, Layout: Home's wall 12px apart on a phone (its drawing's,
+ *  ruled 18 Dec 2026); 20px sideways and 24px down on a wide screen. Home's phone cards allow three lines of title
  *  (round 9, 22). */
 describe("the Home wall's spacing (round 9, 22)", () => {
   it("Home's sentence is its drawing's size: 30 on a phone, 44 to 66 wide", () => {
@@ -35,8 +35,8 @@ describe("the Home wall's spacing (round 9, 22)", () => {
     expect(declOf(".wallhead .wallhead__said", "font-size", "media (min-width: 901px)")).toBe("var(--text-statement-xl-44-66)");
     expect(orderOf(".wallhead .wallhead__said", "font-size")).toEqual([null, "media (min-width: 901px)"]);
   });
-  it("8px apart on a phone", () => {
-    expect(declOf(".colwall__list", "gap", null)).toBe("8px");
+  it("12px apart on a phone", () => {
+    expect(declOf(".colwall__list", "gap", null)).toBe("12px");
   });
   it("24px down and 20px across from three columns", () => {
     expect(declOf(".colwall__list", "gap", "colwall (min-width: 560px)")).toBe("24px 20px");
