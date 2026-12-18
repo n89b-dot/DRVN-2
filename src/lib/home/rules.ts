@@ -1,4 +1,5 @@
 import { categoryHref, marketplaceHref } from "@/lib/marketplace/state";
+import { getCategory } from "@/lib/marketplace/taxonomy";
 
 /**
  * Home's fixed rules (PRD H-14 to H-21). Home is one wall of parts, narrowed
@@ -237,6 +238,51 @@ export function historyMode(from: WallState, to: WallState): "push" | "replace" 
   return depth(from) === depth(to) ? "replace" : "push";
 }
 
+// ── A preview at the tap (docs/plans/2026-12-home-narrows-in-place.md) ─────
+
+/** At most a page of cards is shown as a preview. */
+export const PREVIEW_MOST = 24;
+/** Cards read ahead are used for a preview for a minute at most. */
+export const AHEAD_FRESH_MS = 60_000;
+
+/** The wall of the same whose, with no kind chosen: what is read ahead. */
+export function wholeWall(state: WallState): WallState {
+  return { whose: state.whose, cat: null, sub: null };
+}
+
+/**
+ * Whether every part of `to` is among the parts of `from`: the same whose,
+ * and `to` as narrow or narrower (a kind within it, a part type within the
+ * kind). Only then can `from`'s cards be filtered down to `to`'s; another
+ * whose never is, whatever a card's fit line says.
+ */
+export function narrowsWithin(from: WallState, to: WallState): boolean {
+  if (from.whose !== to.whose) return false;
+  if (!from.cat) return true;
+  if (from.cat !== to.cat) return false;
+  return !from.sub || from.sub === to.sub;
+}
+
+type Kinded = { category?: string | null; subcategory?: string | null; status_flag?: string | null };
+
+/**
+ * The cards Home already has for `to`, from the first source that has any:
+ * what is on screen, then what was read ahead. Each source's cards are
+ * filtered by kind in the order they are in, a part no longer for sale left
+ * out, at most PREVIEW_MOST. Null when no source has one: there is then no
+ * preview, and the wall waits for the server; it never means there are none.
+ */
+export function narrowLocally<T extends Kinded>(to: WallState, sources: readonly { state: WallState; cards: readonly T[] }[]): T[] | null {
+  for (const source of sources) {
+    if (!narrowsWithin(source.state, to)) continue;
+    const cards = source.cards.filter(
+      (card) => !card.status_flag && (!to.cat || card.category === to.cat) && (!to.cat || !to.sub || card.subcategory === to.sub)
+    );
+    if (cards.length) return cards.slice(0, PREVIEW_MOST);
+  }
+  return null;
+}
+
 /** The car a state names, among the member's cars. */
 export function chosenCar<C extends { slug: string }>(state: WallState, cars: readonly C[]): C | null {
   return state.whose.startsWith("car:") ? cars.find((car) => `car:${car.slug}` === state.whose) ?? null : null;
@@ -358,6 +404,26 @@ export function kindWord(slug: string, label: string): string {
   if (slug === "brakes-suspension") return "Brake";
   if (slug === "wheels-tires") return "Wheel";
   return KIND_SHORT[slug] ?? label;
+}
+
+/** What kind is chosen, in the words the page uses: the kind's label, its
+ *  word before "parts" (`kindWord`), and the part type's label. */
+export function kindWords(state: WallState): { label: string | null; word: string | null; sub: string | null } {
+  const category = state.cat ? getCategory(state.cat) ?? null : null;
+  const sub = category && state.sub ? category.subcategories.find((s) => s.slug === state.sub) ?? null : null;
+  return { label: category?.label ?? null, word: category ? kindWord(category.slug, category.label) : null, sub: sub?.label ?? null };
+}
+
+/**
+ * The sentence for a preview, known at the tap: only a wall that is not one
+ * car's, whose sentence has no figure. A car's waits for the server's count.
+ * The same words the page draws once the server answers, so the sentence
+ * changes once.
+ */
+export function previewSentence(state: WallState, hasCars: boolean): SaidPiece[] | null {
+  if (state.whose.startsWith("car:")) return null;
+  const kind = kindWords(state);
+  return wallSentence({ state, car: null, categoryLabel: kind.word, subLabel: kind.sub, count: null, empty: false, hasCars });
 }
 
 /** A way on from the wall's end: the state it opens on Home, or a page. */

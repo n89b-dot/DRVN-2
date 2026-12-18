@@ -25,6 +25,7 @@ import {
   byNewest,
   SUGGESTED_SELLER_LIMIT,
   ALL_PARTS,
+  wallHref,
   type WallState,
 } from "./rules";
 
@@ -683,26 +684,24 @@ export async function readWallPage(supabase: Client, viewerId: string, readState
 export const AHEAD_PAGE_SIZE = 12;
 /** At most this many walls are read ahead: all parts, six cars, Following. */
 export const AHEAD_WALL_LIMIT = 8;
-/** Walls read at once: small, so a tap's own reads are not crowded out. */
+/** Walls read at once: few, so a tap's own reads are not crowded out. */
 const AHEAD_AT_ONCE = 2;
 
 export type AheadWall = {
   /** The wall, as its address names it: no kind chosen. */
-  state: WallState;
+  href: string;
   /** Its first cards, as its own page would draw them (fit lines its own). */
   cards: ListingCardData[];
-  /** One car's count, for the sentence; null when it is not a car's wall. */
-  count: number | null;
 };
 
 /**
  * The first cards of each wall the band offers, so a tap can answer at once
- * with the parts Home already has: all parts, each of the member's cars in
- * the band, and Following if they follow anyone. Each is read as its own
- * page would be, at AHEAD_PAGE_SIZE, with no kind chosen (a kind filters
- * what is here). The cars and follows are read once, from the session; the
- * caller names nothing. A wall that cannot be read is left out: there is
- * then nothing to show at the tap and the wall waits for the server.
+ * with parts Home already has (a preview: never a count or an ending): all
+ * parts, each of the member's cars in the band, and Following if they
+ * follow anyone. Each is read as its own page would be, at AHEAD_PAGE_SIZE,
+ * with no kind chosen; a kind filters what is here (`narrowLocally`). The
+ * cars and follows are read from the session; the caller names nothing. A
+ * wall that cannot be read is left out, and its tap waits for the server.
  */
 export async function readWallsAhead(supabase: Client, viewerId: string): Promise<AheadWall[]> {
   const [{ cars }, followed] = await Promise.all([readHomeCars(supabase, viewerId), readFollowedSellers(supabase, viewerId)]);
@@ -711,33 +710,22 @@ export async function readWallsAhead(supabase: Client, viewerId: string): Promis
     ...cars.map((car): WallState => ({ whose: `car:${car.slug}`, cat: null, sub: null })),
     ...(followed.length ? [{ whose: "following", cat: null, sub: null } as WallState] : []),
   ].slice(0, AHEAD_WALL_LIMIT);
-  // Each car's count, as the sentence says it: one read for all of them.
-  const counting = cars.length
-    ? countPartsForCars(supabase, viewerId, cars, { cat: null, sub: null }).catch((error) => {
-        reportError("[home] read ahead counts failed", error);
-        return new Map<string, number>();
-      })
-    : Promise.resolve(new Map<string, number>());
   const walls: AheadWall[] = [];
   for (let at = 0; at < states.length; at += AHEAD_AT_ONCE) {
     const batch = await Promise.all(
-      states.slice(at, at + AHEAD_AT_ONCE).map(async (state) => {
+      states.slice(at, at + AHEAD_AT_ONCE).map(async (state): Promise<AheadWall | null> => {
         const plan = wallPlan(state, cars, followed);
         if (plan.unmatched || !plan.tiers.length) return null;
         try {
           const page = await readTiers(supabase, viewerId, plan, state, cars, followed, null, AHEAD_PAGE_SIZE);
-          return { state, cards: page.cards, car: plan.car };
+          return { href: wallHref(state), cards: page.cards };
         } catch (error) {
           reportError("[home] read ahead failed", error);
           return null;
         }
       })
     );
-    for (const wall of batch) if (wall) walls.push({ state: wall.state, cards: wall.cards, count: null, ...(wall.car ? { car: wall.car } : {}) } as AheadWall & { car?: HomeCar });
+    for (const wall of batch) if (wall) walls.push(wall);
   }
-  const counts = await counting;
-  return walls.map((wall) => {
-    const { car, ...rest } = wall as AheadWall & { car?: HomeCar };
-    return { ...rest, count: car ? counts.get(car.id) ?? null : null };
-  });
+  return walls;
 }

@@ -5,12 +5,12 @@ import { AccountRowList } from "@/components/commerce";
 import { Alert, PageFrame } from "@/components/ui";
 import { FollowButton } from "@/features/social/buttons";
 import { readWall } from "@/lib/home/reads";
-import { kindWord, parseWallState, wallEnd, wallHref, wallSentence } from "@/lib/home/rules";
-import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
+import { kindWords, parseWallState, wallEnd, wallHref, wallSentence } from "@/lib/home/rules";
+import { CATEGORIES } from "@/lib/marketplace/taxonomy";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { carTitle } from "@/lib/vehicles/label";
 
-import { WallBand, WallBar, WallParts, WallProvider, WallSentence } from "./wall";
+import { WallAnswer, WallBand, WallBar, WallParts, WallProvider, WallSentence } from "./wall";
 
 export const metadata = { title: "Home - DRVN" };
 
@@ -33,8 +33,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     parseWallState(params, { carSlugs: cars.map((car) => car.slug), categories: CATEGORIES })
   );
   const { state } = wall;
-  const category = state.cat ? getCategory(state.cat) ?? null : null;
-  const sub = category && state.sub ? category.subcategories.find((s) => s.slug === state.sub) ?? null : null;
+  const kind = kindWords(state);
   const car = wall.plan.car;
   // Nothing only when everything was read: a tier that failed (`incomplete`)
   // may hold parts, so the wall never says there are none.
@@ -43,8 +42,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     state,
     car: car ? carTitle(car) : null,
     // The bar's word for it, short where room is short (round 9).
-    categoryLabel: category ? kindWord(category.slug, category.label) : null,
-    subLabel: sub?.label ?? null,
+    categoryLabel: kind.word,
+    subLabel: kind.sub,
     count: wall.count,
     empty: empty && !wall.plan.unmatched && !(state.whose === "following" && wall.followCount === 0),
     hasCars: wall.cars.length > 0,
@@ -52,7 +51,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <PageFrame>
-      <WallProvider state={state}>
+      <WallProvider state={state} hasCars={wall.cars.length > 0}>
         <header className="wallhead">
           <WallSentence
             said={
@@ -74,6 +73,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
         <WallBar cars={wall.cars} />
 
+        {/* At a tap, the parts Home already has for the new wall, until the server answers. */}
+        <WallAnswer>
         {wall.plan.unmatched && car ? (
           // A car the catalogue does not know: nothing is claimed for it.
           <Alert title="This car isn't in the catalogue.">
@@ -104,10 +105,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             initialCards={wall.cards}
             initialCursor={wall.cursor}
             initialIncomplete={wall.incomplete}
-            end={wallEnd(state, { what: sub?.label ?? category?.label ?? null, car: car ? carTitle(car) : null })}
+            end={wallEnd(state, { what: kind.sub ?? kind.label, car: car ? carTitle(car) : null })}
             carNamed={Boolean(car)}
           />
         )}
+        </WallAnswer>
       </WallProvider>
     </PageFrame>
   );

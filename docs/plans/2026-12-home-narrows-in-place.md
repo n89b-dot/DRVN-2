@@ -1,6 +1,9 @@
 # Plan: Home's wall narrows in place
 
-**Status: planned 17 December 2026, rewritten 18 December 2026 after review; not built.**
+**Status: planned 17 December 2026, rewritten 18 December 2026 after review; partly built 18 December 2026.**
+
+- Built: step 1b (the fit read, #385); step 2 (cards carry their kind); step 3 (`readWallsAhead`, a page size of 12); step 4's `{ mode: "ahead" }` in `src/app/api/home/wall/route.ts`; step 5's `narrowLocally`; step 7 (the movement, #389). A tap shows a preview from the parts on screen, then those read ahead, in the frame of the tap; a sentence without a figure changes with it; the server's wall then glides from it.
+- Not built yet: step 4's `{ mode: "wall" }` (a tap still asks through the router, so its answer is a navigation), step 6 (history of Home's own, `popstate`), and checking kept cards when the server answers. Until then the server's first page replaces the preview whole, through the glide.
 
 - Step 1, the measurement, is done. It missed its targets, so step 1b comes before anything else (see "What is built").
 - This is piece three of the Home-against-Tuner report. Pieces one and two are PRs #357 and #358.

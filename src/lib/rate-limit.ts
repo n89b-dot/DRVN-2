@@ -114,6 +114,10 @@ export const RATE_LIMITS = {
   /** "Download my data" (/api/account/export): each request queues a job
    *  that reads everything the member has. */
   accountExport: { action: "account-export", limit: 3, windowSeconds: 60 * 60 },
+  /** Home reading ahead the walls its band offers (src/app/api/home/wall):
+   *  each request reads up to eight first pages. Asked once a visit, and
+   *  again when what was read is over a minute old. */
+  homeAhead: { action: "home-ahead", limit: 30, windowSeconds: 60 * 10 },
 } as const satisfies Record<string, RateLimitRule>;
 
 /** True when the caller is within the limit and the attempt may proceed. */

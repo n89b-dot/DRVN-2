@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  previewSentence,
+  narrowLocally,
+  narrowsWithin,
+  PREVIEW_MOST,
   arrangeBySeller,
   byNewest,
   ALL_PARTS,
@@ -334,5 +338,59 @@ describe("Home: a kind in the sentence is the bar's word (round 9)", () => {
   it("one word, said naturally", () => {
     expect(CATEGORIES.map((c) => kindWord(c.slug, c.label))).toEqual(["Performance", "Engine", "Exterior", "Interior", "Brake", "Wheel"]);
     expect(CATEGORIES.map((c) => KIND_SHORT[c.slug])).toEqual(["Performance", "Engine", "Exterior", "Interior", "Brakes", "Wheels"]);
+  });
+});
+
+describe("Home: a preview at the tap, from parts Home already has (plan: narrows in place)", () => {
+  const all = { whose: "all", cat: null, sub: null } as const;
+  const engine = { whose: "all", cat: "engine", sub: null } as const;
+  const turbo = { whose: "all", cat: "engine", sub: "turbo" } as const;
+  const car = { whose: "car:golf", cat: null, sub: null } as const;
+  const card = (id: string, category: string | null, subcategory: string | null = null, status_flag: string | null = null) => ({ id, category, subcategory, status_flag });
+
+  it("a kind within the same whose, or a type within the kind, narrows; wider or another whose does not", () => {
+    expect(narrowsWithin(all, engine)).toBe(true);
+    expect(narrowsWithin(engine, turbo)).toBe(true);
+    expect(narrowsWithin(all, turbo)).toBe(true);
+    expect(narrowsWithin(engine, engine)).toBe(true);
+    expect(narrowsWithin(engine, all)).toBe(false);
+    expect(narrowsWithin(turbo, engine)).toBe(false);
+    expect(narrowsWithin(engine, { ...engine, cat: "wheels" })).toBe(false);
+    expect(narrowsWithin(all, car)).toBe(false);
+    expect(narrowsWithin(car, all)).toBe(false);
+  });
+
+  it("filters the cards on screen by kind, in their order, leaving out a part no longer for sale", () => {
+    const cards = [card("a", "engine", "turbo"), card("b", "wheels"), card("c", "engine", "intake"), card("d", "engine", null, "sold"), card("e", "engine", "turbo")];
+    expect(narrowLocally(engine, [{ state: all, cards }])?.map((c) => c.id)).toEqual(["a", "c", "e"]);
+    expect(narrowLocally(turbo, [{ state: engine, cards }])?.map((c) => c.id)).toEqual(["a", "e"]);
+  });
+
+  it("a card whose kind was not read is never shown for a kind", () => {
+    expect(narrowLocally(engine, [{ state: all, cards: [{ id: "a" } as { id: string; category?: string }] }])).toBeNull();
+  });
+
+  it("takes the first source with parts for it: on screen, then read ahead; none is null, never empty", () => {
+    const screen = { state: car, cards: [card("s", "engine")] };
+    const ahead = { state: all, cards: [card("x", "wheels"), card("y", "engine")] };
+    expect(narrowLocally(engine, [screen, ahead])?.map((c) => c.id)).toEqual(["y"]);
+    expect(narrowLocally({ ...car, cat: "engine" }, [screen, ahead])?.map((c) => c.id)).toEqual(["s"]);
+    expect(narrowLocally({ ...engine, cat: "brakes" }, [screen, ahead])).toBeNull();
+    expect(narrowLocally({ whose: "following", cat: null, sub: null }, [screen, ahead])).toBeNull();
+  });
+
+  it("a preview is at most a page", () => {
+    const cards = Array.from({ length: 60 }, (_, i) => card(String(i), "engine"));
+    expect(narrowLocally(engine, [{ state: all, cards }])).toHaveLength(PREVIEW_MOST);
+  });
+
+  it("a preview's sentence is known at the tap only without a figure: a car's waits for the server", () => {
+    const words = (said: { text: string }[] | null) => said?.map((part) => part.text).join("") ?? null;
+    expect(previewSentence({ whose: "car:golf", cat: "engine", sub: null }, true)).toBeNull();
+    const engine = previewSentence({ whose: "all", cat: "engine", sub: null }, true);
+    expect(engine?.some((part) => "figure" in part && part.figure !== undefined)).toBe(false);
+    // The same words the page draws, so the sentence changes once.
+    expect(words(engine)).toBe(words(wallSentence({ state: { whose: "all", cat: "engine", sub: null }, car: null, categoryLabel: "Engine", subLabel: null, count: null, empty: false, hasCars: true })));
+    expect(words(previewSentence({ whose: "following", cat: null, sub: null }, false))).toMatch(/sellers you follow/);
   });
 });
