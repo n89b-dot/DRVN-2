@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useLayoutEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +10,7 @@ import { ALL_PARTS, type SaidPiece, type WallState } from "@/lib/home/rules";
 vi.mock("./actions", () => ({ loadMoreWall: vi.fn(), wallMarks: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
 
-const { WallBar, WallProvider, WallSentence } = await import("./wall");
+const { WallBar, WallProvider, WallSentence, useWall } = await import("./wall");
 
 /** The sentence in one flow with Clear after it, and what is below sliding
  *  when its height changes after all (round 9). */
@@ -232,6 +232,39 @@ describe("Home's sentence, its count", () => {
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
     expect(host.querySelector(".wallhead__leaving")).not.toBeNull();
     expect(digits()).toEqual([["0", "9"]]);
+  });
+
+  /** The page arriving, as WallParts says it: not a Back, not a tap. */
+  function Arriving() {
+    const { arrive } = useWall();
+    useLayoutEffect(() => arrive(), [arrive]);
+    return null;
+  }
+  const open = (said: SaidPiece[], state: WallState, arriving: boolean) =>
+    act(() =>
+      root.render(
+        <WallProvider state={state}>
+          <WallSentence said={said} />
+          {arriving && <Arriving />}
+        </WallProvider>
+      )
+    );
+
+  it("as Home opens, the count rolls up from 0 (Neil, 18 Dec: as the drawing)", () => {
+    open(car(12, "2019 Toyota Supra"), m3, true);
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(true);
+    expect(digits()).toEqual([["0", "1"], ["0", "2"]]);
+    expect(host.querySelector("h1")!.textContent).toBe("12 parts for your 2019 Toyota Supra");
+  });
+
+  it("after a Back, or with reduce motion, the count is drawn still as Home opens", () => {
+    open(car(12, "2019 Toyota Supra"), m3, false);
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(false);
+    act(() => root.unmount());
+    root = createRoot(host);
+    motion(true);
+    open(car(12, "2019 Toyota Supra"), m3, true);
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(false);
   });
 
   it("with reduce motion on, the new count is a cut", () => {
