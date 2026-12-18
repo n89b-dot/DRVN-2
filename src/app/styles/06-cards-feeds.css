@@ -1325,13 +1325,11 @@ a.cartbtn:hover {
   }
   /* Clear follows the last word of the sentence it clears, wrapping with
      the words, so it has room however long the car's name is: the small
-     pill (32, with its 40 reach), centred on the line it ends. */
+     pill (32, with its 40 reach), centred on the line it ends. Appear
+     beside (DESIGN.md): it springs in from 70% after what it clears has
+     answered; it goes at once. */
   .wallhead__clear {
     vertical-align: middle;
-  }
-  /* Appear beside (DESIGN.md): Clear springs in from 70% after what it
-     clears has answered; it goes at once. */
-  .wallhead__clear {
     transition:
       scale var(--t-appear) var(--ease-spring) var(--t-fade-out),
       opacity var(--t-fade) var(--ease-fade) var(--t-fade-out),
