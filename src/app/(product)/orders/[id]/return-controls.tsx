@@ -125,6 +125,7 @@ export function ReturnShippingPanel({
               placeholder="USPS"
               className="!max-w-none"
               fieldClassName="!mb-0"
+              error={shipState.fieldErrors?.carrier}
             />
             <TextField
               id={`ret-tracking-${returnId}`}
@@ -132,6 +133,7 @@ export function ReturnShippingPanel({
               name="tracking_number"
               className="!max-w-none"
               fieldClassName="!mb-0"
+              error={shipState.fieldErrors?.tracking_number}
             />
           </div>
         )}
