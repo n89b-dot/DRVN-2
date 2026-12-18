@@ -3,6 +3,7 @@ import type { Json } from "@/lib/database.types";
 import { getCartIds } from "@/lib/cart";
 import { cartCheckoutRequestKey } from "@/lib/checkout-key";
 import { readGuestOrders } from "@/lib/guest-checkout";
+import { sellersNotTakingPayment } from "@/lib/payments/connect";
 import { platformFeeCents } from "@/lib/payments/fee";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -286,7 +287,8 @@ export async function loadOwnCheckoutHolds(userId: string | null): Promise<Map<s
     .select("id, origin_offer_id, order_items(listing_id)")
     .in("status", ["pending", "requires_action"]);
   query = userId ? query.eq("buyer_id", userId) : query.in("id", guestOrderIds);
-  const { data, error } = await query;
+  // Newest first: the checkout a come-back resumes is the latest one.
+  const { data, error } = await query.order("created_at", { ascending: false });
   if (error || !data) return holds;
   for (const order of data) {
     // A signed-in buyer's cart checkout resumes by its order, so the link
@@ -317,7 +319,12 @@ export async function loadCartSummary(): Promise<CartSummary> {
         .in("id", ids)
     : { data: [] };
 
-  const active = (listings ?? []).filter((l) => l.status === "active");
+  const live = (listings ?? []).filter((l) => l.status === "active");
+  // Walk-through issue 1: a part whose seller can't be paid yet is left out,
+  // as the cart says, so the checkout form never offers to buy it.
+  const unpaidSellers = await sellersNotTakingPayment(live.map((l) => l.seller_id));
+  const active = live.filter((l) => !unpaidSellers.has(l.seller_id));
+  const activeIds = new Set(active.map((l) => l.id));
   const listingIds = active.map((l) => l.id);
   const sellerIds = [...new Set(active.map((l) => l.seller_id))];
 
@@ -367,7 +374,7 @@ export async function loadCartSummary(): Promise<CartSummary> {
     })),
     unavailable: [
       ...(listings ?? [])
-        .filter((l) => l.status !== "active")
+        .filter((l) => !activeIds.has(l.id))
         .map((l) => ({ id: l.id, title: l.title })),
       ...deleted,
     ],

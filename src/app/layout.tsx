@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 
 import { MotionPolicy } from "@/components/ui";
+import { ReaderTimeZone } from "@/lib/reader-time-zone";
 import { SITE_DESCRIPTION } from "@/lib/share-copy";
 import { siteUrl } from "@/lib/site";
 import { interTightFaces } from "@/lib/fonts/inter-tight";
@@ -58,6 +59,9 @@ export default async function RootLayout({
       </head>
       <body className="min-h-full">
         <MotionPolicy>{children}</MotionPolicy>
+        {/* The reader's zone, told from the first page of a visit (the front
+            door, sign-in), so a member's pages start in it. */}
+        <ReaderTimeZone />
       </body>
     </html>
   );

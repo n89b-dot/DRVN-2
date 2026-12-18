@@ -66,12 +66,23 @@ function withParams(
   return query ? `${base}?${query}` : base;
 }
 
-/** Drops checkouts that were never paid for: still at the payment step,
- *  failed, or cancelled because checkout ran out of time (0012's sweep). */
-function hideUnpaidCheckouts<Q extends { not(column: "status", operator: "in", value: string): Q; or(filters: string): Q }>(query: Q): Q {
-  return query
-    .not("status", "in", "(pending,requires_action,payment_failed)")
-    .or('status.neq.cancelled,cancel_reason.is.null,cancel_reason.neq."checkout not completed in time"');
+type StatusFilterable<Q> = { not(column: "status", operator: "in", value: string): Q; or(filters: string): Q };
+
+/** A checkout that ended before anyone paid: payment_failed (walked away
+ *  from, or ended before payment), or cancelled because checkout ran out of
+ *  time (0012's sweep). */
+const ENDED_UNPAID_CANCEL = 'status.neq.cancelled,cancel_reason.is.null,cancel_reason.neq."checkout not completed in time"';
+
+/** Drops checkouts that were never paid for: still at the payment step, or
+ *  ended unpaid. */
+function hideUnpaidCheckouts<Q extends StatusFilterable<Q>>(query: Q): Q {
+  return query.not("status", "in", "(pending,requires_action,payment_failed)").or(ENDED_UNPAID_CANCEL);
+}
+
+/** Walk-through issue 3: a buyer's checkout that ended unpaid isn't a
+ *  purchase. One still waiting for payment stays, to finish. */
+function hideEndedCheckouts<Q extends StatusFilterable<Q>>(query: Q): Q {
+  return query.not("status", "in", "(payment_failed)").or(ENDED_UNPAID_CANCEL);
 }
 
 /** Milestone dates shown per row — every one that's actually set. There is
@@ -178,6 +189,7 @@ export default async function OrdersPage({
   // seller a "Waiting on the buyer to pay" order. Sellers see paid orders;
   // an explicit ?status= still shows everything (the operational escape hatch).
   if (view === "sales" && !rawStatus) ordersQuery = hideUnpaidCheckouts(ordersQuery);
+  if (view === "purchases" && !rawStatus) ordersQuery = hideEndedCheckouts(ordersQuery);
 
   const [
     { data: orders, count, error: ordersError },
@@ -200,7 +212,7 @@ export default async function OrdersPage({
         .from("orders")
         .select("id", { count: "exact", head: true })
         .eq(roleColumn, user.id);
-      return view === "sales" ? hideUnpaidCheckouts(all) : all;
+      return view === "sales" ? hideUnpaidCheckouts(all) : hideEndedCheckouts(all);
     })(),
   ]);
 
