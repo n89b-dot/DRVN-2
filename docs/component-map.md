@@ -466,7 +466,7 @@ Things a person presses.
 - **Job:** The action contract as a real link. The same variants and sizes as Button: `size="s"` for the pills only.
 - **Use it for:** CTAs that navigate — keeps middle-click/new-tab semantics.
 - **Built from:** no other shared component
-- **Used by:** components [AppShell](#appshell), [AuthIntentDialog](#authintentdialog), [GarageCarCard](#garagecarcard), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileBody](#profilebody); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login/reset`, `/messages`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding/car`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/profile`, `/saved`, `/selling`, `/settings`, `/signup`, `/u/[username]`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/agent-panel.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`
+- **Used by:** components [AppShell](#appshell), [AuthIntentDialog](#authintentdialog), [GarageCarCard](#garagecarcard), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileBody](#profilebody); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login/reset`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding/car`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/profile`, `/saved`, `/selling`, `/settings`, `/signup`, `/u/[username]`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/agent-panel.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`
 - **Import:** `@/components/ui` (Actions)
 
 ### Disclosure
@@ -1042,7 +1042,7 @@ What a person is told after an action, when there is nothing to show, and while 
 - **Use it for:** Inline notices; `live` when the reader must act, `warn` for held money and due work, `ok` for confirmation.
 - **Not for:** Action results inside forms — that's ResultNote.
 - **Built from:** no other shared component
-- **Used by:** components [ImportFlow](#importflow), [ProfileBody](#profilebody), [SellForm](#sellform); pages `/`, `/admin/agent`, `/admin/orders/[id]`, `/admin/products`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/copyright`, `/fees`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/messages`, `/notifications`, `/offers`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/pickup`, `/payouts`, `/profile`, `/sell`, `/selling`, `/settings`, `/signup`; also `src/features/marketplace/page-content.tsx`
+- **Used by:** components [ImportFlow](#importflow), [ProfileBody](#profilebody), [SellForm](#sellform), [ThreadView](#threadview); pages `/`, `/admin/agent`, `/admin/orders/[id]`, `/admin/products`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/copyright`, `/fees`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/pickup`, `/payouts`, `/profile`, `/sell`, `/selling`, `/settings`, `/signup`; also `src/features/marketplace/page-content.tsx`
 - **Import:** `@/components/ui` (Notes and loading)
 
 ### DangerPanel
@@ -1713,6 +1713,6 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 - **Job:** One person's conversation: runs, events and day breaks in the reader's timezone, live offer decisions, the composer, live updates.
 - **Use it for:** Feature-owned; its grammar is MessageRun/MessageBubble/ThreadEvent/ChatComposer.
-- **Built from:** [Button](#button), [ConversationComposer](#conversationcomposer), [FieldHint](#fieldhint), [MessageBubble](#messagebubble), [MessageRun](#messagerun), [OfferDecision](#offerdecision), [TextLink](#textlink), [ThreadDivider](#threaddivider), [ThreadEvent](#threadevent)
+- **Built from:** [Alert](#alert), [Button](#button), [ConversationComposer](#conversationcomposer), [FieldHint](#fieldhint), [MessageBubble](#messagebubble), [MessageRun](#messagerun), [OfferDecision](#offerdecision), [TextLink](#textlink), [ThreadDivider](#threaddivider), [ThreadEvent](#threadevent)
 - **Used by:** pages `/messages`
 - **Import:** `@/app/(product)/messages/[id]/thread-view` (Messages)
