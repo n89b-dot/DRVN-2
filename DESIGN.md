@@ -208,7 +208,7 @@ DRVN should feel good to use, so things move when you touch them. Movement answe
 |---|---|
 | You press something | It gives to about 96% and springs back |
 | You choose something | The black piece slides to it. The needle swings to its place |
-| A list is narrowed | It dims while the new one loads, and the parts that go leave with it. Parts that stay glide to their new places, new ones rise after them |
+| A list is narrowed | It narrows at once, in the same frame as the tap: the parts that go leave, the parts that stay glide to their new places, and new ones rise as they arrive. It dims while it loads only when none of the new list is there yet ([decision](docs/decisions/home-narrows-in-place.md)) |
 | A figure changes | Its digits roll |
 | You open a part | Its photo grows into the part page's photo, and goes back the same way |
 | You change page | A short cross-fade. The black pill travels down the menu |
@@ -226,7 +226,7 @@ Each movement above is one of these, so the same thing moves the same way on eve
 | **Appear beside** | A small control that comes with a choice (Clear) springs in from 70%, after what it belongs to | 420ms spring, 140ms after | Yes, Home |
 | **Say** | A statement's words change once, when the answer is in: the new words fade up from 8px below as the old fade | new 360ms settle; old 200ms fade | Yes, Home |
 | **Swing** | The needle swings to the chosen word | chosen 520ms spring; on arrival 640ms settle | Yes |
-| **Narrow** | <ul><li>Parts that go shrink to 94% and fade.</li><li>Parts that stay glide to their places, in a wave down the screen.</li><li>New parts rise from 26px, one after another.</li><li>The list's height eases to its new size.</li></ul> | leave 180ms; glide 460 to 560ms settle, waved over 70ms; rise from 90ms, 30ms apart | Once the server answers, parts that stay glide (580ms) and new ones rise 24px, 40ms apart. Leaving, the wave and the height are not yet built |
+| **Narrow** | <ul><li>Parts that go shrink to 94% and fade.</li><li>Parts that stay glide to their places, in a wave down the screen.</li><li>New parts rise from 26px, one after another.</li><li>The list's height eases to its new size.</li></ul> | leave 180ms; glide 460 to 560ms settle, waved over 70ms; rise from 90ms, 30ms apart | Once the server answers, parts that stay glide (580ms) and new ones rise 24px, 40ms apart. Leaving, the wave and the height are planned (`docs/plans/2026-12-home-narrows-in-place.md`) |
 | **Arrive** | When a page opens, its rows come in, in reading order: a band's words from 18px to the right, a row of pills from 10px below | 520 to 560ms settle; 34 to 50ms apart | Yes, on Home |
 | **Close** | An ending's marks (Home's six category shapes) rise 16px and turn from -24° into place as it comes into view | 720ms spring, 50ms apart (970ms for all six) | Yes: CategoryShapeRow `reveal`, on Home's end |
 
