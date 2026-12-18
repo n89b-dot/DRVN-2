@@ -85,7 +85,14 @@ Where the old read was already a short walk, the new one is one to two milliseco
   - a new part for the kind of fit and a seller left out. It covers the garage, a model, a model in a year, the rarest model in a year, a make alone and a middling model, each with stated, source and either kind of fit, with and without a seller left out, against the old read: 330 checks.
 
   It now runs each case as its own statement. As one statement it ran the 3 GB VM out of memory, because Postgres 17 keeps the memory of every call until the statement ends.
-- **`supabase/tests/marketplace_fit_walk_guard.sql`** checks every walked page against the old read on a small database: 1,287 checks. It covers:
+- **`compare-vehicle-fit.sql` at 2M, a sample only.** Each case compares `marketplace_browse_rows` with the evidence read part by part, as a set. It then compares the first 100 parts newest first, walked 25 at a time through `marketplace_page`, with the evidence in order. Four cases were compared, all identical:
+  - a rare model, 2,182 parts;
+  - the same model in 2001, 1,087 parts;
+  - the rarest model with parts, 447 parts;
+  - a model nothing is listed for, 0 parts.
+
+  Not compared at 2M, because the evidence read takes hours at that size (the six-car garage was stopped after 49 minutes): the six-car garage, the commonest model, the rest of the vehicle list and the 2-to-3-car garage. Those reads were compared at 2M with main's own function, page by page (`fit-walk.sh` above). Against the evidence they were compared only on the small database (the guards below). To finish them later on a 2M database: `psql -v from=2 -f scripts/perf/compare-vehicle-fit.sql` for the vehicle list and the garage, and `psql -v sample=1 -f scripts/perf/compare-vehicle-fit.sql` for the sample.
+- **`supabase/tests/marketplace_fit_walk_guard.sql`** checks every walked page against the old read on a small database: 1,287 checks, all passed on the function as shipped. It covers:
   - private source cars, suspended sellers and suspended car owners;
   - a hand-typed car with no catalogue ids, and cars with no year;
   - cars of one model in different years and different letter cases;
@@ -94,7 +101,7 @@ Where the old read was already a short walk, the new one is one to two milliseco
 
   The three existing fit guards pass unchanged.
 
-MANY_MODELS_SECTION
+**Not measured yet: a catalogue of many more models.** The 2M seed has 400 models. A garage's walk count grows with its distinct models, not with the catalogue, so more models should not slow a garage of the same size. It should make each model's walk shorter. That has not been measured. `seed-volume.sql` now takes `-v makes` and `-v models` (`MAKES` and `MODELS` in `fresh-db.sh`), so a seed of, say, 400 makes × 250 models can be built under another `NAME` and `PORT` and the same scripts run on it.
 
 > **December 2026.** Explore, the feed and build updates were deleted
 > (`docs/plans/2026-12-marketplace-first-plan.md` (in git history), steps 4 to 6): the pages, their
