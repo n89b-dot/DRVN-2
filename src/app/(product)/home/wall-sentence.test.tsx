@@ -12,8 +12,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 
 const { WallBar, WallProvider, WallSentence } = await import("./wall");
 
-/** The sentence on two lines at every width, and what is below sliding when
- *  its height changes after all (round 9). */
+/** The sentence in one flow with Clear after it, and what is below sliding
+ *  when its height changes after all (round 9). */
 
 let host: HTMLDivElement;
 let root: Root;
@@ -80,11 +80,15 @@ function draw(said: SaidPiece[], state = ALL_PARTS) {
 }
 
 describe("Home's sentence (round 9)", () => {
-  it("is two lines: what on the first, whose on the second, and the heading's words are the sentence", () => {
+  it("is one sentence that wraps as it needs to: the heading's words are the sentence, black where chosen, and Clear follows its last word outside it", () => {
     draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
     const h1 = host.querySelector("h1")!;
-    expect([...h1.children].map((line) => line.textContent)).toEqual(["Parts for sale, ", "yours first"]);
     expect(h1.textContent).toBe("Parts for sale, yours first");
+    expect([...h1.querySelectorAll("strong")].map((b) => b.textContent)).toEqual(["Parts for sale, "]);
+    // No lines of its own: the words are pieces in one flow.
+    expect([...h1.children].map((el) => el.tagName)).toEqual(["STRONG", "SPAN"]);
+    // Clear comes straight after the heading, in the same flow.
+    expect(h1.nextElementSibling?.textContent).toBe("Clear");
   });
 
   it("where the words have no space at the break, a screen reader still hears one", () => {
@@ -126,7 +130,10 @@ describe("Home's sentence (round 9)", () => {
     expect(host.querySelector("h1")!.textContent).toBe("4 Engine parts for your 2003 BMW M3");
     expect(host.querySelectorAll("h1")).toHaveLength(1);
     const leaving = host.querySelector(".wallhead__leaving")!;
-    expect(leaving.textContent).toBe("Parts for sale, yours first");
+    // The old words, and Clear's room as it stood beside them, so they fade
+    // where they were: the room is a span, not a second button.
+    expect(leaving.textContent).toBe("Parts for sale, yours first Clear");
+    expect(leaving.querySelector("button")).toBeNull();
     expect(leaving.getAttribute("aria-hidden")).toBe("true");
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
     // The old words go at 200ms; the new are still rising.

@@ -244,9 +244,8 @@ export function chosenCar<C extends { slug: string }>(state: WallState, cars: re
 
 // ── The wall's sentence (H-17) and its end (H-20) ───────────────────────────
 
-/** A piece of the sentence: `strong` pieces carry it, the rest is grey.
- *  `line` starts the second line at this piece (sentenceLines). */
-export type SaidPiece = { text: string; strong?: boolean; line?: boolean };
+/** A piece of the sentence: `strong` pieces carry it, the rest is grey. */
+export type SaidPiece = { text: string; strong?: boolean };
 
 /**
  * The sentence at the top of the wall: what is showing, in words. A figure
@@ -295,13 +294,13 @@ export function wallSentence({
         : [{ text: word }];
 
   // With nothing to show it says so in as few words as the count would take,
-  // so it keeps the same two lines (round 9): "No [Performance] parts for
-  // your / [2013 Hyundai Genesis Coupe]", "No parts from / [sellers you
-  // follow]". With nothing chosen at all, nothing is picked out: all black.
+  // so it takes no more room (round 9): "No [Performance] parts for your
+  // [2013 Hyundai Genesis Coupe]", "No parts from [sellers you follow]".
+  // With nothing chosen at all, nothing is picked out: all black.
   if (empty) {
     if (state.whose === "all" && !categoryLabel && !subLabel) return [{ text: "Nothing is for sale ", strong: true }, { text: "right now", strong: true }];
     const none = joined([{ text: "No " }, ...noun("parts")]);
-    return joined([...none, ...(state.whose === "all" ? [{ text: " for sale right now", line: true }] : whose)]);
+    return joined([...none, ...(state.whose === "all" ? [{ text: " for sale right now" }] : whose)]);
   }
 
   if (car) {
@@ -310,7 +309,7 @@ export function wallSentence({
     return joined([...(figure ? [{ text: figure, strong: true }, { text: " " }] : []), ...capital(noun(word), !figure), ...whose]);
   }
   if (!categoryLabel && !subLabel && !whose.length) return hasCars ? [{ text: "Parts for sale, ", strong: true }, { text: "yours first" }] : [{ text: "Parts for sale", strong: true }, { text: ", newest first" }];
-  return joined([...capital(noun("parts"), true), ...(whose.length ? whose : [{ text: " for sale", line: true }])]);
+  return joined([...capital(noun("parts"), true), ...(whose.length ? whose : [{ text: " for sale" }])]);
 }
 
 /** Pieces of the same tone side by side become one. */
@@ -331,32 +330,6 @@ function capital(pieces: SaidPiece[], opens: boolean): SaidPiece[] {
   return [{ ...first, text: first.text.charAt(0).toUpperCase() + first.text.slice(1) }, ...rest];
 }
 
-/**
- * The sentence on its two lines, at every width (round 9): what is showing,
- * up to "for your", on the first, and the car's name alone on the second, so
- * choosing never changes how many lines it takes: "4 Engine parts for your /
- * 2013 Hyundai Genesis Coupe", "Parts from / sellers you follow", "Engine
- * parts / for sale", "Parts for sale, / yours first". The words are the
- * same; only where the line breaks is decided. A sentence of one piece keeps
- * it all on the first line (the second keeps its height on the page).
- */
-export function sentenceLines(pieces: SaidPiece[]): [SaidPiece[], SaidPiece[]] {
-  // A piece that says where the line breaks; else whose: a black name after
-  // "your " or " from ".
-  const marked = pieces.findIndex((piece, i) => i > 0 && piece.line);
-  const whose = marked > 0 ? marked : pieces.findIndex((piece, i) => i > 0 && piece.strong && !pieces[i - 1].strong && /(?:\byour | from )$/.test(pieces[i - 1].text));
-  const at = whose > 0 ? whose : pieces.length > 1 ? pieces.length - 1 : pieces.length;
-  const first = pieces.slice(0, at);
-  const second = pieces.slice(at);
-  // A comma never opens a line: it ends the first.
-  const comma = /^,\s*/.exec(second[0]?.text ?? "");
-  if (comma) {
-    first.push({ text: ",", strong: second[0].strong });
-    second[0] = { ...second[0], text: second[0].text.slice(comma[0].length) };
-  }
-  return [first, second];
-}
-
 /** A kind's name where room is short: the one word its button has in the
  *  bar ("Brakes"), and Home's sentence says it the same way. */
 export const KIND_SHORT: Record<string, string> = {
@@ -369,8 +342,8 @@ export const KIND_SHORT: Record<string, string> = {
 };
 
 /** A kind as the sentence says it before "parts": the bar's word, read
- *  naturally ("Brake parts", not "Brakes parts"). Short, so "99+ Performance
- *  parts for your" keeps to a phone's first line (round 9). */
+ *  naturally ("Brake parts", not "Brakes parts"). Short, as the bar's word
+ *  is (round 9). */
 export function kindWord(slug: string, label: string): string {
   if (slug === "brakes-suspension") return "Brake";
   if (slug === "wheels-tires") return "Wheel";
