@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 
-import { PageFrame, SplitView } from "@/components/ui";
-import { resolveThreadTarget } from "@/features/commerce/conversations";
+import { Alert, ButtonLink, PageFrame, SplitView } from "@/components/ui";
+import { resolveThreadTarget, validThreadBefore } from "@/features/commerce/conversations";
 import { readUnreadMessages } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
@@ -35,6 +35,38 @@ export default async function ConversationPage({
   const user = await getViewer();
   if (!user) redirect(`/login?next=${encodeURIComponent(`/messages/${id}`)}`);
 
+  // Review finding 17: a history link whose place isn't one reads nothing
+  // and marks nothing read. It says so, with the way to the latest.
+  if (raw.before !== undefined && !validThreadBefore(raw.before)) {
+    const unread = await readUnreadMessages(supabase, user.id);
+    return (
+      <PageFrame className="pb-6">
+        <SplitView
+          head={<MessagesHead unread={unread} as="p" />}
+          show="detail"
+          paneLabel="Conversation"
+          back={{ href: `/messages${inboxQuery(inboxParams)}`, label: "All conversations" }}
+          inbox={<InboxPane supabase={supabase} me={user.id} params={inboxParams} activeId={id} />}
+        >
+          <Alert
+            ico="!"
+            role="alert"
+            title="We couldn't find those messages"
+            after={
+              <div className="mt-3">
+                <ButtonLink href={`/messages/${id}`} variant="live">
+                  Back to the latest
+                </ButtonLink>
+              </div>
+            }
+          >
+            This link doesn&apos;t point to a place in the conversation. Nothing was marked as read.
+          </Alert>
+        </SplitView>
+      </PageFrame>
+    );
+  }
+
   const target = await resolveThreadTarget(supabase, user.id, id);
   if (!target) notFound();
 
@@ -43,7 +75,7 @@ export default async function ConversationPage({
   // (`before`) keeps its place: dropping it showed the latest messages and the
   // composer to someone who had asked for the earlier ones.
   if (target.conversationId && target.conversationId !== id) {
-    const before = raw.before && !Number.isNaN(Date.parse(raw.before)) ? raw.before : undefined;
+    const before = validThreadBefore(raw.before) ? raw.before : undefined;
     redirect(`/messages/${target.conversationId}${inboxQuery(inboxParams, { about: target.dealKey ?? undefined, before })}`);
   }
 
