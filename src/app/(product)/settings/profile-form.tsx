@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 
-import { ActionFooter, Button, FieldError, FieldRow, HiddenField, Select, TextArea, TextField, TextLink } from "@/components/ui";
+import { ActionFooter, Button, FieldError, FieldRow, HiddenField, Select, TextField, TextLink } from "@/components/ui";
 import { COUNTRIES } from "@/lib/geo/regions";
 
 import { updateProfile, type ActionState } from "../garage/actions";
@@ -20,7 +20,6 @@ export function ProfileForm({ profile }: { profile: SettingsProfile }) {
     // A country, never a town: order deadlines read it (PRD 2026-12 §8).
     country: profile.country ?? "",
     store_note: profile.store_note ?? "",
-    bio: profile.bio,
     link_website: linkValue("website"),
     link_instagram: linkValue("instagram"),
     link_youtube: linkValue("youtube"),
@@ -75,7 +74,6 @@ export function ProfileForm({ profile }: { profile: SettingsProfile }) {
         hint="One line above your parts: how you pack, when you post. Up to 180 characters."
         {...field("store_note")}
       />
-      <TextArea id="profile-bio" label="Bio" optional rows={3} {...field("bio")} />
       <TextField id="profile-link_website" className={fill} label="Website" optional placeholder="https://…" {...field("link_website")} />
       <FieldRow>
         <TextField id="profile-link_instagram" className={fill} label="Instagram" optional placeholder="https://instagram.com/…" fieldClassName="!mb-0" {...field("link_instagram")} />
