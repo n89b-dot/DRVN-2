@@ -38,6 +38,7 @@ const mocks = vi.hoisted(() => ({
   setCart: vi.fn(),
   shipWrite: vi.fn(),
   quotesRead: vi.fn(),
+  unpaid: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -66,6 +67,7 @@ vi.mock("./checkout-shipping", () => ({
 vi.mock("@/lib/payments/provider", () => ({
   getPaymentProvider: () => ({ name: "stripe", createPayment: mocks.createPayment }),
 }));
+vi.mock("@/lib/payments/connect", () => ({ sellersNotTakingPayment: mocks.unpaid }));
 vi.mock("@/lib/payments/customers", () => ({ getStripeCustomerId: vi.fn().mockResolvedValue("cus_buyer") }));
 vi.mock("@/lib/rate-limit", () => ({ RATE_LIMITS: {}, allowAction: vi.fn().mockResolvedValue(true), rateLimitMessage: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ capture: vi.fn() }));
@@ -232,6 +234,7 @@ beforeEach(() => {
   mocks.setCart.mockResolvedValue(undefined);
   mocks.shipWrite.mockResolvedValue({ error: null });
   mocks.quotesRead.mockResolvedValue({ data: [], error: null });
+  mocks.unpaid.mockResolvedValue(new Set());
 });
 
 function cartCheckoutForm(line1 = "10 Main Street") {
@@ -463,6 +466,23 @@ it("N85: says the buyer's own checkout holds the parts, not that they sold", asy
   const result = await checkoutCart({}, cartCheckoutForm());
 
   expect(result.error).toContain("Your checkout is already holding these parts");
+  expect(result.error).not.toContain("sold");
+  expect(mocks.createPayment).not.toHaveBeenCalled();
+});
+
+it("walk-through issue 1: a part whose seller can't be paid yet is refused in the product's words", async () => {
+  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.listingRead.mockResolvedValue({ data: [{ id: "listing-1", title: "Intercooler", seller_id: "seller-unpaid" }], error: null });
+  mocks.purchaseBegin.mockResolvedValue({
+    data: { orders: [], skipped: [{ listing_id: "listing-1", reason: "unavailable" }] },
+    error: null,
+  });
+  mocks.unpaid.mockResolvedValue(new Set(["seller-unpaid"]));
+
+  const result = await checkoutCart({}, cartCheckoutForm());
+
+  expect(mocks.unpaid).toHaveBeenCalledWith(["seller-unpaid"]);
+  expect(result.error).toContain("can't take payment yet");
   expect(result.error).not.toContain("sold");
   expect(mocks.createPayment).not.toHaveBeenCalled();
 });

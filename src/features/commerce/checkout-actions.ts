@@ -15,6 +15,7 @@ import { recordAgeConfirmation } from "@/lib/age-confirmation-record";
 import { admitGuestHolds, releaseGuestHolds } from "./guest-holds";
 import { freezeOrderShipping, hashDestination, planCartFulfillment, type FulfillmentPlan } from "./checkout-shipping";
 import { getPaymentProvider } from "@/lib/payments/provider";
+import { sellersNotTakingPayment } from "@/lib/payments/connect";
 import { getStripeCustomerId } from "@/lib/payments/customers";
 import { CHARGE_OUT_OF_BOUNDS_CODE, CHECKOUT_OUT_OF_BOUNDS_MESSAGE } from "@/lib/payments/charge-bounds";
 import { PAYOUTS_NOT_READY_CODE, SELLER_CANNOT_TAKE_PAYMENT_MESSAGE } from "@/lib/payments/payout-readiness";
@@ -261,7 +262,7 @@ async function purchaseListings(
   // Titles for the receipt/skip messages — read before the claim mutates state.
   const { data: requested } = await admin
     .from("listings")
-    .select("id, title")
+    .select("id, title, seller_id")
     .in("id", listingIds);
   const titleFor = (id: string) =>
     requested?.find((l) => l.id === id)?.title ?? "That part";
@@ -316,11 +317,20 @@ async function purchaseListings(
     const heldByBuyer = skipped.length
       ? await ownHeldListingIds(admin, buyerId, skipped.map((s) => s.listingId))
       : new Set<string>();
+    // Walk-through issue 1: purchase_begin leaves out a part whose seller
+    // can't be paid yet; say that, not "sold".
+    const sellerOf = (id: string) => requested?.find((l) => l.id === id)?.seller_id ?? null;
+    const unpaidSellers =
+      skipped.length && !skipped.every((s) => heldByBuyer.has(s.listingId))
+        ? await sellersNotTakingPayment(skipped.flatMap((s) => sellerOf(s.listingId) ?? []))
+        : new Set<string>();
     return {
       ...empty,
       skipped,
       error: skipped.length && skipped.every((s) => heldByBuyer.has(s.listingId))
         ? OWN_HOLD_MESSAGE
+        : skipped.length && skipped.every((s) => unpaidSellers.has(sellerOf(s.listingId) ?? ""))
+          ? SELLER_CANNOT_TAKE_PAYMENT_MESSAGE
         : skipped.length
           ? "Nothing was available — those parts have sold or are your own."
           : "Nothing purchasable in that request.",

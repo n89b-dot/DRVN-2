@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), remove: vi.fn(), listing: vi.fn(), redirect: vi.fn(), release: vi.fn(), user: vi.fn(), guestOrders: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), remove: vi.fn(), listing: vi.fn(), redirect: vi.fn(), release: vi.fn(), user: vi.fn(), guestOrders: vi.fn(), unpaid: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/cart", () => ({ MAX_CART_ITEMS: 50, getCartIds: mocks.get, setCartIds: mocks.set, removeCartIds: mocks.remove }));
@@ -7,9 +7,10 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { g
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/guest-checkout", () => ({ readGuestOrders: mocks.guestOrders }));
 vi.mock("./checkout-release", () => ({ releaseCheckoutHolding: mocks.release }));
+vi.mock("@/lib/payments/connect", () => ({ sellersNotTakingPayment: mocks.unpaid }));
 import { addToCart, buyNow, removeFromCart } from "./cart-actions";
 function form() { const data = new FormData(); data.set("listing_id", "part"); return data; }
-beforeEach(() => { vi.clearAllMocks(); mocks.get.mockResolvedValue([]); mocks.set.mockResolvedValue(undefined); mocks.remove.mockResolvedValue(undefined); mocks.listing.mockResolvedValue({ data: { id: "part", status: "active", seller_id: "seller" } }); mocks.redirect.mockImplementation(() => { throw new Error("redirect"); }); mocks.release.mockResolvedValue({ outcome: "none" }); mocks.user.mockReturnValue({ id: "buyer" }); mocks.guestOrders.mockResolvedValue([]); });
+beforeEach(() => { vi.clearAllMocks(); mocks.get.mockResolvedValue([]); mocks.set.mockResolvedValue(undefined); mocks.remove.mockResolvedValue(undefined); mocks.listing.mockResolvedValue({ data: { id: "part", status: "active", seller_id: "seller" } }); mocks.redirect.mockImplementation(() => { throw new Error("redirect"); }); mocks.release.mockResolvedValue({ outcome: "none" }); mocks.user.mockReturnValue({ id: "buyer" }); mocks.guestOrders.mockResolvedValue([]); mocks.unpaid.mockResolvedValue(new Set()); });
 it("does not add the same item twice", async () => { mocks.get.mockResolvedValue(["part"]); expect((await addToCart(form())).ok).toBeTruthy(); expect(mocks.set).not.toHaveBeenCalled(); });
 it("does not claim success for an item beyond cart capacity", async () => { mocks.get.mockResolvedValue(Array.from({ length: 50 }, (_, i) => `part-${i}`)); expect((await addToCart(form())).error).toContain("full"); expect(mocks.set).not.toHaveBeenCalled(); });
 it("announces cookie write failure", async () => { mocks.set.mockRejectedValue(new Error("cookie failure")); expect((await addToCart(form())).error).toContain("Couldn't save"); });
@@ -47,4 +48,19 @@ it("Edit cart: says the part is paid for instead of removing it when the checkou
   const result = await removeFromCart(form());
   expect(result.error).toContain("already been paid");
   expect(mocks.remove).not.toHaveBeenCalled();
+});
+
+// Walk-through issue 1: a part whose seller can't be paid yet isn't added to
+// the cart, so nobody fills in a checkout for something they can't have.
+it("add to cart refuses a part whose seller can't take payment yet, in the product's words", async () => {
+  mocks.unpaid.mockResolvedValue(new Set(["seller"]));
+  const result = await addToCart(form());
+  expect(mocks.unpaid).toHaveBeenCalledWith(["seller"]);
+  expect(result.error).toContain("can't be bought yet");
+  expect(mocks.set).not.toHaveBeenCalled();
+});
+it("buy now refuses it too, without opening the cart", async () => {
+  mocks.unpaid.mockResolvedValue(new Set(["seller"]));
+  expect((await buyNow(form())).error).toContain("can't be bought yet");
+  expect(mocks.redirect).not.toHaveBeenCalled();
 });

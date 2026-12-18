@@ -4,6 +4,8 @@ import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { getCartIds, MAX_CART_ITEMS, removeCartIds, setCartIds } from "@/lib/cart";
 import { readGuestOrders } from "@/lib/guest-checkout";
+import { sellersNotTakingPayment } from "@/lib/payments/connect";
+import { PART_NOT_BUYABLE_YET_MESSAGE } from "@/lib/payments/payout-readiness";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { CommerceState } from "./action-types";
@@ -40,6 +42,11 @@ export async function addToCart(formData: FormData): Promise<CommerceState> {
   // again at claim time regardless of what the cookie holds.
   if (user && listing.seller_id === user.id) {
     return { error: "That's your own listing." };
+  }
+  // Walk-through issue 1: a seller who can't be paid yet can't be bought
+  // from, so the part never reaches the cart looking buyable.
+  if ((await sellersNotTakingPayment([listing.seller_id])).has(listing.seller_id)) {
+    return { error: PART_NOT_BUYABLE_YET_MESSAGE };
   }
 
   try {

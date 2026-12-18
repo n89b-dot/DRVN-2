@@ -30,6 +30,7 @@ import { getCartIds } from "@/lib/cart";
 import { loadOwnCheckoutHolds } from "@/lib/checkout-data";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { formatPrice, platformFeeCents } from "@/lib/payments/fee";
+import { sellersNotTakingPayment } from "@/lib/payments/connect";
 import { paymentsAreLive } from "@/lib/payments/provider";
 import { createClient } from "@/lib/supabase/server";
 
@@ -104,6 +105,13 @@ export default async function CartPage({
   // (below) hard-deleted and no longer in the table at all.
   const invalid: InvalidLine[] = [];
   const activeIds = new Set<string>();
+  // Walk-through issue 1: a live part whose seller can't be paid yet can't
+  // be bought, so it says so here rather than at the checkout form.
+  const unpaidSellers = await sellersNotTakingPayment(
+    (listings ?? [])
+      .filter((l) => l.status === "active" && l.seller_id !== user?.id)
+      .map((l) => l.seller_id)
+  );
 
   for (const id of ids) {
     const listing = byId.get(id);
@@ -135,6 +143,10 @@ export default async function CartPage({
         reason: UNAVAILABLE_REASONS[listing.status] ?? "No longer available",
         tone: REASON_TONES[listing.status],
       });
+      continue;
+    }
+    if (unpaidSellers.has(listing.seller_id)) {
+      invalid.push({ id, title: listing.title, reason: "Can't be bought yet: the seller hasn't set up payouts" });
       continue;
     }
     activeIds.add(id);

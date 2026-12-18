@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   cartIds: vi.fn(),
   listings: vi.fn(),
   holds: vi.fn(),
+  unpaid: vi.fn(),
 }));
 
 function query(table: string) {
@@ -36,6 +37,7 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/cart", () => ({ getCartIds: mocks.cartIds }));
 vi.mock("@/lib/checkout-data", () => ({ loadOwnCheckoutHolds: mocks.holds }));
 vi.mock("@/lib/payments/provider", () => ({ paymentsAreLive: () => false }));
+vi.mock("@/lib/payments/connect", () => ({ sellersNotTakingPayment: mocks.unpaid }));
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/features/commerce/cart-remove-button", () => ({ CartRemoveButton: () => <button>Remove</button> }));
 vi.mock("@/components/livesheet", () => ({
@@ -64,6 +66,7 @@ beforeEach(() => {
   mocks.cartIds.mockResolvedValue(["listing-1"]);
   mocks.listings.mockReturnValue({ data: [listing("active")], error: null });
   mocks.holds.mockResolvedValue(new Map());
+  mocks.unpaid.mockResolvedValue(new Set());
 });
 
 it("N482: shows why a payment sent the buyer back to the cart", async () => {
@@ -148,4 +151,13 @@ it("round 9, finding 21: with flat shipping alone the fee is said as it is", asy
   mocks.listings.mockReturnValue({ data: [{ ...listing("active"), shipping_mode: "flat" }], error: null });
   const html = await render();
   expect(html).not.toContain("an estimate");
+});
+
+it("walk-through issue 1: a part whose seller can't be paid yet says so, and isn't in the total or the checkout", async () => {
+  mocks.unpaid.mockResolvedValue(new Set(["seller-1"]));
+  const html = await render();
+  expect(mocks.unpaid).toHaveBeenCalledWith(["seller-1"]);
+  expect(html).toContain("Can&#x27;t be bought yet: the seller hasn&#x27;t set up payouts");
+  expect(html).toContain("1 part can&#x27;t be bought right now");
+  expect(html).not.toContain("Proceed to checkout");
 });
