@@ -313,7 +313,7 @@ export default async function CartPage({
               own checkout or let go; the cart's button checks out only the
               parts below. */}
           {held.length > 0 && (
-            <Block reveal>
+            <Block>
               <TileHead label="In your checkout" />
               <RowList>
                 {held.map((line) => (
