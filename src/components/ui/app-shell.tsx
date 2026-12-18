@@ -179,6 +179,17 @@ function AppRail({
             <span className="rail__me-name">{me.name}</span>
           </Link>
         )}
+        {/* Sign out on a computer, under who is signed in, as the phone's
+            menu has it at its foot (walk-through 12). Settings says the
+            same words. */}
+        <form action="/logout" method="post">
+          <button type="submit" className="railrow rail__out" title={open ? undefined : "Sign out"}>
+            <span className="railrow__ico" aria-hidden="true">
+              <Icon name="sign-out" className="h-5 w-5" />
+            </span>
+            <span className="railrow__label">Sign out</span>
+          </button>
+        </form>
         {/* The frame's one filled action (PRD 2026-12 N-3). On a phone the
             bottom bar's centre item is the same action. */}
         <ButtonLink href={SELL_HREF} variant="live" className="rail__cta" title="List a part">

@@ -676,7 +676,7 @@ export default async function ListingPage({
                 Report a problem within {DISPUTE_WINDOW_DAYS} days of delivery and the seller has {SELLER_RESPONSE_DAYS} business days to
                 respond before DRVN can step in.
               </Note>
-              <TextLink href="/protection" className="mt-2 inline-flex">
+              <TextLink href="/protection" press className="mt-2">
                 How protection and disputes work
               </TextLink>
             </Block>
