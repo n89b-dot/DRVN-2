@@ -911,6 +911,9 @@ a.cartbtn:hover {
     left: 0;
     width: var(--tw);
     transform: translate3d(var(--x, 0px), var(--y, 0px), 0);
+    /* A tile gliding passes over one leaving (drawn after the list,
+       ./narrow.ts), so two parts' words never show through each other. */
+    z-index: 1;
     /* A tile goes to its place at once. With reduce motion every element
        gets a 0.01ms transition (10-unlayered-motion.css) on all properties,
        so a new --y started one, and Back measured the part at its start,
