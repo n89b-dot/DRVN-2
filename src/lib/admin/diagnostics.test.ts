@@ -56,6 +56,7 @@ const BASE_ORDER = {
   refunded_cents: 0,
   platform_fee_refunded_cents: 0,
   refunded_at: null,
+  refund_cause: null,
   origin_offer_id: null,
   shipping_quote: null,
   pickup_ready_at: null,

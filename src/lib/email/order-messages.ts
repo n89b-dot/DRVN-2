@@ -51,6 +51,8 @@ export type OrderEmailFacts = {
   buyer: boolean;
   /** True when the "refund" is a card dispute the buyer's bank decided against the sale: the bank returns the money, DRVN does not. */
   chargebackLost: boolean;
+  /** True when the refund returned a payment that arrived after its checkout had ended (orders.refund_cause late_capture). Only the buyer is emailed. */
+  lateCaptureRefund?: boolean;
   /** True when the dispute on the order is a card dispute raised through the buyer's bank, not a problem reported on DRVN. */
   cardDispute: boolean;
   /** Everything refunded on the order so far. */
@@ -205,6 +207,14 @@ function body(kind: OrderEmailKind, facts: OrderEmailFacts): Body {
         lines: [`DRVN support made a change to order ${ref} (${item}).`, "Open the order to see what changed."],
       };
     case "order_refunded":
+      // Review finding 3: a payment that arrived after checkout had ended,
+      // returned. There was never a sale to refund.
+      if (facts.lateCaptureRefund) {
+        return {
+          subject: `Your payment for order ${ref} was refunded`,
+          lines: [`Your payment for ${item} arrived after checkout ended.`, "It was returned to the card you used; banks usually show it within 5–10 business days."],
+        };
+      }
       // A card dispute the bank decided for the buyer is recorded as a refund,
       // but DRVN sends no money: the bank already took it back (work review
       // #147). Nobody is told a refund is on its way.

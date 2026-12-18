@@ -210,7 +210,7 @@ describe("the order email drain (OS-W41, report five #116)", () => {
 
   it("N1063: the facts behind the words come from the order: who the email is to, a lost card dispute, DRVN's own cancel reason", async () => {
     const send = vi.fn<(message: { subject: string; text: string }) => Promise<{ status: "sent"; providerId: null }>>(async () => ({ status: "sent", providerId: null }));
-    const lost = fakeAdmin([row({ id: "c1", kind: "order_refunded", buyer: true }), row({ id: "c2", kind: "order_refunded", buyer: false })], { cancel_reason: "Card dispute lost (dp_123)" });
+    const lost = fakeAdmin([row({ id: "c1", kind: "order_refunded", buyer: true }), row({ id: "c2", kind: "order_refunded", buyer: false })], { cancel_reason: "Card dispute lost (dp_123)", refund_cause: "card_dispute_lost" });
     await processOrderEmails(lost as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
     expect(send.mock.calls[0][0].text).toContain("DRVN is not sending a separate refund");
     expect(send.mock.calls[1][0].text).toContain("took the payment back");
@@ -227,6 +227,42 @@ describe("the order email drain (OS-W41, report five #116)", () => {
     const personal = fakeAdmin([row({ id: "c5", kind: "order_cancelled" })], { cancel_reason: "Sold it elsewhere, call me on 07123 456789" });
     await processOrderEmails(personal as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
     expect(send.mock.calls[0][0].text).not.toMatch(/07123|elsewhere/);
+  });
+
+  it("review finding 4: only the cause DRVN recorded picks a refund's words, never a reason someone typed", async () => {
+    const send = vi.fn<(message: { subject: string; text: string }) => Promise<{ status: "sent"; providerId: null }>>(async () => ({ status: "sent", providerId: null }));
+    // A seller cancelled with words that look like the bank's, and like the payout deadline's.
+    for (const cancel_reason of ["Card dispute lost (dp_1)", "Order cancelled because the seller's payouts weren't set up within 14 days of the sale."]) {
+      send.mockClear();
+      const typed = fakeAdmin([row({ id: "t1", kind: "order_refunded", buyer: true }), row({ id: "t2", kind: "order_refunded", buyer: false })], { cancel_reason, refund_cause: "seller_cancel" });
+      await processOrderEmails(typed as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+      for (const [message] of send.mock.calls) {
+        expect(message.text).toContain("A refund was issued");
+        expect(message.text).not.toMatch(/card dispute|bank decided|payouts weren't set up/i);
+      }
+    }
+    // The real causes, with nothing in the text, still get their own words.
+    send.mockClear();
+    const deadline = fakeAdmin([row({ id: "t3", kind: "order_refunded", buyer: true })], { cancel_reason: null, refund_cause: "payout_deadline" });
+    await processOrderEmails(deadline as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send.mock.calls[0][0].text).toContain("payouts weren't set up within 14 days");
+    // Review finding 3: a payment that arrived after checkout ended, returned.
+    send.mockClear();
+    const late = fakeAdmin([row({ id: "t4", kind: "order_refunded", buyer: true })], { cancel_reason: null, refund_cause: "late_capture" });
+    await processOrderEmails(late as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send.mock.calls[0][0].subject).toMatch(/^Your payment for order .+ was refunded$/);
+    expect(send.mock.calls[0][0].text).toContain("arrived after checkout ended");
+  });
+
+  it("review finding 4: a card dispute is the one the bank opened (stripe_dispute_id), not a reason that starts like one", async () => {
+    const send = vi.fn<(message: { subject: string; text: string }) => Promise<{ status: "sent"; providerId: null }>>(async () => ({ status: "sent", providerId: null }));
+    const typed = fakeAdmin([row({ id: "d1", kind: "dispute_resolved", buyer: true })], { dispute_reason: "Card dispute via Stripe — dp_fake", stripe_dispute_id: null });
+    await processOrderEmails(typed as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send.mock.calls[0][0].text).not.toMatch(/card dispute/i);
+    send.mockClear();
+    const real = fakeAdmin([row({ id: "d2", kind: "dispute_resolved", buyer: true })], { stripe_dispute_id: "dp_real" });
+    await processOrderEmails(real as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send.mock.calls[0][0].text).toMatch(/card dispute/i);
   });
 
   it("N1063: a rate limit is not a strike: the pass stops, the row goes back uncounted with the provider's wait, and nobody is alerted (review of #204)", async () => {

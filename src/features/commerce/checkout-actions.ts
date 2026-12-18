@@ -1340,12 +1340,13 @@ export async function completeReservedOrder(
   if (order.status !== "pending") {
     return {
       // A lapsed 24-hour hold ends as payment_failed (finish_reservation_expiry),
-      // not cancelled; both mean the part went back on sale.
+      // not cancelled. Review finding 14: either way its hold ended; whether
+      // the part is on sale again is not this offer's to say.
       error:
         order.status === "cancelled"
-          ? "This offer lapsed and the part went back on sale."
+          ? "This offer lapsed and its hold ended."
           : order.status === "payment_failed"
-            ? "This offer's checkout ended without payment, and the part went back on sale."
+            ? "This offer's checkout ended without payment, and its hold ended."
             : "This order has already been settled.",
     };
   }

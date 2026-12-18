@@ -89,3 +89,63 @@ export const setAgentLimits = defineCapability({
     return { ok: !error, mandateId: (data as string | null) ?? null, code: error?.code ?? null };
   },
 });
+
+/**
+ * The listing form's agent step, bound to the save that carried it (review
+ * finding 5): apply_listing_agent_request records the result on the save's
+ * own request, so the same request answers from the record and never writes
+ * twice, and it changes nothing if the agent or the listing moved on since
+ * the form opened (the stamp, the version). The listing form's own path: the
+ * model is never handed it (allow-list.ts), and the agent's own controls keep
+ * set_agent_limits.
+ */
+export type ListingAgentRequestResult = {
+  ok: boolean;
+  code?: string;
+  status?: "active" | "paused" | "off";
+  still_paused?: boolean;
+  /** Why a paused agent couldn't be resumed, as the database said it. */
+  resume_code?: string | null;
+  changed?: boolean;
+  stamp?: string;
+  replayed?: boolean;
+};
+
+export const applyListingAgentRequest = defineCapability({
+  name: "apply_listing_agent_request",
+  description: "Turn the seller's agent on or off on one listing as part of the listing save that carried the choice, once.",
+  risk: "R3",
+  scopes: ["seller"],
+  input: z.object({
+    requestId: z.uuid(),
+    listingId: z.uuid(),
+    payloadHash: z.string().regex(/^[0-9a-f]{64}$/),
+    creation: z.boolean(),
+    listingVersion: z.string().min(1),
+    expectedStamp: z.string().min(1),
+    on: z.boolean(),
+    minimumCents: z.number().int().positive().nullable(),
+    targetCents: z.number().int().positive().nullable(),
+    style: z.enum(["firm", "balanced", "flexible"]),
+    acknowledgeBinding: z.boolean(),
+  }),
+  output: z.object({ result: z.custom<ListingAgentRequestResult>().nullable(), code: z.string().nullable() }),
+  async run({ supabase }, input) {
+    const { data, error } = await supabase.rpc("apply_listing_agent_request", {
+      p_request: input.requestId,
+      p_listing: input.listingId,
+      p_payload_hash: input.payloadHash,
+      p_creation: input.creation,
+      p_listing_version: input.listingVersion,
+      p_expected_stamp: input.expectedStamp,
+      p_on: input.on,
+      // The generated type can't say a plpgsql argument may be null.
+      p_minimum_cents: input.minimumCents as number,
+      p_target_cents: input.targetCents as number,
+      p_style: input.style,
+      p_acknowledge_binding: input.acknowledgeBinding,
+    });
+    if (error) return { result: null, code: error.code ?? null };
+    return { result: data as unknown as ListingAgentRequestResult, code: null };
+  },
+});

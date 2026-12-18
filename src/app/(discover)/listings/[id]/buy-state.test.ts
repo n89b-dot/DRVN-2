@@ -47,7 +47,9 @@ describe("what the part page says about buying it", () => {
   it("a part another buyer is paying for still says so", () => {
     const state = partBuyState({ status: "reserved", isOwn: false, sellerCanTakePayment: true });
     expect(state.badge).toBe("Reserved");
-    expect(state.note).toContain("Someone is buying this right now");
+    // Review finding 14: reserved, with no promise it comes back on sale.
+    expect(state.note).toBe("The part is reserved while another buyer pays.");
+    expect(state.note).not.toMatch(/on sale/);
     // Walk-through issue 2: reserved, with no promised minute.
     expect(state.note).not.toMatch(/minute|\d/);
     expect(state.finishHref).toBeUndefined();

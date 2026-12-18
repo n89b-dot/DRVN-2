@@ -50,6 +50,7 @@ import { adjustmentsByOrder } from "@/lib/payments/adjustments";
 import { orderCarry, readSellerCarry } from "@/lib/payments/carry";
 import { sellerProceeds } from "@/lib/payments/proceeds";
 import { ORDER_PARTY_SELECT } from "@/lib/order-columns";
+import { lateCaptureState } from "@/lib/payments/order-refund-state";
 
 export const metadata = { title: "Orders - DRVN" };
 
@@ -82,9 +83,13 @@ function hideUnpaidCheckouts<Q extends StatusFilterable<Q>>(query: Q): Q {
 }
 
 /** Walk-through issue 3: a buyer's checkout that ended unpaid isn't a
- *  purchase. One still waiting for payment stays, to finish. */
+ *  purchase. One still waiting for payment stays, to finish. Review finding
+ *  3: one whose payment arrived after it ended is kept, so the buyer can see
+ *  that payment being returned (orders.refund_cause, recorded by DRVN). */
 function hideEndedCheckouts<Q extends StatusFilterable<Q>>(query: Q): Q {
-  return query.not("status", "in", "(payment_failed)").or(ENDED_UNPAID_CANCEL);
+  return query
+    .or("status.neq.payment_failed,refund_cause.eq.late_capture")
+    .or(`${ENDED_UNPAID_CANCEL},refund_cause.eq.late_capture`);
 }
 
 /** Milestone dates shown per row — every one that's actually set. There is
@@ -162,15 +167,12 @@ export default async function OrdersPage({
   if (viewParam === "sales" || viewParam === "purchases") view = viewParam;
   else if (placed || processing) view = "purchases";
   else {
-    const newest = (column: "buyer_id" | "seller_id") =>
-      supabase
-        .from("orders")
-        .select("created_at")
-        .eq(column, user.id)
-        .not("status", "in", "(payment_failed)")
-        .order("created_at", { ascending: false })
-        .limit(1)
+    const newest = (column: "buyer_id" | "seller_id") => {
+      const mine = supabase.from("orders").select("created_at").eq(column, user.id).order("created_at", { ascending: false }).limit(1);
+      // The same purchases the list shows; a sale is any order not ended unpaid.
+      return (column === "buyer_id" ? hideEndedCheckouts(mine) : mine.not("status", "in", "(payment_failed)"))
         .then(({ data }) => (data?.[0]?.created_at as string | undefined) ?? null);
+    };
     const [bought, sold] = await Promise.all([newest("buyer_id"), newest("seller_id")]);
     if (bought || sold) view = bought && (!sold || bought >= sold) ? "purchases" : "sales";
     else {
@@ -363,7 +365,15 @@ export default async function OrdersPage({
             )}
           </RowMeta>
           <span className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <StatusChip status={order.status} late={isLate(order, nowMs)} />
+            {lateCaptureState(order) ? (
+              // A payment that arrived after checkout ended, returned: said
+              // by the money, never "Not paid".
+              <StatusChip tone={lateCaptureState(order) === "refunded" ? "quiet" : "warn"}>
+                {lateCaptureState(order) === "refunded" ? "Refunded" : "Refund pending"}
+              </StatusChip>
+            ) : (
+              <StatusChip status={order.status} late={isLate(order, nowMs)} />
+            )}
             <FactText className="font-medium">
               {isSale ? payoutLabel(order) : formatPrice(order.total_cents)}
             </FactText>

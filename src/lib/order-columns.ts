@@ -65,6 +65,7 @@ export const ORDER_COLUMN_READERS = {
   dispute_respond_by: "parties",
   dispute_escalate_until: "parties",
   refund_offer_expires_at: "parties",
+  refund_cause: "parties",
   ship_name: "delivery",
   ship_line1: "delivery",
   ship_line2: "delivery",
@@ -78,4 +79,4 @@ export const ORDER_COLUMN_READERS = {
 
 /** Every orders column a party to it may select: the whole row but delivery. */
 export const ORDER_PARTY_SELECT =
-  "id, buyer_id, seller_id, status, subtotal_cents, platform_fee_cents, total_cents, currency, created_at, updated_at, shipping_cents, is_collection, carrier, tracking_number, shipped_at, delivered_at, completed_at, cancelled_at, cancel_reason, buyer_label, seller_label, dispute_category, dispute_reason, disputed_at, disputed_by, dispute_resolved_at, pre_dispute_status, refund_offer_cents, refund_offered_at, transfer_reference, transferred_at, refunded_cents, platform_fee_refunded_cents, refunded_at, dispute_escalated_at, dispute_sla_alerted_at, dispute_escalated_by, dispute_outcome, origin_offer_id, correlation_id, shipping_quote, pickup_ready_at, analytics_consent_version, stripe_dispute_id, seller_cancellation_relisted_at, dispatch_by, deliver_by, available_by, delivery_estimate_source, dispute_respond_by, dispute_escalate_until, refund_offer_expires_at" as const;
+  "id, buyer_id, seller_id, status, subtotal_cents, platform_fee_cents, total_cents, currency, created_at, updated_at, shipping_cents, is_collection, carrier, tracking_number, shipped_at, delivered_at, completed_at, cancelled_at, cancel_reason, buyer_label, seller_label, dispute_category, dispute_reason, disputed_at, disputed_by, dispute_resolved_at, pre_dispute_status, refund_offer_cents, refund_offered_at, transfer_reference, transferred_at, refunded_cents, platform_fee_refunded_cents, refunded_at, dispute_escalated_at, dispute_sla_alerted_at, dispute_escalated_by, dispute_outcome, origin_offer_id, correlation_id, shipping_quote, pickup_ready_at, analytics_consent_version, stripe_dispute_id, seller_cancellation_relisted_at, dispatch_by, deliver_by, available_by, delivery_estimate_source, dispute_respond_by, dispute_escalate_until, refund_offer_expires_at, refund_cause" as const;

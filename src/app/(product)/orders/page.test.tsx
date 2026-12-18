@@ -140,8 +140,9 @@ describe("Your orders (7.1b)", () => {
 
   it("walk-through issue 3: a checkout the buyer walked away from isn't listed as a purchase", async () => {
     await render({ view: "purchases" });
-    expect(state.calls).toContainEqual(["not", "status", "in", "(payment_failed)"]);
-    expect(state.calls).toContainEqual(["or", 'status.neq.cancelled,cancel_reason.is.null,cancel_reason.neq."checkout not completed in time"']);
+    // Review finding 3: kept when its payment arrived after it ended.
+    expect(state.calls).toContainEqual(["or", "status.neq.payment_failed,refund_cause.eq.late_capture"]);
+    expect(state.calls).toContainEqual(["or", 'status.neq.cancelled,cancel_reason.is.null,cancel_reason.neq."checkout not completed in time",refund_cause.eq.late_capture']);
     // A checkout still waiting for payment stays, so the buyer can finish it.
     expect(state.calls).not.toContainEqual(["not", "status", "in", "(pending,requires_action,payment_failed)"]);
     // The state asked for on its own still shows (the escape hatch).

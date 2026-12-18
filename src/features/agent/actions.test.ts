@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(
 vi.mock("@/lib/agent/beta", () => ({ agentStepOpen: async () => true, agentTabOpen: async () => true }));
 vi.mock("@/lib/agent/member-mode", () => ({ loadAgentMode: mocks.loadAgentMode }));
 vi.mock("@/lib/agent/context", () => ({ memberContext: (id: string, scope: string) => ({ id, scope }) }));
-vi.mock("@/lib/capabilities/negotiation", () => ({ setAgentLimits: { name: "set_agent_limits" } }));
+vi.mock("@/lib/capabilities/negotiation", () => ({ setAgentLimits: { name: "set_agent_limits" }, applyListingAgentRequest: { name: "apply_listing_agent_request" } }));
 vi.mock("@/lib/capabilities/types", () => ({ CapabilityError: class CapabilityError extends Error {}, invokeCapability: mocks.invokeCapability }));
 vi.mock("@/lib/analytics", () => ({ capture: mocks.capture }));
 vi.mock("@/lib/monitoring", () => ({ reportError: mocks.reportError }));
@@ -32,7 +32,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc, from: (table: string) => chain(table) }),
 }));
 
-import { decideAgentApproval, saveListingAgent, startBuyerAgent, stopBuyerAgent } from "./actions";
+import { decideAgentApproval, saveListingAgentForRequest, startBuyerAgent, stopBuyerAgent } from "./actions";
 
 const LISTING = "11111111-1111-4111-8111-111111111111";
 
@@ -69,48 +69,110 @@ describe("the member's agent mode (AG-7)", () => {
 
   it("refuses to turn Let DRVN handle offers on under Off, but still lets it be turned off", async () => {
     mocks.loadAgentMode.mockResolvedValue("off");
-    const on = { listingId: LISTING, on: true, minimumCents: 20000, targetCents: 24000, style: "balanced" as const, acknowledgeBinding: true };
-    await expect(saveListingAgent(on)).resolves.toEqual({ error: "Agent is off in Settings." });
+    await expect(saveListingAgentForRequest(sellerOn)).resolves.toEqual({ error: "Agent is off in Settings." });
     expect(mocks.invokeCapability).not.toHaveBeenCalled();
 
-    mocks.rows.set("agent_mandates", { data: { id: "m-1", status: "active" }, error: null });
-    await expect(saveListingAgent({ ...on, on: false })).resolves.toEqual({ ok: "Your agent stopped handling offers on this listing." });
-    expect(mocks.rpc).toHaveBeenCalledWith("agent_mandate_set_status", { p_mandate: "m-1", p_status: "revoked" });
+    mocks.invokeCapability.mockResolvedValue({ result: { ok: true, status: "off", changed: true, replayed: false }, code: null });
+    await expect(saveListingAgentForRequest({ ...sellerOn, on: false })).resolves.toEqual({ ok: "Your agent stopped handling offers on this listing." });
+    expect(mocks.invokeCapability).toHaveBeenCalledWith(
+      { name: "apply_listing_agent_request" },
+      expect.anything(),
+      expect.objectContaining({ on: false, requestId: REQUEST, expectedStamp: "none" }),
+    );
+  });
+
+  it("refuses to turn it on without the binding acknowledgement, before touching anything", async () => {
+    await expect(saveListingAgentForRequest({ ...sellerOn, acknowledgeBinding: false })).resolves.toEqual({
+      error: "Confirm that your agent's counters are binding offers to sell.",
+    });
+    expect(mocks.invokeCapability).not.toHaveBeenCalled();
+  });
+});
+
+const REQUEST = "33333333-3333-4333-8333-333333333333";
+const sellerOn = {
+  requestId: REQUEST,
+  listingId: LISTING,
+  payloadHash: "a".repeat(64),
+  creation: false,
+  listingVersion: "2026-12-26T10:00:00.000001+00:00",
+  expectedStamp: "none",
+  on: true,
+  minimumCents: 20000,
+  targetCents: 24000,
+  style: "balanced" as const,
+  acknowledgeBinding: true,
+};
+const applied = (result: Record<string, unknown>) => ({ result: { ok: true, status: "active", changed: true, replayed: false, ...result }, code: null });
+
+describe("the agent step of a listing save (review finding 5)", () => {
+  it("says the settings changed, and changes nothing, when the agent moved on since the form opened", async () => {
+    mocks.invokeCapability.mockResolvedValue({ result: { ok: false, code: "stale", replayed: false }, code: null });
+    await expect(saveListingAgentForRequest(sellerOn)).resolves.toEqual({
+      error: "Your agent settings changed. Open the listing to check them.",
+      stale: true,
+    });
+    expect(mocks.capture).not.toHaveBeenCalled();
+  });
+
+  it("counts a change once: the same request again is answered from its record", async () => {
+    mocks.invokeCapability.mockResolvedValue(applied({ replayed: true }));
+    await expect(saveListingAgentForRequest(sellerOn)).resolves.toEqual({ ok: "Your agent is handling offers on this listing." });
+    expect(mocks.capture).not.toHaveBeenCalled();
+    mocks.invokeCapability.mockResolvedValue(applied({}));
+    await saveListingAgentForRequest(sellerOn);
+    expect(mocks.capture).toHaveBeenCalledOnce();
+    expect(mocks.capture).toHaveBeenCalledWith("user-1", expect.objectContaining({ event: "agent_offers_enabled" }));
+  });
+
+  it("asks once more with the same request and choice when no answer came, and says when it still can't tell", async () => {
+    mocks.invokeCapability.mockResolvedValueOnce({ result: null, code: null }).mockResolvedValueOnce(applied({ replayed: true }));
+    await expect(saveListingAgentForRequest(sellerOn)).resolves.toEqual({ ok: "Your agent is handling offers on this listing." });
+    expect(mocks.invokeCapability).toHaveBeenCalledTimes(2);
+    expect(mocks.invokeCapability.mock.calls[1][2]).toEqual(mocks.invokeCapability.mock.calls[0][2]);
+
+    mocks.invokeCapability.mockReset();
+    mocks.invokeCapability.mockResolvedValue({ result: null, code: null });
+    await expect(saveListingAgentForRequest(sellerOn)).resolves.toEqual({
+      error: "We couldn't confirm your agent's settings. Open the listing to check them.",
+      unknown: true,
+    });
+    expect(mocks.invokeCapability).toHaveBeenCalledTimes(2);
+  });
+
+  it("maps a database refusal without retrying it", async () => {
+    mocks.invokeCapability.mockResolvedValue({ result: null, code: "42501" });
+    await expect(saveListingAgentForRequest(sellerOn)).resolves.toEqual({ error: "Your account can't do that right now." });
+    expect(mocks.invokeCapability).toHaveBeenCalledOnce();
+    mocks.invokeCapability.mockResolvedValue({ result: { ok: false, code: "AG009", replayed: false }, code: null });
+    await expect(saveListingAgentForRequest(sellerOn)).resolves.toEqual({
+      error: "Your agent is set to Off or Suggest in Settings, so it can't negotiate for you.",
+    });
   });
 });
 
 describe("resuming a paused seller agent (readiness 71)", () => {
-  const on = { listingId: LISTING, on: true, minimumCents: 20000, targetCents: 24000, style: "balanced" as const, acknowledgeBinding: true };
-
-  beforeEach(() => {
-    mocks.rows.set("agent_mandates", { data: { id: "m-1", status: "paused" }, error: null });
-  });
-
   it("says the agent is handling offers only once the database has resumed it", async () => {
-    mocks.rpc.mockResolvedValue({ data: "active", error: null });
-    await expect(saveListingAgent(on)).resolves.toEqual({ ok: "Your agent is handling offers on this listing." });
-    expect(mocks.rpc).toHaveBeenCalledWith("agent_mandate_set_status", { p_mandate: "m-1", p_status: "active" });
+    mocks.invokeCapability.mockResolvedValue(applied({}));
+    await expect(saveListingAgentForRequest(sellerOn)).resolves.toEqual({ ok: "Your agent is handling offers on this listing." });
     expect(mocks.capture).toHaveBeenCalledWith("user-1", expect.objectContaining({ event: "agent_offers_enabled" }));
   });
 
   it.each([
-    ["a refusal", { data: null, error: { code: "42501" } }, "Your account can't do that right now."],
-    ["an ended mandate", { data: null, error: { code: "22023" } }, "Couldn't resume it. Try again."],
-    ["an answer other than active", { data: "paused", error: null }, "Couldn't resume it. Try again."],
-  ])("keeps the refusal on %s, and never claims the agent is handling offers", async (_case, answer, reason) => {
-    mocks.rpc.mockResolvedValue(answer);
-    const result = await saveListingAgent(on);
+    ["a refusal", "42501", "Your account can't do that right now."],
+    ["an ended mandate", "22023", "Couldn't resume it. Try again."],
+    ["an answer other than active", null, "Couldn't resume it. Try again."],
+  ])("keeps the refusal on %s, and never claims the agent is handling offers", async (_case, code, reason) => {
+    mocks.invokeCapability.mockResolvedValue({
+      result: { ok: false, status: "paused", still_paused: true, resume_code: code, changed: true, replayed: false },
+      code: null,
+    });
+    const result = await saveListingAgentForRequest(sellerOn);
     expect(result.ok).toBeUndefined();
     expect(result.stillPaused).toBe(true);
     expect(result.error).toBe(`Your agent's limits are saved, but it is still paused and isn't handling offers. ${reason}`);
     expect(mocks.capture).not.toHaveBeenCalled();
-    expect(mocks.reportError).toHaveBeenCalledWith("[agent] resume refused", expect.objectContaining({ mandateId: "m-1" }));
-  });
-
-  it("doesn't try to resume a mandate that was already active", async () => {
-    mocks.rows.set("agent_mandates", { data: { id: "m-1", status: "active" }, error: null });
-    await expect(saveListingAgent(on)).resolves.toEqual({ ok: "Your agent is handling offers on this listing." });
-    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.reportError).toHaveBeenCalledWith("[agent] resume refused", expect.objectContaining({ listingId: LISTING }));
   });
 });
 

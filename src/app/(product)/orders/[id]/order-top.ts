@@ -2,6 +2,7 @@ import type { OrderStatus } from "@/lib/database.types";
 import { dayIn, dayTimeIn } from "@/lib/format";
 import { formatPrice } from "@/lib/payments/fee";
 import { returnUnderWay } from "@/lib/domain/return-policy";
+import { lateCaptureState } from "@/lib/payments/order-refund-state";
 
 import { disputeTurn, nextAction } from "../next-action";
 
@@ -58,8 +59,11 @@ export type OrderTopInput = {
     deliver_by: string | null;
     available_by: string | null;
     dispute_escalated_at: string | null;
+    total_cents: number;
     refunded_cents: number | null;
     refunded_at: string | null;
+    /** Why it was refunded in full, as DRVN recorded it (never free text). */
+    refund_cause: string | null;
     refund_offer_cents: number | null;
     refund_offered_at: string | null;
     refund_offer_expires_at: string | null;
@@ -127,6 +131,17 @@ export function orderTop(input: OrderTopInput): OrderTop {
   const isBuyer = !isSeller;
 
   if (input.confirmingPayment) return { lead: "Confirming your payment", note: "confirming" };
+
+  // Review finding 3: a payment that arrived after checkout had ended is
+  // returned to the buyer. There was never a sale: nothing to dispatch or
+  // pay out, and nothing to pay again.
+  const compensation = lateCaptureState(order);
+  if (compensation) {
+    if (isSeller) return { lead: "Checkout ended.", rest: "There is nothing to dispatch or pay out.", unpaid: true };
+    return compensation === "refunded"
+      ? { lead: "Payment refunded.", rest: "Your payment arrived after checkout ended and was returned.", note: "refunded_bank", unpaid: true }
+      : { lead: "Your payment arrived after checkout ended.", rest: "We're returning it. You don't need to pay again.", unpaid: true };
+  }
 
   switch (order.status) {
     case "pending":
@@ -205,6 +220,17 @@ export function orderTop(input: OrderTopInput): OrderTop {
     case "disputed":
       return disputeTop(input);
     case "refunded": {
+      // Review finding 4: the words follow why it was refunded, as DRVN
+      // recorded it, never a reason anyone typed. A bank's decision is not a
+      // refund from DRVN: nothing is said to be on its way.
+      if (order.refund_cause === "card_dispute_lost") {
+        return isSeller ? { lead: "The buyer's bank took the payment back." } : { lead: "Your bank returned your payment." };
+      }
+      if (order.refund_cause === "payout_deadline") {
+        return isSeller
+          ? { lead: "Order cancelled.", rest: "Your payouts weren't set up in time" }
+          : { lead: "Order cancelled.", rest: "Your refund is on its way", note: "refunded_bank" };
+      }
       const cents = input.paymentRefundedCents || order.refunded_cents || null;
       const on = at(order.refunded_at);
       const sent = cents ? `${formatPrice(cents)} was sent back${isSeller ? " to the buyer" : ""}${on ? ` on ${day(on, zone)}` : ""}` : undefined;
@@ -214,11 +240,11 @@ export function orderTop(input: OrderTopInput): OrderTop {
       return { lead: "Cancelled." };
     case "payment_failed":
       // Walk-through issue 3: the checkout ended before anyone paid (walked
-      // away from, or ended before payment). Nothing failed and nothing was
-      // charged.
-      return isBuyer
-        ? { lead: "Checkout not finished.", rest: "Nothing was charged, and everything in it went back on sale.", unpaid: true }
-        : { lead: "Not paid.", rest: "The buyer didn't finish paying, so everything in it went back on sale.", unpaid: true };
+      // away from, or ended before payment). Review finding 14: only what the
+      // checkout itself did. It released its hold; whether a part is on sale
+      // again is not its to say (a suspended seller's is not), and a payment
+      // can still arrive late (finding 3, above).
+      return { lead: "Checkout ended.", rest: "The hold was released.", unpaid: true };
     case "completed":
       return { lead: "Completed." };
     default:
@@ -233,7 +259,7 @@ const RETURN_WORDS: Record<string, string> = {
   awaiting_shipment: "To be sent back",
   in_transit: "On its way back",
   delivered: "Back with the seller",
-  received: "Being checked",
+  received: "Refund pending",
   completed: "Completed",
   rejected: "Declined",
   expired: "Lapsed",
@@ -261,8 +287,11 @@ export function returnRefundNote(ret: {
     case "in_transit":
       return `Agreed refund ${amount} — moves once the part is back with the seller.`;
     case "delivered":
-    case "received":
       return `Agreed refund ${amount} — moves once the seller has checked the part.`;
+    // Review finding 15: the seller has confirmed the part; only the refund
+    // is left, with the card provider or waiting to be tried again.
+    case "received":
+      return `Agreed refund ${amount} — the return was confirmed and the refund is pending.`;
     case "escalated":
       return `Agreed refund ${amount} — DRVN support decides.`;
     default:
@@ -297,8 +326,14 @@ function returnStep(
       return isSeller
         ? { lead: "The part is on its way back to you.", rest: "Check it when it arrives", yours: true, by: null }
         : { lead: "The part is on its way back.", rest: "Waiting on the seller to check it", yours: false, by: null };
-    case "delivered":
     case "received":
+      return {
+        lead: "Return confirmed.",
+        rest: isSeller ? "We're processing the buyer's refund. You don't need to check the part again" : "We're processing your refund",
+        yours: false,
+        by: null,
+      };
+    case "delivered":
       return isSeller
         ? { lead: "Check the returned part", rest: respondBy ? `and confirm it or flag a problem by ${dayTimeIn(respondBy, zone)}` : "and confirm it or flag a problem", yours: true, by: respondBy }
         : { lead: "The part is back with the seller.", rest: "Waiting on them to check it", yours: false, by: respondBy };

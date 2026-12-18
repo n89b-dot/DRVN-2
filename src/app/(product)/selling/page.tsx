@@ -73,7 +73,8 @@ export default async function SellingPage() {
       .select("expires_at, listings!inner(seller_id)")
       .eq("listings.seller_id", user.id)
       .eq("status", "open")
-      .not("expires_at", "is", null)
+      // The soonest still ahead: one already past it waits on no one (review finding 16).
+      .gt("expires_at", new Date().toISOString())
       .order("expires_at", { ascending: true })
       .limit(1)
       .maybeSingle(),
