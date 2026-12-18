@@ -401,6 +401,47 @@ it("walk-through issue 2: new parts beside the buyer's held checkout check out o
   expect(begun.p_idempotency_key).not.toBe(attempt.idempotency_key);
 });
 
+// A page submitted while it still listed the held part (b): the payment is
+// for what was reserved and nothing else, and the step the buyer confirms on
+// shows exactly that set and amount, saying the held part isn't in it.
+// Nothing is charged until the buyer confirms on that step.
+it("walk-through issue 2: a stale page's checkout pays for the new parts only, and the step it is confirmed on says so", async () => {
+  const { form, attempt } = durableCartAttempt();
+  mocks.attemptRead.mockResolvedValue({ data: attempt, error: null });
+  mocks.replayOrdersRead.mockResolvedValue({
+    data: [{ id: "order-1", status: "pending", order_items: [{ listing_id: "listing-1" }] }],
+    error: null,
+  });
+  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.purchaseBegin.mockResolvedValue({
+    data: {
+      orders: [{
+        order_id: "order-2", seller_id: "seller-1", currency: "USD",
+        subtotal_cents: 8000, shipping_cents: 700, platform_fee_cents: 870, total_cents: 8700,
+        listing_ids: ["listing-2"],
+      }],
+      skipped: [],
+    },
+    error: null,
+  });
+  mocks.itemsRead.mockResolvedValue({ data: [{ listing_id: "listing-2", title: "Downpipe", price_cents: 8000 }], error: null });
+  mocks.listingRead.mockResolvedValue({ data: [{ id: "listing-1", title: "Intercooler" }], error: null });
+
+  const result = await checkoutCart({}, form);
+
+  expect(mocks.createPayment).toHaveBeenCalledTimes(1);
+  expect(mocks.createPayment).toHaveBeenCalledWith(expect.objectContaining({ totalCents: 8700 }));
+  expect(result.payment).toEqual(expect.objectContaining({
+    amountCents: 8700,
+    breakdown: expect.objectContaining({
+      goodsCents: 8000,
+      shippingCents: 700,
+      lines: [{ id: "listing-2", title: "Downpipe", priceCents: 8000 }],
+      held: ["Intercooler"],
+    }),
+  }));
+});
+
 it("walk-through issue 2: a part the buyer's own checkout holds is never reserved again by a cart checkout", async () => {
   mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
   mocks.replayOrdersRead.mockResolvedValue({
