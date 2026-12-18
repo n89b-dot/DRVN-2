@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   ledger: null as unknown,
   transfers: { data: [] as { order_id: string; status: string; attempts?: number }[] | null, error: null as unknown },
+  refundedSales: 0,
 }));
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
@@ -30,7 +31,14 @@ function query(result: unknown) {
 
 vi.mock("@/lib/supabase/page-context", () => ({
   getPageClient: async () => ({
-    from: (table: string) => query(table === "profiles" ? { data: { payouts_enabled: true }, error: null } : { data: [], error: null }),
+    from: (table: string) =>
+      query(
+        table === "profiles"
+          ? { data: { payouts_enabled: true }, error: null }
+          : table === "orders"
+            ? { count: state.refundedSales, error: null }
+            : { data: [], error: null },
+      ),
   }),
   getViewer: async () => ({ id: "me" }),
 }));
@@ -81,6 +89,26 @@ async function render() {
 beforeEach(() => {
   state.ledger = ledger([line("o1")]);
   state.transfers = { data: [{ order_id: "o1", status: "ready" }], error: null };
+  state.refundedSales = 0;
+});
+
+// Walk-through issue 6: a seller whose only sale was refunded was told
+// "Once a buyer pays for one of your parts, it lands here", though one had.
+describe("nothing to pay out after a refund (walk-through issue 6)", () => {
+  it("says the refunded sales don't pay out, not that no one has paid", async () => {
+    state.ledger = ledger([]);
+    state.refundedSales = 1;
+    const html = await render();
+    expect(html).not.toContain("Once a buyer pays for one of your parts");
+    expect(html).toContain("A refunded sale doesn&#x27;t pay out, so it isn&#x27;t listed here.");
+    expect(html).toContain('href="/orders?view=sales&amp;status=refunded"');
+  });
+
+  it("a seller with no sales at all is still told how a payout starts", async () => {
+    state.ledger = ledger([]);
+    const html = await render();
+    expect(html).toContain("Once a buyer pays for one of your parts");
+  });
 });
 
 describe("cleared money says where its transfer stands (item 4)", () => {

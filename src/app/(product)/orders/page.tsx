@@ -138,20 +138,36 @@ export default async function OrdersPage({
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  // Orders sits in the Selling family, so with no explicit view a seller
-  // lands on their sales — reached from the Selling nav or the rail, the
-  // buyer's view was the wrong half of the page. Members who have never
-  // listed a part keep purchases as the default. An explicit ?view= always
+  // With no view asked for, Orders opens on the side the member's newest
+  // order is on (walk-through issue 4: a member who also sells paid for a
+  // part and found only old sales here), and on Purchases straight after a
+  // checkout. A checkout that ended unpaid doesn't count. With no orders
+  // yet, a member who lists parts opens on Sales (Orders sits in the
+  // Selling family) and anyone else on Purchases. An explicit ?view= always
   // wins, and both chips carry one.
   let view: "sales" | "purchases";
   if (viewParam === "sales" || viewParam === "purchases") view = viewParam;
+  else if (placed || processing) view = "purchases";
   else {
-    const { count: listingCount } = await supabase
-      .from("listings")
-      .select("id", { count: "exact", head: true })
-      .eq("seller_id", user.id)
-      .limit(1);
-    view = (listingCount ?? 0) > 0 ? "sales" : "purchases";
+    const newest = (column: "buyer_id" | "seller_id") =>
+      supabase
+        .from("orders")
+        .select("created_at")
+        .eq(column, user.id)
+        .not("status", "in", "(payment_failed)")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .then(({ data }) => (data?.[0]?.created_at as string | undefined) ?? null);
+    const [bought, sold] = await Promise.all([newest("buyer_id"), newest("seller_id")]);
+    if (bought || sold) view = bought && (!sold || bought >= sold) ? "purchases" : "sales";
+    else {
+      const { count: listingCount } = await supabase
+        .from("listings")
+        .select("id", { count: "exact", head: true })
+        .eq("seller_id", user.id)
+        .limit(1);
+      view = (listingCount ?? 0) > 0 ? "sales" : "purchases";
+    }
   }
 
   const roleColumn = view === "purchases" ? "buyer_id" : "seller_id";
@@ -364,7 +380,10 @@ export default async function OrdersPage({
                   tone="inline"
                   className="decoration-dotted underline-offset-4"
                 >
-                  <AttentionText>{needsDispatchCount} to dispatch</AttentionText>
+                  <AttentionText>
+                    {/* Said as sales: it shows over Purchases too. */}
+                    {needsDispatchCount} {needsDispatchCount === 1 ? "sale" : "sales"} to dispatch
+                  </AttentionText>
                 </TextLink>
               </>
             )}
