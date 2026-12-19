@@ -417,6 +417,7 @@ export function ThreadView({
         </div>
       ) : (
         <ConversationComposer
+          key={`${me}:${otherId}`}
           meId={me}
           otherId={otherId}
           otherFirstName={otherName}

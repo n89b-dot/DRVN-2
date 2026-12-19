@@ -1,6 +1,9 @@
 export type CommerceState = {
   error?: string;
   ok?: string;
+  /** The outcome isn't known: it may have happened. Any other `error` means
+   *  nothing was done. */
+  unconfirmed?: true;
   /** Client-generated identity for retryable form submissions such as Q&A. */
   operationId?: string;
   /** Where to go next, e.g. the conversation a "Message seller" landed in. */

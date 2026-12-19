@@ -216,3 +216,95 @@ test.describe("Messages (6.4c)", () => {
     }
   });
 });
+
+// The browser's half of review finding 2: the page is opened without a peek
+// and the browser puts it in the address; what is asked for after that is
+// the same conversation, whoever writes next.
+test("a newer message elsewhere leaves the conversation being replied to where it is", async ({ page }) => {
+  test.setTimeout(120_000);
+  const fixture = await seed();
+  const { admin, seller, users } = fixture;
+  const buyer = users[1];
+  try {
+    const other = await admin.auth.admin.createUser({ email: `e2e-msgs-other-${randomUUID()}@drvn.test`, password: fixture.password, email_confirm: true });
+    if (other.error) throw other.error;
+    users.push(other.data.user.id);
+    const named = await admin.from("profiles").update({ username: `msg${randomUUID().replaceAll("-", "").slice(0, 18)}`, display_name: "Kit Newer" }).eq("id", other.data.user.id);
+    if (named.error) throw named.error;
+    const theirs = await admin.from("offers").select("listing_id").eq("id", fixture.offerId).single();
+    if (theirs.error) throw theirs.error;
+    const offer = await admin.from("offers").insert({ listing_id: theirs.data.listing_id, buyer_id: other.data.user.id, amount_cents: 120000 }).select("id").single();
+    if (offer.error) throw offer.error;
+    // Sam's is the newest when the page opens.
+    const latest = await admin.from("messages").insert({ offer_id: fixture.offerId, listing_id: theirs.data.listing_id, sender_id: buyer, recipient_id: seller, body: "Still there?" });
+    if (latest.error) throw latest.error;
+
+    await signIn(page, fixture.sellerEmail, fixture.password);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/messages");
+    await expect(page).toHaveURL(/[?&]peek=/);
+    const pinned = page.url();
+    const pane = page.getByRole("region", { name: "Conversation with Sam Buyer" });
+    const field = pane.getByRole("textbox", { name: /^Message Sam/ });
+    await field.fill("Half a reply");
+
+    const newer = await admin.from("messages").insert({ offer_id: offer.data.id, listing_id: theirs.data.listing_id, sender_id: other.data.user.id, recipient_id: seller, body: "Would you take less?" });
+    if (newer.error) throw newer.error;
+    // Live delivery, or the 20-second refresh, brings it into the list.
+    await expect(page.getByRole("navigation", { name: "Conversations" }).getByRole("link").first()).toContainText("Kit Newer", { timeout: 35_000 });
+    await expect(pane).toBeVisible();
+    expect(page.url()).toBe(pinned);
+    await expect(field).toHaveValue("Half a reply");
+  } finally {
+    for (const id of users.reverse()) await cleanupFixtureUser(id);
+  }
+});
+
+// Second review, finding 17.
+test("messages tied across the history boundary are each reachable and read once", async ({ page }) => {
+  test.setTimeout(120_000);
+  const fixture = await seed();
+  const { admin, seller, users } = fixture;
+  const buyer = users[1];
+  try {
+    const offer = await admin.from("offers").select("listing_id").eq("id", fixture.offerId).single();
+    if (offer.error) throw offer.error;
+    // What the seed and its offer wrote is out of the way: this conversation
+    // is the two tied messages and the 99 after them.
+    const cleared = await admin.from("messages").delete().eq("offer_id", fixture.offerId);
+    if (cleared.error) throw cleared.error;
+    const tied = new Date(Date.now() - 5 * 60 * 60_000).toISOString().replace("Z", "456Z");
+    const ids = [randomUUID(), randomUUID()].sort();
+    const message = (over: object) => ({ offer_id: fixture.offerId, listing_id: offer.data.listing_id, sender_id: buyer, recipient_id: seller, ...over });
+    const seeded = await admin.from("messages").insert([
+      message({ id: ids[0], body: "Tied, first", created_at: tied }),
+      message({ id: ids[1], body: "Tied, second", created_at: tied }),
+      ...Array.from({ length: 99 }, (_, i) => message({ id: randomUUID(), body: `Later ${i + 1}`, created_at: new Date(Date.now() - 4 * 60 * 60_000 + i * 1000).toISOString() })),
+    ]);
+    if (seeded.error) throw seeded.error;
+    const readAt = async () => {
+      const rows = await admin.from("messages").select("id, read_at").in("id", ids).order("id");
+      if (rows.error) throw rows.error;
+      return rows.data.map((r) => Boolean(r.read_at));
+    };
+
+    await signIn(page, fixture.sellerEmail, fixture.password);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/messages/${fixture.offerId}`);
+    const thread = page.getByTestId("conversation");
+    await expect(thread.getByText("Later 99", { exact: true })).toBeAttached();
+    await expect(thread.getByText("Tied, second")).toHaveCount(1);
+    await expect(thread.getByText("Tied, first")).toHaveCount(0);
+    await expect.poll(readAt).toEqual([false, true]);
+
+    await thread.getByRole("link", { name: /Earlier messages/ }).click();
+    await expect(thread.getByText("Tied, first")).toHaveCount(1);
+    await expect(thread.getByText("Tied, second")).toHaveCount(0);
+    await expect.poll(readAt).toEqual([true, true]);
+    const unread = await admin.from("conversation_unreads").select("unread_count").eq("user_id", seller);
+    if (unread.error) throw unread.error;
+    expect((unread.data ?? []).reduce((n, r) => n + r.unread_count, 0)).toBe(0);
+  } finally {
+    for (const id of users.reverse()) await cleanupFixtureUser(id);
+  }
+});

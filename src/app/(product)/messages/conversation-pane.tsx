@@ -140,7 +140,9 @@ export async function loadConversationPane({
       )}
 
       <ThreadView
-        key={target.conversationId ?? routeId}
+        // Whose view it is as well as which conversation: both members read
+        // the same one, and nothing of the first may stay for the second.
+        key={`${me}:${target.conversationId ?? routeId}`}
         conversationId={target.conversationId}
         me={me}
         otherId={person.id}

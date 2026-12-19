@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 
 import type { createClient } from "@/lib/supabase/client";
 
+import { discardDraftsOf, keepOnlyDraftsOf } from "./conversation-drafts";
+
 type BrowserClient = ReturnType<typeof createClient>;
 
 /**
@@ -117,7 +119,10 @@ const STALE_AFTER_HIDDEN_MS = 60_000;
 
 /** Keeps the rail's Messages badge current on every signed-in page. No
  *  interval here — this runs on every page — but it catches up when the
- *  socket recovers and when a long-hidden tab is shown again (RR-16). */
+ *  socket recovers and when a long-hidden tab is shown again (RR-16).
+ *
+ *  It also keeps unsent replies to the member who wrote them (second review,
+ *  finding 1): when the account here changes or signs out, theirs are gone. */
 export function LiveInbox({ userId }: { userId: string }) {
   const refresh = useDebouncedRefresh();
   const refreshRef = useRef(refresh);
@@ -125,13 +130,20 @@ export function LiveInbox({ userId }: { userId: string }) {
     refreshRef.current = refresh;
   });
 
+  useEffect(() => keepOnlyDraftsOf(userId), [userId]);
+
   useEffect(() => {
     let supabase: BrowserClient | null = null;
     let channel: ReturnType<BrowserClient["channel"]> | null = null;
+    let signedInAs: { unsubscribe: () => void } | null = null;
     let cancelled = false;
     void loadClient().then(async (client) => {
       if (cancelled) return;
       supabase = client;
+      // A renewed session is the same member: only another one, or none, counts.
+      signedInAs = client.auth.onAuthStateChange((event, session) => {
+        if (event === "SIGNED_OUT" || (session && session.user.id !== userId)) discardDraftsOf(userId);
+      }).data.subscription;
       await authorizeRealtime(client);
       if (cancelled) return;
       channel = client
@@ -156,6 +168,7 @@ export function LiveInbox({ userId }: { userId: string }) {
     return () => {
       cancelled = true;
       document.removeEventListener("visibilitychange", onVisibility);
+      signedInAs?.unsubscribe();
       if (channel && supabase) void supabase.removeChannel(channel);
     };
   }, [userId]);
