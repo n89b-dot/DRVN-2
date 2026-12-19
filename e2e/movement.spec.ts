@@ -371,7 +371,7 @@ for (const reduce of [false, true]) {
     const uploaded = await admin.storage.from("car-images").upload(path, body, { contentType: "image/jpeg", upsert: true });
     if (uploaded.error) throw uploaded.error;
     const cover = `${process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "")}/storage/v1/object/public/car-images/${path}`;
-    await admin.from("cars").update({ cover_image_url: cover }).eq("owner_id", people.member).throwOnError();
+    const mine = await admin.from("cars").update({ cover_image_url: cover }).eq("owner_id", people.member).select("id").single().throwOnError();
     const { context, page, errors } = await visit(browser, baseURL, reduce, true);
     try {
       // Each movement by its own events, so a slow machine that draws few
@@ -392,7 +392,9 @@ for (const reduce of [false, true]) {
         await held;
         await route.continue().catch(() => {});
       });
-      await page.goto("/garage", { waitUntil: "domcontentloaded" });
+      // The Garage opens on a card per car; one car's own view has the large
+      // photo and the tabs.
+      await page.goto(`/garage?car=${mine.data.id}`, { waitUntil: "domcontentloaded" });
       const photo = page.getByTestId("car-photo").locator("img");
       await expect(photo).toBeAttached();
       if (!reduce) await expect(photo, "still on its way: clear, over its grey block").toHaveCSS("opacity", "0", { timeout: 15_000 });
@@ -410,7 +412,13 @@ for (const reduce of [false, true]) {
 
       // The panel the page opens on has not risen; the one chosen does.
       expect(await moved("turn-to")).toEqual([]);
-      await page.getByRole("tab", { name: "Parts" }).click();
+      const tab = page.getByRole("tab", { name: "Parts" });
+      // Pressed until it takes: with reduce motion on nothing above waits for
+      // the page to be live, and pressing the chosen tab again does nothing.
+      await expect(async () => {
+        await tab.click();
+        await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 500 });
+      }).toPass({ timeout: 20_000 });
       const panel = page.getByRole("tabpanel", { name: "Parts" });
       await expect(panel).toBeVisible();
       await expect.poll(async () => (await moved("turn-to")).filter((each) => each.what === "end").map((each) => each.id)).toEqual(["panel-parts"]);
