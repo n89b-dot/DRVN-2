@@ -75,7 +75,7 @@ listing — and each has its own word-wise pg_trgm function, mirroring
 - **`search_seller_ids`** (20261208130000) — members whose username or
   display name matches and who have a part for sale. `@kaito` and `kaito`
   both work (the `@` is stripped). Suspended and nameless profiles never
-  surface. **Never** location, bio, garage contents, follower data — members
+  surface. **Never** location, garage contents, follower data — members
   are discoverable by identity, not queryable as a people directory.
 - **`search_profile_ids`** (0057) — the older identity search over every
   member, selling or not. The provider can still answer with it, but no page

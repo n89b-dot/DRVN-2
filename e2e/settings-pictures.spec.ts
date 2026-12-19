@@ -28,7 +28,7 @@ test.beforeAll(async () => {
   member = made.data.user.id;
   await admin
     .from("profiles")
-    .update({ username: `settings${stamp}`, display_name: "Marisol Vega", bio: "Track days and a slow Datsun restoration.", location: "Austin, TX" })
+    .update({ username: `settings${stamp}`, display_name: "Marisol Vega", location: "Austin, TX" })
     .eq("id", member)
     .throwOnError();
   await admin

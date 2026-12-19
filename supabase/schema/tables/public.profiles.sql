@@ -5,7 +5,6 @@ create table public.profiles (
   username text,
   display_name text,
   avatar_url text,
-  bio text,
   location text,
   links jsonb default '[]'::jsonb not null,
   profile_type text default 'user'::text not null,
@@ -57,7 +56,7 @@ alter table public.profiles add constraint profiles_profile_type_check CHECK (pr
 alter table public.profiles add constraint profiles_region_length CHECK (region IS NULL OR length(region) <= 80);
 alter table public.profiles add constraint profiles_region_needs_country CHECK (region IS NULL OR country IS NOT NULL);
 alter table public.profiles add constraint profiles_store_note_length CHECK (store_note IS NULL OR length(store_note) <= 180);
-alter table public.profiles add constraint profiles_text_bounds CHECK (char_length(COALESCE(display_name, ''::text)) <= 80 AND char_length(COALESCE(bio, ''::text)) <= 1000 AND char_length(COALESCE(location, ''::text)) <= 120);
+alter table public.profiles add constraint profiles_text_bounds CHECK (char_length(COALESCE(display_name, ''::text)) <= 80 AND char_length(COALESCE(location, ''::text)) <= 120);
 alter table public.profiles add constraint profiles_username_format CHECK (username IS NULL OR username ~ '^[a-z0-9_]{3,30}$'::text);
 alter table public.profiles add constraint profiles_username_key UNIQUE (username);
 
@@ -74,6 +73,6 @@ CREATE INDEX profiles_username_trgm_idx ON public.profiles USING gin (username p
 grant delete, insert on table public.profiles to anon;
 grant delete, insert on table public.profiles to authenticated;
 grant all on table public.profiles to service_role;
-grant select (id, username, display_name, avatar_url, bio, location, links, profile_type, created_at, updated_at, headline, payouts_enabled, main_car_id, store_note, country) on table public.profiles to anon;
-grant select (id, username, display_name, avatar_url, bio, location, links, profile_type, created_at, updated_at, headline, payouts_enabled, import_attested_at, main_car_id, store_note, country) on table public.profiles to authenticated;
-grant update (username, display_name, avatar_url, bio, location, links, headline, notification_prefs, import_attested_at, main_car_id, store_note, default_offer_floor_pct, country, region) on table public.profiles to authenticated;
+grant select (id, username, display_name, avatar_url, location, links, profile_type, created_at, updated_at, headline, payouts_enabled, main_car_id, store_note, country) on table public.profiles to anon;
+grant select (id, username, display_name, avatar_url, location, links, profile_type, created_at, updated_at, headline, payouts_enabled, import_attested_at, main_car_id, store_note, country) on table public.profiles to authenticated;
+grant update (username, display_name, avatar_url, location, links, headline, notification_prefs, import_attested_at, main_car_id, store_note, default_offer_floor_pct, country, region) on table public.profiles to authenticated;
