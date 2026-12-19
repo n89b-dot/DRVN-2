@@ -9,6 +9,7 @@
  *   PARTS=2000000 bash scripts/perf/fresh-db.sh
  *   node scripts/perf/home-page.mjs           # API=http://127.0.0.1:55442
  *   RUNS=15 CARS="1 6" FOLLOWS=150 LOAD=5 SIGN_MS=60 ...
+ *   ONLY=load LOAD="5 20" node scripts/perf/home-page.mjs   # the last section alone
  *
  * A gateway stands where Supabase would (127.0.0.1:55446) and the app knows
  * no other address. It passes every read to the throwaway PostgREST and
@@ -22,6 +23,12 @@
  *    and not measured;
  *  - the limiter's key is given the run's number, so the limit's own read is
  *    made and never reached.
+ *
+ * None of these are production times. The app, the gateway and the database
+ * share one machine, so no read pays for a network; in production each call
+ * in a chain adds a round trip. So the calls, and the longest chain of them
+ * that did not overlap (the most that can have waited on one another), say
+ * more than the milliseconds. And all but the lines marked so are warm.
  *
  * The members are made here and stay: homepage-<n>, with n cars of the n
  * commonest models; the one with six follows the FOLLOWS sellers with the
@@ -44,7 +51,8 @@ if (!["55441", "55443", "55445"].includes(PGPORT)) throw new Error("Throwaway da
 const RUNS = Number(process.env.RUNS ?? 15);
 const CARS = (process.env.CARS ?? "1 6").split(/\s+/).map(Number);
 const FOLLOWS = Number(process.env.FOLLOWS ?? 150);
-const LOAD = Number(process.env.LOAD ?? 5);
+const LOADS = (process.env.LOAD ?? "5").split(/\s+/).map(Number);
+const ONLY_LOAD = process.env.ONLY === "load";
 const SIGN_MS = Number(process.env.SIGN_MS ?? 60);
 const GATE_PORT = 55446;
 const APP_PORT = Number(process.env.APP_PORT ?? 3019);
@@ -287,6 +295,20 @@ function tally(entries) {
   }
   return out;
 }
+/** The most calls that can have waited on one another: the longest run of
+ *  them in which each began after the last had ended. */
+function chain(entries) {
+  let length = 0;
+  let free = -Infinity;
+  for (const entry of [...entries].sort((a, b) => a.end - b.end)) {
+    if (entry.start < free) continue;
+    length += 1;
+    free = entry.end;
+  }
+  return length;
+}
+const calls = (results) => `${median(results.map((r) => r.reads.length))} calls, at most ${median(results.map((r) => chain(r.reads)))} in a row`;
+const SIGNED = `(signing stands in at ${SIGN_MS} ms)`;
 function shares(tallies) {
   const purposes = [...new Set(tallies.flatMap((t) => [...t.keys()]))];
   for (const key of purposes) {
@@ -332,7 +354,15 @@ try {
   }
   console.log(`Home's real page. ${RUNS} runs each: the middle one (least to most). Storage's signing stands in at ${SIGN_MS} ms.`);
   console.log(`Parts for sale: ${psql("select reltuples::bigint from pg_class where oid = 'public.listings'::regclass")} listings, about.`);
-  // Nothing is measured until everything has run once.
+  console.log("One machine, no network between app and database; warm unless a line says otherwise.");
+  // The very first of each, before anything is warm: one sample, no more.
+  for (const member of members) {
+    const [open] = await alone(1, () => page(member, "/home"));
+    line(`unwarmed, one sample: first wall, ${member.label}`, `${open.parts.toFixed(0).padStart(6)} ms   ${SIGNED}`);
+    const [read] = await alone(1, () => ahead(member));
+    line(`unwarmed, one sample: read ahead, ${member.label}`, `${read.all.toFixed(0).padStart(6)} ms   ${SIGNED}`);
+  }
+  // Nothing else is measured until everything has run once.
   for (const member of members) {
     await page(member, "/home");
     for (const slug of member.slugs) await page(member, `/home?whose=car:${slug}`, RSC);
@@ -342,7 +372,7 @@ try {
     for (const entry of log) if (part(entry.name) === "the page's frame") HYDRATE.add(entry.name);
   }
 
-  for (const member of members) {
+  for (const member of ONLY_LOAD ? [] : members) {
     const other = members.find((m) => m !== member) ?? member;
     const car = `/home?whose=car:${member.slugs[0]}`;
     console.log(`\n${member.label}: ${member.cars}`);
@@ -350,10 +380,11 @@ try {
     const first = await alone(RUNS, () => page(member, "/home"));
     line("first wall: its parts here", ms(first.map((r) => r.parts)));
     line("first wall: all of the page", ms(first.map((r) => r.all)));
+    line("first wall: calls", calls(first));
     shares(first.map((r) => tally(r.reads)));
     const fresh = await alone(RUNS, (i) => ((salt = `${Date.now().toString(36)}-${i}`), page(member, "/home")));
     salt = "warm";
-    line("first wall, every photo signed for the first time", ms(fresh.map((r) => r.parts)));
+    line("first wall, every photo signed for the first time", `${ms(fresh.map((r) => r.parts))}   ${SIGNED}; ${calls(fresh)}`);
     // Read ahead runs after the first wall is drawn, so a member's own never
     // meets it; another member's can.
     const beside = await alone(RUNS, async () => {
@@ -365,22 +396,24 @@ try {
     line("first wall, while another member's read ahead runs", ms(beside.map((r) => r.parts)));
 
     const reads = await alone(RUNS, () => ahead(member));
-    line(`read ahead: ${reads[0].walls?.length} walls, ${reads[0].cards} cards, ${median(reads.map((r) => r.reads.length))} calls`, ms(reads.map((r) => r.all)));
+    line(`read ahead: ${reads[0].walls?.length} walls, ${reads[0].cards} cards`, ms(reads.map((r) => r.all)));
+    line("read ahead: calls", calls(reads));
     shares(reads.map((r) => tally(r.reads)));
     const cold = await alone(RUNS, (i) => ((salt = `${Date.now().toString(36)}-${i}`), ahead(member)));
     salt = "warm";
-    line("read ahead, every photo signed for the first time", ms(cold.map((r) => r.all)));
+    line("read ahead, every photo signed for the first time", `${ms(cold.map((r) => r.all))}   ${SIGNED}; ${calls(cold)}`);
     shares(cold.map((r) => tally(r.reads)).map((t) => new Map([...t].filter(([key]) => key === "signing"))));
     const gz = { "accept-encoding": "gzip" };
     line("its size", `${((await ahead(member, { headers: gz })).bytes / 1024).toFixed(0)} KB compressed; first wall ${((await page(member, "/home", gz)).bytes / 1024).toFixed(0)} KB`);
 
     // A tap: the page's own request for a car's wall. In turn, so the
     // machine's mood is the same for each.
+    const tapped = [];
     const taps = { alone: [], "as it gives up a read ahead just begun": [], "as it gives up one half way": [], "beside one that runs on (another tab)": [] };
     const half = median(reads.map((r) => r.all)) / 2;
     for (let i = 0; i < RUNS; i += 1) {
       for (const [how, wait] of [["alone", null], ["as it gives up a read ahead just begun", 5], ["as it gives up one half way", half], ["beside one that runs on (another tab)", 5]]) {
-        await alone(1, async () => {
+        const [tap] = await alone(1, async () => {
           const giveUp = new AbortController();
           const going = wait === null ? null : ahead(member, { signal: giveUp.signal }).catch(() => null);
           if (wait !== null) await new Promise((resolve) => setTimeout(resolve, wait));
@@ -390,32 +423,39 @@ try {
           await going;
           return got;
         });
+        if (how === "alone") tapped.push(tap);
       }
     }
+    line("tap on a car: calls", calls(tapped));
     for (const [how, times] of Object.entries(taps)) line(`tap on a car, ${how}`, ms(times));
   }
 
-  // Many at once: LOAD read aheads kept going, and one member opening Home
-  // and tapping a car through it.
+  // Many at once: that many read aheads kept going, and one member opening
+  // Home and tapping a car through it. The bystander is the first member.
   const busiest = members.at(-1);
-  console.log(`\n${LOAD} read aheads kept going (${busiest.label}):`);
-  let going = true;
-  const times = [];
-  const loops = Array.from({ length: LOAD }, async () => {
-    while (going) times.push((await ahead(busiest)).all);
-  });
-  const opened = [];
-  const tapped = [];
-  for (let i = 0; i < RUNS; i += 1) {
-    run += 1;
-    opened.push((await page(members[0], "/home")).parts);
-    tapped.push((await page(members[0], `/home?whose=car:${members[0].slugs[0]}`, RSC)).all);
+  for (const load of LOADS) {
+    console.log(`\n${load} read aheads kept going (${busiest.label}):`);
+    let going = true;
+    const times = [];
+    const loops = Array.from({ length: load }, async () => {
+      while (going) times.push((await ahead(busiest)).all);
+    });
+    const opened = [];
+    const tapped = [];
+    try {
+      for (let i = 0; i < RUNS; i += 1) {
+        run += 1;
+        opened.push((await page(members[0], "/home")).parts);
+        tapped.push((await page(members[0], `/home?whose=car:${members[0].slugs[0]}`, RSC)).all);
+      }
+    } finally {
+      going = false;
+      await Promise.allSettled(loops);
+    }
+    line(`first wall (${members[0].label})`, ms(opened));
+    line(`tap on a car (${members[0].label})`, ms(tapped));
+    line(`each read ahead (${times.length} of them)`, ms(times));
   }
-  going = false;
-  await Promise.all(loops);
-  line(`first wall (${members[0].label})`, ms(opened));
-  line(`tap on a car (${members[0].label})`, ms(tapped));
-  line("each read ahead", ms(times));
 } finally {
   over = true;
   app.kill();
