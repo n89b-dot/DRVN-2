@@ -35,7 +35,7 @@ test.beforeAll(async () => {
         username: handle(who),
         display_name: who === "seller" ? NAME : who === "bare" ? LONG : who === "plain" ? PLAIN : "Profile Page Visitor",
         ...(who === "seller"
-          ? { headline: "SR20 lifer. If it doesn't rev to 8k I'm not interested.", bio: "Selling what comes off the cars, with the miles it did.", location: "Portland, OR" }
+          ? { headline: "SR20 lifer. If it doesn't rev to 8k I'm not interested.", location: "Portland, OR" }
           : {}),
       })
       .eq("id", made.data.user.id)

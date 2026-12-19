@@ -17,7 +17,7 @@ describe("N1062: the sign-in backdrop is kept only when every photo it draws is 
   });
 
   it("N1062: a stored address a seller wrote into a title is not a photo: the set is still kept", () => {
-    const card = { kind: "listing" as const, listing: { cover_url: signed, title: `Turbo, photos at ${unsigned}`, seller: { bio: unsigned } } };
+    const card = { kind: "listing" as const, listing: { cover_url: signed, title: `Turbo, photos at ${unsigned}`, seller: { headline: unsigned } } };
     expect(backdropKeepable([card])).toBe(true);
   });
 });
