@@ -98,7 +98,7 @@ afterEach(() => {
 async function read(now: Read) {
   await act(async () => {
     root ??= createRoot(host);
-    root.render(<SellForm cars={[]} makes={[]} userId="00000000-0000-4000-8000-000000000001" agentBeta {...now} />);
+    root.render(<SellForm cars={[]} userId="00000000-0000-4000-8000-000000000001" agentBeta {...now} />);
   });
 }
 const field = <T extends HTMLElement = HTMLInputElement>(id: string) => host.querySelector<T>(`#${id}`)!;

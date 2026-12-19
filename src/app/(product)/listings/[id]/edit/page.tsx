@@ -21,10 +21,8 @@ import {
 import { dayIn } from "@/lib/format";
 import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import { formatPrice } from "@/lib/payments/fee";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
-import { getVehicleMakes } from "@/lib/vehicles/vpic";
 import {
   fulfillmentProfileReady,
   loadFulfillmentProfile,
@@ -186,11 +184,11 @@ export default async function EditListingPage({
     : null;
   const mandate = agentRead?.mandate ?? null;
 
-  const [carsResult, imagesResult, fitmentsResult, altNumbersResult, floorResult, makes] =
+  const [carsResult, imagesResult, fitmentsResult, altNumbersResult, floorResult] =
     await Promise.all([
       supabase
         .from("cars")
-        .select("id, make, model, year")
+        .select("id, make, model, year, catalog_make_id, catalog_model_id")
         .eq("owner_id", user.id)
         .order("created_at"),
       supabase
@@ -202,7 +200,7 @@ export default async function EditListingPage({
         .order("position"),
       supabase
         .from("listing_fitments")
-        .select("make, model, year_start, year_end")
+        .select("make, model, year_start, year_end, catalog_make_id, catalog_model_id")
         .eq("listing_id", id)
         .order("created_at"),
       supabase
@@ -213,7 +211,6 @@ export default async function EditListingPage({
       // The minimum is private (20261017130000): only the seller's own
       // function returns it, never the listings row.
       supabase.rpc("my_listing_offer_floor", { p_listing: id }),
-      getVehicleMakes(createAdminClient()),
     ]);
   // Any offer at all, live or past: then it is withdrawn, never deleted (N77).
   // Unknown is drawn as Withdraw too; the database decides either way.
@@ -307,7 +304,6 @@ export default async function EditListingPage({
               }
             : null,
           cars: cars ?? [],
-          makes: makes.map((m) => m.name),
           userId: user.id,
           drvnShipping: {
             enabled: integratedShippingEnabled(),

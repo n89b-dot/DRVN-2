@@ -2249,6 +2249,8 @@ export type Database = {
       }
       listing_fitments: {
         Row: {
+          catalog_make_id: number | null
+          catalog_model_id: number | null
           created_at: string
           id: string
           listing_id: string
@@ -2258,6 +2260,8 @@ export type Database = {
           year_start: number | null
         }
         Insert: {
+          catalog_make_id?: number | null
+          catalog_model_id?: number | null
           created_at?: string
           id?: string
           listing_id: string
@@ -2267,6 +2271,8 @@ export type Database = {
           year_start?: number | null
         }
         Update: {
+          catalog_make_id?: number | null
+          catalog_model_id?: number | null
           created_at?: string
           id?: string
           listing_id?: string
@@ -2276,6 +2282,20 @@ export type Database = {
           year_start?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "listing_fitments_catalog_make_id_fkey"
+            columns: ["catalog_make_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_makes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_fitments_catalog_model_id_fkey"
+            columns: ["catalog_model_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_models"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "listing_fitments_listing_id_fkey"
             columns: ["listing_id"]

@@ -182,7 +182,7 @@ probe at any volume (2M-part timings in `docs/performance/query-plans.md`).
 
 | Source | Role | License |
 | --- | --- | --- |
-| NHTSA vPIC (`src/lib/vehicles/vpic.ts`) | VIN decoding; US make/model cache (`vehicle_makes`/`vehicle_models`, feeding the sell fitment datalists) | US public data, keyless API |
+| NHTSA vPIC (`src/lib/vehicles/vpic.ts`) | VIN decoding; US make/model cache (`vehicle_makes`/`vehicle_models`, read by nothing in the app now) | US public data, keyless API |
 | [VehiclesDB](https://vehiclesdb.com) (`scripts/import-vehiclesdb.mjs`, pinned release in `scripts/lib/vehicle-catalog.mjs`) | Global make/model breadth (277 car makes / ~4,900 models from 14 countries' registers), aliases ("Rabbit" ↔ Golf), popularity deciles | CC-BY 4.0 — **attribution required**: "Vehicle data by VehiclesDB" with a link, shown in the Add Car dialog foot and here |
 
 Refresh: re-run the import script (pure upserts, safe anytime).
@@ -191,8 +191,8 @@ Refresh: re-run the import script (pure upserts, safe anytime).
 
 `CarPicker` (`src/components/commerce/car-picker.tsx`) is the one way to say
 which car ([decision](../decisions/one-car-picker.md)). The Marketplace's
-vehicle, the front door, sign-up and the Garage use it; a listing's fitment
-still has its own fields until it moves to it.
+vehicle, the front door, sign-up, the Garage and a listing's fitment all use
+it.
 
 It reads three public, cached routes, all answered from one copy of the list
 held in memory (`src/lib/vehicles/catalog.ts`):
@@ -255,16 +255,29 @@ that builds those words. The make is required, so every car has a title.
 
 ## Fitment (brief §G)
 
-Structured claims live in `listing_fitments` (make, model, optional year
-range) — **seller-stated, never platform-verified**, and the UI always says
-so. The default seller experience stays lightweight:
+What a part fits lives in `listing_fitments` (make, model, optional years):
+**the seller's word, never DRVN's**, and the UI always says so. The sell page
+and a listing's edit page take up to ten cars with the car picker, each with
+a first and last year (`sell/fitment-picker.tsx`).
 
-- A part released off a build (`?car=` links) starts with its fitment row
-  inferred from the source car.
-- Choosing a source car in the sell form offers a one-tap `+ Fits {car}` chip
-  — passive, never applied without the tap.
-- "Fits my garage" matches exact case-insensitive make+model, erring open on
-  missing years (`src/lib/marketplace/fitment.ts`).
+- **Words and ids.** A row keeps its words and gains `catalog_make_id` and
+  `catalog_model_id`. The database sets the ids from the words on every write
+  (`tie_fitment_to_list`, 20261229110000): a name is unique in the list, so
+  the words name one row or none. The ids a form posts only let the picker
+  draw a row as chosen.
+- **Not listed** is `catalog_model_id is null`. Such a row still matches a car
+  whose words are the same, as every row does today.
+- **Every read still matches on the words**: the Marketplace, Home, search
+  and "fits your car" (`src/lib/marketplace/fitment.ts`), exact but for
+  capitals, erring open on missing years. Reading by id instead would let a
+  renamed model keep its parts, and replace two text comparisons with one
+  number.
+- A part released off a build (`?car=` links) starts with a row for that car.
+  Choosing a source car in the form offers a one-press `+ Add the {car}`,
+  never applied without the press.
+- **An import** fills a row only for a make and model the list has by exactly
+  that name, never by another name: an advert's "E46" is not every 3 Series.
+  Anything else it says stays in the notes, word for word.
 
 Deliberately **not** built: manual trim/engine/drivetrain qualifier entry
 (bloats the form for data the catalog/VIN can eventually auto-fill) and any

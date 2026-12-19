@@ -685,6 +685,9 @@ export type ListingFitment = {
   model: string;
   year_start: number | null;
   year_end: number | null;
+  /** The row of the list its words name, set by the database. Null: not listed. */
+  catalog_make_id: number | null;
+  catalog_model_id: number | null;
   created_at: string;
 };
 

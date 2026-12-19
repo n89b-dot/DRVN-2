@@ -7,12 +7,19 @@ create table public.listing_fitments (
   model text not null,
   year_start integer,
   year_end integer,
-  created_at timestamp with time zone default now() not null
+  created_at timestamp with time zone default now() not null,
+  catalog_make_id bigint,
+  catalog_model_id bigint
 );
 
 alter table public.listing_fitments enable row level security;
 
+-- Comments
+comment on column public.listing_fitments.catalog_model_id is 'The row of the list this claim''s words name exactly, set by listing_fitments_tie_to_list. Null: the car isn''t listed.';
+
 -- Constraints
+alter table public.listing_fitments add constraint listing_fitments_catalog_make_id_fkey FOREIGN KEY (catalog_make_id) REFERENCES public.catalog_makes(id) ON DELETE SET NULL;
+alter table public.listing_fitments add constraint listing_fitments_catalog_model_id_fkey FOREIGN KEY (catalog_model_id) REFERENCES public.catalog_models(id) ON DELETE SET NULL;
 alter table public.listing_fitments add constraint listing_fitments_listing_id_fkey FOREIGN KEY (listing_id) REFERENCES public.listings(id) ON DELETE CASCADE;
 alter table public.listing_fitments add constraint listing_fitments_make_bounds CHECK (char_length(make) >= 1 AND char_length(make) <= 60);
 alter table public.listing_fitments add constraint listing_fitments_model_bounds CHECK (char_length(model) >= 1 AND char_length(model) <= 80);
@@ -22,6 +29,7 @@ alter table public.listing_fitments add constraint listing_fitments_year_order C
 alter table public.listing_fitments add constraint listing_fitments_year_start_sane CHECK (year_start IS NULL OR year_start >= 1930 AND year_start <= 2035);
 
 -- Indexes
+CREATE INDEX listing_fitments_catalog_model_idx ON public.listing_fitments USING btree (catalog_model_id);
 CREATE UNIQUE INDEX listing_fitments_claim_uniq ON public.listing_fitments USING btree (listing_id, lower(make), lower(model), COALESCE(year_start, 0), COALESCE(year_end, 9999));
 CREATE INDEX listing_fitments_listing_idx ON public.listing_fitments USING btree (listing_id);
 CREATE INDEX listing_fitments_vehicle_idx ON public.listing_fitments USING btree (lower(make), lower(model));

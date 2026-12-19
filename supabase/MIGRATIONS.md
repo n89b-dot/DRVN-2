@@ -49,6 +49,18 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 29 — what a part fits, tied to the list of cars
+
+`20261229110000_fitment_list_ids.sql`. Adds two nullable columns to `listing_fitments`, `catalog_make_id` and `catalog_model_id`, and a trigger that fills them from the row's own words on every write: the one make and model of the list with exactly that name, in any capitals, or nothing. Ids a caller sends are replaced, so a row's ids and words can't disagree. The rows already there are tied by the same rule, in the same migration. No word changes, so the Marketplace, Home and search answer as before.
+
+The two writes that save a listing (`save_listing_creation`, `update_listing_atomic`) are unchanged: the trigger covers them.
+
+**Order with the app:** migration first. The page that edits a listing reads the two columns; before the migration it can't open. The app before this change is not affected.
+
+| File | Applied to |
+| --- | --- |
+| `20261229110000_fitment_list_ids.sql` | not applied |
+
 ## December 29 — the list of cars, cleaned and filled in
 
 `20261229100000_catalog_gaps.sql`. Adds one column to `catalog_models`, `hidden` (the car picker leaves the row out). Then, by name: adds 9 makes and 193 models, adds other names people type to 110 models, fixes the capitals of 135 models and 2 makes, hides 1,174 rows that aren't a car's name, and gives the new popular ones their places. Deletes nothing.

@@ -40,7 +40,7 @@ Audi's 80, 90, 100, 200, 4000, 5000 and V8 look like mistakes and aren't: they a
 | Sign-up, "What do you drive?" | The same fields as Garage | The same picker as Garage |
 | Garage, edit a car | Typed words | The picker, with a year |
 | Sell, and editing a listing: what it fits | Typed words with suggestions from a second list | The picker as rows, each with a first and last year |
-| Sell, after importing a listing | The same rows, filled from the advert | The same rows. A car the list doesn't have comes in as not listed |
+| Sell, after importing a listing | The same rows, filled from the advert | The same rows. A car the list doesn't have by exactly that name stays in the notes, in the advert's words |
 | Staff console, cars not listed | Nothing | A queue, where staff choose the row a car belongs to with the same picker |
 | Home, and "Your garage" in the Marketplace | The member's own cars as buttons | Nothing: these choose among cars already named |
 | A saved search | Takes the Marketplace's vehicle as it is | Nothing: there is no car field in it |
@@ -80,4 +80,5 @@ The hard cases, and what happens:
 | Changing a car's make or model in the Garage either picks a listed car or makes it not listed | The old form kept the list's car when the typed words roughly matched, so "M3 Competition" could stay tied to the M3 after being retyped as something else. A fit nobody chose is a claim nobody made |
 | A car typed by hand is not tied to the list even when its words match a row exactly | The picker offered that row first. Staff see it in the queue and can tie it |
 | The VIN fills the picker in and the member checks it, before anything is saved | A wrong model was saved unseen before. Where the VIN names a model another way (328i for a 3 Series), the make is filled in and the model is asked for |
+| What a part fits is tied to the list by its words, in the database | A name is unique in the list, so the words say one car or none, and the ids can't be wrong or forged. It also ties a car typed by hand when its words are exactly a listed car's, unlike the Garage, because buyers are already matched by those words |
 | A car that isn't listed can be the main car, and Home says no part is matched to it | The member still owns it, and the line says what to do |

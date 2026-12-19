@@ -2,7 +2,7 @@ import "server-only";
 
 import { matchCatalogByName } from "@/lib/vehicles/catalog";
 
-import type { CandidateFitment, ListingImportExtraction } from "./schema";
+import type { CandidateFitment, ListingImportExtraction, ResolvedFitment } from "./schema";
 
 /**
  * Fitment resolution — raw enthusiast terminology flows through DRVN's real
@@ -16,13 +16,6 @@ import type { CandidateFitment, ListingImportExtraction } from "./schema";
  * Exact fitment is always seller-confirmed on review; the fitment review
  * issue from validate.ts guarantees the prompt.
  */
-
-export type ResolvedFitment = {
-  make: string;
-  model: string;
-  year_start: number | null;
-  year_end: number | null;
-};
 
 export type FitmentResolution = {
   rows: ResolvedFitment[];
@@ -40,14 +33,15 @@ export async function resolveImportFitments(
 
   const candidates: CandidateFitment[] = extraction.candidateFitments ?? [];
   for (const candidate of candidates.slice(0, 10)) {
-    let matched = false;
+    let match: { makeId: number | null; modelId: number | null } = { makeId: null, modelId: null };
     try {
-      const { makeId, modelId } = await matchCatalogByName(candidate.make, candidate.model);
-      matched = makeId !== null && modelId !== null;
+      // By its exact name only. Another name may be wider ("E46" is a 3 Series,
+      // and not every 3 Series is an E46), and would claim more than the post.
+      match = await matchCatalogByName(candidate.make, candidate.model);
     } catch {
-      matched = false;
+      // The list can't be read: the words stay in the notes.
     }
-    if (matched) {
+    if (match.makeId !== null && match.modelId !== null) {
       const key = `${candidate.make.toLowerCase()}|${candidate.model.toLowerCase()}|${candidate.year_start ?? ""}|${candidate.year_end ?? ""}`;
       if (!seenRows.has(key) && rows.length < 10) {
         seenRows.add(key);
@@ -56,6 +50,8 @@ export async function resolveImportFitments(
           model: candidate.model,
           year_start: candidate.year_start,
           year_end: candidate.year_end,
+          catalog_make_id: match.makeId,
+          catalog_model_id: match.modelId,
         });
       }
       matchedSourceTexts.add(candidate.sourceText.toLowerCase());

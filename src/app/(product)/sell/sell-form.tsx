@@ -180,12 +180,12 @@ type SellFormProps = {
     make?: string | null;
     model?: string | null;
     year?: number | null;
+    catalog_make_id?: number | null;
+    catalog_model_id?: number | null;
     cover_image_url?: string | null;
     cover_focal_x?: number | null;
     cover_focal_y?: number | null;
   }[];
-  /** Canonical make names for the fitment picker's suggestions. */
-  makes: string[];
   userId: string;
   /** Payouts ready? When false, publishing is gated (drafts still save) and
    *  the checklist says so up front instead of the server refusing on submit. */
@@ -281,7 +281,6 @@ export function SellForm({ onUnsaved, ...props }: SellFormProps) {
 
 function SellFormFields({
   cars,
-  makes,
   userId,
   listing,
   suggestedPriceCents,
@@ -1365,7 +1364,6 @@ function SellFormFields({
           hint="What it fits. Seller-stated, shown as informational. Never a guarantee."
         >
           <FitmentPicker
-            makes={makes}
             initial={listing?.fitments ?? prefill?.fitment ?? []}
             suggestion={(() => {
               // Passive inference from the chosen source car (brief §G): a
@@ -1376,6 +1374,8 @@ function SellFormFields({
                     make: car.make,
                     model: car.model,
                     year: car.year ?? null,
+                    catalog_make_id: car.catalog_make_id,
+                    catalog_model_id: car.catalog_model_id,
                     label: [car.year, car.make, car.model].filter(Boolean).join(" "),
                   }
                 : null;
