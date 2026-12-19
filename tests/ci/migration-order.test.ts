@@ -37,11 +37,29 @@ const key = (file: string) => version(file).padStart(14, "0");
  */
 export const ARCHIVE = "supabase/migrations-archive/";
 
+/**
+ * The one back-dated file let in, by name and by its exact bytes (its git
+ * blob): any other back-dated file, or this one edited, is still refused.
+ *
+ * It was applied to shared dev and then staging on 2026-12-19, in date order
+ * with the two files after it (20261227100000, 20261227110000), so both
+ * databases hold them in file order. It reached main after 20261227100000
+ * because the pull request carrying it waited for a review's fixes. The three
+ * share no function, table change or trigger: no file creates, alters, drops,
+ * or names outside a comment, anything another one changes (read from each
+ * file's statements), so the order they reach main in changes nothing.
+ */
+export const LET_IN = {
+  file: "20261227090000_listing_agent_request_version.sql",
+  blob: "df7594dcddad3171a08b7486fdb197eec55a0406",
+};
+
 /** What is wrong with the migration files a change adds, removes or archives, given the base's files. */
 export function orderProblems(
   baseFiles: string[],
   headFiles: string[],
   archive: { base: Map<string, string>; head: Map<string, string>; baseBlobs: Map<string, string> } = { base: new Map(), head: new Map(), baseBlobs: new Map() },
+  headBlobs: Map<string, string> = new Map(),
 ): string[] {
   const base = new Set(baseFiles);
   const head = new Set(headFiles);
@@ -69,6 +87,7 @@ export function orderProblems(
   }
   const newest = [...base].sort((a, b) => key(a).localeCompare(key(b))).at(-1);
   for (const file of headFiles.filter((f) => !base.has(f)).sort()) {
+    if (file === LET_IN.file && headBlobs.get(file) === LET_IN.blob) continue;
     if (newest && key(file) <= key(newest)) {
       problems.push(`${file} is dated at or before ${newest}, already on the base branch; give it a timestamp later than every merged file`);
     }
@@ -115,6 +134,19 @@ describe("migration files are added in date order and never renamed (#97)", () =
       "20261108130000_late.sql is dated at or before 20261108140000_b.sql, already on the base branch; give it a timestamp later than every merged file",
     ]);
     expect(orderProblems(base, [...base, "20261108140000_same.sql"])[0]).toMatch(/^20261108140000_same\.sql is dated at or before/);
+  });
+
+  it("lets in the one named file with its exact bytes, and no other back-dated file beside it", () => {
+    const base = ["20261226110000_a.sql", "20261227100000_b.sql"];
+    const refused = (file: string) => `${file} is dated at or before 20261227100000_b.sql, already on the base branch; give it a timestamp later than every merged file`;
+    const check = (files: Record<string, string>) => orderProblems(base, [...base, ...Object.keys(files)], undefined, new Map(Object.entries(files)));
+    expect(check({ [LET_IN.file]: LET_IN.blob })).toEqual([]);
+    // The same file with a byte changed is another blob; unread bytes are refused too.
+    expect(check({ [LET_IN.file]: "0".repeat(40) })).toEqual([refused(LET_IN.file)]);
+    expect(orderProblems(base, [...base, LET_IN.file])).toEqual([refused(LET_IN.file)]);
+    // Another back-dated file, even one with the same bytes or the same date.
+    const other = "20261227090000_other.sql";
+    expect(check({ [LET_IN.file]: LET_IN.blob, [other]: LET_IN.blob })).toEqual([refused(other)]);
   });
 
   it("refuses a rename or removal of a file the base has", () => {
@@ -185,7 +217,7 @@ describe("migration files are added in date order and never renamed (#97)", () =
       base: blobsAt(base!, ARCHIVE),
       head: blobsAt("HEAD", ARCHIVE),
       baseBlobs: blobsAt(base!, DIR),
-    });
+    }, blobsAt("HEAD", DIR));
     expect(problems, `Migration order (supabase/MIGRATIONS.md):\n- ${problems.join("\n- ")}`).toEqual([]);
   });
 });
