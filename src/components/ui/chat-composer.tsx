@@ -32,6 +32,9 @@ export type ChatPhoto = {
  *
  * `quiet` makes Send grey, for a view that already has its black button
  * (one to a view): an offer waiting on a decision above the thread.
+ *
+ * `locked` keeps the message as it is, readable but not editable, while the
+ * feature asks about it in `below` (a send that was never confirmed).
  */
 export function ChatComposer({
   value,
@@ -39,6 +42,7 @@ export function ChatComposer({
   onSend,
   canSend,
   pending = false,
+  locked = false,
   placeholder,
   inputLabel,
   maxLength = 4000,
@@ -59,6 +63,8 @@ export function ChatComposer({
   /** Whether there is anything to send (text or photos). */
   canSend: boolean;
   pending?: boolean;
+  /** The message can be read but not changed. */
+  locked?: boolean;
   placeholder: string;
   inputLabel: string;
   maxLength?: number;
@@ -142,7 +148,7 @@ export function ChatComposer({
               accept="image/*"
               multiple
               className="sr-only"
-              disabled={attachDisabled || pending}
+              disabled={attachDisabled || pending || locked}
               onChange={(event) => {
                 const files = Array.from(event.target.files ?? []);
                 event.target.value = "";
@@ -163,6 +169,7 @@ export function ChatComposer({
           maxLength={maxLength}
           placeholder={placeholder}
           disabled={pending}
+          readOnly={locked}
           onChange={(event) => onValueChange(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;

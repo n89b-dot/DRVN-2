@@ -144,6 +144,11 @@ describe("review finding 17: only messages read successfully are marked read", (
   it("accepts the thread's own history place, microseconds kept, and nothing else", () => {
     expect(validThreadBefore("2026-12-18T10:00:00.123456+00:00")).toBe(true);
     expect(validThreadBefore("2026-12-18T10:00:00Z")).toBe(true);
+    const id = "00000000-0000-4000-8000-000000000001";
+    expect(validThreadBefore(`2026-12-18T10:00:00.123456+00:00|${id}`)).toBe(true);
+    for (const bad of [`2026-12-18T10:00:00Z|`, `2026-12-18T10:00:00Z|m1`, `2026-12-18T10:00:00Z|${id}|${id}`, `yesterday|${id}`, `|${id}`, `2026-12-18T10:00:00Z|${id}),or(id.gt.0`]) {
+      expect(validThreadBefore(bad), bad).toBe(false);
+    }
     for (const bad of ["yesterday", "2026-12-18", "2026-13-40T99:00:00Z", "2026-12-18T10:00:00Z'); drop", undefined, 42]) {
       expect(validThreadBefore(bad)).toBe(false);
     }
@@ -198,5 +203,83 @@ describe("review finding 17: only messages read successfully are marked read", (
     const thread = await loadThread(client, ME, target);
     await markConversationRead(client, ME, "c1", unreadShown(thread, ME));
     expect(updates).toEqual([]);
+  });
+});
+
+describe("against rows: the history pages and the receipts (second review, finding 17)", () => {
+  type Row = { id: string; conversation_id: string; sender_id: string; recipient_id: string; created_at: string; read_at: string | null };
+  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const THEM = SELLER;
+
+  /** PostgREST's `or` as the thread writes it, read back strictly. */
+  function either(filter: string): (row: Row) => boolean {
+    const parts = filter.match(/^created_at\.lt\."([^"]+)",and\(created_at\.eq\."([^"]+)",id\.lt\.([0-9a-f-]{36})\)$/);
+    if (!parts) throw new Error(`unexpected filter ${filter}`);
+    return (row) => row.created_at < parts[1] || (row.created_at === parts[2] && row.id < parts[3]);
+  }
+
+  /** Messages kept in an array, with every filter the code asks for applied. */
+  function store(rows: Row[]) {
+    const from = (table: string) => {
+      const tests: ((row: Row) => boolean)[] = [];
+      let values: Partial<Row> | null = null;
+      let limit = Infinity;
+      const value = (row: Row, column: string) => row[column as keyof Row];
+      const query: Record<string, unknown> = {
+        select: () => query,
+        not: () => query,
+        order: () => query,
+        eq: (column: string, v: unknown) => (tests.push((r) => value(r, column) === v), query),
+        is: (column: string, v: unknown) => (tests.push((r) => value(r, column) === v), query),
+        in: (column: string, v: unknown[]) => (tests.push((r) => v.includes(value(r, column))), query),
+        lt: (column: string, v: string) => (tests.push((r) => (value(r, column) as string) < v), query),
+        or: (filter: string) => (table === "messages" && tests.push(either(filter)), query),
+        limit: (n: number) => ((limit = n), query),
+        update: (v: Partial<Row>) => ((values = v), query),
+        then: (resolve: (answer: unknown) => void) => {
+          if (table !== "messages") return resolve({ data: [], error: null });
+          const found = rows.filter((row) => tests.every((test) => test(row)));
+          if (values) found.forEach((row) => Object.assign(row, values));
+          const order = (a: Row, b: Row) => (a.created_at === b.created_at ? (a.id < b.id ? 1 : -1) : a.created_at < b.created_at ? 1 : -1);
+          resolve({ data: structuredClone([...found].sort(order).slice(0, limit)).map((r) => ({ ...r, body: "", kind: "message", attachments: [], order_id: null, offer_id: null, listing_id: null })), error: null });
+        },
+      };
+      return query;
+    };
+    return { from, rpc: async () => ({ data: [], error: null }), storage: {} } as unknown as Parameters<typeof loadThread>[0];
+  }
+  const row = (n: number, created_at: string, over: Partial<Row> = {}): Row => ({
+    id: uuid(n), conversation_id: "c1", sender_id: THEM, recipient_id: ME, created_at, read_at: null, ...over,
+  });
+  const target = { conversationId: "c1", otherId: THEM, dealKey: null };
+
+  it("two messages at the same instant across the page boundary are each shown once", async () => {
+    // To the microsecond: a place rounded to milliseconds would lose them.
+    const tied = "2026-12-18T10:00:00.123456+00:00";
+    const rows = [
+      row(1, "2026-12-18T09:00:00.000001+00:00"),
+      row(2, tied),
+      row(3, tied),
+      ...Array.from({ length: 99 }, (_, i) => row(100 + i, `2026-12-18T11:00:00.${String(i + 100000)}+00:00`)),
+    ];
+    const client = store(rows);
+    const latest = await loadThread(client, ME, target);
+    expect(latest.messages).toHaveLength(100);
+    expect(latest.messages[0].id).toBe(uuid(3));
+    const earlier = await loadThread(client, ME, target, latest.earliest!);
+    expect(earlier.messages.map((m) => m.id)).toEqual([uuid(1), uuid(2)]);
+
+    // A link from before places had an id still opens, at its time.
+    const old = await loadThread(client, ME, target, tied);
+    expect(old.messages.map((m) => m.id)).toEqual([uuid(1)]);
+  });
+
+  it("only the messages shown are marked read: not an older one, nor one that came in meanwhile", async () => {
+    const rows = [row(1, "2026-12-18T10:00:00+00:00"), ...Array.from({ length: 100 }, (_, i) => row(10 + i, `2026-12-18T11:00:00.${i + 100}+00:00`))];
+    const client = store(rows);
+    const thread = await loadThread(client, ME, target);
+    rows.push(row(500, "2026-12-18T12:00:00+00:00"));
+    await markConversationRead(client, ME, "c1", unreadShown(thread, ME));
+    expect(rows.filter((r) => !r.read_at).map((r) => r.id)).toEqual([uuid(1), uuid(500)]);
   });
 });

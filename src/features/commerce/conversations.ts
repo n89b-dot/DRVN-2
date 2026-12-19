@@ -359,14 +359,30 @@ export async function resolveThreadTarget(supabase: Supabase, me: string, id: st
 
 /**
  * Review finding 17: a history link's place, as the thread's own "Earlier
- * messages" link writes it (the database's timestamp, microseconds kept).
- * Anything else is no place at all: the page says so rather than quietly
+ * messages" link writes it: the oldest message shown, by its time (the
+ * database's, microseconds kept) and its id, `time|id`. The id is what tells
+ * apart messages sent at the same instant (second review, finding 17); a
+ * link written before it had one is a time alone. Anything else is no place at all: the page says so rather than quietly
  * showing, and reading as seen, the latest messages.
  */
 const THREAD_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 
+const MESSAGE_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export function threadPlace(message: { created_at: string; id: string }): string {
+  return `${message.created_at}|${message.id}`;
+}
+
+function parseThreadBefore(value: unknown): { at: string; id: string | null } | null {
+  if (typeof value !== "string") return null;
+  const [at, id, ...rest] = value.split("|");
+  if (rest.length || at.length > 40 || !THREAD_TIME.test(at) || !Number.isFinite(Date.parse(at))) return null;
+  if (id !== undefined && !MESSAGE_ID.test(id)) return null;
+  return { at, id: id ?? null };
+}
+
 export function validThreadBefore(value: unknown): value is string {
-  return typeof value === "string" && value.length <= 40 && THREAD_TIME.test(value) && Number.isFinite(Date.parse(value));
+  return parseThreadBefore(value) !== null;
 }
 
 export type ThreadData = {
@@ -375,6 +391,7 @@ export type ThreadData = {
   events: DealEvent[];
   messages: TimelineMessage[];
   hasEarlier: boolean;
+  /** The place the "Earlier messages" link carries (threadPlace). */
   earliest: string | null;
   lastMessageDealKey: string | null;
   /** Raw offer rows, for the in-thread decision cards. */
@@ -392,7 +409,8 @@ export async function loadThread(
   before?: string,
 ): Promise<ThreadData> {
   // A malformed place reads nothing (the page refuses it before this).
-  const badPlace = before !== undefined && !validThreadBefore(before);
+  const place = parseThreadBefore(before);
+  const badPlace = before !== undefined && !place;
   let messagesQuery = target.conversationId && !badPlace
     ? supabase
         .from("messages")
@@ -402,7 +420,14 @@ export async function loadThread(
         .order("id", { ascending: false })
         .limit(THREAD_WINDOW)
     : null;
-  if (messagesQuery && before) messagesQuery = messagesQuery.lt("created_at", before);
+  // Earlier than that message in the order above, so a page starts at the
+  // very next one even when several share its time. The parts are checked
+  // (parseThreadBefore) before they go into the filter.
+  if (messagesQuery && place) {
+    messagesQuery = place.id
+      ? messagesQuery.or(`created_at.lt."${place.at}",and(created_at.eq."${place.at}",id.lt.${place.id})`)
+      : messagesQuery.lt("created_at", place.at);
+  }
 
   const [people, dealRowsMap, messagesRes] = await Promise.all([
     loadPeople(supabase, [target.otherId]),
@@ -453,9 +478,10 @@ export async function loadThread(
   const events = dealEvents(rows?.orders ?? [], rows?.offers ?? [], me, person.firstName);
   // Only events inside the loaded window (or all, when the whole history is here).
   const hasEarlier = rowsDesc.length === THREAD_WINDOW;
-  const earliest = messages[0]?.created_at ?? null;
-  const windowStart = hasEarlier ? earliest : null;
-  const latestEnd = before ?? null;
+  const earliest = messages[0] ? threadPlace(messages[0]) : null;
+  // Events go by time alone.
+  const windowStart = hasEarlier ? messages[0].created_at : null;
+  const latestEnd = place?.at ?? null;
   const visibleEvents = events.filter(
     (e) => (!windowStart || e.at >= windowStart) && (!latestEnd || e.at < latestEnd),
   );

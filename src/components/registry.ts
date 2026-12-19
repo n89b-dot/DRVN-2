@@ -2454,7 +2454,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "feature",
     category: "messaging",
     status: "active",
-    description: "ChatComposer wired to sendThreadMessage — About (deal) picker, private photo upload, idempotent retries.",
+    description: "ChatComposer wired to sendThreadMessage — About (deal) picker, private photo upload, and a send that was never confirmed (Retry sending, Discard reply). The reply itself lives in conversation-drafts.ts.",
     use: "Feature-owned; replying in /messages.",
   },
   {
