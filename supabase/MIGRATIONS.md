@@ -60,6 +60,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 | File | Applied to |
 | --- | --- |
 | `20261228120000_drop_profile_bio.sql` | not applied |
+
 ## December 28 — a returned part comes back to its seller as a draft
 
 `20261228110000_returned_part_draft.sql`. Adds `public.complete_return(uuid)`, for the server only, and one notice kind, `returned_part_draft`, to `private.notification_member_text`. Changes no row.
@@ -74,7 +75,8 @@ Returns completed before this stay as they are.
 
 | File | Applied to |
 | --- | --- |
-| `20261228110000_returned_part_draft.sql` | not applied |
+| `20261228110000_returned_part_draft.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
+
 ## December 28 — a checkout hold past its end is given back to the next buyer at once
 
 `20261228100000_release_lapsed_holds.sql`. Adds `public.claim_lapsed_holds(uuid[], uuid)`, for the server only. Restates `public.seller_register_tally`, `public.seller_listing_stats` and `public.garage_car_stats` with the same signatures, columns, order and grants, and the trigger `listings_touch_updated_at`. Changes no row.
@@ -89,7 +91,7 @@ Selling's register, its counts and the garage's read such a part as for sale. Gi
 
 | File | Applied to |
 | --- | --- |
-| `20261228100000_release_lapsed_holds.sql` | not applied |
+| `20261228100000_release_lapsed_holds.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
 
 ## December 27 — a counted view is not a change to the listing
 
