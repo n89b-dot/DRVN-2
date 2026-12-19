@@ -110,6 +110,10 @@
     }
   }
 
+  /* Turn to: the panel of the tab just chosen rises into place. */
+  .tabpanel--turned {
+    animation: turn-to var(--t-turn-to) var(--ease-settle) backwards;
+  }
   [role="tabpanel"]:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 3px;

@@ -86,7 +86,7 @@ export function ProfileHeader({
           car there is no box at all, and the block takes the width. */}
       {carPhotoUrl || hasCar ? (
         <div className="profintro__photo" data-testid="profile-photo">
-          <Media src={carPhotoUrl ?? undefined} alt="" className="h-full w-full" fallback="car" sizes={MEDIA_SIZES.feature} focal={carPhotoFocal} eager />
+          <Media src={carPhotoUrl ?? undefined} alt="" className="h-full w-full" fallback="car" sizes={MEDIA_SIZES.feature} focal={carPhotoFocal} eager develops />
         </div>
       ) : null}
       <div className="profintro__side">
