@@ -1388,9 +1388,9 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "navigation",
     status: "active",
-    description: "Filter as a button. `pressed` for a toggle; `selected` for a chip that opens something (a sheet of categories) and shows whether its filter is set; with `clear` that chip names what is chosen (after an `icon`, held to one line) and ends in a × (a link back without it). `disabled` dims a choice known to have nothing behind it.",
+    description: "Filter as a button. `pressed` for a toggle; `selected` for a chip that opens something (a sheet of categories) and shows whether its filter is set; with `clear` that chip names what is chosen (after an `icon`, held to one line) and ends in a × (a link back without it). `unavailable` dims a choice known to have nothing behind it: it can be reached, and does nothing.",
     use: "Client-side filters, and the chip that opens a filter sheet.",
-    variants: ["disabled", "pressed", "selected", "selected + clear (the name opens, the × lets it go)", "count", "live"],
+    variants: ["unavailable", "pressed", "selected", "selected + clear (the name opens, the × lets it go)", "count", "live"],
     cssRecipe: ".fbtn",
   },
   {

@@ -430,7 +430,8 @@ describe("Home's bar: a kind with nothing for what is chosen is dimmed (Neil, 18
   const bar = (state: WallState, present: Known) => draw(state, Promise.resolve(present));
   const kind = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('[aria-label="What kind of part"] button')].find((b) => b.textContent?.includes(name))!;
   const type = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Which Engine part"] button')].find((b) => b.textContent?.includes(name))!;
-  const dimmed = () => host.querySelectorAll("button:disabled").length;
+  const off = (button: HTMLButtonElement) => button.getAttribute("aria-disabled") === "true";
+  const dimmed = () => host.querySelectorAll('button[aria-disabled="true"]').length;
   const goer: { go: ((next: WallState) => void) | null } = { go: null };
   function Goer() {
     const { go } = useWall();
@@ -444,17 +445,31 @@ describe("Home's bar: a kind with nothing for what is chosen is dimmed (Neil, 18
 
   it("a kind and a part type with no part cannot be pressed, and say so", async () => {
     await bar({ ...ALL, cat: "engine" }, { kinds: ["engine"], subs: ["engine/internals"] });
-    expect(kind("Wheels").disabled).toBe(true);
-    expect(kind("Engine").disabled).toBe(false);
-    expect(type("Internals").disabled).toBe(false);
-    expect(type("Drivetrain").disabled).toBe(true);
-    expect(type("All Engine").disabled).toBe(false);
+    expect(off(kind("Wheels"))).toBe(true);
+    expect(off(kind("Engine"))).toBe(false);
+    expect(off(type("Internals"))).toBe(false);
+    expect(off(type("Drivetrain"))).toBe(true);
+    expect(off(type("All Engine"))).toBe(false);
+  });
+
+  it("a dimmed one does nothing when pressed, but can be reached, and keeps the focus it had as it dimmed", async () => {
+    await bar(ALL, null);
+    kind("Wheels").focus();
+    const before = navigation.calls.length;
+    await bar(ALL, { kinds: ["engine"], subs: [] });
+    expect(off(kind("Wheels"))).toBe(true);
+    expect(document.activeElement).toBe(kind("Wheels"));
+    await act(async () => kind("Wheels").click());
+    expect(navigation.calls).toHaveLength(before);
+    expect(kind("Wheels").getAttribute("aria-pressed")).toBe("false");
+    await act(async () => kind("Engine").click());
+    expect(navigation.calls).toHaveLength(before + 1);
   });
 
   it("the one chosen is never dimmed, so the member can always leave it the same way", async () => {
     await bar({ ...ALL, cat: "wheels-tires" }, { kinds: [], subs: [] });
-    expect(kind("Wheels").disabled).toBe(false);
-    expect(kind("Engine").disabled).toBe(true);
+    expect(off(kind("Wheels"))).toBe(false);
+    expect(off(kind("Engine"))).toBe(true);
   });
 
   it("not known (not read, or the read failed, or given up as the page was left): every kind is lit", async () => {
@@ -470,29 +485,29 @@ describe("Home's bar: a kind with nothing for what is chosen is dimmed (Neil, 18
     expect(kind("Engine")).toBeDefined();
     expect(dimmed()).toBe(0);
     await act(async () => answer({ kinds: ["engine"], subs: [] }));
-    expect(kind("Wheels").disabled).toBe(true);
+    expect(off(kind("Wheels"))).toBe(true);
   });
 
   it("what is dimmed for one car says nothing of another: from the tap, all are lit until the new one is known", async () => {
     await bar(GOLF, { kinds: ["engine"], subs: [] });
-    expect(kind("Wheels").disabled).toBe(true);
+    expect(off(kind("Wheels"))).toBe(true);
     await act(async () => goer.go!(ALL));
     expect(dimmed()).toBe(0);
     let answer!: (known: Known) => void;
     await draw(ALL, new Promise((resolve) => (answer = resolve)));
     expect(dimmed()).toBe(0);
     await act(async () => answer({ kinds: ["wheels-tires"], subs: [] }));
-    expect(kind("Wheels").disabled).toBe(false);
-    expect(kind("Engine").disabled).toBe(true);
+    expect(off(kind("Wheels"))).toBe(false);
+    expect(off(kind("Engine"))).toBe(true);
   });
 
   it("another kind of the same car keeps what is known, and a late answer for the car left is not used", async () => {
     await bar(GOLF, { kinds: ["engine"], subs: [] });
     await act(async () => goer.go!({ ...GOLF, cat: "engine" }));
-    expect(kind("Wheels").disabled).toBe(true);
+    expect(off(kind("Wheels"))).toBe(true);
     let late!: (known: Known) => void;
     await draw({ ...GOLF, cat: "engine" }, new Promise((resolve) => (late = resolve)));
-    expect(kind("Wheels").disabled).toBe(true);
+    expect(off(kind("Wheels"))).toBe(true);
     await act(async () => navigation.finish());
     await draw(ALL, null);
     expect(dimmed()).toBe(0);

@@ -9,14 +9,17 @@ import { expectSettledWithin } from "./helpers";
 
 /**
  * Home's sentence (round 9). A tap changes it once, when the server has
- * answered, from the old words to the new in place: never the wanted words
- * first and the server's after. The sentence is one size and wraps as it
+ * answered, from the old words to the new in place. The one exception is a
+ * kind pressed while the whole of a car's wall is on screen with parts of
+ * that kind: those are shown at the tap (a preview), under words that say
+ * what they are with no figure, and the server's answer adds the figure. The sentence is one size and wraps as it
  * needs to; the head keeps three lines' height on a phone and two wide, so
  * for All parts, each car, Following, every kind, and a car with a kind, at
  * 360, 390, 430, 768 and 1440 wide, the band of cars below stays put while
  * the words fit that height, and slides once, one way, when a long name
- * needs another line. A kind with no part for the car chosen can't be pressed,
- * so it is chosen on All parts and the car after it. Each tap is recorded every frame: the heading's words,
+ * needs another line. A kind with no part for the car chosen does nothing
+ * when pressed, so it is chosen on All parts and the car after it. Each tap
+ * is recorded every frame: the heading's words,
  * where the band is and how many lines the sentence takes. Every kind and
  * every part type is measured for overflow at the narrowest, and Clear is
  * checked beside the longest names. Runs in all three browser engines.
@@ -245,13 +248,14 @@ for (const width of [360, 390, 430, 768, 1440]) {
         kind === engine ? new RegExp(`^1 Engine part for your ${escape(long)}$`) : new RegExp(`^No ${escape(kind.word)} parts for your ${escape(long)}$`);
       // Whatever else the shared test database holds for a kind.
       const forSale = (kind: (typeof KINDS)[number]) => new RegExp(`^(?:${escape(kind.word)} parts for sale|No ${escape(kind.word)} parts for sale right now)$`);
-      const steps: [Tap, RegExp][] = [
+      // A step with a third part is a preview: those words first, then the server's.
+      const steps: [Tap, RegExp, string?][] = [
         [{ where: "whose", name: short, final: /./ }, new RegExp(`^4 parts for your ${escape(short)}$`)],
         [{ where: "whose", name: long, final: /./ }, new RegExp(`^1 part for your ${escape(long)}$`)],
-        // Every kind for the long name: one with a count, the rest with none.
-        // Those are dimmed while the car is chosen, so each is chosen on All
+        // Every kind for the long name: one with a count, and its part on
+        // screen already (a preview), the rest with none. Those are dimmed while the car is chosen, so each is chosen on All
         // parts and the car after it.
-        [{ where: "kind", name: kindName(engine), final: /./ }, forLong(engine)],
+        [{ where: "kind", name: kindName(engine), final: /./ }, forLong(engine), `Engine parts for your ${long}`],
         ...KINDS.filter((kind) => kind !== engine).flatMap((kind, i): [Tap, RegExp][] => [
           [{ where: "whose", name: "All parts", final: /./ }, forSale(i === 0 ? engine : KINDS.filter((k) => k !== engine)[i - 1])],
           [{ where: "kind", name: kindName(kind), final: /./ }, forSale(kind)],
@@ -263,11 +267,12 @@ for (const width of [360, 390, 430, 768, 1440]) {
       ];
       // The head keeps three lines' height on a phone, two wide.
       const kept = width <= 900 ? 3 : 2;
-      for (const [step, final] of steps) {
+      for (const [step, final, previewed] of steps) {
         const frames = await tap(page, step, final);
         const what = `${String(step.name)} at ${width}`;
         const changes = frames.filter((frame, i) => i > 0 && frame.text !== frames[i - 1].text).map((frame) => frame.text);
-        expect(changes, `${what}: the words changed ${changes.length} times: ${JSON.stringify(changes)}`).toHaveLength(1);
+        expect(changes, `${what}: the words changed ${changes.length} times: ${JSON.stringify(changes)}`).toHaveLength(previewed ? 2 : 1);
+        if (previewed) expect(changes[0], `${what}: the preview's words`).toBe(previewed);
         const tops = frames.map((frame) => frame.top);
         if (frames.every((frame) => frame.lines <= kept)) {
           // Within the head's height the band never moves.
@@ -285,7 +290,7 @@ for (const width of [360, 390, 430, 768, 1440]) {
   });
 }
 
-test("a kind with no part for the car chosen is dimmed and can't be pressed; on All parts it can (H-15)", async ({ browser }, testInfo) => {
+test("a kind with no part for the car chosen is dimmed and does nothing, by pointer or keyboard; on All parts it can be pressed (H-15)", async ({ browser }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
   const { context, page } = await signedIn(browser, baseURL, 390);
   try {
@@ -296,6 +301,13 @@ test("a kind with no part for the car chosen is dimmed and can't be pressed; on 
       if (kind === KINDS[1]) await expect(pill(kind), `${kind.label} has a part`).toBeEnabled();
       else await expect(pill(kind), `${kind.label} has none`).toBeDisabled();
     }
+    // It is still reached by keyboard, where pressing it does nothing.
+    await pill(KINDS[5]).focus();
+    await expect(pill(KINDS[5])).toBeFocused();
+    await page.keyboard.press("Enter");
+    await pill(KINDS[5]).click({ force: true });
+    await expect(pill(KINDS[5])).toHaveAttribute("aria-pressed", "false");
+    await expect(page).toHaveURL(/\/home\?whose=car[^&]*$/);
     // The part types under the one that has a part, each by its own parts.
     await pill(KINDS[1]).click();
     const types = page.getByRole("group", { name: "Which Engine part" });

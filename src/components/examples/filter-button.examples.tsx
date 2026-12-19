@@ -52,11 +52,11 @@ export const Opens: Example = {
 };
 
 export const Unavailable: Example = {
-  name: "Nothing behind it: dimmed, and it cannot be pressed",
+  name: "Nothing behind it: dimmed, can be reached, does nothing",
   render: () => (
     <FilterGroup label="Kind">
       <FilterButton>Engine</FilterButton>
-      <FilterButton disabled>Interior</FilterButton>
+      <FilterButton unavailable>Interior</FilterButton>
     </FilterGroup>
   ),
 };

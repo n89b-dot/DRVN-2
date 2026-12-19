@@ -674,7 +674,7 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
                 <FilterButton
                   key={c.slug}
                   pressed={chosen}
-                  disabled={!kindLit(present, chosen, c.slug)}
+                  unavailable={!kindLit(present, chosen, c.slug)}
                   onClick={() => go({ ...state, cat: chosen ? null : c.slug, sub: null })}
                 >
                   <CategoryShape category={c.slug} className="wallbar__shape" />
@@ -701,7 +701,7 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
                     <FilterButton
                       key={s.slug}
                       pressed={state.sub === s.slug}
-                      disabled={!kindLit(present, state.sub === s.slug, category.slug, s.slug)}
+                      unavailable={!kindLit(present, state.sub === s.slug, category.slug, s.slug)}
                       onClick={() => go({ ...state, sub: s.slug })}
                     >
                       {/* One word on a phone, as the kinds are ("Turbos"). */}
