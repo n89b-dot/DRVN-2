@@ -207,7 +207,10 @@ export function ConversationComposer({
   // Sent, never confirmed: the member sends it again or lets it go.
   const unanswered = Boolean(submission) && !sending;
 
-  if (!deals.length) {
+  // Nothing left to write about. A reply already sent is still the member's
+  // to send again or let go, whatever became of its deal (a seller pausing
+  // the part takes its enquiry away from the buyer).
+  if (!deals.length && !submission) {
     return (
       <FieldHint>
         Messages here are about an order or an offer between you and {otherFirstName}. There isn&apos;t one open to reply to.

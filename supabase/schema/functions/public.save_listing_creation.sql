@@ -32,7 +32,7 @@ begin
   v_claim := public.claim_listing_creation(p_request,p_payload_hash);
   v_id := (v_claim->>'listing_id')::uuid;
   if (v_claim->>'completed')::boolean then
-    return jsonb_build_object('listing_id',v_id,'completed',true,'replayed',true);
+    return jsonb_build_object('listing_id',v_id,'completed',true,'replayed',true,'listing_version',v_claim->'listing_version');
   end if;
 
   insert into public.listings(
@@ -121,7 +121,9 @@ begin
   end if;
 
   perform public.complete_listing_creation(p_request,p_payload_hash,v_id);
-  return jsonb_build_object('listing_id',v_id,'completed',true,'replayed',false);
+  -- The version just recorded, read back from the request itself.
+  v_claim := public.claim_listing_creation(p_request,p_payload_hash);
+  return jsonb_build_object('listing_id',v_id,'completed',true,'replayed',false,'listing_version',v_claim->'listing_version');
 end;
 $function$;
 

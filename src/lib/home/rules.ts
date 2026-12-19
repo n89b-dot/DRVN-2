@@ -272,7 +272,9 @@ export const PREVIEW_FRESH_MS = 15 * 60_000;
  * server's clock: a name for the read, never compared with this one) and
  * when that read reached this browser (`seen_at`, the browser's own clock).
  * Kept through reading on, Back and a later check of its price and state,
- * never read afresh by them.
+ * never read afresh by them. `strayed`: that check found it no longer stands
+ * where it did (its seller unfollowed, its fit withdrawn). It keeps its place
+ * on screen, and is never in a preview.
  */
 export type WallCard = ListingCardData & {
   tier?: string;
@@ -280,6 +282,7 @@ export type WallCard = ListingCardData & {
   listed_at?: string | null;
   read_at?: number;
   seen_at?: number;
+  strayed?: boolean;
 };
 
 /**
@@ -303,7 +306,8 @@ export type PreviewSource<T extends WallCard> = { state: WallState; cards: reado
  * The cards on screen that belong to `to`, at a tap, until the server
  * answers (a preview: never a count or an ending). Only from a wall that
  * was read whole and that `to` narrows within; only a card for sale, not
- * one being checked again (`exclude`), and one that reached this browser
+ * one being checked again (`exclude`) nor one that no longer stands where it
+ * did (`strayed`), and one that reached this browser
  * under fifteen minutes ago by its own clock. The member's own parts are
  * never on the wall (H-16: the server's reads leave them out), so a
  * preview, which only filters the wall, has none either: the same set the
@@ -321,6 +325,7 @@ export function previewFrom<T extends WallCard>(
   const cards = source.cards.filter(
     (card) =>
       !card.status_flag &&
+      !card.strayed &&
       !exclude?.has(card.id) &&
       typeof card.seen_at === "number" &&
       now >= card.seen_at &&

@@ -194,6 +194,23 @@ describe("Publish on a draft (round 9, findings 10 and 15)", () => {
     expect(result.ok).toBe("Published. It's on the market now. Open the listing to check your agent's settings.");
   });
 
+  it("says a refused agent step in its own words, published or only saved (second review, finding 4)", async () => {
+    const said = "Your agent didn't change, because it wasn't available. Save again later to set it.";
+    state.agent.mockResolvedValue({ error: said, refused: "closed" });
+    expect((await updateListing({}, publish())).ok).toBe(`Published. It's on the market now. ${said}`);
+    const saveOnly = publish();
+    saveOnly.delete("publish");
+    expect((await updateListing({}, saveOnly)).ok).toBe(`Listing updated. ${said}`);
+  });
+
+  it("hands back the agent's stamp as the save left it, beside the version (second review, finding 3)", async () => {
+    state.agent.mockResolvedValue({ ok: "Your agent is handling offers on this listing.", stamp: "b".repeat(32) });
+    expect(await updateListing({}, publish())).toMatchObject({ version: "2026-12-17T10:01:00.000001+00:00", agentStamp: "b".repeat(32) });
+    const saveOnly = publish();
+    saveOnly.delete("publish");
+    expect(await updateListing({}, saveOnly)).toMatchObject({ version: "2026-12-17T10:00:30.000001+00:00", agentStamp: "b".repeat(32) });
+  });
+
   it("refuses a form that carries no agent stamp, saving nothing", async () => {
     const data = publish();
     data.delete("agent_stamp");

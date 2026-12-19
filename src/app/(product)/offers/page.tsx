@@ -22,7 +22,7 @@ export const metadata = { title: "Offers - DRVN" };
 export default async function OffersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ role?: string; status?: string; page?: string; offer?: string; listing?: string }>;
+  searchParams: Promise<{ role?: string; status?: string; page?: string; offer?: string; listing?: string; at?: string }>;
 }) {
   const raw = await searchParams;
   // Legacy `/orders?offer=<id>` deep links land here.
