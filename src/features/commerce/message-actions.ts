@@ -38,6 +38,11 @@ export async function sendThreadMessage(
   formData: FormData
 ): Promise<CommerceState> {
   const { supabase, user } = await requireUser();
+  // Second review, finding 1: a tab left open while another account signed in
+  // still holds the first member's reply. It is sent as them or not at all.
+  if (String(formData.get("sender_id") ?? "") !== user.id) {
+    return { error: "You're signed in to a different account now. Refresh this page before sending." };
+  }
 
   const offerId = String(formData.get("offer_id") ?? "") || null;
   const orderId = String(formData.get("order_id") ?? "") || null;
@@ -165,7 +170,7 @@ export async function sendThreadMessage(
       // A suspended member's insert is refused by 20260929110000's policy —
       // say so rather than inviting a retry that can't succeed.
       if (await isSuspended(supabase, user.id)) return { error: SUSPENDED_MESSAGE };
-      return { error: "Couldn't confirm your message was sent. Try again with the same message." };
+      return { error: "Couldn't confirm your message was sent. Try again with the same message.", unconfirmed: true };
     }
   }
 

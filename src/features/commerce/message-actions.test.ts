@@ -16,7 +16,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
 }) }));
 import { sendThreadMessage } from "./message-actions";
 const saved = { sender_id: "buyer", recipient_id: "seller", body: "Hello", order_id: "order", offer_id: null, listing_id: "listing", attachments: [] as string[] };
-function form() { const data = new FormData(); data.set("message_id", "12345678-1234-4234-8234-123456789012"); data.set("order_id", "order"); data.set("body", "Hello"); return data; }
+function form() { const data = new FormData(); data.set("sender_id", "buyer"); data.set("message_id", "12345678-1234-4234-8234-123456789012"); data.set("order_id", "order"); data.set("body", "Hello"); return data; }
 beforeEach(() => {
   vi.clearAllMocks(); mocks.suspended.mockReturnValue(false); mocks.allow.mockResolvedValue(true); mocks.read.mockResolvedValue({ data: null, error: null }); mocks.insert.mockResolvedValue({ error: null });
   mocks.admin.mockReturnValue({ from: (table: string) => {
@@ -27,6 +27,19 @@ beforeEach(() => {
   } });
 });
 describe("message submission recovery", () => {
+  it("second review, finding 1: another member's reply left in the tab is never sent as this one", async () => {
+    for (const sender of ["seller", ""]) {
+      const data = form(); data.set("sender_id", sender);
+      expect((await sendThreadMessage({}, data)).error).toMatch(/different account/);
+    }
+    expect(mocks.read).not.toHaveBeenCalled(); expect(mocks.insert).not.toHaveBeenCalled();
+  });
+  it("second review, finding 13: only an insert whose outcome isn't known is unconfirmed", async () => {
+    mocks.insert.mockResolvedValue({ error: { message: "connection lost" } });
+    expect(await sendThreadMessage({}, form())).toMatchObject({ unconfirmed: true });
+    mocks.allow.mockResolvedValue(false);
+    expect(await sendThreadMessage({}, form())).not.toHaveProperty("unconfirmed");
+  });
   it("adopts an exact committed retry without inserting or consuming rate limit", async () => {
     mocks.read.mockResolvedValue({ data: saved });
     expect(await sendThreadMessage({}, form())).toEqual({ ok: "Sent." });
@@ -38,7 +51,7 @@ describe("message submission recovery", () => {
   });
   describe("a listing enquiry retry (no order or offer to tell contexts apart)", () => {
     const enquiry = { ...saved, order_id: null, listing_id: "part-1" };
-    function enquiryForm() { const data = new FormData(); data.set("message_id", "12345678-1234-4234-8234-123456789012"); data.set("listing_id", "part-1"); data.set("body", "Hello"); return data; }
+    function enquiryForm() { const data = new FormData(); data.set("sender_id", "buyer"); data.set("message_id", "12345678-1234-4234-8234-123456789012"); data.set("listing_id", "part-1"); data.set("body", "Hello"); return data; }
     it("adopts the same enquiry", async () => {
       mocks.read.mockResolvedValue({ data: enquiry });
       expect(await sendThreadMessage({}, enquiryForm())).toEqual({ ok: "Sent." });
