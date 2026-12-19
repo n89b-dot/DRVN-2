@@ -97,13 +97,14 @@ export function generationSeedSql(text = readFileSync(GENERATIONS_MIGRATION, "ut
 
 /**
  * The migrations that fill in the catalogue by hand (what the car picker
- * shows first). Each names its rows, so on a new project, where the catalogue
+ * shows first; the missing cars, other names, capitals and hidden rows), in
+ * date order: the later one has the last word. Each names its rows, so on a new project, where the catalogue
  * is empty, it changes nothing; the import runs each seed again once the
  * catalogue is filled. Every one is idempotent.
  */
 const CATALOGUE_SEED_START = "-- ---------- catalogue seed ----------";
 const CATALOGUE_SEED_END = "-- ---------- end of catalogue seed ----------";
-export const CATALOGUE_SEEDS = ["20261229090000_car_picker_order.sql"].map((file) => path.join(repoRoot, "supabase/migrations", file));
+export const CATALOGUE_SEEDS = ["20261229090000_car_picker_order.sql", "20261229100000_catalog_gaps.sql"].map((file) => path.join(repoRoot, "supabase/migrations", file));
 
 export function catalogueSeedSql(files = CATALOGUE_SEEDS) {
   return files

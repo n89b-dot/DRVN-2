@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   VEHICLESDB,
+  CATALOGUE_SEEDS,
   catalogueSeedSql,
   coverageLines,
   curatedCoverageSql,
@@ -59,11 +60,14 @@ describe("vehicle catalogue on a new database (N667, report five #119)", () => {
     expect(sql).toMatch(/update public\.catalog_models mo\s+set picker_order/);
     expect(sql).not.toMatch(/alter table|create |drop |delete |truncate|\bcommit\b/i);
     expect(() => catalogueSeedSql([path.join(repo, "package.json")])).toThrow(/catalogue seed/);
-    // No model twice in one make, and no place twice.
-    const rows = [...sql.matchAll(/\('((?:[^']|'')+)', '((?:[^']|'')+)', (\d+)\)/g)].map(([, make, model, place]) => ({ model: `${make}/${model}`, place: `${make}/${place}` }));
-    expect(rows.length).toBeGreaterThan(500);
-    expect(new Set(rows.map((row) => row.model)).size).toBe(rows.length);
-    expect(new Set(rows.map((row) => row.place)).size).toBe(rows.length);
+    expect(sql).toMatch(/set hidden = true/);
+    // Within one seed: no model twice in one make, and no place twice.
+    for (const seed of CATALOGUE_SEEDS) {
+      const rows = [...catalogueSeedSql([seed]).matchAll(/\('((?:[^']|'')+)', '((?:[^']|'')+)', (\d+)\)/g)].map(([, make, model, place]) => ({ model: `${make}/${model}`, place: `${make}/${place}` }));
+      expect(rows.length).toBeGreaterThan(200);
+      expect(new Set(rows.map((row) => row.model)).size).toBe(rows.length);
+      expect(new Set(rows.map((row) => row.place)).size).toBe(rows.length);
+    }
   });
 
   it("ranks makes by how many popular models they have", () => {

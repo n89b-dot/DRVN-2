@@ -1626,6 +1626,7 @@ export type Database = {
         Row: {
           aliases: string[] | null
           created_at: string
+          hidden: boolean
           id: number
           make_id: number
           name: string
@@ -1639,6 +1640,7 @@ export type Database = {
         Insert: {
           aliases?: string[] | null
           created_at?: string
+          hidden?: boolean
           id?: never
           make_id: number
           name: string
@@ -1652,6 +1654,7 @@ export type Database = {
         Update: {
           aliases?: string[] | null
           created_at?: string
+          hidden?: boolean
           id?: never
           make_id?: number
           name?: string

@@ -8,12 +8,27 @@
 
 - When a car isn't in the list, the member can still type it. It is marked as not listed, and staff get it in a queue to add.
 - The list is good, accurate and holds older and rarer cars, but it doesn't try to hold every car ever made.
+- **A performance model with its own badge and its own parts is a car of its own in the list** (Focus RS, WRX STI, Elantra N). A part listed for the Focus is not shown as fitting the Focus RS, nor the other way round. A seller whose part fits both names both.
+- **Names that aren't cars are left out of the picker, and never deleted.** A car or a link that already uses one keeps working.
 - **Popular cars come first and the rest is behind one line.** A long list of models hardly anybody chooses is not shown to everybody (Neil, 19 December 2026, on seeing the full lists). Choosing Volkswagen shows about a dozen models and "Show every Volkswagen model". Typing finds every car either way.
 
 ## Why
 
 - There were two lists that didn't agree: one for the garage, one for a listing's fitment. A part and a car could name the same model differently and never meet.
 - Two fields, Make then Model, made somebody who knows they want "Golf R" say Volkswagen first.
+
+## What was wrong with the list
+
+It came from a US government file and from VehiclesDB, which reads vehicle registers. Migration 20261229100000 puts right what a person choosing a car would meet:
+
+| Was | Now |
+|---|---|
+| Cars people modify were missing, such as the BMW 2002, Pontiac Trans Am and Citroën 2CV, and nearly every performance model | 9 makes and 193 models added by hand |
+| 1,174 rows that aren't a car's name: motorhome builders under Fiat and Ford, body codes under Volkswagen, words such as "Sport", trims ("Accord EX"), one model spelled two ways | Hidden from the picker |
+| Names written as nobody writes them ("Brz", "Nsx") | 135 models and 2 makes with their capitals put right. Only capitals change, and every match ignores capitals |
+| "Miata", "Evo" and "Crown Vic" found nothing | 110 models answer to the other names people type |
+
+Audi's 80, 90, 100, 200, 4000, 5000 and V8 look like mistakes and aren't: they are what Audi called its cars until the 1990s, so they stay, behind "Show every Audi model".
 
 ## Every place a car is named
 
@@ -57,6 +72,7 @@ The hard cases, and what happens:
 |---|---|
 | The 16 makes and about a dozen models of each long make are written by hand, as data on the catalogue (`picker_order`, migration 20261229090000) | The catalogue's popularity counts ordinary road cars worldwide. It puts Opel above Subaru, and a Nissan Dualis above a 350Z. When DRVN has enough garages and listings, what members own can order them instead |
 | Every make with more than 14 models has its own list. A make without one shows everything | Filling in by the catalogue's popularity put junk first: "1937" for De Soto, "Bmw Alpina B3 3" for Alpina |
+| What is hidden and what is added is written by hand (migration 20261229100000) | No rule tells a trim from a model, or the Volkswagen 181 from the body code 211. Anything hidden by mistake comes back by changing one value |
 | The list opens in the page, under the field, never over what is below | On a phone, the keyboard leaves no room for a floating list |
 | Makes with no models are left out | Choosing one led nowhere |
 | The Marketplace's vehicle and the front door don't offer typing a car | A car that isn't listed has nothing to match parts with |

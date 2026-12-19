@@ -49,6 +49,20 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 29 — the list of cars, cleaned and filled in
+
+`20261229100000_catalog_gaps.sql`. Adds one column to `catalog_models`, `hidden` (the car picker leaves the row out). Then, by name: adds 9 makes and 193 models, adds other names people type to 110 models, fixes the capitals of 135 models and 2 makes, hides 1,174 rows that aren't a car's name, and gives the new popular ones their places. Deletes nothing.
+
+**What changes for people:** a part listed for a plain model is not shown as fitting its performance model, nor the other way round: a Focus RS is a car of its own. A seller whose part fits both names both.
+
+A name only ever changes to the same letters in other capitals. `supabase/tests/catalog_gaps_guard.sql` shows that the Marketplace's read, Home's two reads and the match by typed name answer the same before and after such a change, and for a hidden row.
+
+**Order with the app:** migration first. The picker's routes read `hidden`; before the migration they fail, and the picker says the list of cars couldn't be loaded. The app before this change is not affected by the migration.
+
+| File | Applied to |
+| --- | --- |
+| `20261229100000_catalog_gaps.sql` | not applied |
+
 ## December 29 — what the car picker shows first
 
 `20261229090000_car_picker_order.sql`. Adds one nullable column, `picker_order`, to `catalog_makes` and to `catalog_models`, each with a check that a place is a positive number, and fills them by name: 16 makes, and a short list of models for each of 84 makes. Adds no row, renames nothing, and nothing that matches a car to a part reads it.

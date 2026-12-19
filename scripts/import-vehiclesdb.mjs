@@ -169,7 +169,8 @@ try {
   console.log(`models upserted: ${modelsUpserted}, skipped (unknown make): ${skippedNoMake}`);
 
   // What DRVN fills in by hand (which makes and models the car picker shows
-  // first), then the curated generations seed and its backfill, straight from the migration.
+  // first; missing cars, other names, capitals, hidden rows). An import writes
+  // VehiclesDB's name and aliases over a row, and this puts DRVN's back. Then the curated generations seed and its backfill, straight from the migration.
   await client.query(catalogueSql);
   await client.query(seedSql);
   await client.query("commit");

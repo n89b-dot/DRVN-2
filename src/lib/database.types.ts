@@ -126,6 +126,8 @@ export type CatalogModel = {
   source_version: string | null;
   created_at: string;
   updated_at: string;
+  /** Not a name to choose a car by: the car picker leaves it out. */
+  hidden: boolean;
 };
 
 export type CarImage = {

@@ -207,6 +207,17 @@ held in memory (`src/lib/vehicles/catalog.ts`):
   `catalog_models`, written by hand in a migration
   (`20261229090000_car_picker_order.sql`). A make where no model has a place
   shows its whole list.
+- **What is left out** is data too: `hidden` on `catalog_models` marks a row
+  that isn't a name to choose a car by (a motorhome, a body code, a second
+  spelling). Nothing is deleted, and a car or an address that names a hidden
+  row still resolves and still matches.
+- **A performance model is a model of its own** ("Focus RS" beside "Focus").
+  Nothing ties the two: a part for one isn't shown as fitting the other.
+- **Filled in by hand.** `20261229100000_catalog_gaps.sql` adds missing cars
+  (`source = 'drvn_curated'`), other names people type, and capitals. An
+  import writes VehiclesDB's own values over a row, then runs that seed again
+  (`CATALOGUE_SEEDS` in `scripts/lib/vehicle-catalog.mjs`), so an import never
+  undoes it.
 - **What matches** is `src/lib/vehicles/search.ts`, the same rules in the
   browser and on the server. Spaces, dashes, capitals and accents don't
   matter; a make answers to its short names ("vw"), a model to its aliases

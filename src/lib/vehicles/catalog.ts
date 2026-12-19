@@ -60,6 +60,7 @@ async function readCarIndex(): Promise<CarIndex> {
     const { data, error } = await catalog
       .from("catalog_models")
       .select("id, make_id, name, aliases, popularity_decile, picker_order")
+      .eq("hidden", false)
       .order("id", { ascending: true })
       .range(from, from + PAGE - 1);
     if (error) throw new Error(`Vehicle catalog unavailable: ${error.code}`);
@@ -75,7 +76,7 @@ async function readCarIndex(): Promise<CarIndex> {
   };
 }
 
-/** Every make and model, kept in memory as long as the shared copy is. */
+/** Every make and model the picker offers (a hidden row is left out), kept in memory as long as the shared copy is. */
 async function getCarIndex(): Promise<CarIndex> {
   const held = carIndex ? await carIndex.catch(() => null) : null;
   if (held && Date.now() - held.readAt < CATALOG_REVALIDATE_SECONDS * 1000) return held;
