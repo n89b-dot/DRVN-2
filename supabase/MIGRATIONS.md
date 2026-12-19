@@ -134,7 +134,7 @@ Home's bar dims a category or part type with no part for whose is chosen (PRD H-
 
 | File | Applied to |
 | --- | --- |
-| `20261228090000_home_kinds_present.sql` | not applied |
+| `20261228090000_home_kinds_present.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
 
 ## December 26 — a refund's notices come from the refund itself, worded by why DRVN made it
 
