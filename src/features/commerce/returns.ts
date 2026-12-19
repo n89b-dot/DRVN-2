@@ -66,8 +66,8 @@ export async function activeReturnState(admin: Admin, orderId: string): Promise<
 /**
  * Executes a received return's agreed refund and closes the RMA. Idempotent:
  * re-entry after a crash re-runs refundOrder (whose cumulative idempotency
- * keys make the provider call replay-safe) and the final stamp is a
- * compare-and-set from 'received'. On refund failure the return stays
+ * keys make the provider call replay-safe) and complete_return closes the
+ * return only from 'received', once. On refund failure the return stays
  * 'received' and the timer worker retries next pass.
  */
 export async function completeReturn(
@@ -112,29 +112,13 @@ export async function completeReturn(
     }
   }
 
-  // The operation stamped requested_by = "return:<id>" — read it back so the
-  // RMA names the money movement it produced.
-  const { data: operation } = await admin
-    .from("refund_operations")
-    .select("id")
-    .eq("order_id", ret.order_id)
-    .eq("requested_by", `return:${ret.id}`)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  const { error: stampError } = await admin
-    .from("returns")
-    .update({
-      status: "completed",
-      completed_at: new Date().toISOString(),
-      refund_operation_id: operation?.id ?? null,
-    })
-    .eq("id", ret.id)
-    .eq("status", "received");
-  if (stampError) {
-    reportError("[returns] completion stamp failed", { returnId: ret.id, stampError });
-    return { ok: false, error: stampError.message };
+  // The database closes the return, names the refund it made, and, when the
+  // whole order has come back, gives the seller their part as a draft.
+  const { data: closed, error: closeError } = await admin.rpc("complete_return", { p_return: ret.id });
+  const outcome = closed as { ok: boolean; reason?: string } | null;
+  if (closeError || !outcome?.ok) {
+    reportError("[returns] completion failed", { returnId: ret.id, closeError, reason: outcome?.reason });
+    return { ok: false, error: closeError?.message ?? `return is ${outcome?.reason ?? "not received"}, not received` };
   }
   return { ok: true };
 }

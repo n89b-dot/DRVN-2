@@ -40,11 +40,11 @@ describe("N47 the export downloads as one archive", () => {
   it("holds every file intact, with checksums an unzip tool accepts", async () => {
     const zip = await collect([
       { name: "manifest.json", data: Buffer.from('{"sections":2}') },
-      { name: "sections/profiles-0000.json", data: Buffer.from('[{"username":"neil","bio":"Café ☕"}]') },
+      { name: "sections/profiles-0000.json", data: Buffer.from('[{"username":"neil","headline":"Café ☕"}]') },
     ]);
     expect(readZip(zip)).toEqual([
       { name: "manifest.json", text: '{"sections":2}' },
-      { name: "sections/profiles-0000.json", text: '[{"username":"neil","bio":"Café ☕"}]' },
+      { name: "sections/profiles-0000.json", text: '[{"username":"neil","headline":"Café ☕"}]' },
     ]);
     // And a real unzip tool agrees, where one is installed.
     let unzip: string | null = null;

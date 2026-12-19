@@ -49,6 +49,50 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 28 — a profile no longer has a bio
+
+`20261228120000_drop_profile_bio.sql`. **Destructive:** drops `public.profiles.bio` and whatever was in it. Every existing account is a test account, and nothing is carried anywhere. Its column grants go with it. `profiles_text_bounds` is put back for the display name and the location, and `scrub_deleted_account` is restated without it.
+
+`supabase/tests/profile_bio_removed_guard.sql`; `account_deletion_scrub_guard.sql` no longer fills one in.
+
+**Order with the app:** the app first. The app before it reads the bio into a member's data export, so an export asked for after the column is gone would fail; the app after it runs on either database. The export's version is not raised: a version change has to switch in the app and the database together, and the file only loses one field.
+
+| File | Applied to |
+| --- | --- |
+| `20261228120000_drop_profile_bio.sql` | not applied |
+
+## December 28 — a returned part comes back to its seller as a draft
+
+`20261228110000_returned_part_draft.sql`. Adds `public.complete_return(uuid)`, for the server only, and one notice kind, `returned_part_draft`, to `private.notification_member_text`. Changes no row.
+
+A completed, refunded return left the part Sold for good. `complete_return` now closes the return in place of the app's own write, under the one lock order (listing, order, return), and puts the order's sold listings back with the seller as drafts. It does so only once the refund has settled (or nothing is owed) and everything in the order has come back, and never to a listing that is no longer Sold or that another order has since bought. It is the same listing, as when a seller cancels a sale. The seller is told once.
+
+Returns completed before this stay as they are.
+
+`supabase/tests/returned_part_draft_guard.sql`.
+
+**Order with the app:** this migration first. The app that calls it is in the same pull request; without the function a received return stays received, its refund already made, and the worker tries again.
+
+| File | Applied to |
+| --- | --- |
+| `20261228110000_returned_part_draft.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
+
+## December 28 — a checkout hold past its end is given back to the next buyer at once
+
+`20261228100000_release_lapsed_holds.sql`. Adds `public.claim_lapsed_holds(uuid[], uuid)`, for the server only. Restates `public.seller_register_tally`, `public.seller_listing_stats` and `public.garage_car_stats` with the same signatures, columns, order and grants, and the trigger `listings_touch_updated_at`. Changes no row.
+
+The part a checkout held was given back only by the expiry jobs, up to about 15 minutes after the hold ended. Now the next buyer's own request (a checkout, an offer, or an offer accepted), or the seller's (a save, a status change, a withdrawal or a delete), claims the expiry of the checkouts holding the part past `reserved_until`, with the other orders of the same basket, and finishes each through the unchanged `finish_reservation_expiry`: the old payment is cancelled first, or settled if it went through, and the locks are taken in the same order. It shares the jobs' queue row and lease, so an expiry is never done twice. The jobs stay as the sweep.
+
+Selling's register, its counts and the garage's read such a part as for sale. Giving a part back no longer moves the listing's version, so a seller's form opened once the hold had ended still saves. A checkout reserving the part still moves it, so a form from before that must be reloaded, as before.
+
+`supabase/tests/lapsed_hold_release_guard.sql`.
+
+**Order with the app:** this migration first. The app that calls it is in the same pull request; until the function exists a lapsed part stays held until the sweep, and the buyer is told to try again in a few minutes.
+
+| File | Applied to |
+| --- | --- |
+| `20261228100000_release_lapsed_holds.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
+
 ## December 27 — a counted view is not a change to the listing
 
 `20261227110000_views_keep_listing_version.sql`. Replaces one trigger, `listings_touch_updated_at`, with the same trigger and a condition: it stays out when the update changes `view_count`. Adds no function and changes no row.

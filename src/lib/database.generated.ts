@@ -4581,7 +4581,6 @@ export type Database = {
         Row: {
           agent_mode: string
           avatar_url: string | null
-          bio: string | null
           country: string | null
           created_at: string
           default_offer_floor_pct: number | null
@@ -4611,7 +4610,6 @@ export type Database = {
         Insert: {
           agent_mode?: string
           avatar_url?: string | null
-          bio?: string | null
           country?: string | null
           created_at?: string
           default_offer_floor_pct?: number | null
@@ -4641,7 +4639,6 @@ export type Database = {
         Update: {
           agent_mode?: string
           avatar_url?: string | null
-          bio?: string | null
           country?: string | null
           created_at?: string
           default_offer_floor_pct?: number | null
@@ -7205,6 +7202,10 @@ export type Database = {
         }
         Returns: string
       }
+      claim_lapsed_holds: {
+        Args: { p_except_buyer?: string; p_listings: string[] }
+        Returns: Json
+      }
       claim_listing_creation: {
         Args: { p_payload_hash: string; p_request: string }
         Returns: Json
@@ -7404,6 +7405,7 @@ export type Database = {
         }
         Returns: string
       }
+      complete_return: { Args: { p_return: string }; Returns: Json }
       complete_return_label: {
         Args: { p_label: Json; p_return: string }
         Returns: Json

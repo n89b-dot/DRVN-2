@@ -12,6 +12,8 @@ import { assertIsolatedTestTarget } from "../tests/support/test-target";
  *   once the new list is in, even when it is the same parts;
  * - a part opened from Home grows from its photo where the browser has view
  *   transitions, and Back returns to the same place, with no script error;
+ * - in the Garage the car's photo develops once it has landed, and a chosen
+ *   tab's panel rises;
  * - with reduce motion on nothing moves, and nothing stays hidden or dim.
  */
 assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef: process.env.E2E_TEST_PROJECT_REF });
@@ -359,6 +361,76 @@ for (const reduce of [false, true]) {
       expect(errors, "no script error").toEqual([]);
     } finally {
       await context.close();
+    }
+  });
+  test(`Garage: the car's photo develops once it lands, and a chosen tab's panel rises (${motion})`, async ({ browser }, testInfo) => {
+    const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+    const { default: sharp } = await import("sharp");
+    const path = `${people.member}/movement-${stamp}.jpg`;
+    const body = await sharp("public/seed/golf-r-2.jpg").resize(1200, 900, { fit: "cover" }).jpeg().toBuffer();
+    const uploaded = await admin.storage.from("car-images").upload(path, body, { contentType: "image/jpeg", upsert: true });
+    if (uploaded.error) throw uploaded.error;
+    const cover = `${process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "")}/storage/v1/object/public/car-images/${path}`;
+    const mine = await admin.from("cars").update({ cover_image_url: cover }).eq("owner_id", people.member).select("id").single().throwOnError();
+    const { context, page, errors } = await visit(browser, baseURL, reduce, true);
+    try {
+      // Each movement by its own events, so a slow machine that draws few
+      // frames reads the same.
+      await page.addInitScript(() => {
+        const seen: { name: string; what: "start" | "end"; ran: number; id: string }[] = [];
+        (window as unknown as { seen_: typeof seen }).seen_ = seen;
+        for (const [type, what] of [["animationstart", "start"], ["animationend", "end"]] as const) {
+          document.addEventListener(type, (event) => seen.push({ name: event.animationName, what, ran: Math.round(event.elapsedTime * 1000), id: (event.target as Element).id }), true);
+        }
+      });
+      const moved = (name: string) => page.evaluate((n) => (window as unknown as { seen_: { name: string; what: string; ran: number; id: string }[] }).seen_.filter((each) => each.name === n), name);
+      // The photo is held back until the page is live.
+      let land: () => void = () => {};
+      const held = new Promise<void>((done) => (land = done));
+      const photos = /\/_next\/image|\/storage\/v1\//;
+      await page.route(photos, async (route) => {
+        await held;
+        await route.continue().catch(() => {});
+      });
+      // The Garage opens on a card per car; one car's own view has the large
+      // photo and the tabs.
+      await page.goto(`/garage?car=${mine.data.id}`, { waitUntil: "domcontentloaded" });
+      const photo = page.getByTestId("car-photo").locator("img");
+      await expect(photo).toBeAttached();
+      if (!reduce) await expect(photo, "still on its way: clear, over its grey block").toHaveCSS("opacity", "0", { timeout: 15_000 });
+      if (!reduce) await expect(photo).toHaveAttribute("data-develop", "held");
+      const before = (await moved("develop")).filter((each) => each.what === "end").length;
+      land();
+      await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+      if (!reduce) {
+        await expect
+          .poll(async () => (await moved("develop")).filter((each) => each.what === "end").slice(before).map((each) => each.ran), "it develops after it lands, its whole time")
+          .toEqual([900]);
+      }
+      await expect(photo).toHaveCSS("opacity", "1");
+      await expect(photo).not.toHaveAttribute("data-develop", "held");
+
+      // The panel the page opens on has not risen; the one chosen does.
+      expect(await moved("turn-to")).toEqual([]);
+      const tab = page.getByRole("tab", { name: "Parts" });
+      // Pressed until it takes: with reduce motion on nothing above waits for
+      // the page to be live, and pressing the chosen tab again does nothing.
+      await expect(async () => {
+        await tab.click();
+        await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 500 });
+      }).toPass({ timeout: 20_000 });
+      const panel = page.getByRole("tabpanel", { name: "Parts" });
+      await expect(panel).toBeVisible();
+      await expect.poll(async () => (await moved("turn-to")).filter((each) => each.what === "end").map((each) => each.id)).toEqual(["panel-parts"]);
+      const ran = (await moved("turn-to")).at(-1)!.ran;
+      if (reduce) expect(ran, "a cut").toBeLessThanOrEqual(1);
+      else expect(ran).toBe(420);
+      await expect(panel).toHaveCSS("opacity", "1");
+      expect(errors, "no script error").toEqual([]);
+    } finally {
+      await context.close();
+      await admin.from("cars").update({ cover_image_url: null }).eq("owner_id", people.member).throwOnError();
+      await admin.storage.from("car-images").remove([path]);
     }
   });
 }

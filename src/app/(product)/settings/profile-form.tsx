@@ -34,7 +34,7 @@ export function ProfileForm({ profile }: { profile: SettingsProfile }) {
   });
 
   // On a phone the pane is a little wider than a field's 320px cap: every
-  // field runs to the same right edge as Bio and Save there.
+  // field runs to the same right edge as Save there.
   const fill = "max-sm:!max-w-none";
 
   return (

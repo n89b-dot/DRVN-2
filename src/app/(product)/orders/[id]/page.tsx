@@ -291,7 +291,7 @@ export default async function OrderDetailPage({
   }));
 
   // Round 2: the reads that depend on round 1's rows.
-  const [signedEvidence, { data: snapshotImages }, { data: shipmentEvents }, { data: addedRows }] =
+  const [signedEvidence, { data: snapshotImages }, { data: shipmentEvents }, { data: addedRows }, readable] =
     await Promise.all([
       // dispute-evidence is a private bucket (0027) — the stored `url` is
       // stale (public-shaped or a bare path), so render a short-lived signed
@@ -325,7 +325,13 @@ export default async function OrderDetailPage({
             .in("source_order_item_id", itemIds)
             .in("car_id", garageCars.map((c) => c.id))
         : Promise.resolve({ data: [] }),
+      // A returned part is its seller's draft (20261228110000), which the buyer
+      // can't open: their order then names it without a link to nothing.
+      isBuyer && (orderReturns ?? []).some((ret) => ret.status === "completed")
+        ? supabase.from("listings").select("id").in("id", (items ?? []).flatMap((i) => i.listing_id ?? []))
+        : Promise.resolve(null),
     ]);
+  const openable = readable?.data ? new Set(readable.data.map((listing) => listing.id)) : null;
   const frozenGallery = new Map<string, { url: string; alt: string | null }[]>();
   for (const img of snapshotImages ?? []) {
     const list = frozenGallery.get(img.order_item_id) ?? [];
@@ -972,7 +978,7 @@ export default async function OrderDetailPage({
                   }
                 >
                   <span className="min-w-0">
-                    {item.listing_id ? (
+                    {item.listing_id && (openable?.has(item.listing_id) ?? true) ? (
                       <RowTitle
                         href={`/listings/${item.listing_id}`}
                         className="block truncate transition-colors"
@@ -981,8 +987,8 @@ export default async function OrderDetailPage({
                       </RowTitle>
                     ) : (
                       <RowTitle as="span" className="block truncate">
-                        {item.title ?? "Part"}{" "}
-                        <span className="text-ink-3">(listing removed)</span>
+                        {item.title ?? "Part"}
+                        {item.listing_id ? null : <span className="text-ink-3"> (listing removed)</span>}
                       </RowTitle>
                     )}
                     <RowMeta as="span" className="block">

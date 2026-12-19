@@ -51,6 +51,8 @@ describe("movement values, CSS and Motion", () => {
       ["arriveStep", "t-arrive-step"],
       ["tick", "t-tick"],
       ["send", "t-send"],
+      ["develop", "t-develop"],
+      ["turnTo", "t-turn-to"],
     ];
     for (const [motion, name] of pairs) expect(durations[motion], `--${name}`).toBeCloseTo(ms(name), 6);
   });

@@ -62,6 +62,7 @@ import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
 import { showAskAgent } from "@/lib/agent/show-ask";
 import { QASection, type QAItem } from "./qa-section";
 import { profileHref } from "@/lib/profile-href";
+import { statusNow } from "@/lib/checkout-hold";
 
 /** What a listing that can't be bought says about itself — the same words
  *  the cart uses, never the raw status value. */
@@ -157,7 +158,7 @@ export default async function ListingPage({
   const agentMode = user && (await agentTabOpen()) ? await loadAgentMode(user.id) : "act";
 
   // Round 1: everything that needs only the listing id or the viewer.
-  const [{ data: listing, error: listingError }, { data: images, error: imagesError }, selectedVehicle] =
+  const [{ data: row, error: listingError }, { data: images, error: imagesError }, selectedVehicle] =
     await Promise.all([
       loadListing(id),
       loadListingImages(id),
@@ -166,8 +167,13 @@ export default async function ListingPage({
   // A read that failed is not a part that doesn't exist: it goes to the
   // error page, which offers Retry, and only "no such part" is a 404.
   if (listingError) throw new Error("The part couldn't be read.");
-  if (!listing) notFound();
-  const isOwn = user?.id === listing.seller_id;
+  if (!row) notFound();
+  const isOwn = user?.id === row.seller_id;
+  // Walk-through issue 2: the viewer's own checkout may be what holds it.
+  const ownHolds = row.status === "reserved" && !isOwn ? await loadOwnCheckoutHolds(user?.id ?? null) : new Map<string, CheckoutHold>();
+  // Another checkout's hold past its time is over: the part is for sale, and
+  // the checkout or offer that follows gives it back first.
+  const listing = ownHolds.has(row.id) ? row : { ...row, status: statusNow(row) };
   // Photos that didn't load are said, with Try again, never as a part with
   // no photographs (round 9, finding 20).
   if (imagesError) reportError("[listing] photos failed to load", { id, imagesError });
@@ -347,10 +353,7 @@ export default async function ListingPage({
   // Walk-through issues 1 and 2: whether this viewer can buy the part, and
   // what to say when they can't (the seller can't be paid yet; their own
   // checkout is holding it).
-  const [unpaidSellers, ownHolds] = await Promise.all([
-    isActive && !isOwn ? sellersNotTakingPayment([listing.seller_id]) : Promise.resolve(new Set<string>()),
-    listing.status === "reserved" && !isOwn ? loadOwnCheckoutHolds(user?.id ?? null) : Promise.resolve(new Map<string, CheckoutHold>()),
-  ]);
+  const unpaidSellers = isActive && !isOwn ? await sellersNotTakingPayment([listing.seller_id]) : new Set<string>();
   const buyState = partBuyState({
     status: listing.status,
     isOwn,

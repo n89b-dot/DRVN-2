@@ -210,7 +210,7 @@ Where: `src/features/commerce/disputes.ts` (30 / 3 / 10 days),
 ## 4. Data held
 
 In short: account (email, username, display name, sign-in method), optional
-profile (bio, free-text location, country, links, avatar; and a region where
+profile (headline, free-text location, country, links, avatar; and a region where
 a member entered one before 8 December 2026, which is no longer asked for
 or public), cars (including VIN if added), photos, saves, likes, follows,
 listings, reviews, reports, messages (including photos), orders (name, delivery address, phone

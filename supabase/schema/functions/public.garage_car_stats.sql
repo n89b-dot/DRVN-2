@@ -19,8 +19,8 @@ AS $function$
   parts as (
     select
       l.source_car_id as car_id,
-      count(*) filter (where l.status = 'active')::integer as live,
-      count(*) filter (where l.status = 'reserved')::integer as held,
+      count(*) filter (where l.status = 'active' or (l.status = 'reserved' and l.reserved_until < now()))::integer as live,
+      count(*) filter (where l.status = 'reserved' and (l.reserved_until < now()) is not true)::integer as held,
       count(*) filter (where l.status = 'sold')::integer as sold,
       coalesce(sum((
         select count(*) from public.offers o

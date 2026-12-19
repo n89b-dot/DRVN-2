@@ -687,10 +687,6 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
   if (!displayName) return { error: "Display name is required." };
   if (displayName.length > 80) return { error: "Keep the display name under 80 characters." };
 
-  // No form asks for a bio (Neil, 18 Dec 2026: "Remove the field"), so a
-  // save never writes one: a bio written earlier is kept as it is, in the
-  // account's export and deleted with the account.
-
   const links = ["website", "instagram", "youtube"]
     .map((label) => ({ label, url: String(formData.get(`link_${label}`) ?? "").trim() }))
     .filter((l) => l.url)

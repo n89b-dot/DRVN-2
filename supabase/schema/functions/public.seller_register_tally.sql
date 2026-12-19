@@ -7,7 +7,8 @@ CREATE OR REPLACE FUNCTION public.seller_register_tally(p_seller uuid)
  SET search_path TO 'public', 'pg_temp'
 AS $function$
   with base as (
-    select l.status, exists (select 1 from public.live_listing_offers(l.id)) as under_offer
+    select case when l.status = 'reserved' and l.reserved_until < now() then 'active' else l.status end as status,
+      exists (select 1 from public.live_listing_offers(l.id)) as under_offer
     from public.listings l
     where l.seller_id = p_seller
       and p_seller = auth.uid()

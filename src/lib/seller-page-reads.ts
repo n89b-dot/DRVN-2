@@ -14,10 +14,12 @@ import { chunks, pagedRows } from "@/lib/supabase/paged-rows";
  */
 type Client = SupabaseClient<Database>;
 
-/** How many times the seller's live listings were opened, in total. */
+/** How many times the seller's live listings were opened, in total. Live as
+ *  seller_register_tally counts it: one held past its time is for sale. */
 export async function liveViewTotal(supabase: Client, sellerId: string): Promise<number | null> {
+  const now = new Date().toISOString();
   const { rows } = await pagedRows<{ id: string; view_count: number | null }, "id">((after, size) => {
-    const query = supabase.from("listings").select("id, view_count").eq("seller_id", sellerId).eq("status", "active").order("id").limit(size);
+    const query = supabase.from("listings").select("id, view_count").eq("seller_id", sellerId).or(`status.eq.active,and(status.eq.reserved,reserved_until.lt.${now})`).order("id").limit(size);
     return after === null ? query : query.gt("id", after);
   }, "id");
   return rows ? rows.reduce((sum, listing) => sum + (listing.view_count ?? 0), 0) : null;

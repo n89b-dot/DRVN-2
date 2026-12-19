@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   listing: vi.fn(),
   rpc: vi.fn(),
   allow: vi.fn(),
+  releaseLapsed: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -40,6 +41,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
+vi.mock("@/lib/payments/reservation-expiry", () => ({ releaseLapsedHolds: mocks.releaseLapsed }));
 
 import { makeOffer } from "./offer-actions";
 
@@ -120,4 +122,22 @@ it("refuses a below-minimum offer without naming the minimum", async () => {
 it("says so when the buyer has used their 3 offers on the part", async () => {
   mocks.rpc.mockResolvedValue({ data: null, error: { code: "OF001" } });
   await expect(makeOffer({}, form())).resolves.toEqual({ error: "You've used your 3 offers on this part." });
+});
+
+it("gives back a part held past its time, then sends the offer; one still held refuses it", async () => {
+  mocks.listing.mockResolvedValue({ data: { seller_id: "seller-1", status: "reserved", reserved_until: "2020-01-01T00:00:00Z", price_cents: 10000, shipping_mode: "seller" }, error: null });
+  mocks.releaseLapsed.mockResolvedValueOnce({ held: [] });
+  await expect(makeOffer({}, form())).resolves.toHaveProperty("ok");
+  expect(mocks.releaseLapsed).toHaveBeenCalledWith(undefined, { listingIds: ["listing-1"], buyerId: "buyer-1" });
+  expect(mocks.rpc).toHaveBeenCalledTimes(1);
+
+  mocks.releaseLapsed.mockResolvedValueOnce({ held: ["listing-1"] });
+  expect((await makeOffer({}, form())).error).toBe("We're still checking whether an earlier buyer paid for this. Try again in a few minutes. Your offer wasn't sent.");
+  expect(mocks.rpc).toHaveBeenCalledTimes(1);
+});
+
+it("a part still in someone's checkout takes no offer, and nothing is released", async () => {
+  mocks.listing.mockResolvedValue({ data: { seller_id: "seller-1", status: "reserved", reserved_until: "2999-01-01T00:00:00Z", price_cents: 10000, shipping_mode: "seller" }, error: null });
+  expect((await makeOffer({}, form())).error).toBe("Listing is not available.");
+  expect(mocks.releaseLapsed).not.toHaveBeenCalled();
 });

@@ -20,6 +20,30 @@ export function reservationHoldEndsAt(listings: { reserved_until: string | null 
 }
 
 /**
+ * A hold past its end is over (20261228100000), whether or not the expiry
+ * jobs have given the part back yet. A reserved part with no readable end is
+ * held.
+ */
+export function holdLapsed(listing: { status?: string | null; reserved_until?: string | null }, now = Date.now()): boolean {
+  if (listing.status !== "reserved" || !listing.reserved_until) return false;
+  return new Date(listing.reserved_until).getTime() < now;
+}
+
+/** Said when a hold past its time can't be given back yet: that buyer's payment
+ *  is still settling, or someone else's request is giving it back now. */
+export const STILL_HELD = "We're still checking whether an earlier buyer paid for this. Try again in a few minutes.";
+
+/** A listing's state as a reader is told it: for sale again once the hold on
+ *  it has run out. What is written to it is decided by the database, after
+ *  `releaseLapsedHolds` (payments/reservation-expiry.ts). */
+export function statusNow<S extends string | null | undefined>(
+  listing: { status: S; reserved_until?: string | null },
+  now = Date.now()
+): S | "active" {
+  return holdLapsed(listing, now) ? "active" : listing.status;
+}
+
+/**
  * What is left on the hold, as one whole figure for the page's readout:
  * whole hours while there is at least one, then whole minutes. Nothing once
  * it has ended (the page still says when it releases).
