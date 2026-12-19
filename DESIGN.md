@@ -77,7 +77,7 @@ rounded:
 motion:
   press:  "80ms down, 180ms back, spring"
   small:  "spring: goes 4% past and returns"
-  large:  "settle: no overshoot, 520 to 640ms"
+  large:  "settle: no overshoot, 520 to 640ms; the large photo at a page's head, 900ms"
   fade:   "140 to 260ms"
 ---
 
@@ -216,6 +216,8 @@ DRVN should feel good to use, so things move when you touch them. Movement answe
 | Something is done | A tick draws itself where you pressed, in place of a message that floats up |
 | You send a message | It lifts into its place in the thread |
 | You open a part | Its photo grows into the part page's photo, and goes back the same way |
+| A car's large photo lands | It comes up from its grey block, as a print develops |
+| You choose a tab | Its panel rises into place |
 | You change page | A short cross-fade. The black pill travels down the menu |
 | You come from another section | The first screen rises into place, top first |
 | You change theme | A red line crosses the screen with the other theme behind it |
@@ -237,11 +239,13 @@ Each movement above is one of these, so the same thing moves the same way on eve
 | **Tick** | Something done says so where it was pressed: a tick draws itself along its stroke before the words. A step done while watched draws its tick over its numeral | 300ms settle | Button `done`, ActionFooter's done status, the worded Save and Follow, the cart square, Save search, Stepper |
 | **Send** | The member's own message, just sent, lifts into its place from 8px below and 96% | 360ms spring | The Messages thread. A thread opened is still |
 | **Arrive** | Coming to a section from another one (a link, not Back, a refresh, a tab or a filter), the first screen rises 8px into place, top first. Home has its own: its rows come in in reading order, a band's words from 18px to the right, a row of pills from 10px below | 520ms settle, 40ms apart, at most six steps; Home's 520 to 560ms settle, 34 to 50ms apart | Every page (PageFade), but the staff console, signing in, the legal pages and a part opened from its card. Home its own way |
+| **Develop** | The one large photo at the head of a page fades in from 3% larger as it lands; until then its grey block shows. A photo reached by Back, or whose link was only renewed, is still. Thumbnails, faces and photos in a list never develop | `--t-develop` 900ms settle | Media `develops`: CarHead (the Garage, a car's own page), ProfileHeader (the main car's photo). Not Manage, whose photo is small |
+| **Turn to** | The panel of the tab just chosen fades in and rises 8px into place. The panel a page opens on does not | `--t-turn-to` 420ms settle | SheetTabs: the Garage, a car's page, profiles, the agent. Not the staff console. The drawing rises 10px; the app rises 8, on the grid |
 | **Close** | An ending's marks (Home's six category shapes) rise 16px and turn from -24° into place as it comes into view | 720ms spring, 50ms apart (970ms for all six) | Yes: CategoryShapeRow `reveal`, on Home's end |
 
-- The first answer comes at once. Nothing a person waits on takes longer than about 700ms. An ending's marks may run longer, because nothing waits on them.
+- The first answer comes at once. Nothing a person waits on takes longer than about 700ms. An ending's marks and a photo developing may run longer, because nothing waits on them.
 - Things that arrive together come one after another, 28 to 50ms apart, in reading order, never more than six steps. Home's wall takes twelve, as the drawing does.
-- Rises are on the grid: 8px for words and rows, 12px for a row of a list, 16px for a band, 24px for a card.
+- Rises are on the grid: 8px for words, rows and a tab's panel, 12px for a row of a list, 16px for a band, 24px for a card.
 - The staff console moves only to press, choose, narrow, say and tick.
 - Small things spring. Large things settle without bouncing.
 - What leaves goes first and fast. What arrives comes after.
