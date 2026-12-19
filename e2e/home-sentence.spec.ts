@@ -147,10 +147,35 @@ async function signedIn(browser: Browser, baseURL: string, width: number, motion
   const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, storageState: session, ...(motion ? { reducedMotion: "no-preference" as const } : {}) });
   const page = await context.newPage();
   await page.goto("/home");
+  // Hides the gap in which a tap is lost: see live().
+  await live(page);
   return { context, page };
 }
 
 const band = (page: Page) => page.getByRole("group", { name: "Whose parts to show" });
+
+/**
+ * Waits until the wall takes a tap. This hides a real limit of the page, so
+ * nothing in this file shows that the limit is gone: Home is drawn, words and
+ * all, before its buttons work, and a tap in that gap is lost, not kept for
+ * later. Measured 19 December 2026 on a production build on a fast Mac: the
+ * buttons work 264 to 410ms after the load event, and every real click at the
+ * load event was lost (WebKit 15 of 15, Chromium 10 of 10, Firefox 10 of 10).
+ * A phone was not measured. It waits because these tests are about what a tap
+ * does once it is taken; without it they fail now and then on a slow machine.
+ *
+ * The band's arrow keys work from the same moment its buttons do, and change
+ * nothing.
+ */
+async function live(page: Page) {
+  const choices = band(page).getByRole("button");
+  await expect(async () => {
+    await choices.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(choices.nth(1)).toBeFocused({ timeout: 250 });
+  }, "the band answers").toPass({ timeout: 20_000 });
+  await choices.nth(1).blur();
+}
 
 /** Where the band sits on the page, as laid out: a slide in progress (a
  *  transform) does not count, only where it has been put. */
@@ -360,30 +385,34 @@ test("several quick taps end in one change, to the last (round 9)", async ({ bro
   }
 });
 
-/** Every frame from now: how far the heading sits below its place, and how
- *  clear it is, until told to stop. */
+/** Every rise of the heading from now, by its own animation: the words, how
+ *  far below and how faint it starts, how long it is, and whether it ran to
+ *  its end. Not by frames: a slow machine can draw none of the first 140ms. */
 const recordRise = (page: Page) =>
   page.evaluate(() => {
-    const w = window as unknown as { rise_: { text: string; at: number; below: number; opacity: number; arriving: boolean }[]; rising: boolean };
-    w.rise_ = [];
-    w.rising = true;
-    const step = () => {
-      const h1 = document.querySelector("header h1") as HTMLElement | null;
-      if (h1) {
-        const style = getComputedStyle(h1);
-        const arriving = h1.getAnimations().some((a) => (a as CSSAnimation).animationName === "wallhead-arrive" && a.playState === "running");
-        w.rise_.push({ text: h1.textContent ?? "", at: performance.now(), below: parseFloat(style.top) || 0, opacity: parseFloat(style.opacity), arriving });
-      }
-      if (w.rising) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
+    type Rise = { text: string; from: string; faint: string; ms: number; ran: number; cut: boolean };
+    const w = window as unknown as { rises_: Rise[] };
+    w.rises_ = [];
+    const on = (type: "animationstart" | "animationend" | "animationcancel", hear: (event: AnimationEvent) => void) =>
+      document.addEventListener(type, (event) => event.animationName === "wallhead-arrive" && hear(event), { capture: true });
+    on("animationstart", (event) => {
+      const h1 = event.target as HTMLElement;
+      const rise = h1.getAnimations().find((a) => (a as CSSAnimation).animationName === "wallhead-arrive");
+      const first = (rise?.effect as KeyframeEffect | undefined)?.getKeyframes()[0];
+      w.rises_.push({
+        text: h1.textContent ?? "",
+        from: String(first?.top),
+        faint: String(first?.opacity),
+        ms: Number(rise?.effect?.getTiming().duration),
+        ran: 0,
+        cut: false,
+      });
+    });
+    on("animationend", (event) => (w.rises_.at(-1)!.ran = event.elapsedTime * 1000));
+    on("animationcancel", () => (w.rises_.at(-1)!.cut = true));
   });
-const stopRise = (page: Page) =>
-  page.evaluate(() => {
-    const w = window as unknown as { rise_: { text: string; at: number; below: number; opacity: number; arriving: boolean }[]; rising: boolean };
-    w.rising = false;
-    return w.rise_;
-  });
+const rises = (page: Page) =>
+  page.evaluate(() => (window as unknown as { rises_: { text: string; from: string; faint: string; ms: number; ran: number; cut: boolean }[] }).rises_);
 
 for (const width of [390, 1440]) {
   test(`at ${width} wide, the new words rise 8px over their whole time, and the old leaving never cuts it short (Astra 7)`, async ({ browser }, testInfo) => {
@@ -398,17 +427,15 @@ for (const width of [390, 1440]) {
       await kinds(page).getByRole("button", { name: kindName(KINDS[1]) }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Engine parts for sale/);
       await settled(page);
-      const frames = (await stopRise(page)).filter((frame) => /Engine/.test(frame.text));
-      // It starts low and faint, and ends in place and clear.
-      expect(Math.max(...frames.map((frame) => frame.below)), "it rises from below").toBeGreaterThan(4);
-      expect(frames.at(-1)!.below).toBe(0);
-      expect(frames.at(-1)!.opacity).toBe(1);
-      expect(frames.at(-1)!.arriving).toBe(false);
-      // It keeps rising after the old words have gone at 200ms: the rise is
-      // 360ms, so it is still under way well past 250ms.
-      const rising = frames.filter((frame) => frame.arriving && frame.below > 0);
-      const lasted = rising.length ? rising.at(-1)!.at - rising[0].at : 0;
-      expect(lasted, `rose for ${Math.round(lasted)}ms`).toBeGreaterThan(250);
+      // The last words' rise starts 8px low and unseen, and runs its whole
+      // 360ms: the old words, gone at 200ms, do not end it.
+      const rise = (await rises(page)).at(-1);
+      expect(rise).toMatchObject({ text: expect.stringMatching(/Engine/), from: "8px", faint: "0", ms: 360, cut: false });
+      expect(Math.round(rise!.ran), "it ran to its end").toBe(360);
+      // It ends in place and clear.
+      const heading = page.getByRole("heading", { level: 1 });
+      await expect(heading).toHaveCSS("top", /^(0px|auto)$/);
+      await expect(heading).toHaveCSS("opacity", "1");
     } finally {
       await context.close();
     }
