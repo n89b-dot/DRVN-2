@@ -393,26 +393,45 @@ const recordRise = (page: Page) =>
     type Rise = { text: string; from: string; faint: string; ms: number; ran: number; cut: boolean };
     const w = window as unknown as { rises_: Rise[] };
     w.rises_ = [];
+    // Each event belongs to its own heading's rise, not to whichever is last.
+    const of = new WeakMap<EventTarget, Rise>();
     const on = (type: "animationstart" | "animationend" | "animationcancel", hear: (event: AnimationEvent) => void) =>
       document.addEventListener(type, (event) => event.animationName === "wallhead-arrive" && hear(event), { capture: true });
     on("animationstart", (event) => {
       const h1 = event.target as HTMLElement;
       const rise = h1.getAnimations().find((a) => (a as CSSAnimation).animationName === "wallhead-arrive");
       const first = (rise?.effect as KeyframeEffect | undefined)?.getKeyframes()[0];
-      w.rises_.push({
+      const risen: Rise = {
         text: h1.textContent ?? "",
         from: String(first?.top),
         faint: String(first?.opacity),
         ms: Number(rise?.effect?.getTiming().duration),
         ran: 0,
         cut: false,
-      });
+      };
+      w.rises_.push(risen);
+      of.set(h1, risen);
     });
-    on("animationend", (event) => (w.rises_.at(-1)!.ran = event.elapsedTime * 1000));
-    on("animationcancel", () => (w.rises_.at(-1)!.cut = true));
+    const over = (event: AnimationEvent, how: Partial<Rise>) => Object.assign(of.get(event.target!) ?? {}, how);
+    on("animationend", (event) => over(event, { ran: Math.round(event.elapsedTime * 1000) }));
+    on("animationcancel", (event) => over(event, { cut: true }));
   });
-const rises = (page: Page) =>
-  page.evaluate(() => (window as unknown as { rises_: { text: string; from: string; faint: string; ms: number; ran: number; cut: boolean }[] }).rises_);
+
+/** The rise of these words, once the browser has told its end or that it was
+ *  cut. Told, not only finished: on a slow machine the event comes up to
+ *  200ms after the animation is no longer running. One that is never over
+ *  fails here. */
+async function riseOf(page: Page, words: RegExp) {
+  const last = () =>
+    page.evaluate(() => (window as unknown as { rises_: { text: string; from: string; faint: string; ms: number; ran: number; cut: boolean }[] }).rises_.at(-1));
+  await expect
+    .poll(async () => {
+      const rise = await last();
+      return Boolean(rise && words.test(rise.text) && (rise.cut || rise.ran > 0));
+    }, "the rise of the new words is over")
+    .toBe(true);
+  return last();
+}
 
 for (const width of [390, 1440]) {
   test(`at ${width} wide, the new words rise 8px over their whole time, and the old leaving never cuts it short (Astra 7)`, async ({ browser }, testInfo) => {
@@ -426,12 +445,10 @@ for (const width of [390, 1440]) {
       await kinds(page).getByRole("button", { name: kindName(KINDS[0]) }).click();
       await kinds(page).getByRole("button", { name: kindName(KINDS[1]) }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Engine parts for sale/);
-      await settled(page);
       // The last words' rise starts 8px low and unseen, and runs its whole
       // 360ms: the old words, gone at 200ms, do not end it.
-      const rise = (await rises(page)).at(-1);
-      expect(rise).toMatchObject({ text: expect.stringMatching(/Engine/), from: "8px", faint: "0", ms: 360, cut: false });
-      expect(Math.round(rise!.ran), "it ran to its end").toBe(360);
+      expect(await riseOf(page, /Engine/)).toMatchObject({ from: "8px", faint: "0", ms: 360, ran: 360, cut: false });
+      await settled(page);
       // It ends in place and clear.
       const heading = page.getByRole("heading", { level: 1 });
       await expect(heading).toHaveCSS("top", /^(0px|auto)$/);
