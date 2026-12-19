@@ -100,10 +100,11 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
   await page.goto(`/marketplace?q=${prefix}`);
   await page.getByRole("button", { name: /Choose vehicle/ }).click();
   const sheet = page.getByRole("dialog", { name: "Choose a vehicle", exact: true });
-  await sheet.getByRole("combobox", { name: /^Make/ }).fill("BMW");
+  await sheet.getByRole("combobox", { name: "Car", exact: true }).fill("BMW");
   await sheet.getByRole("option", { name: "BMW", exact: true }).click();
-  await sheet.getByRole("combobox", { name: /^Model/ }).fill("330i");
+  await sheet.getByRole("combobox", { name: "Car", exact: true }).fill("330i");
   await sheet.getByRole("option", { name: "330i", exact: true }).click();
+  await expect(sheet.getByRole("button", { name: "330i, change the model", exact: true })).toBeVisible();
   // The sheet is above everything on the page: the parts' photos once drew
   // over "Use vehicle", and the top bar sat above the scrim.
   await expectPressReaches(sheet.getByRole("button", { name: /Use vehicle/ }), "Use vehicle");
@@ -112,7 +113,7 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
   await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
   await expect(partCards(page).getByText("Add your car's year to check", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Change vehicle/ }).click();
-  await sheet.getByLabel(/^Vehicle year/).fill("2018");
+  await sheet.getByLabel(/^Year/).fill("2018");
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
   await expect(partCards(page).getByText("Fits your 2018 BMW 330i", { exact: true })).toBeVisible();
   // A picture of the card with a seller-stated fit on the real Marketplace
@@ -130,7 +131,7 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
   }
   if (viewport) await page.setViewportSize(viewport);
   await page.getByRole("button", { name: /Change vehicle/ }).click();
-  await sheet.getByLabel(/^Vehicle year/).fill("2022");
+  await sheet.getByLabel(/^Year/).fill("2022");
   await sheet.getByRole("button", { name: /Use vehicle/ }).click();
   // Nothing for that year: the empty state says so for the car, and offers
   // to clear the car. The search words stay, so it doesn't promise every part.
@@ -248,10 +249,12 @@ test("catalog failure is recoverable, and keyboard focus returns to the vehicle 
   await page.goto(`/marketplace?q=${prefix}`);
   const choose = page.getByRole("button", { name: /Choose vehicle/ });
   await choose.click();
-  await expect(page.getByRole("alert").filter({ hasText: "Vehicle makes couldn’t be loaded." })).toBeVisible();
+  const car = page.getByRole("combobox", { name: "Car", exact: true });
+  await car.click();
+  await expect(page.getByRole("alert").filter({ hasText: "The list of cars couldn’t be loaded." })).toBeVisible();
   await page.unroute("**/api/vehicles/catalog/makes");
-  await page.getByRole("button", { name: /Retry vehicle list/ }).click();
-  await page.getByRole("combobox", { name: /^Make/ }).fill("BMW");
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await car.fill("BMW");
   await expect(page.getByRole("option", { name: "BMW", exact: true })).toBeVisible();
   await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
   await expect(choose).toBeFocused();

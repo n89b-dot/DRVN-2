@@ -106,6 +106,11 @@ export const RATE_LIMITS = {
   /** Where no address can be trusted every visitor shares one bucket, so it
    *  is a ceiling on the endpoint as a whole rather than on one person. */
   searchSuggestUnattributed: { action: "search-suggest-shared", limit: 600, windowSeconds: 60 },
+  /** The car picker's search as you type (/api/vehicles/catalog/search):
+   *  public and signed-out, answered from the list held in memory. Keyed
+   *  like autocomplete. */
+  carSearch: { action: "car-search", limit: 90, windowSeconds: 60 },
+  carSearchUnattributed: { action: "car-search-shared", limit: 600, windowSeconds: 60 },
   /** The fitment picker's model list for one make (/api/vehicles/models):
    *  public and signed-out, and a make never asked for before costs one call
    *  to the vehicle registry and a write. Keyed like autocomplete. */

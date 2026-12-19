@@ -93,7 +93,7 @@ Three things about design are product requirements, because they decide what peo
 
 | ID | Requirement | P |
 |---|---|---|
-| F-1 | The landing page's headline is **the parts marketplace for modified cars**. Its first screen has that headline, a search field, Shop all parts, Sell my parts and the categories. "What do you drive?" follows as a section of its own, then real parts for sale. The pitch leads with fit and buyer protection. The car a part came off is a supporting point lower down. A signed-in member who opens `/` goes to Home | P0 |
+| F-1 | The landing page's headline is **the parts marketplace for modified cars**. Its first screen has that headline, a search field, Shop all parts, Sell my parts and the categories. "What do you drive?" follows as a section of its own, with the car picker (M-1), then real parts for sale. The pitch leads with fit and buyer protection. The car a part came off is a supporting point lower down. A signed-in member who opens `/` goes to Home | P0 |
 | F-2 | The page's title and description say "parts marketplace for modified cars". The lockup is the wordmark alone | P1 |
 | F-3 | Onboarding ends on adding a car, with "Skip, just browsing". Skip goes to Home. After signing in, a person returns to where they were | P0 |
 
@@ -117,7 +117,7 @@ Three things about design are product requirements, because they decide what peo
 
 | ID | Requirement | P |
 |---|---|---|
-| M-1 | The page says what it is and that orders are protected. The vehicle control sits with the results. The main car is offered as the first choice and is never applied for the visitor | P1 |
+| M-1 | The page says what it is and that orders are protected. The vehicle control sits with the results. The main car is offered as the first choice and is never applied for the visitor. Any other car is chosen with the **car picker**: one field that shows the popular makes, then that make's popular models, with the rest behind "Show every make" and "Show every Volkswagen model". Typing finds any make or model in the list, and a make alone is enough ([decision](decisions/one-car-picker.md)) | P1 |
 | M-13 | Categories are the six category shapes with their names. No counts | P0 |
 | M-3 | Filters: category, brand, condition, price, ships from, fits my garage. Beside the results on a wide screen, in a sheet below that | P0 |
 | M-14 | **The part card.** Photo, save, add to cart, like. The car it came off, as a link. Title, price, condition and shipping cost or pickup. The fit line when there is one. The seller's photo and name. No rating, no small photo of the car, no description, no count of the seller's parts, no Buy now. Home's card is the same component, shorter: photo, save, price, like, title, and why it is there | P0 |
