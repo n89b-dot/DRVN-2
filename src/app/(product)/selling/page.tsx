@@ -27,7 +27,7 @@ import { getSellerLedger } from "@/lib/payments/ledger";
 import { getPayoutSetupState } from "@/lib/payments/connect";
 import { PAYOUT_SETUP_DEADLINE_DAYS } from "@/lib/payments/payout-readiness";
 import { liveViewTotal } from "@/lib/seller-page-reads";
-import { loadAgentNeedsCount, readOffersNeedingAttention } from "@/lib/shell-counts";
+import { loadAgentNeedsCount, readOfferAttentionByRole } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { reportError } from "@/lib/monitoring";
 import { agentTabOpen } from "@/lib/agent/beta";
@@ -56,7 +56,7 @@ export default async function SellingPage() {
   if (!user) redirect("/login");
 
   const [offersRead, tallyRes, questionsRes, toShipRes, ledgerRead, payoutSetup, soonestRes, viewTotal, recentRes, agentNeeds, carsRes, mainCarRes] = await Promise.all([
-    readOffersNeedingAttention(supabase, user.id),
+    readOfferAttentionByRole(supabase, user.id),
     supabase.rpc("seller_register_tally", { p_seller: user.id }),
     supabase.rpc("seller_open_questions", { p_seller: user.id }),
     supabase
@@ -116,10 +116,9 @@ export default async function SellingPage() {
 
   // A read that failed is reported and said as couldn't load, never as an
   // empty shop (R2-05, as Payouts does): null below means "not read".
-  const offersCount = offersRead ?? 0;
   // "Three offers waiting" is a number; "the oldest lapses in four hours" is
   // the reason to act on it.
-  const soonestOffer = offersCount > 0 ? soonestRes.data : null;
+  const soonestOffer = offersRead.received ? soonestRes.data : null;
   // In words, drawn on the server: no ticking clock with seconds in a
   // sentence, and nothing to fill in once the page has loaded.
   const lapsesIn = soonestOffer?.expires_at ? timeLeftSaid(soonestOffer.expires_at) : null;
@@ -165,7 +164,7 @@ export default async function SellingPage() {
   const ledger = ledgerRead.status === "ok" ? ledgerRead.ledger : null;
   const waitingCents = ledger ? ledger.heldCents + ledger.clearingCents + ledger.availableCents : 0;
 
-  const needs = needsYou({ offers: offersRead, questions: openQuestions, toDispatch: toShip });
+  const needs = needsYou({ offers: offersRead.received, counters: offersRead.made, questions: openQuestions, toDispatch: toShip });
 
   return (
     <PageFrame>
@@ -242,7 +241,7 @@ export default async function SellingPage() {
             ) : lapsesIn ? (
               `Answer these first: the oldest offer lapses in ${lapsesIn}.`
             ) : (
-              "Answer these first: buyers are waiting on them."
+              `Answer these first: ${offersRead.made ? "people" : "buyers"} are waiting on them.`
             )
           }
         >

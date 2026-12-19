@@ -1,5 +1,6 @@
 import type { StatusTone } from "@/components/commerce";
 import { dateSaid, timeLeftSaid } from "@/lib/format";
+import { offerUnexpired } from "@/lib/offer-live";
 import { formatPrice } from "@/lib/payments/fee";
 import { carTitle } from "@/lib/vehicles/label";
 
@@ -70,7 +71,7 @@ export function topLiveOffer<T extends LiveOffer>(offers: readonly T[], now: num
   const amount = (o: LiveOffer) => o.counter_amount_cents ?? o.amount_cents;
   for (const offer of offers) {
     if (offer.status !== "open" && offer.status !== "countered") continue;
-    if (offer.expires_at && Date.parse(offer.expires_at) <= now) continue;
+    if (!offerUnexpired(offer.expires_at, now)) continue;
     if (
       !best ||
       amount(offer) > amount(best) ||

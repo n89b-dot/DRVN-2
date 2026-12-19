@@ -20,7 +20,7 @@ import {
   SummaryLine,
   TileHead,
 } from "@/components/ui";
-import { readGuestOrders } from "@/lib/guest-checkout";
+import { readGuestReceiptForOrder, readGuestReceipts } from "@/lib/guest-checkout";
 import { formatPrice } from "@/lib/payments/fee";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -34,9 +34,10 @@ export const metadata = { title: "Order placed - DRVN" };
  * their money went through — the worst possible moment to demand an account.
  * This is the receipt for the checkout this browser just completed.
  *
- * Access is the HMAC-signed guest cookie, and it grants exactly the orders
- * named in it: the read is by `id IN (…)` from that cookie, so a forged or
- * replayed value resolves to nothing. Orders RLS is untouched — this route
+ * Access is one checkout's HMAC-signed receipt, and it grants exactly the
+ * orders named in it: the read is by `id IN (…)` from that cookie, so a forged
+ * or replayed value resolves to nothing. `?order=` picks which receipt; without
+ * it, the newest. Orders RLS is untouched — this route
  * reads through the admin client precisely because it must NOT widen what a
  * client role can see.
  *
@@ -46,9 +47,9 @@ export const metadata = { title: "Order placed - DRVN" };
 export default async function OrderPlacedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ placed?: string; processing?: string; skipped?: string }>;
+  searchParams: Promise<{ placed?: string; processing?: string; skipped?: string; order?: string | string[] }>;
 }) {
-  const { processing, skipped } = await searchParams;
+  const { processing, skipped, order } = await searchParams;
 
   const supabase = await createClient();
   const {
@@ -57,8 +58,10 @@ export default async function OrderPlacedPage({
   // A signed-in buyer has a real orders surface; this page is not for them.
   if (user) redirect("/orders");
 
-  const orderIds = await readGuestOrders();
-  if (!orderIds.length) redirect("/marketplace");
+  const orderIds = order === undefined
+    ? (await readGuestReceipts())[0]
+    : typeof order === "string" ? await readGuestReceiptForOrder(order) : null;
+  if (!orderIds) redirect("/marketplace");
 
   const admin = createAdminClient({ signPhotos: true }); // N455: shows listing photos
   const { data: orders } = await admin

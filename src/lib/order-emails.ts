@@ -4,6 +4,7 @@ import { emailTransport, type EmailTransport } from "@/lib/email/send";
 import { renderOrderEmail, type OrderEmailFacts, type OrderEmailKind } from "@/lib/email/order-messages";
 import { sendAdminAlert } from "@/lib/admin/alerts";
 import { reportError } from "@/lib/monitoring";
+import { lateCaptureState } from "@/lib/payments/order-refund-state";
 import { prefEnabled, type NotificationPrefKey } from "@/lib/notification-prefs";
 import { MAX_CART_ITEMS } from "@/lib/cart";
 import { siteUrl } from "@/lib/site";
@@ -96,9 +97,11 @@ const CHECKOUT_ABANDONED_REASON = /^checkout abandoned$/i;
  * out. `held` is 1 when the pass stopped for a provider fault. `limited` is
  * 1 when it stopped for a rate limit: that row is not in `retrying`, because
  * a rate limit is not the family failing. `repeatedKey` counts emails taken
- * as sent because the provider refused their key as already used.
+ * as sent because the provider refused their key as already used. `waiting`
+ * counts refund emails held because the money isn't back with the buyer yet:
+ * nothing is wrong with email, so they are not in `retrying` either.
  */
-export type OrderEmailTally = { claimed: number; sent: number; skipped: number; retrying: number; failed: number; errors: number; held: number; limited: number; repeatedKey: number };
+export type OrderEmailTally = { claimed: number; sent: number; skipped: number; retrying: number; failed: number; errors: number; held: number; limited: number; repeatedKey: number; waiting: number };
 
 type Claimed = {
   id: string;
@@ -159,7 +162,8 @@ async function facts(admin: Admin, row: Pick<Claimed, "order_id" | "recipient_id
     payoutDeadlineRefund: order.refund_cause === "payout_deadline",
     buyer: row.buyer,
     chargebackLost: order.refund_cause === "card_dispute_lost",
-    lateCaptureRefund: order.refund_cause === "late_capture",
+    // Second review, finding 11: the cause says why, the balance says whether.
+    lateCaptureRefund: lateCaptureState(order),
     cardDispute: Boolean(order.stripe_dispute_id),
     refundedCents: order.refunded_cents ?? 0,
     cancelledBecause: CHECKOUT_TIMEOUT_REASON.test(order.cancel_reason ?? "") ? "timeout" : CHECKOUT_ABANDONED_REASON.test(order.cancel_reason ?? "") ? "abandoned" : null,
@@ -207,7 +211,7 @@ export async function processOrderEmails(
     gapMs?: number;
   } = {},
 ): Promise<OrderEmailTally> {
-  const tally: OrderEmailTally = { claimed: 0, sent: 0, skipped: 0, retrying: 0, failed: 0, errors: 0, held: 0, limited: 0, repeatedKey: 0 };
+  const tally: OrderEmailTally = { claimed: 0, sent: 0, skipped: 0, retrying: 0, failed: 0, errors: 0, held: 0, limited: 0, repeatedKey: 0, waiting: 0 };
   let lastSendAt = -Infinity;
   if (!transport) {
     const { data, error } = await admin.rpc("skip_order_emails_email_off");
@@ -233,6 +237,10 @@ export async function processOrderEmails(
           tally.skipped += 1;
           continue;
         }
+        // The wait for the provider's pace comes before the order is read, so
+        // what the email says is true when it is sent.
+        const wait = lastSendAt + gapMs - Date.now();
+        if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
         const loaded = await facts(admin, row);
         if (!loaded) {
           // Never handed to the provider: the retry keeps its window (20261111150000).
@@ -240,9 +248,26 @@ export async function processOrderEmails(
           tally.retrying += 1;
           continue;
         }
+        if (row.kind === "order_refunded" && loaded.lateCaptureRefund === "pending") {
+          // Second review, finding 11: the refund this email confirms was
+          // taken back by the provider and hasn't been made again. Held, never
+          // handed to the provider, and tried again later; if it is still
+          // unpaid at the last try, an operator is told instead.
+          const status = await complete(admin, row, "retry", { error: "the refund is not complete", reason: "not_sent" });
+          if (status === "failed") {
+            tally.failed += 1;
+            reportError("[order-emails] a refund email was not sent: the refund is not complete", { id: row.id, orderId: row.order_id });
+            await sendAdminAlert({
+              kind: "order_email_failed",
+              title: "A buyer wasn't told about a refund that isn't complete",
+              detail: `${row.kind} for order ${row.order_id} (outbox row ${row.id}): the payment arrived after checkout ended and has not been fully returned, so the email saying it was is not sent. Finish the refund, then tell the buyer: no other email will.`,
+              orderId: row.order_id,
+              dedupKey: `order-email-failed:${row.id}`,
+            });
+          } else tally.waiting += 1;
+          continue;
+        }
         const message = renderOrderEmail(row.kind, loaded, { origin, guest: row.guest });
-        const wait = lastSendAt + gapMs - Date.now();
-        if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
         lastSendAt = Date.now();
         const outcome = await withTimeout<Awaited<ReturnType<EmailTransport["send"]>>>(
           transport.send({ to: row.email, ...message, idempotencyKey: `order-email/${row.id}` }),

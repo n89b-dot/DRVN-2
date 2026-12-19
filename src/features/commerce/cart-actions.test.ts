@@ -5,7 +5,7 @@ vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/cart", () => ({ MAX_CART_ITEMS: 50, getCartIds: mocks.get, setCartIds: mocks.set, removeCartIds: mocks.remove }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: mocks.user() } }) }, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.listing }) }) }) }) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
-vi.mock("@/lib/guest-checkout", () => ({ readGuestOrders: mocks.guestOrders }));
+vi.mock("@/lib/guest-checkout", () => ({ readGuestReceipts: mocks.guestOrders }));
 vi.mock("./checkout-release", () => ({ releaseCheckoutHolding: mocks.release }));
 vi.mock("@/lib/checkout-data", () => ({ loadOwnCheckoutHolds: mocks.holds }));
 vi.mock("@/lib/payments/connect", () => ({ sellersNotTakingPayment: mocks.unpaid }));
@@ -32,7 +32,7 @@ it("Edit cart: removing a part the buyer's checkout holds releases that checkout
 });
 it("Edit cart: a guest's held part is released through this browser's signed receipt", async () => {
   mocks.user.mockReturnValue(null);
-  mocks.guestOrders.mockResolvedValue(["order-guest"]);
+  mocks.guestOrders.mockResolvedValue([["order-guest"]]);
   mocks.release.mockResolvedValue({ outcome: "released" });
   await removeFromCart(form());
   expect(mocks.release).toHaveBeenCalledWith(expect.anything(), { listingId: "part", guestOrderIds: ["order-guest"] });
