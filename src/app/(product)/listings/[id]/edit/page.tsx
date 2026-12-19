@@ -32,11 +32,11 @@ import {
 import { integratedShippingEnabled } from "@/lib/shipping/provider";
 import type { ChecklistAnswer } from "@/lib/marketplace/grading";
 
-import { SellForm } from "../../../sell/sell-form";
 import { agentStepOpen } from "@/lib/agent/beta";
 import { loadAgentMode } from "@/lib/agent/member-mode";
 import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
 import { DeleteListing } from "../../delete-listing";
+import { EditListingForm } from "./edit-listing-form";
 import { soldFacts, soldHeadDate } from "./sold-facts";
 import { listingState } from "../../listing-view";
 import { reportError } from "@/lib/monitoring";
@@ -157,6 +157,9 @@ export default async function EditListingPage({
             </span>
           ) : null}
         </Block>
+        {/* Reserved can end in minutes. An edit open in this tab stays where
+            it is, out of sight, and comes back with the listing. */}
+        {listing.status === "reserved" && <EditListingForm key="edit" form={null} />}
         {foot}
       </FormPage>
     );
@@ -272,35 +275,44 @@ export default async function EditListingPage({
         </Alert>
       )}
 
+      {(agentParam === "mode" || agentParam === "closed") && (
+        <Alert title="Your agent isn't on yet" className="mb-6">
+          {agentParam === "mode"
+            ? "The listing saved, but your agent was set to Off or Suggest in Settings. Set it to Act within my limits, then save again."
+            : "The listing saved, but your agent wasn't available. Save again later to turn it on."}
+        </Alert>
+      )}
+
       {agentParam === "failed" && (
         <Alert title="Your agent isn't on yet" className="mb-6">
           The listing saved, but its agent limits didn&apos;t. Check the minimum and target under Price, then save again.
         </Alert>
       )}
 
-        <SellForm
-          agentBeta={agentBeta}
-          agentRefusal={agentRefusal}
-          agentStamp={agentBeta ? agentRead?.stamp ?? null : undefined}
-          listingAgent={
-            mandate
-              ? {
-                  targetCents: mandate.target_cents,
-                  style: mandate.style as "firm" | "balanced" | "flexible",
-                  acknowledged: Boolean(mandate.binding_acknowledged_at),
-                }
-              : null
-          }
-          cars={cars ?? []}
-          makes={makes.map((m) => m.name)}
-          userId={user.id}
-          drvnShipping={{
+      <EditListingForm
+        key="edit"
+        form={{
+          agentBeta,
+          agentRefusal,
+          agentStamp: agentBeta ? agentRead?.stamp ?? null : undefined,
+          listingAgent: mandate
+            ? {
+                targetCents: mandate.target_cents,
+                style: mandate.style as "firm" | "balanced" | "flexible",
+                acknowledged: Boolean(mandate.binding_acknowledged_at),
+              }
+            : null,
+          cars: cars ?? [],
+          makes: makes.map((m) => m.name),
+          userId: user.id,
+          drvnShipping: {
             enabled: integratedShippingEnabled(),
             profileReady: fulfillmentProfileReady(
               await loadFulfillmentProfile(user.id).catch(() => null),
             ),
-          }}
-          listing={{
+          },
+          suggestedPriceCents: suggestion,
+          listing: {
             id: listing.id,
             title: listing.title,
             description: listing.description,
@@ -316,7 +328,7 @@ export default async function EditListingPage({
               ChecklistAnswer
             > | null,
             part_number: listing.part_number,
-            price_cents: suggestion ?? listing.price_cents,
+            price_cents: listing.price_cents,
             shipping_cents: listing.shipping_cents ?? 0,
             shipping_mode: listing.shipping_mode ?? "flat",
             weight_oz: listing.weight_oz,
@@ -334,8 +346,9 @@ export default async function EditListingPage({
             images: (images ?? []).map((i) => ({ url: i.url, alt: i.alt, width: i.width ?? null, height: i.height ?? null })),
             fitments: fitments ?? [],
             alt_part_numbers: (altNumbers ?? []).map((n) => n.number),
-          }}
-        />
+          },
+        }}
+      />
 
       {/* With offers it is withdrawn, never deleted (N77); a withdrawn one
           with offers has nothing left to take down. */}

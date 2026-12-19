@@ -54,6 +54,7 @@ import { isLowConfidence } from "@/lib/mods/parse";
 
 import { checkListingEdit, createListing, updateListing, type SellState } from "./actions";
 import { editFingerprint, recoveredEditSaid, requestForEdit, settleEarlierEdits, type EditAsked, type EditCheck, type EditRequest } from "./edit-recovery";
+import { agentSent, NO_WORK, refreshedEdit, type EditSnapshot, type EditWork } from "./edit-snapshot";
 import { FitmentPicker, type FitmentRow } from "./fitment-picker";
 import { savedListingRedirect } from "./kept-copy";
 import { carTitle } from "@/lib/vehicles/label";
@@ -173,24 +174,7 @@ export type SellFormInitialValues = {
   };
 };
 
-export function SellForm({
-  cars,
-  makes,
-  userId,
-  listing,
-  initialValues,
-  canPublish = true,
-  drvnShipping,
-  defaultOfferFloorPct,
-  agentBeta = false,
-  agentRefusal = null,
-  agentStamp = "none",
-  listingAgent,
-  keep,
-  notice,
-  holding = false,
-  morePhotos,
-}: {
+type SellFormProps = {
   cars: {
     id: string;
     make?: string | null;
@@ -208,6 +192,12 @@ export function SellForm({
   canPublish?: boolean;
   /** Present when editing an existing listing. */
   listing?: ListingDraft;
+  /** A suggested price, filled in unsaved over the listing's own. Apart from
+   *  `listing`, whose price is always the saved one: a newer saved price
+   *  must never read as no change (third review, finding 2). */
+  suggestedPriceCents?: number | null;
+  /** An edit only: told whether there is work a refresh must not lose. */
+  onUnsaved?: (unsaved: boolean) => void;
   /** Seed values for a fresh listing (Garage → Sell, imported listing). */
   initialValues?: SellFormInitialValues;
   /** DRVN Shipping availability (0053): the flag/provider state plus whether
@@ -241,6 +231,82 @@ export function SellForm({
   /** Photos that arrive after the form is drawn (a kept copy's, loaded on a
    *  second try): added after the ones already there, twelve at most. */
   morePhotos?: GalleryImage[];
+};
+
+/**
+ * The listing form. Editing, it holds one read of the listing and its agent
+ * (EditSnapshot) and decides what a refresh of the page does to it
+ * (refreshedEdit): the fields, their version and the agent's stamp are
+ * replaced together or not at all.
+ */
+export function SellForm({ onUnsaved, ...props }: SellFormProps) {
+  const { listing, agentStamp = "none", listingAgent = null } = props;
+  const read: EditSnapshot | null = listing ? { listing, agentStamp, listingAgent } : null;
+  const [shown, setShown] = useState(read);
+  const [work, setWork] = useState<EditWork>(NO_WORK);
+  // Each copy of the form drawn: a new one starts from the snapshot shown.
+  const [drawn, setDrawn] = useState<{ copy: number; said?: SellState }>({ copy: 0 });
+  const unsaved = work.edited || work.busy || work.unsettled;
+  useEffect(() => onUnsaved?.(unsaved), [unsaved, onUnsaved]);
+  if (!read || !shown) return <SellFormFields {...props} />;
+
+  const replace = (said?: SellState) => {
+    setShown(read);
+    setWork(NO_WORK);
+    setDrawn({ copy: drawn.copy + 1, said });
+  };
+  const next = refreshedEdit(shown, read, work);
+  if (next === "adopt") {
+    setShown({ ...read, agentStamp: read.agentStamp ?? work.saved?.agentStamp ?? shown.agentStamp });
+  } else if (next === "replace") {
+    // Redrawn because of its own save (its agent step found other settings):
+    // what that save said is still said.
+    const { saved } = work;
+    replace(saved && saved.version === read.listing.updated_at ? saved.said : undefined);
+  }
+
+  return (
+    <SellFormFields
+      key={drawn.copy}
+      {...props}
+      {...shown}
+      said={drawn.said}
+      onWork={(change) =>
+        setWork((was) => ((Object.keys(change) as (keyof EditWork)[]).every((key) => was[key] === change[key]) ? was : { ...was, ...change }))
+      }
+      onReload={next === "moved" ? () => replace() : undefined}
+    />
+  );
+}
+
+function SellFormFields({
+  cars,
+  makes,
+  userId,
+  listing,
+  suggestedPriceCents,
+  initialValues,
+  canPublish = true,
+  drvnShipping,
+  defaultOfferFloorPct,
+  agentBeta = false,
+  agentRefusal = null,
+  agentStamp = "none",
+  listingAgent,
+  keep,
+  notice,
+  holding = false,
+  morePhotos,
+  said,
+  onWork,
+  onReload,
+}: Omit<SellFormProps, "onUnsaved"> & {
+  /** What the form this one replaced last said. */
+  said?: SellState;
+  /** An edit's work, as it happens (EditWork). */
+  onWork?: (change: Partial<EditWork>) => void;
+  /** The listing changed under unsaved work: nothing is saved until this is pressed. */
+  onReload?: () => void;
 }) {
   const prefill = initialValues;
   const importReview = initialValues?.importReview;
@@ -252,7 +318,7 @@ export function SellForm({
    *  typed and then puts it on the market. */
   const editingDraft = isEdit && listing?.status === "draft";
   const router = useRouter();
-  const [state, setState] = useState<SellState>({});
+  const [state, setState] = useState<SellState>(said ? { ok: said.ok, error: said.error } : {});
   const [pending, setPending] = useState(false);
   // Which button is saving: Save draft says so itself; Publish stays as it is.
   const [draftPending, setDraftPending] = useState(false);
@@ -306,6 +372,14 @@ export function SellForm({
   // they are asked about before the next save is called a conflict — the
   // seller's own save is never reported to them as somebody else's.
   const earlierEdits = useRef<string[]>([]);
+  // Counts what the member changes. A save that turns out to have gone
+  // through covers only what was in the form when it was sent: anything
+  // changed since is still unsaved (third review, finding 1).
+  const edits = useRef(0);
+  function edited() {
+    edits.current += 1;
+    onWork?.({ edited: true });
+  }
 
   const subcategories = CATEGORIES.find((c) => c.slug === category)?.subcategories ?? [];
   const money = (cents: number | null | undefined) =>
@@ -320,7 +394,7 @@ export function SellForm({
   // again — changing a price used to fail on a checkbox two sections away.
   // Touching the grade or any checklist answer clears it (below).
   const [attestAccurate, setAttestAccurate] = useState(Boolean(listing?.grade));
-  const [price, setPrice] = useState(listing ? money(listing.price_cents) : prefill?.price ?? "");
+  const [price, setPrice] = useState(listing ? money(suggestedPriceCents ?? listing.price_cents) : prefill?.price ?? "");
   // P-9: a seller default, applied to the FORM only. The listing keeps its
   // own offer_floor_cents, so changing the setting later never alters what
   // a live listing already accepts — that would be a silent repricing.
@@ -347,6 +421,13 @@ export function SellForm({
     if (!floorChosen.current) setFloor(suggestedFloorAt(value));
   };
   const [showFloor, setShowFloor] = useState(listing?.show_offer_floor ?? false);
+  // What the agent aims for, the asking price until the seller says otherwise.
+  const [agentTarget, setAgentTarget] = useState(() => money(listingAgent?.targetCents) || (listingAgent ? price : ""));
+  const [agentAck, setAgentAck] = useState(listingAgent?.acknowledged ?? false);
+  const turnAgent = (on: boolean) => {
+    setAgentOn(on);
+    if (on && !agentTarget) setAgentTarget(price);
+  };
   const [agentStyle, setAgentStyle] = useState<ListingAgentLimits["style"]>(listingAgent?.style ?? "balanced");
   const [shipping, setShipping] = useState(
     listing ? money(listing.shipping_cents ?? 0) : prefill?.shipping ?? money(0)
@@ -473,6 +554,13 @@ export function SellForm({
     height_in: "sell-height",
   };
 
+  /** A photo the member added, moved, described or removed. Measuring one
+   *  (below) changes nothing they did, so it doesn't come through here. */
+  function changeImages(change: (current: GalleryImage[]) => GalleryImage[]) {
+    edited();
+    setImages(change);
+  }
+
   // Upload queue (§S1): instant local previews, per-image status, retry —
   // three at a time, form editing uninterrupted. §S4 normalization included.
   const queue = useUploadQueue({
@@ -480,7 +568,7 @@ export function SellForm({
     pathPrefix: userId,
     maxBytes: 10 * 1024 * 1024,
     onUploaded: ({ url, width, height }) => {
-      setImages((u) => (u.some((img) => img.url === url) ? u : [...u, { url, alt: null, ...photoSize(width, height) }]));
+      changeImages((u) => (u.some((img) => img.url === url) ? u : [...u, { url, alt: null, ...photoSize(width, height) }]));
     },
   });
 
@@ -513,12 +601,15 @@ export function SellForm({
     const room = Math.max(0, MAX_PHOTOS - images.length - pendingUploads.length);
     const taken = Array.from(files).slice(0, room);
     setPhotoNote(taken.length < files.length ? "A listing takes up to 12 photos." : null);
-    if (taken.length) queue.addFiles(taken);
+    if (taken.length) {
+      edited();
+      queue.addFiles(taken);
+    }
   }
 
   /** Reorder is a swap with a neighbour; moving index 0 changes the cover. */
   function moveImage(index: number, direction: -1 | 1) {
-    setImages((current) => {
+    changeImages((current) => {
       const target = index + direction;
       if (target < 0 || target >= current.length) return current;
       const next = [...current];
@@ -529,7 +620,7 @@ export function SellForm({
 
   /** Promotes a photo straight to index 0 — the cover slot. */
   function makeCover(index: number) {
-    setImages((current) => {
+    changeImages((current) => {
       if (index <= 0 || index >= current.length) return current;
       const next = [...current];
       const [chosen] = next.splice(index, 1);
@@ -544,11 +635,11 @@ export function SellForm({
     // and unreferenced, so an already-published URL is never touched.
     const removed = images[index];
     if (removed) void deleteStagedIfUnconsumed(removed.url).catch(() => {});
-    setImages((current) => current.filter((_, i) => i !== index));
+    changeImages((current) => current.filter((_, i) => i !== index));
   }
 
   function updateAlt(index: number, alt: string) {
-    setImages((current) => current.map((img, i) => (i === index ? { ...img, alt } : img)));
+    changeImages((current) => current.map((img, i) => (i === index ? { ...img, alt } : img)));
   }
 
   const errorEntries = Object.entries(fieldErrors);
@@ -640,8 +731,9 @@ export function SellForm({
 
   /** An edit whose answer was lost: ask, read-only, whether it committed,
    *  and then what is in place: live or not, the agent's limits or not
-   *  (round 9, finding 11). The draft stays in the form whatever the answer. */
-  async function reconcileEdit(asked: EditAsked) {
+   *  (round 9, finding 11). The draft stays in the form whatever the answer.
+   *  `sentAt` is the count of edits the save was sent with. */
+  async function reconcileEdit(asked: EditAsked, sent: ReturnType<typeof agentSent>, sentAt: number) {
     const request = editRequest.current;
     if (!listing || !request) return;
     request.unconfirmed = true;
@@ -651,12 +743,15 @@ export function SellForm({
       // those can commit now.
       editRequest.current = null;
       earlierEdits.current = [];
-      setState({ ...recoveredEditSaid(asked, check), version: check.version, outcome: "saved" });
+      const said = recoveredEditSaid(asked, check);
+      setState({ ...said, version: check.version, outcome: "saved" });
+      onWork?.({ edited: edits.current !== sentAt, saved: { version: check.version, agent: sent, said } });
       // Live: the page is read again and shows it on the market.
       if (asked.publishing && check.live) router.refresh();
     } else {
       setState((previous) => ({
         version: previous.version,
+        agentStamp: previous.agentStamp,
         outcome: "unknown",
         error:
           check.outcome === "not_found"
@@ -709,11 +804,15 @@ export function SellForm({
     <Deck
       as="form"
       noValidate
-      onChange={(event) => noteWork(event.currentTarget)}
+      onChange={(event) => {
+        edited();
+        noteWork(event.currentTarget);
+      }}
       onClick={(event) => noteWork(event.currentTarget)}
       onSubmit={(event) => {
         event.preventDefault();
-        if (submitting.current) return;
+        // Reload is the only way on while the listing has changed under this work.
+        if (submitting.current || onReload) return;
         const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
         const errors = validate(formData);
         if (Object.keys(errors).length) {
@@ -751,22 +850,31 @@ export function SellForm({
           formData.set("request_id", request.id);
         }
         if (publishing) formData.set("publish", "1");
+        const sent = agentSent(formData);
+        const sentAt = edits.current;
         submitting.current = true;
         setPending(true);
+        onWork?.({ busy: true, edited: false });
         setDraftPending(formData.get("save_draft") !== null || (editingDraft && !publishing));
-        // Keep the last saved version: the next save expects it.
-        setState((previous) => ({ version: previous.version }));
+        // Keep the last saved version and the agent it left: the next save expects them.
+        setState((previous) => ({ version: previous.version, agentStamp: previous.agentStamp }));
         startSubmit(async () => {
           try {
             const next = await (isEdit ? saveEdit(formData) : createListing({}, formData));
             if (isEdit && next.outcome === "saved") {
               editRequest.current = null;
               earlierEdits.current = [];
+              if (next.version) {
+                onWork?.({ saved: { version: next.version, agentStamp: next.agentStamp, agent: sent, said: { ok: next.ok, error: next.error } } });
+              }
+            } else {
+              // Nothing is saved yet, so it is still the member's work to keep.
+              onWork?.({ edited: true });
             }
             // Refused as stale: this request didn't commit and never can.
             if (isEdit && next.outcome === "conflict") editRequest.current = null;
             if (publishing && next.outcome === "saved") {
-              setState((previous) => ({ ...next, version: next.version ?? previous.version }));
+              setState((previous) => ({ ...next, version: next.version ?? previous.version, agentStamp: next.agentStamp ?? previous.agentStamp }));
               // Live: the page is read again and shows it on the market.
               if (!next.error) router.refresh();
               return;
@@ -774,10 +882,11 @@ export function SellForm({
             setState((previous) => ({
               ...next,
               version: next.version ?? previous.version,
+              agentStamp: next.agentStamp ?? previous.agentStamp,
               // Said with the save's own reason, so no one wonders whether it went live.
               error: publishing && next.error && next.outcome !== "unknown" ? `${next.error} Nothing was published.` : next.error,
             }));
-            if (isEdit && next.outcome === "unknown") await reconcileEdit(asked);
+            if (isEdit && next.outcome === "unknown") await reconcileEdit(asked, sent, sentAt);
           } catch (error) {
             if (!isEdit && keep && savedListingRedirect(error)) {
               cancelWork();
@@ -785,14 +894,16 @@ export function SellForm({
             }
             unstable_rethrow(error);
             if (isEdit) {
-              setState((previous) => ({ version: previous.version, ...UNCONFIRMED_EDIT }));
-              await reconcileEdit(asked);
+              onWork?.({ edited: true });
+              setState((previous) => ({ version: previous.version, agentStamp: previous.agentStamp, ...UNCONFIRMED_EDIT }));
+              await reconcileEdit(asked, sent, sentAt);
             } else {
               setState({ error: "Couldn’t confirm the save. Your draft is still here; try again." });
             }
           } finally {
             submitting.current = false;
             setPending(false);
+            onWork?.({ busy: false, unsettled: Boolean(editRequest.current?.unconfirmed) || earlierEdits.current.length > 0 });
           }
         });
       }}
@@ -885,7 +996,7 @@ export function SellForm({
                 ids={images.map((img) => img.url)}
                 onReorder={(urls) => {
                   const byUrl = new Map(images.map((img) => [img.url, img]));
-                  setImages(urls.flatMap((url) => (byUrl.has(url) ? [byUrl.get(url)!] : [])));
+                  changeImages(() => urls.flatMap((url) => (byUrl.has(url) ? [byUrl.get(url)!] : [])));
                 }}
                 className={photoGridClass({ editing: true, coverFirst: true }, "!mt-0 m-0 list-none p-0")}
               >
@@ -1269,7 +1380,11 @@ export function SellForm({
                   }
                 : null;
             })()}
-            onCountChange={setFitmentCount}
+            onCountChange={(count) => {
+              // Told once as it draws, with the count it was given.
+              if (count !== fitmentCount) edited();
+              setFitmentCount(count);
+            }}
           />
           {issueFor("fitment") && <Note>{issueFor("fitment")}</Note>}
           <TextArea
@@ -1338,14 +1453,14 @@ export function SellForm({
           {agentBeta && agentStamp !== null && (
             <div className="agentblock">
               <HiddenField name="agent_present" value="1" />
-              <HiddenField name="agent_stamp" value={agentStamp} />
+              <HiddenField name="agent_stamp" value={state.agentStamp ?? agentStamp} />
               <div className="flex flex-wrap items-center gap-3">
                 <Checkbox
                   id="sell-agent_on"
                   name="agent_on"
                   checked={agentOn}
                   disabled={Boolean(agentRefusal) && !agentOn}
-                  onChange={(e) => setAgentOn(e.target.checked)}
+                  onChange={(e) => turnAgent(e.target.checked)}
                   label="Let DRVN handle offers"
                 />
                 <Badge>Beta</Badge>
@@ -1387,7 +1502,8 @@ export function SellForm({
                       name="agent_target"
                       label="Target"
                       inputMode="decimal"
-                      defaultValue={money(listingAgent?.targetCents) || price}
+                      value={agentTarget}
+                      onChange={(e) => setAgentTarget(e.target.value)}
                       prefix="$"
                       hint="What your agent aims for. Starts at your asking price."
                     />
@@ -1418,7 +1534,8 @@ export function SellForm({
                     <Checkbox
                       id="sell-agent_ack"
                       name="agent_ack"
-                      defaultChecked={listingAgent?.acknowledged ?? false}
+                      checked={agentAck}
+                      onChange={(e) => setAgentAck(e.target.checked)}
                       label="I understand my agent's counters are binding offers to sell at that price, within these limits."
                       hint="Asked once for this listing. Counters already sent stay binding if you change limits or turn it off."
                     />
@@ -1588,11 +1705,13 @@ export function SellForm({
           floating
           label={isEdit ? "Save listing" : "Publish listing"}
           aux={
-            isEdit
-              ? editSaid(listing?.status)
-              : publishBlocked
-                ? "Payouts needed to publish"
-                : "Draft, not public yet"
+            onReload
+              ? "Not saved"
+              : isEdit
+                ? editSaid(listing?.status)
+                : publishBlocked
+                  ? "Payouts needed to publish"
+                  : "Draft, not public yet"
           }
           auxLine={
             isEdit ? undefined : publishBlocked ? (
@@ -1607,24 +1726,31 @@ export function SellForm({
             )
           }
           status={
-            state.error
-              ? {
-                  kind: "error",
-                  message: state.needsOnboarding ? (
-                    <>
-                      {state.error} <TextLink href="/payouts">Set up payouts →</TextLink>
-                    </>
-                  ) : (
-                    state.error
-                  ),
-                }
-              : state.ok
-                ? { kind: "ok", message: state.ok }
-                : null
+            onReload
+              ? { kind: "error", message: LISTING_MOVED }
+              : state.error
+                ? {
+                    kind: "error",
+                    message: state.needsOnboarding ? (
+                      <>
+                        {state.error} <TextLink href="/payouts">Set up payouts →</TextLink>
+                      </>
+                    ) : (
+                      state.error
+                    ),
+                  }
+                : state.ok
+                  ? { kind: "ok", message: state.ok }
+                  : null
           }
           className={showChecklist ? "min-[901px]:mr-[calc(clamp(300px,31%,380px)+12px)]" : undefined}
         >
-          {(!isEdit || editingDraft) && (
+          {onReload && (
+            <Button type="button" variant="live" onClick={onReload}>
+              Reload latest listing
+            </Button>
+          )}
+          {!onReload && (!isEdit || editingDraft) && (
             <Button
               type="submit"
               // A draft being edited saves as it is: only a new listing asks
@@ -1636,7 +1762,7 @@ export function SellForm({
               {pending && draftPending ? "Saving…" : "Save draft"}
             </Button>
           )}
-          {commitButton}
+          {!onReload && commitButton}
         </ActionFooter>
       </fieldset>
     </Deck>
@@ -1660,6 +1786,9 @@ export function editSaid(status: string | undefined): string {
   }
 }
 
+/** Second review, finding 3: unsaved work is kept, and not saved over a change. */
+const LISTING_MOVED = "This listing changed since you opened it, so it can't be saved from here. Reload it to carry on. Your unsaved changes will be lost.";
+
 const UNCONFIRMED_EDIT: SellState = {
   error: "We couldn’t confirm the save. Checking its status…",
   outcome: "unknown",
@@ -1673,8 +1802,9 @@ const EARLIER_EDIT_UNCONFIRMED: SellState = {
   outcome: "rejected",
 };
 
-/** The newer of the version the page rendered with and the one the last save
- *  returned — whichever arrived last, the next save expects it. */
+/** The newer of the version this form was drawn or last adopted with and the
+ *  one its last save returned: the next save expects it. A refresh reaches
+ *  the first only through refreshedEdit, with the values it describes. */
 function latestVersion(rendered: string, saved: string | undefined): string {
   if (!saved) return rendered;
   return Date.parse(saved) >= Date.parse(rendered) ? saved : rendered;

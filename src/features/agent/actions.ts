@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 
-import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
+import { agentsBetaOn, agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
 import { memberContext } from "@/lib/agent/context";
 import { loadAgentMode } from "@/lib/agent/member-mode";
 import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
@@ -130,9 +130,17 @@ export type ListingAgentOutcome = AgentState & {
   stale?: boolean;
   /** No answer from the database, twice: whether it changed is unknown. */
   unknown?: boolean;
+  /** Refused for good on this save: the member's setting, or the agent closed. A new save may go through. */
+  refused?: "mode" | "closed";
+  /** The listing's agent as this save left it (listing_agent_snapshot's stamp); absent when it isn't known. */
+  stamp?: string;
 };
 
 const LISTING_AGENT_STALE = "Your agent settings changed. Open the listing to check them.";
+// Said in the past: the same save asked again later gets the same answer,
+// whatever the setting is by then (second review, finding 4).
+const LISTING_AGENT_MODE = "Your agent didn't change, because it was set to Off or Suggest in Settings. Set it to Act within my limits, then save again.";
+const LISTING_AGENT_CLOSED = "Your agent didn't change, because it wasn't available. Save again later to set it.";
 const LISTING_AGENT_UNKNOWN = "We couldn't confirm your agent's settings. Open the listing to check them.";
 
 /** A SQLSTATE or PostgREST code: the database (or its gateway) answered. */
@@ -140,21 +148,20 @@ const DATABASE_ANSWERED = /^([0-9A-Z]{5}|PGRST\d+)$/;
 
 export async function saveListingAgentForRequest(input: ListingAgentForRequest): Promise<ListingAgentOutcome> {
   const { supabase, user } = await requireUser();
-  if (!(await agentStepOpen("seller"))) return {};
-  if (input.on) {
-    const refused = await mandateRefusal(user.id);
-    if (refused) return { error: refused };
-    if (!input.acknowledgeBinding) return { error: "Confirm that your agent's counters are binding offers to sell." };
-  }
+  if (input.on && !input.acknowledgeBinding) return { error: "Confirm that your agent's counters are binding offers to sell." };
+  // Second review, finding 4: a refusal is the database's to make and record,
+  // so the same save is never applied later. It reads the member's setting and
+  // the seller step itself; only this environment's switch is told to it.
+  const request = { ...input, refuseOnly: !agentsBetaOn() };
   const run = { context: memberContext(user.id, "seller"), supabase };
   let answer: { result: ListingAgentRequestResult | null; code: string | null };
   try {
-    answer = await invokeCapability(applyListingAgentRequest, run, input);
+    answer = await invokeCapability(applyListingAgentRequest, run, request);
     // No answer at all: the first attempt may have committed. The same
     // request and the same choice again either answers from its record or
     // does the work once; it never does it twice.
     if (!answer.result && !(answer.code && DATABASE_ANSWERED.test(answer.code))) {
-      answer = await invokeCapability(applyListingAgentRequest, run, input);
+      answer = await invokeCapability(applyListingAgentRequest, run, request);
     }
   } catch (error) {
     if (error instanceof CapabilityError) return { error: "Check the minimum and target: both are whole dollar amounts above zero." };
@@ -168,7 +175,8 @@ export async function saveListingAgentForRequest(input: ListingAgentForRequest):
   }
   revalidatePath("/agent");
   if (result.code === "stale") return { error: LISTING_AGENT_STALE, stale: true };
-  if (result.code === "closed") return {};
+  if (result.code === "closed") return { error: LISTING_AGENT_CLOSED, refused: "closed" };
+  if (result.code === "AG009") return { error: LISTING_AGENT_MODE, refused: "mode", stamp: result.stamp };
   if (!result.ok && result.status === "paused") {
     // Readiness 71: the limits are saved, but the database refused to resume
     // it (a suspended account, a mandate that ended meanwhile); the agent
@@ -177,11 +185,12 @@ export async function saveListingAgentForRequest(input: ListingAgentForRequest):
     return {
       error: `Your agent's limits are saved, but it is still paused and isn't handling offers. ${agentError(result.resume_code ?? undefined, "Couldn't resume it. Try again.")}`,
       stillPaused: true,
+      stamp: result.stamp,
     };
   }
   if (!result.ok) {
     reportError("[agent] listing agent refused", { listingId: input.listingId, code: result.code ?? null });
-    return { error: agentError(result.code, "Couldn't save your agent's limits. Check the minimum and target.") };
+    return { error: agentError(result.code, "Couldn't save your agent's limits. Check the minimum and target."), stamp: result.stamp };
   }
   // Counted once: a replayed request did nothing new.
   if (!result.replayed && result.changed) {
@@ -189,8 +198,8 @@ export async function saveListingAgentForRequest(input: ListingAgentForRequest):
       ? { event: "agent_offers_enabled", props: { style: input.style, has_target: input.targetCents != null } }
       : { event: "agent_offers_disabled" });
   }
-  if (!input.on) return result.changed ? { ok: "Your agent stopped handling offers on this listing." } : {};
-  return { ok: "Your agent is handling offers on this listing." };
+  if (!input.on) return { ...(result.changed ? { ok: "Your agent stopped handling offers on this listing." } : {}), stamp: result.stamp };
+  return { ok: "Your agent is handling offers on this listing.", stamp: result.stamp };
 }
 
 /**

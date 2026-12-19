@@ -7052,6 +7052,7 @@ export type Database = {
           p_minimum_cents: number
           p_on: boolean
           p_payload_hash: string
+          p_refuse_only?: boolean
           p_request: string
           p_style: string
           p_target_cents: number

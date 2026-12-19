@@ -57,7 +57,8 @@ begin
   return jsonb_build_object(
     'listing_id', v_request.listing_id,
     'completed', v_request.completed_at is not null,
-    'fresh', v_inserted = 1
+    'fresh', v_inserted = 1,
+    'listing_version', v_request.listing_version
   );
 end;
 $function$;
