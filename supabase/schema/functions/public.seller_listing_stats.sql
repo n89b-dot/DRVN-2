@@ -39,7 +39,7 @@ AS $function$
     select b.* from base b
     where case p_register
       when 'live'  then b.status = 'active' and b.top_offer_cents is null
-      when 'offer' then b.top_offer_cents is not null
+      when 'offer' then b.status = 'active' and b.top_offer_cents is not null
       when 'all'   then true
       else b.status = p_register
     end
