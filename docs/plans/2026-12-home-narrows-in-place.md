@@ -101,7 +101,7 @@ The sentence says what the cards under it are:
 | What happened | What Home does |
 |---|---|
 | A new choice | Shows the preview, then takes the server's first page and cursor |
-| Back or Forward | Restores the kept wall and its place, then refreshes the first page and checks the kept cards |
+| Back or Forward | Restores the kept wall and its place, then checks every card on it, the first page's too (Next can hand back the page it kept). Until a card is read again its fit line keeps its room and says nothing |
 | Reading on | Reads on from the server's cursor, skipping cards already shown |
 
 - **Today's `actions.ts` refresh is not enough for this.** It refreshes marks, price and status, but can't say whether a card still belongs to the chosen kind, garage or followed sellers.

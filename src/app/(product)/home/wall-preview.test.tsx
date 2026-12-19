@@ -61,6 +61,8 @@ const INTERIOR: WallState = { whose: "all", cat: "interior", sub: null };
 
 let host: HTMLDivElement;
 let root: Root;
+/** The sentence's height changed, as the browser says it. */
+let resized: () => void = () => {};
 const goer: { go: ((next: WallState) => void) | null } = { go: null };
 function Goer() {
   const { go } = useWall();
@@ -77,6 +79,7 @@ function draw(state: WallState, said: SaidPiece[], cards: WallCard[] = WALL, { i
         <Navigating />
         <Goer />
         <WallSentence said={said} />
+        <div data-below="band" />
         <WallAnswer>
           <WallParts key={wallHref(state)} viewer="member-1" identity={"d".repeat(64)} initialCards={cards} initialCursor={cursor} initialIncomplete={incomplete} end={{ said: [], wider: [] }} />
         </WallAnswer>
@@ -94,7 +97,13 @@ beforeEach(() => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
-      observe() {}
+      constructor(callback: () => void) {
+        this.seen = callback;
+      }
+      seen: () => void;
+      observe(el: Element) {
+        if (el.classList.contains("wallhead__said")) resized = this.seen;
+      }
       unobserve() {}
       disconnect() {}
     },
@@ -219,21 +228,23 @@ describe("Home's preview at the tap (design C)", () => {
     expect(preview()).toBeNull();
     expect(shown()).toEqual(["e1", "w1", "e2", "b1", "e3", "w2"]);
     expect(heading()).toBe("Parts for sale");
+    // Drawn from what was kept, so all of it is read again (second review, 18).
+    expect(keptCards.mock.calls.at(-1)![2]).toEqual(["e1", "w1", "e2", "b1", "e3", "w2"]);
   });
 
-  it("and at the member's place: the scroll they made the choice from", async () => {
-    // jsdom lays nothing out: every tile at the page's top, seen from the scroll.
-    vi.mocked(window.scrollTo).mockImplementation(((to: ScrollToOptions) => {
-      Object.defineProperty(window, "scrollY", { value: to.top, configurable: true });
-    }) as typeof window.scrollTo);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ top: -window.scrollY, height: 0 }) as DOMRect);
+  it("a preview cleared back to the wall is over: a later tap with nothing to show dims that wall, not the old preview", async () => {
+    draw(ALL_PARTS, [{ text: "Parts for sale", strong: true }]);
+    await choose(ENGINE);
+    await choose(ALL_PARTS);
+    expect(shown()).toEqual(["e1", "w1", "e2", "b1"]);
+    await choose(INTERIOR);
+    expect(preview()).toBeNull();
+    expect(shown()).toEqual(["e1", "w1", "e2", "b1"]);
+    expect(heading()).toBe("Parts for sale");
+  });
+
+  describe("the member's place", () => {
     const frames = new Map<number, FrameRequestCallback>();
-    let id = 0;
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => {
-      frames.set(++id, run);
-      return id;
-    });
-    vi.spyOn(window, "cancelAnimationFrame").mockImplementation((n) => void frames.delete(n));
     const runFrames = () => {
       const due = [...frames.values()];
       frames.clear();
@@ -244,7 +255,31 @@ describe("Home's preview at the tap (design C)", () => {
       await act(async () => window.dispatchEvent(new Event("scroll")));
       runFrames();
     };
-    try {
+    beforeEach(() => {
+      // jsdom lays nothing out: every tile at the page's top, seen from the scroll.
+      vi.mocked(window.scrollTo).mockImplementation(((to: ScrollToOptions) => {
+        Object.defineProperty(window, "scrollY", { value: to.top, configurable: true });
+      }) as typeof window.scrollTo);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ top: -window.scrollY, height: 0 }) as DOMRect);
+      frames.clear();
+      let id = 0;
+      vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => {
+        frames.set(++id, run);
+        return id;
+      });
+      vi.spyOn(window, "cancelAnimationFrame").mockImplementation((n) => void frames.delete(n));
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    });
+    const backToTheWall = () => {
+      act(() => root.render(<p>a part</p>));
+      vi.mocked(window.scrollTo).mockClear();
+      draw(ALL_PARTS, [{ text: "Parts for sale", strong: true }]);
+    };
+
+    it("a choice that comes to nothing after a preview is back at the scroll it was made from", async () => {
       draw(ALL_PARTS, [{ text: "Parts for sale", strong: true }]);
       await scrollTo(1630);
       await choose(ENGINE);
@@ -255,9 +290,81 @@ describe("Home's preview at the tap (design C)", () => {
       runFrames();
       expect(preview()).toBeNull();
       expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1630, behavior: "instant" });
+    });
+
+    it("clearing a pending filter that had a preview resumes recording (second review, 19)", async () => {
+      draw(ALL_PARTS, [{ text: "Parts for sale", strong: true }]);
+      await scrollTo(1630);
+      await choose(ENGINE);
+      await scrollTo(0);
+      await choose(ALL_PARTS);
+      expect(preview()).toBeNull();
+      await act(async () => navigation.finish());
+      act(() => void window.dispatchEvent(new Event("wheel")));
+      await scrollTo(900);
+      await choose(INTERIOR);
+      backToTheWall();
+      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 900, behavior: "instant" });
+    });
+
+    it("a third choice, made from the wall a cleared preview brought back, keeps the place for Back (second review, 19)", async () => {
+      draw(ALL_PARTS, [{ text: "Parts for sale", strong: true }]);
+      await scrollTo(1630);
+      await choose(ENGINE);
+      await choose(ALL_PARTS);
+      // Back on All parts at 1630, its answer still out.
+      await choose(INTERIOR);
+      act(() => void window.dispatchEvent(new Event("wheel")));
+      await scrollTo(0);
+      backToTheWall();
+      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1630, behavior: "instant" });
+    });
+  });
+
+  it("a first-page part being read again after a Back is never in a preview (second review, 18)", async () => {
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    let answer!: (value: unknown) => void;
+    keptCards.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    draw(ALL_PARTS, [{ text: "Parts for sale", strong: true }]);
+    await choose(ENGINE);
+    expect(preview()).toBeNull();
+    expect(answer).toBeDefined();
+  });
+
+  it("a tap's words and its answer may each move what is below; a dimmed preview and a Back may not (second review, 23)", async () => {
+    const cancel = vi.fn();
+    const animate = vi.fn(() => ({ cancel }));
+    (HTMLElement.prototype as unknown as { animate: unknown }).animate = animate;
+    let height = 80;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ top: 0, height }) as DOMRect);
+    const band = () => animate.mock.contexts.filter((el) => (el as unknown as HTMLElement).dataset?.below === "band").length;
+    const grow = (to: number) => {
+      height = to;
+      act(() => resized());
+    };
+    try {
+      draw(ALL_PARTS, [{ text: "Parts for sale", strong: true }]);
+      await choose(ENGINE);
+      grow(120);
+      expect(band()).toBe(1);
+      // Wheels has nothing of its own to show: the preview only dims.
+      await choose(WHEELS);
+      grow(80);
+      expect(band()).toBe(1);
+      await choose(ENGINE);
+      await act(async () => {
+        draw(ENGINE, [{ text: "Engine parts", strong: true }], [card("e9", "engine")]);
+        navigation.finish();
+      });
+      grow(120);
+      expect(band()).toBe(2);
+      act(() => void window.dispatchEvent(new PopStateEvent("popstate")));
+      draw(ALL_PARTS, [{ text: "Parts for sale", strong: true }]);
+      grow(80);
+      expect(band()).toBe(2);
     } finally {
+      delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate;
       vi.restoreAllMocks();
-      Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
     }
   });
 });
