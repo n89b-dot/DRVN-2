@@ -23,7 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/cart", () => ({ getCartIds: async () => ["a", "b"] }));
-vi.mock("@/lib/guest-checkout", () => ({ readGuestOrders: async () => [] }));
+vi.mock("@/lib/guest-checkout", () => ({ readGuestReceipts: async () => [], readGuestReceiptForOrder: async () => null }));
 vi.mock("@/lib/payments/connect", () => ({ sellersNotTakingPayment: mocks.unpaid }));
 
 import { loadCartSummary } from "./checkout-data";

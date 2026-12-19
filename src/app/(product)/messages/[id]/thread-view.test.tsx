@@ -46,7 +46,7 @@ function windowTo(last: number, size = 100, extra: TimelineMessage[] = []) {
   return all.slice(-size);
 }
 
-function draw(messages: TimelineMessage[], loadFailed = false) {
+function draw(messages: TimelineMessage[], loadFailed = false, viewingHistory = false) {
   act(() => {
     root.render(
       <ThreadView
@@ -63,7 +63,7 @@ function draw(messages: TimelineMessage[], loadFailed = false) {
         composerDefault={null}
         hasEarlier
         earliest={messages[0]?.created_at ?? null}
-        viewingHistory={false}
+        viewingHistory={viewingHistory}
         basePath="/messages/c1"
         initialTimeZone="UTC"
       />,
@@ -78,9 +78,16 @@ function scrollAway() {
   });
 }
 
+/** Calls that took the reader to the latest. jsdom draws nothing, so the end
+ *  of the thread is given a box for scrollToLatest to act on. */
+const toLatest = vi.fn();
+
 const button = () => [...host.querySelectorAll("button")].find((b) => /new message/i.test(b.textContent ?? ""));
 
 beforeEach(() => {
+  toLatest.mockClear();
+  Element.prototype.scrollIntoView = toLatest;
+  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -89,6 +96,8 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(Element.prototype, "scrollIntoView");
   Object.defineProperty(document.documentElement, "scrollHeight", { configurable: true, value: 0 });
 });
 
@@ -141,4 +150,75 @@ it("review finding 17: a first read that failed never says nothing was said", ()
   draw([], true);
   expect(host.textContent).toContain("We couldn't load these messages");
   expect(host.textContent).not.toContain("Nothing said yet");
+});
+
+// Second review, finding 15.
+it("a refresh with nothing new leaves a reader in history alone, even when the latest is their own", () => {
+  const thread = (extra: TimelineMessage[] = []) => windowTo(30, 100, [message(31, { sender_id: ME }), ...extra]);
+  draw(thread());
+  expect(toLatest).toHaveBeenCalledTimes(1);
+  scrollAway();
+  toLatest.mockClear();
+
+  // The 20-second refresh: the same messages in a new array, twice.
+  draw(thread());
+  draw(thread());
+  expect(toLatest).not.toHaveBeenCalled();
+  expect(button()).toBeUndefined();
+
+  // One comes in: counted, and the reader stays where they are.
+  draw(thread([message(32)]));
+  expect(button()?.textContent).toContain("1 new message");
+  expect(toLatest).not.toHaveBeenCalled();
+
+  // Their own, newly arrived, is followed and clears the count; once.
+  const sent = [message(32), message(33, { sender_id: ME })];
+  draw(thread(sent));
+  expect(toLatest).toHaveBeenCalledTimes(1);
+  expect(button()).toBeUndefined();
+  scrollAway();
+  draw(thread(sent));
+  expect(toLatest).toHaveBeenCalledTimes(1);
+});
+
+it("a reader at the latest is taken to a new message, and left alone by a refresh without one", () => {
+  draw(windowTo(30));
+  toLatest.mockClear();
+  draw(windowTo(30));
+  expect(toLatest).not.toHaveBeenCalled();
+  draw(windowTo(31));
+  expect(toLatest).toHaveBeenCalledTimes(1);
+  expect(button()).toBeUndefined();
+});
+
+// Second review, finding 16.
+it("back from earlier messages with nothing new: at the latest, no count, then counting again", () => {
+  const latest = () => windowTo(300);
+  const earlier = () => windowTo(200);
+  draw(latest());
+  scrollAway();
+  draw(earlier(), false, true);
+  scrollAway();
+  toLatest.mockClear();
+
+  draw(latest());
+  expect(button()).toBeUndefined();
+  expect(toLatest).toHaveBeenCalledTimes(1);
+
+  scrollAway();
+  draw(latest());
+  expect(button()).toBeUndefined();
+  draw(windowTo(301));
+  expect(button()?.textContent).toContain("1 new message");
+});
+
+it("back from earlier messages when that read fails: the next good read counts nothing", () => {
+  draw(windowTo(300));
+  scrollAway();
+  draw(windowTo(200), false, true);
+  // The earlier window stays on screen, at the latest's address.
+  draw([], true);
+  scrollAway();
+  draw(windowTo(300));
+  expect(button()).toBeUndefined();
 });

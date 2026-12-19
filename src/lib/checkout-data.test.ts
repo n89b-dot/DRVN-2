@@ -34,8 +34,12 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
-vi.mock("@/lib/cart", () => ({ getCartIds: vi.fn() }));
-vi.mock("@/lib/guest-checkout", () => ({ readGuestOrders: mocks.guestOrders }));
+vi.mock("@/lib/cart", () => ({ getCartIds: vi.fn(), MAX_CART_ITEMS: 50 }));
+vi.mock("@/lib/guest-checkout", () => ({
+  readGuestReceipts: mocks.guestOrders,
+  readGuestReceiptForOrder: async (id: string) =>
+    ((await mocks.guestOrders()) as string[][]).find((ids) => ids.includes(id)) ?? null,
+}));
 
 import { loadCheckoutResumeForOrder, loadInFlightCheckout, loadOwnCheckoutHolds } from "./checkout-data";
 
@@ -66,15 +70,15 @@ it("a signed-in buyer's held cart part finishes by its order; an accepted offer 
   });
 });
 
-it("a guest's held part resumes from this device's own checkout", async () => {
-  mocks.guestOrders.mockResolvedValue([ORDER]);
+it("second review finding 9: a guest's held part is finished by its own order, not whatever is in the cart", async () => {
+  mocks.guestOrders.mockResolvedValue([[ORDER]]);
   mocks.orders.mockReturnValue({
     data: [{ id: ORDER, origin_offer_id: null, order_items: [{ listing_id: "listing-1" }] }],
     error: null,
   });
 
   const hold = (await loadOwnCheckoutHolds(null)).get("listing-1");
-  expect(hold?.href).toBe("/checkout");
+  expect(hold?.href).toBe(`/checkout?guestOrder=${ORDER}`);
   expect(hold?.kind).toBe("cart");
   expect(hold?.reservedUntil).toBeNull();
 });
@@ -87,7 +91,7 @@ const CONTEXT = {
 
 it("resumes an order only through the buyer's own bound cart checkout, with its live orders and details", async () => {
   mocks.attempt.mockResolvedValue({
-    data: { checkout_context: CONTEXT, result: { orders: [{ order_id: ORDER }], skipped: [] } },
+    data: { checkout_context: CONTEXT, result: { orders: [{ order_id: ORDER, listing_ids: ["listing-1"] }], skipped: [] } },
     error: null,
   });
   mocks.orders.mockReturnValue({ data: [{ id: ORDER, status: "pending", origin_offer_id: null }], error: null });
@@ -101,6 +105,7 @@ it("resumes an order only through the buyer's own bound cart checkout, with its 
     state: "live",
     attempt: {
       orderIds: [ORDER],
+      listingIds: ["listing-1"],
       resume: expect.objectContaining({
         shipping: expect.objectContaining({ line1: "10 Main Street" }),
         quoteIds: { "listing-1": "quote-1" },
@@ -159,7 +164,7 @@ it("review finding 10: an in-flight checkout's basket is one attempt's orders, a
   expect(mocks.filters).toContainEqual(["is", "origin_offer_id", null]);
 
   // A guest's orders must all be on this browser's receipt.
-  mocks.guestOrders.mockResolvedValue([ORDER]);
+  mocks.guestOrders.mockResolvedValue([[ORDER]]);
   expect(await loadInFlightCheckout(null, [ORDER, second])).toBeNull();
   expect(await loadInFlightCheckout("buyer-1", [])).toBeNull();
 });

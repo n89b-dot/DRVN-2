@@ -1,10 +1,11 @@
 import type { ShippingDetails } from "@/features/commerce/action-types";
 import type { Json } from "@/lib/database.types";
-import { getCartIds } from "@/lib/cart";
+import { getCartIds, MAX_CART_ITEMS } from "@/lib/cart";
 import { cartCheckoutRequestKey } from "@/lib/checkout-key";
-import { readGuestOrders } from "@/lib/guest-checkout";
+import { readGuestReceiptForOrder, readGuestReceipts } from "@/lib/guest-checkout";
 import { sellersNotTakingPayment } from "@/lib/payments/connect";
 import { platformFeeCents } from "@/lib/payments/fee";
+import { sameOrders } from "@/lib/same-orders";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -62,14 +63,15 @@ export async function loadInFlightCheckout(
   /** Review finding 10: exactly one checkout attempt's orders. Its basket
    *  and totals are those orders' and nothing else's, so two unfinished
    *  checkouts are never added together. A member's must be theirs; a
-   *  guest's must all be named by this browser's signed receipt. */
-  onlyOrderIds: string[]
+   *  guest's must be exactly one of this browser's signed receipts. */
+  onlyOrderIds: string[],
+  /** The parts that checkout reserved: each must be read back. */
+  listingIds: string[] = []
 ): Promise<CartSummary | null> {
   const wanted = [...new Set(onlyOrderIds)];
   if (!wanted.length) return null;
   if (!userId) {
-    const receipt = new Set(await readGuestOrders());
-    if (!wanted.every((id) => receipt.has(id))) return null;
+    if (!sameOrders((await readGuestReceiptForOrder(wanted[0])) ?? [], wanted)) return null;
   }
 
   const admin = createAdminClient({ signPhotos: true }); // N455: shows listing photos
@@ -93,17 +95,20 @@ export async function loadInFlightCheckout(
     .select("id, order_id, listing_id, title, price_cents, shipping_cents")
     .in("order_id", orders.map((o) => o.id));
   if (itemsError || !items?.length) return null;
-  if (!orders.every((order) => items.some((item) => item.order_id === order.id))) return null;
+  // Second review, finding 5: a basket with a line missing isn't the one
+  // being paid for.
+  if (!orders.every((order) => orderLinesAddUp(order, items.filter((item) => item.order_id === order.id)))) return null;
+  if (!listingIds.every((id) => items.some((item) => item.listing_id === id))) return null;
 
-  const listingIds = (items ?? [])
+  const itemListingIds = (items ?? [])
     .map((i) => i.listing_id)
     .filter((id): id is string => Boolean(id));
   const [{ data: images }, { data: sellers }] = await Promise.all([
-    listingIds.length
+    itemListingIds.length
       ? admin
           .from("listing_images")
           .select("listing_id, url, position")
-          .in("listing_id", listingIds)
+          .in("listing_id", itemListingIds)
           .order("position")
       : Promise.resolve({ data: [] }),
     admin
@@ -158,8 +163,21 @@ export async function loadInFlightCheckout(
   };
 }
 
+/** An order's lines come to the order's own figures. */
+export function orderLinesAddUp(
+  order: { subtotal_cents: number; shipping_cents: number; total_cents: number },
+  lines: { price_cents: number; shipping_cents: number | null }[]
+): boolean {
+  return (
+    lines.length > 0 &&
+    lines.reduce((sum, line) => sum + line.price_cents, 0) === order.subtotal_cents &&
+    lines.reduce((sum, line) => sum + (line.shipping_cents ?? 0), 0) === order.shipping_cents &&
+    order.subtotal_cents + order.shipping_cents === order.total_cents
+  );
+}
+
 /**
- * OS-W17 (N85): what a signed-in buyer's in-flight checkout was started
+ * OS-W17 (N85): what a buyer's in-flight checkout was started
  * with, so a reload can show the same delivery details and resume the same
  * payment with one press. Null when there's nothing live to resume.
  */
@@ -170,18 +188,26 @@ export type CheckoutResume = {
 };
 
 /** One live cart checkout attempt: its orders, and what it was started with. */
-export type LiveCartAttempt = { orderIds: string[]; resume: CheckoutResume };
+export type LiveCartAttempt = {
+  orderIds: string[];
+  /** The parts those orders reserved. */
+  listingIds: string[];
+  resume: CheckoutResume;
+};
+
+/** A guest's live checkout, proven by this browser's receipt for it. */
+export type LiveGuestAttempt = LiveCartAttempt & { buyerId: string; idempotencyKey: string };
 
 /**
  * Review finding 11: what looking up a checkout attempt found. `missing`: no
- * attempt (nothing to resume). `ended`: every order of it is over. `error`:
- * a failed read, a malformed attempt, or one that is part live and part
+ * attempt (nothing to resume). `ended`: every order of it is over (`paid`:
+ * because all of them were paid). `error`: a failed read, a malformed attempt, or one that is part live and part
  * over — nothing safe to resume, and nothing to redirect to either.
  */
-export type AttemptLookup =
-  | { state: "live"; attempt: LiveCartAttempt }
+export type AttemptLookup<Attempt = LiveCartAttempt> =
+  | { state: "live"; attempt: Attempt }
   | { state: "missing" }
-  | { state: "ended" }
+  | { state: "ended"; paid?: true }
   | { state: "error" };
 
 /** The signed-in buyer's checkout this browser started (its remembered key). */
@@ -243,7 +269,41 @@ export async function loadCheckoutResumeForOrder(userId: string | null, orderId:
   return liveResume(admin, userId, attempt);
 }
 
+/**
+ * Second review, findings 8 and 9: the guest checkout `orderId` belongs to.
+ * This browser's signed receipt is checked before anything is read, and the
+ * attempt must be the receipt's whole checkout: the same orders, one buyer,
+ * all live, none an accepted offer. The order id only selects.
+ */
+export async function loadGuestCheckoutForOrder(orderId: unknown): Promise<AttemptLookup<LiveGuestAttempt>> {
+  if (!isOrderId(orderId)) return { state: "missing" };
+  const receipt = await readGuestReceiptForOrder(orderId);
+  if (!receipt) return { state: "missing" };
+  const admin = createAdminClient();
+  const { data: order, error: orderError } = await admin.from("orders").select("buyer_id").eq("id", orderId).maybeSingle();
+  if (orderError) return { state: "error" };
+  if (!order?.buyer_id) return { state: "missing" };
+  const { data: attempt, error } = await admin
+    .from("purchase_attempts")
+    .select("idempotency_key, result, checkout_context")
+    .eq("buyer_id", order.buyer_id)
+    // A member's checkout has a request key, and is reopened signed in.
+    .is("checkout_request_key", null)
+    .contains("result", { orders: [{ order_id: orderId }] })
+    .maybeSingle();
+  if (error) return { state: "error" };
+  if (!attempt) return { state: "missing" };
+  const lookup = await liveResume(admin, order.buyer_id, attempt);
+  if (lookup.state !== "live") return lookup;
+  if (!sameOrders(lookup.attempt.orderIds, receipt)) return { state: "error" };
+  return {
+    state: "live",
+    attempt: { ...lookup.attempt, buyerId: order.buyer_id, idempotencyKey: attempt.idempotency_key },
+  };
+}
+
 const LIVE_ORDER_STATUSES = ["pending", "requires_action"];
+const UNPAID_ENDINGS = ["payment_failed", "cancelled"];
 
 async function liveResume(
   admin: ReturnType<typeof createAdminClient>,
@@ -273,14 +333,16 @@ async function liveResume(
   );
 
   const result = attempt.result;
-  const orderIds =
+  const reserved =
     result && typeof result === "object" && !Array.isArray(result) && Array.isArray(result.orders)
       ? result.orders.flatMap((order) =>
           order && typeof order === "object" && !Array.isArray(order) && typeof order.order_id === "string"
-            ? [order.order_id]
+            ? [{ orderId: order.order_id, listingIds: Array.isArray(order.listing_ids) ? order.listing_ids : [] }]
             : []
         )
       : [];
+  const orderIds = reserved.map((order) => order.orderId);
+  const listingIds = reserved.flatMap((order) => order.listingIds).filter((id): id is string => typeof id === "string");
   const ids = [...new Set(orderIds)];
   if (!ids.length || ids.length !== orderIds.length) return { state: "error" };
   // Review finding 10: the whole attempt, checked together. Every order must
@@ -294,9 +356,11 @@ async function liveResume(
   if (error || !Array.isArray(orders) || orders.length !== ids.length) return { state: "error" };
   if (orders.some((order) => order.origin_offer_id !== null)) return { state: "error" };
   const live = orders.filter((order) => LIVE_ORDER_STATUSES.includes(order.status));
-  if (!live.length) return { state: "ended" };
+  if (!live.length) {
+    return orders.some((order) => UNPAID_ENDINGS.includes(order.status)) ? { state: "ended" } : { state: "ended", paid: true };
+  }
   if (live.length !== ids.length) return { state: "error" };
-  return { state: "live", attempt: { orderIds: ids, resume: { shipping: resumeShipping, quoteIds } } };
+  return { state: "live", attempt: { orderIds: ids, listingIds, resume: { shipping: resumeShipping, quoteIds } } };
 }
 
 /**
@@ -322,7 +386,7 @@ export type CheckoutHold = {
  * has this reserved". Maps listing id → the hold, newest order first.
  */
 export async function loadOwnCheckoutHolds(userId: string | null): Promise<Map<string, CheckoutHold>> {
-  const guestOrderIds = userId ? [] : await readGuestOrders();
+  const guestOrderIds = userId ? [] : (await readGuestReceipts()).flat();
   const holds = new Map<string, CheckoutHold>();
   if (!userId && !guestOrderIds.length) return holds;
 
@@ -337,14 +401,14 @@ export async function loadOwnCheckoutHolds(userId: string | null): Promise<Map<s
   if (error || !data) return holds;
   for (const order of data) {
     const kind = order.origin_offer_id ? "offer" : "cart";
-    // A signed-in buyer's cart checkout resumes by its order, so the link
-    // works whether or not this device started it. A guest's resumes from
-    // this device's checkout-key cookie.
+    // A cart checkout is finished by its order, so the link opens that one
+    // whatever else is in the cart. A member's works on any device; a
+    // guest's, only with this browser's receipt for it.
     const href = kind === "offer"
       ? `/orders/${order.id}/checkout`
       : userId
         ? `/checkout?order=${order.id}`
-        : "/checkout";
+        : `/checkout?guestOrder=${order.id}`;
     for (const item of order.order_items ?? []) {
       if (!item.listing_id || holds.has(item.listing_id)) continue;
       const listing = Array.isArray(item.listings) ? item.listings[0] : item.listings;
@@ -398,6 +462,26 @@ export async function readCheckoutListings(
   };
 }
 
+/** Review finding 10: what was shown is not what can be bought now. */
+export const BASKET_CHANGED_MESSAGE =
+  "Your basket changed since this page loaded. Review your cart, then check out again. Nothing was charged.";
+
+/**
+ * Review finding 10: the parts the checkout page showed, as its form carries
+ * them. The one reading of them, for the shipping rates and the reservation
+ * alike (second review, finding 6). Null when the form carries none. An id
+ * here proves nothing: callers keep only those in the visitor's own cart.
+ */
+export function submittedBasket(formData: FormData): { ids: string[] | null; error?: string } {
+  const raw = formData.getAll("basket_id");
+  if (!raw.length) return { ids: null };
+  const ids = raw.map(String);
+  if (ids.length > MAX_CART_ITEMS || new Set(ids).size !== ids.length || !ids.every(isOrderId)) {
+    return { ids: null, error: BASKET_CHANGED_MESSAGE };
+  }
+  return { ids };
+}
+
 export type CheckoutListing = Awaited<ReturnType<typeof readCheckoutListings>>["eligible"][number];
 
 /**
@@ -407,8 +491,14 @@ export type CheckoutListing = Awaited<ReturnType<typeof readCheckoutListings>>["
 export async function loadCartSummary(buyerId: string | null): Promise<CartSummary> {
   const ids = await getCartIds();
   const supabase = await createClient();
+  return summarizeBasket(supabase, await readCheckoutListings(supabase, ids, buyerId));
+}
 
-  const { eligible: active, unavailable } = await readCheckoutListings(supabase, ids, buyerId);
+/** The lines and totals of parts already read as eligible. */
+export async function summarizeBasket(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  { eligible: active, unavailable }: Awaited<ReturnType<typeof readCheckoutListings>>
+): Promise<CartSummary> {
   const listingIds = active.map((l) => l.id);
   const sellerIds = [...new Set(active.map((l) => l.seller_id))];
 

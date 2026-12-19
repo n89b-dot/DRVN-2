@@ -51,8 +51,8 @@ export type OrderEmailFacts = {
   buyer: boolean;
   /** True when the "refund" is a card dispute the buyer's bank decided against the sale: the bank returns the money, DRVN does not. */
   chargebackLost: boolean;
-  /** True when the refund returned a payment that arrived after its checkout had ended (orders.refund_cause late_capture). Only the buyer is emailed. */
-  lateCaptureRefund?: boolean;
+  /** For a payment that arrived after its checkout had ended (orders.refund_cause late_capture): whether it is back with the buyer (`lateCaptureState`). Only the buyer is emailed. */
+  lateCaptureRefund?: "pending" | "refunded" | null;
   /** True when the dispute on the order is a card dispute raised through the buyer's bank, not a problem reported on DRVN. */
   cardDispute: boolean;
   /** Everything refunded on the order so far. */
@@ -210,6 +210,8 @@ function body(kind: OrderEmailKind, facts: OrderEmailFacts): Body {
       // Review finding 3: a payment that arrived after checkout had ended,
       // returned. There was never a sale to refund.
       if (facts.lateCaptureRefund) {
+        // Second review, finding 11: no caller can say money is back that isn't.
+        if (facts.lateCaptureRefund !== "refunded") throw new Error("The refund is not complete");
         return {
           subject: `Your payment for order ${ref} was refunded`,
           lines: [`Your payment for ${item} arrived after checkout ended.`, "It was returned to the card you used; banks usually show it within 5–10 business days."],
