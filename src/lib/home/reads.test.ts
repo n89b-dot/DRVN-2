@@ -604,7 +604,63 @@ describe("A wall is the one it was drawn as (night review, 6 and 7)", () => {
     db.fitments = [{ listing_id: "kept", make: "BMW", model: "M3", year_start: null, year_end: null }];
     const { identity } = await readWall(client(), ME, stateFrom({ whose: "following" }));
     const now = await keptFor({ whose: "following" }, identity, ["kept"]);
-    expect("cards" in now && now.cards[0]).toEqual(expect.objectContaining({ fit: null, shown_because: "You follow Seller s1" }));
+    expect("cards" in now && now.cards[0]).toEqual(expect.objectContaining({ fit: null, shown_because: "You follow Seller s1", tier: "followed" }));
+    // Unfollowed elsewhere since: they are not said to be followed, and this
+    // wall would not have the part (review of round two, finding 12).
+    db.follows = ["s2"];
+    const later = await keptFor({ whose: "following" }, identity, ["kept"]);
+    expect("cards" in later && later.cards[0].shown_because).toBeUndefined();
+    expect("cards" in later && [later.cards[0].tier, later.cards[0].fit]).toEqual([undefined, null]);
+  });
+
+  it("a kept part says the tier it was read in, on every wall, while nothing changes (review of round two, 12)", async () => {
+    db.follows = ["followed"];
+    db.sourceCars = [{ id: "donor", make: "bmw", model: "m3" }];
+    db.parts = [
+      part("stated", "s1", ["12-340", ...FOR_M3], { category: "engine" }),
+      part("ranged", "s1", ["12-340"], { category: "engine" }),
+      part("off-one", "s2", [], { source_car_id: "donor", source: ["12-340", ...FOR_M3], category: "engine" }),
+      part("theirs", "followed", [], { category: "engine" }),
+      part("rest", "s3", [], { category: "brakes" }),
+    ];
+    db.fitments = [
+      { listing_id: "stated", make: "BMW", model: "M3", year_start: null, year_end: null },
+      { listing_id: "ranged", make: "BMW", model: "M3", year_start: 1990, year_end: 1995 },
+    ];
+    for (const car of [M3, { ...M3, year: null }]) {
+      db.cars = [SILVIA, car];
+      for (const params of [{}, { cat: "engine" }, { whose: "car:m3" }, { whose: "following" }]) {
+        const wall = await readWall(client(), ME, stateFrom(params));
+        // The pretend garage reads a part stated for some years as fitting any; the real one does not.
+        const read = wall.cards.filter((card) => !(card.id === "ranged" && params.whose === undefined));
+        expect(read.length).toBeGreaterThan(0);
+        const now = await keptFor(params, wall.identity, ids(read));
+        const tiers = "cards" in now ? Object.fromEntries(now.cards.map((card) => [card.id, card.tier])) : null;
+        expect(tiers).toEqual(Object.fromEntries(read.map((card) => [card.id, card.tier])));
+      }
+    }
+  });
+
+  it("a kept part the wall would no longer have stands in no tier (review of round two, 12)", async () => {
+    db.cars = [M3];
+    db.parts = [part("kept", "s1", FOR_M3, { category: "engine" })];
+    db.fitments = [{ listing_id: "kept", make: "BMW", model: "M3", year_start: null, year_end: null }];
+    const tierOf = async (params: Params) => {
+      const { identity } = await readWall(client(), ME, stateFrom(params));
+      const now = await keptFor(params, identity, ["kept"]);
+      return "cards" in now ? (now.cards[0].tier ?? null) : "reset";
+    };
+    expect(await tierOf({ whose: "car:m3" })).toBe("stated");
+    // The seller removed the one fitment that matched.
+    db.fitments = [];
+    expect(await tierOf({ whose: "car:m3" })).toBeNull();
+    expect(await tierOf({})).toBe("newest");
+    // Listed under another kind since.
+    db.parts[0].category = "brakes";
+    expect(await tierOf({ cat: "engine" })).toBeNull();
+    // Its fitment not all read: nothing says where it stands.
+    db.fails = (_kind, name) => name === "listing_fitments";
+    expect(await tierOf({})).toBeNull();
   });
 });
 
