@@ -59,7 +59,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 | File | Applied to |
 | --- | --- |
-| `20261228120000_drop_profile_bio.sql` | not applied |
+| `20261228120000_drop_profile_bio.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
 
 ## December 28 — a returned part comes back to its seller as a draft
 
