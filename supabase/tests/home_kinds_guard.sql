@@ -134,7 +134,10 @@ begin
   -- 4. It stops once every kind asked about is seen, and that is complete.
   select k.kinds, k.complete into got, whole from public.home_car_kinds(array['engine/internals'], mk, mo_a, 2016, 1) k;
   if got is distinct from array['engine/internals'] or not whole then raise exception 'FAIL: seen all it was asked about: % (complete %)', got, whole; end if;
-  checks := checks + 1;
+  -- A kind asked about twice is one kind: it stops there too.
+  select k.kinds, k.complete into got, whole from public.home_car_kinds(array['engine/internals', 'engine/internals'], mk, mo_a, 2016, 1) k;
+  if got is distinct from array['engine/internals'] or not whole then raise exception 'FAIL: asked about one kind twice: % (complete %)', got, whole; end if;
+  checks := checks + 2;
 
   -- 5. The cap counts rows read. 60 newer parts of the model that do not fit
   --    2016: a walk of 50 rows reads none that do, and says it is not all.

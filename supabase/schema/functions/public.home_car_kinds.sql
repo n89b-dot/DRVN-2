@@ -9,14 +9,15 @@ AS $function$
 declare
   viewer uuid := auth.uid();
   most integer := least(greatest(coalesce(p_rows, 2000), 1), 10000);
-  wanted text[] := coalesce(p_kinds, '{}');
+  -- Each once: the walk stops when it has seen as many kinds as these.
+  wanted text[] := array(select distinct k from unnest(p_kinds) k where k is not null);
   make_name text;
   model_name text;
   part record;
   kind text;
   rows_read integer := 0;
 begin
-  if cardinality(wanted) > 100 then
+  if cardinality(p_kinds) > 100 then
     raise exception using errcode = '22023', message = 'At most 100 kinds at a time';
   end if;
   kinds := '{}';
