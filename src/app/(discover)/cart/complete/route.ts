@@ -2,8 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { removeCartIds } from "@/lib/cart";
 import { forgetCheckoutKey } from "@/lib/checkout-key";
-import { readGuestOrders } from "@/lib/guest-checkout";
+import { readGuestReceiptForOrder } from "@/lib/guest-checkout";
 import { getPaymentProvider } from "@/lib/payments/provider";
+import { sameOrders } from "@/lib/same-orders";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,7 +18,7 @@ import { CART_ERROR } from "../cart-errors";
  * still pending, and refreshing after the webhook shows it paid.
  *
  * Works for guests as well as members. A guest has no session, so the orders
- * they may act on come from the signed guest-checkout cookie instead of
+ * they may act on are the ones of a single signed checkout receipt instead of
  * `auth.uid()` — and they land on the public confirmation rather than
  * /orders, which would bounce them to /login the moment they'd paid.
  */
@@ -26,17 +27,18 @@ export async function GET(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const guestOrderIds = user ? [] : await readGuestOrders();
-
-  if (!user && !guestOrderIds.length) {
-    return NextResponse.redirect(new URL("/login", request.url));
-  }
-
   const intentId = request.nextUrl.searchParams.get("payment_intent");
   const orderIds = (request.nextUrl.searchParams.get("orders") ?? "")
     .split(",")
     .map((id) => id.trim())
     .filter(Boolean);
+  // Second review, finding 9: one checkout's receipt, for exactly the orders
+  // this payment is for. Never a mix of two checkouts this browser started.
+  const receipt = user || !orderIds.length ? null : await readGuestReceiptForOrder(orderIds[0]);
+
+  if (!user && !receipt) {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
 
   if (!intentId || !orderIds.length) {
     return NextResponse.redirect(new URL("/cart", request.url));
@@ -50,9 +52,9 @@ export async function GET(request: NextRequest) {
     .from("orders")
     .select("id, buyer_id, status, total_cents, currency")
     .in("id", orderIds);
-  const claimable = new Set(guestOrderIds);
+  const guestOwns = receipt !== null && sameOrders(receipt, orderIds);
   const ownOrderIds = (orders ?? [])
-    .filter((o) => (user ? o.buyer_id === user.id : claimable.has(o.id)))
+    .filter((o) => (user ? o.buyer_id === user.id : guestOwns))
     .map((o) => o.id);
   if (!ownOrderIds.length) {
     return NextResponse.redirect(new URL("/cart", request.url));
@@ -85,7 +87,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (status === "succeeded") {
-    if (!user) return NextResponse.redirect(new URL("/order-placed?placed=1", request.url));
+    if (!user) return NextResponse.redirect(new URL(`/order-placed?placed=1&order=${ownOrderIds[0]}`, request.url));
     const dest =
       ownOrderIds.length === 1 ? `/orders/${ownOrderIds[0]}?placed=1` : "/orders?view=purchases&placed=1";
     return NextResponse.redirect(new URL(dest, request.url));
@@ -94,7 +96,7 @@ export async function GET(request: NextRequest) {
   if (["requires_action", "processing", "requires_payment_method", "requires_confirmation", "requires_capture", "unknown"].includes(status)) {
     // Still settling (or the buyer abandoned 3DS). Show the pending order —
     // the webhook or the reservation sweeper will resolve it either way.
-    if (!user) return NextResponse.redirect(new URL("/order-placed?processing=1", request.url));
+    if (!user) return NextResponse.redirect(new URL(`/order-placed?processing=1&order=${ownOrderIds[0]}`, request.url));
     const dest =
       ownOrderIds.length === 1 ? `/orders/${ownOrderIds[0]}?processing=1` : "/orders?view=purchases&processing=1";
     return NextResponse.redirect(new URL(dest, request.url));

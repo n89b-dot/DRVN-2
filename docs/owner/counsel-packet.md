@@ -256,7 +256,7 @@ Derived from the code. "Status" says whether it is in use for the beta.
 ## 6. Cookies and consent
 
 Cookies set by DRVN: sign-in (`sb-…`, essential), cart (`drvn_cart`, 30
-days), guest checkout (`drvn_guest_orders` 6 hours, `drvn_checkout_identity`
+days), guest checkout (`drvn_guest_orders_…`, one for each checkout, 6 hours, `drvn_checkout_identity`
 24 hours, both signed), analytics choice (`drvn_analytics_consent`, 180
 days), display preferences (`ls-theme`, `ls-rail`, `ls-mkt`, one year), time
 zone (`drvn-tz`, one year). The browser also stores a short note of which

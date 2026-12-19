@@ -43,6 +43,7 @@ const mocks = vi.hoisted(() => ({
   holds: vi.fn(),
   eligible: vi.fn(),
   resumeForOrder: vi.fn(),
+  guestForOrder: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -53,7 +54,7 @@ vi.mock("@/lib/cart", () => ({ getCartIds: mocks.cartIds, removeCartIds: mocks.c
 vi.mock("@/lib/guest-checkout", () => ({
   guestCheckoutIdentity: mocks.guestIdentity,
   isPlausibleEmail: vi.fn(() => true),
-  setGuestOrders: vi.fn(),
+  setGuestReceipt: vi.fn(),
 }));
 vi.mock("./guest-buyer", () => ({ resolveGuestBuyer: mocks.guestBuyer, sendOrderAccessLink: vi.fn() }));
 vi.mock("@/lib/checkout-key", async (importOriginal) => ({
@@ -66,6 +67,7 @@ vi.mock("@/lib/checkout-data", async (importOriginal) => ({
   loadOwnCheckoutHolds: mocks.holds,
   readCheckoutListings: mocks.eligible,
   loadCheckoutResumeForOrder: mocks.resumeForOrder,
+  loadGuestCheckoutForOrder: mocks.guestForOrder,
 }));
 vi.mock("./checkout-release", () => ({ releaseCartCheckout: mocks.release }));
 vi.mock("@/lib/age-confirmation-record", () => ({ recordAgeConfirmation: mocks.recordAge }));
@@ -162,9 +164,9 @@ vi.mock("@/lib/supabase/admin", () => ({
   },
 }));
 
-import { checkoutCart, completeReservedOrder } from "./checkout-actions";
+import { checkoutCart, completeReservedOrder, startGuestCheckoutAgain } from "./checkout-actions";
 import { getStripeCustomerId } from "@/lib/payments/customers";
-import { guestCheckoutIdentity, isPlausibleEmail, setGuestOrders } from "@/lib/guest-checkout";
+import { guestCheckoutIdentity, isPlausibleEmail, setGuestReceipt } from "@/lib/guest-checkout";
 import { resolveGuestBuyer } from "./guest-buyer";
 import { freezeOrderShipping } from "./checkout-shipping";
 import { GUEST_HOLD_LIMIT_MESSAGE, GUEST_HOLD_TAKEN_MESSAGE } from "./guest-holds";
@@ -217,14 +219,14 @@ beforeEach(() => {
         shipping_cents: 500,
         platform_fee_cents: 550,
         total_cents: 5500,
-        listing_ids: ["listing-1"],
+        listing_ids: ["55555555-5555-4555-8555-0000000000a1"],
       }],
       skipped: [],
     },
     error: null,
   });
   mocks.cartFreeze.mockResolvedValue({ data: { ok: true, replayed: false }, error: null });
-  mocks.listingRead.mockResolvedValue({ data: [{ id: "listing-1", title: "Intercooler" }], error: null });
+  mocks.listingRead.mockResolvedValue({ data: [{ id: "55555555-5555-4555-8555-0000000000a1", title: "Intercooler" }], error: null });
   // By default the buyer can read what the admin client can.
   mocks.visibleRead.mockImplementation((...args: unknown[]) => mocks.listingRead(...args));
   mocks.plan.mockResolvedValue({ plan: { overrides: {}, quotes: new Map() } });
@@ -244,7 +246,18 @@ beforeEach(() => {
   mocks.release.mockResolvedValue({ outcome: "released" });
   mocks.rememberKey.mockResolvedValue(undefined);
   mocks.forgetKey.mockResolvedValue(undefined);
-  mocks.itemsRead.mockResolvedValue({ data: [], error: null });
+  // The order items purchase_begin wrote, one per part of what it answered.
+  mocks.itemsRead.mockImplementation(async (_column: string, orderIds: string[]) => {
+    const begun = await mocks.purchaseBegin.mock.results.at(-1)?.value;
+    const orders = (begun?.data?.orders ?? []) as { order_id: string; subtotal_cents: number; shipping_cents: number; listing_ids: string[] }[];
+    return {
+      data: orders.filter((order) => orderIds.includes(order.order_id)).map((order) => ({
+        id: `item-${order.order_id}`, order_id: order.order_id, listing_id: order.listing_ids[0], title: "Intercooler",
+        price_cents: order.subtotal_cents, shipping_cents: order.shipping_cents,
+      })),
+      error: null,
+    };
+  });
   mocks.guestIdentity.mockResolvedValue("guest:browser-1");
   mocks.guestBuyer.mockResolvedValue({ buyer: { id: "guest-1", created: false } });
   mocks.setCart.mockResolvedValue(undefined);
@@ -277,8 +290,12 @@ function cartHold(orderId: string, title: string | null = null) {
   return { kind: "cart", orderId, href: `/checkout?order=${orderId}`, title, reservedUntil: null };
 }
 
-function cartCheckoutForm(line1 = "10 Main Street") {
+/** The parts a checkout page showed, as its form carries them. */
+const PAGE_PARTS = ["55555555-5555-4555-8555-0000000000a1", "55555555-5555-4555-8555-0000000000a2"];
+
+function cartCheckoutForm(line1 = "10 Main Street", basket = PAGE_PARTS) {
   const form = new FormData();
+  for (const id of basket) form.append("basket_id", id);
   form.set("idempotency_key", "33333333-3333-4333-8333-333333333333");
   form.set("ship_name", "Buyer One");
   form.set("ship_line1", line1);
@@ -290,7 +307,7 @@ function cartCheckoutForm(line1 = "10 Main Street") {
 
 function durableCartAttempt(line1 = "10 Main Street", quoteId?: string) {
   const form = cartCheckoutForm(line1);
-  if (quoteId) form.set("quote_listing-1", quoteId);
+  if (quoteId) form.set("quote_55555555-5555-4555-8555-0000000000a1", quoteId);
   const shipping = {
     name: "Buyer One",
     line1,
@@ -306,14 +323,14 @@ function durableCartAttempt(line1 = "10 Main Street", quoteId?: string) {
     form,
     attempt: {
       idempotency_key: createHash("sha256")
-        .update(JSON.stringify(["user:buyer-1", "33333333-3333-4333-8333-333333333333", shipping, ["listing-1"]]))
+        .update(JSON.stringify(["user:buyer-1", "33333333-3333-4333-8333-333333333333", shipping, ["55555555-5555-4555-8555-0000000000a1"]]))
         .digest("hex"),
-      request_fingerprint: { ids: ["listing-1"], shipping: {} },
+      request_fingerprint: { ids: ["55555555-5555-4555-8555-0000000000a1"], shipping: {} },
       checkout_context: {
         version: 1,
         shipping,
         destinationHash: "destination-hash",
-        quoteIds: quoteId ? { "listing-1": quoteId } : {},
+        quoteIds: quoteId ? { "55555555-5555-4555-8555-0000000000a1": quoteId } : {},
       },
       result: {
         orders: [{
@@ -324,7 +341,7 @@ function durableCartAttempt(line1 = "10 Main Street", quoteId?: string) {
           shipping_cents: 500,
           platform_fee_cents: 550,
           total_cents: 5500,
-          listing_ids: ["listing-1"],
+          listing_ids: ["55555555-5555-4555-8555-0000000000a1"],
         }],
         skipped: [],
       },
@@ -357,7 +374,7 @@ it("N85: resumes the same reserved attempt after a reload instead of reporting n
   const { form, attempt } = durableCartAttempt();
   mocks.attemptRead.mockResolvedValue({ data: attempt, error: null });
   mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: "order-1", status: "pending" }], error: null });
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
 
   const result = await checkoutCart({}, form);
 
@@ -375,7 +392,7 @@ it("N86: Edit address releases the buyer's own hold and restarts the checkout fo
   const original = durableCartAttempt();
   mocks.attemptRead.mockResolvedValue({ data: original.attempt, error: null });
   mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: "order-1", status: "pending" }], error: null });
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
 
   const result = await checkoutCart({}, cartCheckoutForm("99 Changed Street"));
 
@@ -403,7 +420,7 @@ it("N86: a different shipping service releases and restarts rather than refusing
   const original = durableCartAttempt("10 Main Street", "quote-original");
   mocks.attemptRead.mockResolvedValue({ data: original.attempt, error: null });
   mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: "order-1", status: "pending" }], error: null });
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
 
   const result = await checkoutCart({}, durableCartAttempt("10 Main Street", "quote-changed").form);
 
@@ -422,16 +439,16 @@ it("walk-through issue 2: new parts beside the buyer's held checkout check out o
   const { form, attempt } = durableCartAttempt();
   mocks.attemptRead.mockResolvedValue({ data: attempt, error: null });
   mocks.replayOrdersRead.mockResolvedValue({
-    data: [{ id: "order-1", status: "pending", order_items: [{ listing_id: "listing-1" }] }],
+    data: [{ id: "order-1", status: "pending", order_items: [{ listing_id: "55555555-5555-4555-8555-0000000000a1" }] }],
     error: null,
   });
-  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1", "55555555-5555-4555-8555-0000000000a2"]);
 
   await checkoutCart({}, form);
 
   expect(mocks.release).not.toHaveBeenCalled();
   const begun = mocks.purchaseBegin.mock.calls[0][0] as Record<string, unknown>;
-  expect(begun.p_listing_ids).toEqual(["listing-2"]);
+  expect(begun.p_listing_ids).toEqual(["55555555-5555-4555-8555-0000000000a2"]);
   expect(begun.p_idempotency_key).not.toBe(attempt.idempotency_key);
 });
 
@@ -443,23 +460,23 @@ it("walk-through issue 2: a stale page's checkout pays for the new parts only, a
   const { form, attempt } = durableCartAttempt();
   mocks.attemptRead.mockResolvedValue({ data: attempt, error: null });
   mocks.replayOrdersRead.mockResolvedValue({
-    data: [{ id: "order-1", status: "pending", order_items: [{ listing_id: "listing-1", title: "Intercooler" }] }],
+    data: [{ id: "order-1", status: "pending", order_items: [{ listing_id: "55555555-5555-4555-8555-0000000000a1", title: "Intercooler" }] }],
     error: null,
   });
-  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1", "55555555-5555-4555-8555-0000000000a2"]);
   mocks.purchaseBegin.mockResolvedValue({
     data: {
       orders: [{
         order_id: "order-2", seller_id: "seller-1", currency: "USD",
         subtotal_cents: 8000, shipping_cents: 700, platform_fee_cents: 870, total_cents: 8700,
-        listing_ids: ["listing-2"],
+        listing_ids: ["55555555-5555-4555-8555-0000000000a2"],
       }],
       skipped: [],
     },
     error: null,
   });
-  mocks.itemsRead.mockResolvedValue({ data: [{ listing_id: "listing-2", title: "Downpipe", price_cents: 8000 }], error: null });
-  mocks.listingRead.mockResolvedValue({ data: [{ id: "listing-1", title: "Intercooler" }], error: null });
+  mocks.itemsRead.mockResolvedValue({ data: [{ id: "item-2", order_id: "order-2", listing_id: "55555555-5555-4555-8555-0000000000a2", title: "Downpipe", price_cents: 8000, shipping_cents: 700 }], error: null });
+  mocks.listingRead.mockResolvedValue({ data: [{ id: "55555555-5555-4555-8555-0000000000a1", title: "Intercooler" }], error: null });
 
   const result = await checkoutCart({}, form);
 
@@ -470,30 +487,30 @@ it("walk-through issue 2: a stale page's checkout pays for the new parts only, a
     breakdown: expect.objectContaining({
       goodsCents: 8000,
       shippingCents: 700,
-      lines: [{ id: "listing-2", title: "Downpipe", priceCents: 8000 }],
+      lines: [{ id: "55555555-5555-4555-8555-0000000000a2", title: "Downpipe", priceCents: 8000 }],
       held: ["Intercooler"],
     }),
   }));
 });
 
 it("walk-through issue 2: a part the buyer's own checkout holds is never reserved again by a cart checkout", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1", "55555555-5555-4555-8555-0000000000a2"]);
   mocks.replayOrdersRead.mockResolvedValue({
-    data: [{ id: "order-9", status: "pending", order_items: [{ listing_id: "listing-1" }] }],
+    data: [{ id: "order-9", status: "pending", order_items: [{ listing_id: "55555555-5555-4555-8555-0000000000a1" }] }],
     error: null,
   });
 
   await checkoutCart({}, cartCheckoutForm());
 
   expect(mocks.release).not.toHaveBeenCalled();
-  expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({ p_listing_ids: ["listing-2"] }));
+  expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({ p_listing_ids: ["55555555-5555-4555-8555-0000000000a2"] }));
 });
 
 it("N86: keeps the hold and starts nothing when the earlier payment can't be resolved", async () => {
   const original = durableCartAttempt();
   mocks.attemptRead.mockResolvedValue({ data: original.attempt, error: null });
   mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: "order-1", status: "pending" }], error: null });
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.release.mockResolvedValue({ outcome: "unresolved" });
 
   const result = await checkoutCart({}, cartCheckoutForm("99 Changed Street"));
@@ -507,7 +524,7 @@ it("N86: shows the order, not a second payment, when the released checkout had i
   const original = durableCartAttempt();
   mocks.attemptRead.mockResolvedValue({ data: original.attempt, error: null });
   mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: "order-1", status: "pending" }], error: null });
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.release.mockResolvedValue({ outcome: "settled" });
 
   await expect(checkoutCart({}, cartCheckoutForm("99 Changed Street"))).rejects.toThrow("redirect:/orders/order-1?placed=1");
@@ -521,7 +538,7 @@ it("N85: starts a new attempt when the remembered one has lapsed", async () => {
   const { form, attempt } = durableCartAttempt();
   mocks.attemptRead.mockResolvedValue({ data: attempt, error: null });
   mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: "order-1", status: "payment_failed" }], error: null });
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
 
   const result = await checkoutCart({}, form);
 
@@ -534,7 +551,7 @@ it("N85: starts a new attempt when the remembered one has lapsed", async () => {
 
 it("N85: a guest's lapsed attempt is not replayed either", async () => {
   mocks.auth.mockResolvedValue({ data: { user: null } });
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.attemptRead.mockResolvedValue({ data: { result: { orders: [{ order_id: "order-1" }], skipped: [] } }, error: null });
   mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: "order-1", status: "payment_failed" }], error: null });
   const form = cartCheckoutForm();
@@ -542,7 +559,7 @@ it("N85: a guest's lapsed attempt is not replayed either", async () => {
   form.set("age_confirmed", "yes");
   const shipping = { name: "Buyer One", line1: "10 Main Street", line2: null, city: "Detroit", postcode: "48201", country: "US", state: null, phone: null, isCollection: false };
   const lapsedKey = createHash("sha256")
-    .update(JSON.stringify(["guest:browser-1", FORM_KEY, shipping, ["listing-1"]]))
+    .update(JSON.stringify(["guest:browser-1", FORM_KEY, shipping, ["55555555-5555-4555-8555-0000000000a1"]]))
     .digest("hex");
 
   await checkoutCart({}, form);
@@ -554,13 +571,13 @@ it("N85: a guest's lapsed attempt is not replayed either", async () => {
 });
 
 it("N85: says the buyer's own checkout holds the parts, not that they sold", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.purchaseBegin.mockResolvedValue({
-    data: { orders: [], skipped: [{ listing_id: "listing-1", reason: "unavailable" }] },
+    data: { orders: [], skipped: [{ listing_id: "55555555-5555-4555-8555-0000000000a1", reason: "unavailable" }] },
     error: null,
   });
   mocks.replayOrdersRead.mockResolvedValue({
-    data: [{ id: "order-9", order_items: [{ listing_id: "listing-1" }] }],
+    data: [{ id: "order-9", order_items: [{ listing_id: "55555555-5555-4555-8555-0000000000a1" }] }],
     error: null,
   });
 
@@ -572,10 +589,10 @@ it("N85: says the buyer's own checkout holds the parts, not that they sold", asy
 });
 
 it("walk-through issue 1: a part whose seller can't be paid yet is refused in the product's words", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
-  mocks.listingRead.mockResolvedValue({ data: [{ id: "listing-1", title: "Intercooler", seller_id: "seller-unpaid" }], error: null });
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
+  mocks.listingRead.mockResolvedValue({ data: [{ id: "55555555-5555-4555-8555-0000000000a1", title: "Intercooler", seller_id: "seller-unpaid" }], error: null });
   mocks.purchaseBegin.mockResolvedValue({
-    data: { orders: [], skipped: [{ listing_id: "listing-1", reason: "unavailable" }] },
+    data: { orders: [], skipped: [{ listing_id: "55555555-5555-4555-8555-0000000000a1", reason: "unavailable" }] },
     error: null,
   });
   mocks.unpaid.mockResolvedValue(new Set(["seller-unpaid"]));
@@ -591,7 +608,7 @@ it("walk-through issue 1: a part whose seller can't be paid yet is refused in th
 it("N87: an empty cart on another device says the buyer's own checkout holds the parts", async () => {
   mocks.cartIds.mockResolvedValue([]);
   mocks.replayOrdersRead.mockResolvedValue({
-    data: [{ id: "order-9", order_items: [{ listing_id: "listing-1" }] }],
+    data: [{ id: "order-9", order_items: [{ listing_id: "55555555-5555-4555-8555-0000000000a1" }] }],
     error: null,
   });
 
@@ -609,7 +626,7 @@ it("N87: an empty cart on another device says the buyer's own checkout holds the
 // their own held checkout, resumed by its order, instead of being refused.
 it("walk-through issue 2: an empty cart while the buyer's own checkout holds the parts opens that checkout", async () => {
   mocks.cartIds.mockResolvedValue([]);
-  mocks.holds.mockResolvedValue(new Map([["listing-1", cartHold("11111111-1111-4111-8111-111111111111")]]));
+  mocks.holds.mockResolvedValue(new Map([["55555555-5555-4555-8555-0000000000a1", cartHold("11111111-1111-4111-8111-111111111111")]]));
 
   await expect(checkoutCart({}, cartCheckoutForm())).rejects.toThrow(
     "redirect:/checkout?order=11111111-1111-4111-8111-111111111111"
@@ -618,16 +635,16 @@ it("walk-through issue 2: an empty cart while the buyer's own checkout holds the
 });
 
 it("walk-through issue 2: a cart whose parts the buyer's own checkout holds opens that checkout, not a refusal", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.purchaseBegin.mockResolvedValue({
-    data: { orders: [], skipped: [{ listing_id: "listing-1", reason: "unavailable" }] },
+    data: { orders: [], skipped: [{ listing_id: "55555555-5555-4555-8555-0000000000a1", reason: "unavailable" }] },
     error: null,
   });
   mocks.replayOrdersRead.mockResolvedValue({
-    data: [{ id: "order-9", order_items: [{ listing_id: "listing-1" }] }],
+    data: [{ id: "order-9", order_items: [{ listing_id: "55555555-5555-4555-8555-0000000000a1" }] }],
     error: null,
   });
-  mocks.holds.mockResolvedValue(new Map([["listing-1", cartHold("11111111-1111-4111-8111-111111111111")]]));
+  mocks.holds.mockResolvedValue(new Map([["55555555-5555-4555-8555-0000000000a1", cartHold("11111111-1111-4111-8111-111111111111")]]));
 
   await expect(checkoutCart({}, cartCheckoutForm())).rejects.toThrow(
     "redirect:/checkout?order=11111111-1111-4111-8111-111111111111"
@@ -639,7 +656,7 @@ it("walk-through issue 2: a cart whose parts the buyer's own checkout holds open
 // (accepted offers included), not checkouts, and an accepted offer's hold
 // lasts a day: the refusal promises no count and no time.
 it("N88, review finding 13: unfinished-order refusal makes no checkout count or duration promise", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.purchaseBegin.mockResolvedValue({ data: null, error: { code: "P0001", message: "Too many unresolved checkouts" } });
 
   const result = await checkoutCart({}, cartCheckoutForm());
@@ -653,24 +670,24 @@ it("N88, review finding 13: unfinished-order refusal makes no checkout count or 
 });
 
 it("N485: the payment step's breakdown is what the server reserved, not the page-load cart", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1", "55555555-5555-4555-8555-0000000000a2"]);
   mocks.listingRead.mockResolvedValue({
-    data: [{ id: "listing-1", title: "Intercooler" }, { id: "listing-2", title: "Downpipe" }],
+    data: [{ id: "55555555-5555-4555-8555-0000000000a1", title: "Intercooler" }, { id: "55555555-5555-4555-8555-0000000000a2", title: "Downpipe" }],
     error: null,
   });
-  // listing-2 sold meanwhile and listing-1's price rose to $50 since the page loaded.
+  // 55555555-5555-4555-8555-0000000000a2 sold meanwhile and 55555555-5555-4555-8555-0000000000a1's price rose to $50 since the page loaded.
   mocks.purchaseBegin.mockResolvedValue({
     data: {
       orders: [{
         order_id: "order-1", seller_id: "seller-1", currency: "USD",
         subtotal_cents: 5000, shipping_cents: 500, platform_fee_cents: 550, total_cents: 5500,
-        listing_ids: ["listing-1"],
+        listing_ids: ["55555555-5555-4555-8555-0000000000a1"],
       }],
-      skipped: [{ listing_id: "listing-2", reason: "unavailable" }],
+      skipped: [{ listing_id: "55555555-5555-4555-8555-0000000000a2", reason: "unavailable" }],
     },
     error: null,
   });
-  mocks.itemsRead.mockResolvedValue({ data: [{ listing_id: "listing-1", title: "Intercooler", price_cents: 5000 }], error: null });
+  mocks.itemsRead.mockResolvedValue({ data: [{ id: "item-1", order_id: "order-1", listing_id: "55555555-5555-4555-8555-0000000000a1", title: "Intercooler", price_cents: 5000, shipping_cents: 500 }], error: null });
 
   const result = await checkoutCart({}, cartCheckoutForm());
 
@@ -679,7 +696,7 @@ it("N485: the payment step's breakdown is what the server reserved, not the page
     breakdown: {
       goodsCents: 5000,
       shippingCents: 500,
-      lines: [{ id: "listing-1", title: "Intercooler", priceCents: 5000 }],
+      lines: [{ id: "55555555-5555-4555-8555-0000000000a1", title: "Intercooler", priceCents: 5000 }],
       skipped: ["Downpipe"],
     },
   }));
@@ -688,24 +705,24 @@ it("N485: the payment step's breakdown is what the server reserved, not the page
 // Review finding 1: the seller paused a cart part and changed its title. The
 // buyer's own read can't see it; only the admin client can.
 it("review finding 1: does not disclose the changed title of a paused skipped listing", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1", "55555555-5555-4555-8555-0000000000a2"]);
   mocks.listingRead.mockResolvedValue({
-    data: [{ id: "listing-1", title: "Intercooler" }, { id: "listing-2", title: "Secret new title" }],
+    data: [{ id: "55555555-5555-4555-8555-0000000000a1", title: "Intercooler" }, { id: "55555555-5555-4555-8555-0000000000a2", title: "Secret new title" }],
     error: null,
   });
-  mocks.visibleRead.mockResolvedValue({ data: [{ id: "listing-1", title: "Intercooler" }], error: null });
+  mocks.visibleRead.mockResolvedValue({ data: [{ id: "55555555-5555-4555-8555-0000000000a1", title: "Intercooler" }], error: null });
   mocks.purchaseBegin.mockResolvedValue({
     data: {
       orders: [{
         order_id: "order-1", seller_id: "seller-1", currency: "USD",
         subtotal_cents: 5000, shipping_cents: 500, platform_fee_cents: 550, total_cents: 5500,
-        listing_ids: ["listing-1"],
+        listing_ids: ["55555555-5555-4555-8555-0000000000a1"],
       }],
-      skipped: [{ listing_id: "listing-2", reason: "unavailable" }],
+      skipped: [{ listing_id: "55555555-5555-4555-8555-0000000000a2", reason: "unavailable" }],
     },
     error: null,
   });
-  mocks.itemsRead.mockResolvedValue({ data: [{ listing_id: "listing-1", title: "Intercooler", price_cents: 5000 }], error: null });
+  mocks.itemsRead.mockResolvedValue({ data: [{ id: "item-1", order_id: "order-1", listing_id: "55555555-5555-4555-8555-0000000000a1", title: "Intercooler", price_cents: 5000, shipping_cents: 500 }], error: null });
 
   const result = await checkoutCart({}, cartCheckoutForm());
 
@@ -714,20 +731,20 @@ it("review finding 1: does not disclose the changed title of a paused skipped li
 });
 
 it("review finding 1: a paused skipped part is never named on the placed-order page either", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1", "55555555-5555-4555-8555-0000000000a2"]);
   mocks.listingRead.mockResolvedValue({
-    data: [{ id: "listing-1", title: "Intercooler" }, { id: "listing-2", title: "Secret new title" }],
+    data: [{ id: "55555555-5555-4555-8555-0000000000a1", title: "Intercooler" }, { id: "55555555-5555-4555-8555-0000000000a2", title: "Secret new title" }],
     error: null,
   });
-  mocks.visibleRead.mockResolvedValue({ data: [{ id: "listing-1", title: "Intercooler" }], error: null });
+  mocks.visibleRead.mockResolvedValue({ data: [{ id: "55555555-5555-4555-8555-0000000000a1", title: "Intercooler" }], error: null });
   mocks.purchaseBegin.mockResolvedValue({
     data: {
       orders: [{
         order_id: "order-1", seller_id: "seller-1", currency: "USD",
         subtotal_cents: 5000, shipping_cents: 500, platform_fee_cents: 550, total_cents: 5500,
-        listing_ids: ["listing-1"],
+        listing_ids: ["55555555-5555-4555-8555-0000000000a1"],
       }],
-      skipped: [{ listing_id: "listing-2", reason: "unavailable" }],
+      skipped: [{ listing_id: "55555555-5555-4555-8555-0000000000a2", reason: "unavailable" }],
     },
     error: null,
   });
@@ -740,32 +757,32 @@ it("review finding 1: a paused skipped part is never named on the placed-order p
 });
 
 it("review finding 1: does not describe a skipped listing as held without an order item", async () => {
-  // The earlier checkout was asked for listing-1 but skipped it (paused), so
-  // no order item holds it. listing-2 is new beside that checkout.
+  // The earlier checkout was asked for 55555555-5555-4555-8555-0000000000a1 but skipped it (paused), so
+  // no order item holds it. 55555555-5555-4555-8555-0000000000a2 is new beside that checkout.
   const { form, attempt } = durableCartAttempt();
   mocks.attemptRead.mockResolvedValue({ data: attempt, error: null });
   mocks.replayOrdersRead.mockResolvedValue({
     data: [{ id: "order-1", status: "pending", order_items: [] }],
     error: null,
   });
-  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1", "55555555-5555-4555-8555-0000000000a2"]);
   mocks.listingRead.mockResolvedValue({
-    data: [{ id: "listing-1", title: "Secret new title" }, { id: "listing-2", title: "Downpipe" }],
+    data: [{ id: "55555555-5555-4555-8555-0000000000a1", title: "Secret new title" }, { id: "55555555-5555-4555-8555-0000000000a2", title: "Downpipe" }],
     error: null,
   });
-  mocks.visibleRead.mockResolvedValue({ data: [{ id: "listing-2", title: "Downpipe" }], error: null });
+  mocks.visibleRead.mockResolvedValue({ data: [{ id: "55555555-5555-4555-8555-0000000000a2", title: "Downpipe" }], error: null });
   mocks.purchaseBegin.mockResolvedValue({
     data: {
       orders: [{
         order_id: "order-2", seller_id: "seller-1", currency: "USD",
         subtotal_cents: 8000, shipping_cents: 700, platform_fee_cents: 870, total_cents: 8700,
-        listing_ids: ["listing-2"],
+        listing_ids: ["55555555-5555-4555-8555-0000000000a2"],
       }],
       skipped: [],
     },
     error: null,
   });
-  mocks.itemsRead.mockResolvedValue({ data: [{ listing_id: "listing-2", title: "Downpipe", price_cents: 8000 }], error: null });
+  mocks.itemsRead.mockResolvedValue({ data: [{ id: "item-2", order_id: "order-2", listing_id: "55555555-5555-4555-8555-0000000000a2", title: "Downpipe", price_cents: 8000, shipping_cents: 700 }], error: null });
 
   const result = await checkoutCart({}, form);
 
@@ -777,13 +794,13 @@ it("review finding 1: uses the held order snapshot after a listing title changes
   const { form, attempt } = durableCartAttempt();
   mocks.attemptRead.mockResolvedValue({ data: attempt, error: null });
   mocks.replayOrdersRead.mockResolvedValue({
-    data: [{ id: "order-1", status: "pending", order_items: [{ listing_id: "listing-1", title: "Intercooler" }] }],
+    data: [{ id: "order-1", status: "pending", order_items: [{ listing_id: "55555555-5555-4555-8555-0000000000a1", title: "Intercooler" }] }],
     error: null,
   });
-  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1", "55555555-5555-4555-8555-0000000000a2"]);
   // The seller renamed the reserved part since it was held.
   mocks.listingRead.mockResolvedValue({
-    data: [{ id: "listing-1", title: "Renamed since" }, { id: "listing-2", title: "Downpipe" }],
+    data: [{ id: "55555555-5555-4555-8555-0000000000a1", title: "Renamed since" }, { id: "55555555-5555-4555-8555-0000000000a2", title: "Downpipe" }],
     error: null,
   });
   mocks.purchaseBegin.mockResolvedValue({
@@ -791,13 +808,13 @@ it("review finding 1: uses the held order snapshot after a listing title changes
       orders: [{
         order_id: "order-2", seller_id: "seller-1", currency: "USD",
         subtotal_cents: 8000, shipping_cents: 700, platform_fee_cents: 870, total_cents: 8700,
-        listing_ids: ["listing-2"],
+        listing_ids: ["55555555-5555-4555-8555-0000000000a2"],
       }],
       skipped: [],
     },
     error: null,
   });
-  mocks.itemsRead.mockResolvedValue({ data: [{ listing_id: "listing-2", title: "Downpipe", price_cents: 8000 }], error: null });
+  mocks.itemsRead.mockResolvedValue({ data: [{ id: "item-2", order_id: "order-2", listing_id: "55555555-5555-4555-8555-0000000000a2", title: "Downpipe", price_cents: 8000, shipping_cents: 700 }], error: null });
 
   const result = await checkoutCart({}, form);
 
@@ -806,7 +823,7 @@ it("review finding 1: uses the held order snapshot after a listing title changes
 });
 
 it("journals and freezes authenticated delivery before crossing the provider boundary", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.createPayment.mockResolvedValue({ status: "requires_action", reference: "pi_1", clientSecret: "secret" });
 
   const result = await checkoutCart({}, cartCheckoutForm());
@@ -828,7 +845,7 @@ it("journals and freezes authenticated delivery before crossing the provider bou
 });
 
 it("does not expose payment confirmation when the local provider mapping is unverified", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.createPayment.mockResolvedValue({ status: "requires_action", reference: "pi_1", clientSecret: "secret" });
   mocks.bindPayment.mockResolvedValue({ data: null, error: { message: "response lost" } });
   mocks.paymentMapRead.mockResolvedValue({ data: [], error: null });
@@ -841,7 +858,7 @@ it("does not expose payment confirmation when the local provider mapping is unve
 });
 
 it("does not clear the cart or claim placement until inline settlement is verified", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.createPayment.mockResolvedValue({ status: "succeeded", reference: "pi_succeeded" });
   mocks.finalize.mockResolvedValue({ data: null, error: { message: "response lost" } });
   mocks.orderRead.mockResolvedValue({ data: { status: "pending" }, error: null });
@@ -854,18 +871,18 @@ it("does not clear the cart or claim placement until inline settlement is verifi
 });
 
 it("adopts an inline settlement whose RPC response was lost", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.createPayment.mockResolvedValue({ status: "succeeded", reference: "pi_succeeded" });
   mocks.finalize.mockResolvedValue({ data: null, error: { message: "response lost" } });
   mocks.orderRead.mockResolvedValue({ data: { status: "paid" }, error: null });
 
   await expect(checkoutCart({}, cartCheckoutForm())).rejects.toThrow("redirect:/orders/order-1?placed=1");
 
-  expect(mocks.cartRemove).toHaveBeenCalledWith(["listing-1"]);
+  expect(mocks.cartRemove).toHaveBeenCalledWith(["55555555-5555-4555-8555-0000000000a1"]);
 });
 
 it("reports reconciliation when a failed payment reservation release is unverified", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.createPayment.mockResolvedValue({ status: "failed", reason: "card declined" });
   mocks.finalize.mockResolvedValue({ data: null, error: { message: "release response lost" } });
   mocks.orderRead
@@ -879,7 +896,7 @@ it("reports reconciliation when a failed payment reservation release is unverifi
 });
 
 it("reports payment failure only after the reservation release is verified", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.createPayment.mockResolvedValue({ status: "failed", reason: "card declined" });
   mocks.orderRead
     .mockResolvedValueOnce({ data: { status: "pending" }, error: null })
@@ -987,7 +1004,7 @@ it("recognizes settlement that committed before its RPC response was lost", asyn
 });
 
 it("says why a basket outside the card-charge bounds was refused, before anything is reserved", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.purchaseBegin.mockResolvedValue({ data: null, error: { code: "22003", message: "out of bounds" } });
 
   const result = await checkoutCart({}, cartCheckoutForm());
@@ -998,7 +1015,7 @@ it("says why a basket outside the card-charge bounds was refused, before anythin
 });
 
 it("says so when the database refuses a seller whose payouts are off (N244)", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.purchaseBegin.mockResolvedValue({ data: null, error: { code: "LS001", message: "This seller can't take payment yet" } });
 
   const result = await checkoutCart({}, cartCheckoutForm());
@@ -1009,7 +1026,7 @@ it("says so when the database refuses a seller whose payouts are off (N244)", as
 });
 
 it("reserves nothing when the saved Stripe customer can't be read", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   vi.mocked(getStripeCustomerId).mockRejectedValueOnce(new Error("Stripe customer lookup failed"));
 
   const result = await checkoutCart({}, cartCheckoutForm());
@@ -1026,35 +1043,35 @@ function asGuest() {
   vi.mocked(guestCheckoutIdentity).mockResolvedValue("guest:device-1");
   vi.mocked(isPlausibleEmail).mockReturnValue(true);
   vi.mocked(resolveGuestBuyer).mockResolvedValue({ buyer: { id: "guest-buyer-1", created: false } } as never);
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
 }
 
 function guestForm() {
   const form = cartCheckoutForm();
   form.set("email", "guest@example.com");
-  form.set("quote_listing-1", "quote-guest");
+  form.set("quote_55555555-5555-4555-8555-0000000000a1", "quote-guest");
   form.set("age_confirmed", "yes");
   return form;
 }
 
-const buyerlessQuote = { id: "quote-guest", listing_id: "listing-1", buyer_id: null, amount_cents: 500 };
+const buyerlessQuote = { id: "quote-guest", listing_id: "55555555-5555-4555-8555-0000000000a1", buyer_id: null, amount_cents: 500 };
 
 it("guest DRVN Shipping: a buyer-less quote freezes through the guest path, never the signed-in buyer-matched freeze", async () => {
   asGuest();
-  mocks.plan.mockResolvedValue({ plan: { overrides: { "listing-1": 500 }, quotes: new Map([["listing-1", buyerlessQuote]]) } });
+  mocks.plan.mockResolvedValue({ plan: { overrides: { "55555555-5555-4555-8555-0000000000a1": 500 }, quotes: new Map([["55555555-5555-4555-8555-0000000000a1", buyerlessQuote]]) } });
 
   const result = await checkoutCart({}, guestForm());
 
   expect(mocks.plan).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
     buyerId: "guest-buyer-1",
-    quoteIds: { "listing-1": "quote-guest" },
+    quoteIds: { "55555555-5555-4555-8555-0000000000a1": "quote-guest" },
   }));
   expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({ p_checkout_request_key: undefined }));
   expect(mocks.cartFreeze).not.toHaveBeenCalled();
   expect(vi.mocked(freezeOrderShipping)).toHaveBeenCalledWith(
     expect.anything(),
     expect.arrayContaining([expect.objectContaining({ order_id: "order-1" })]),
-    new Map([["listing-1", buyerlessQuote]]),
+    new Map([["55555555-5555-4555-8555-0000000000a1", buyerlessQuote]]),
   );
   expect(result.payment?.clientSecret).toBe("secret");
 });
@@ -1077,7 +1094,7 @@ it("admits a guest's holds for this request before reserving anything, keyed by 
 
   const admit = mocks.guestAdmit.mock.calls[0][0] as Record<string, unknown>;
   const begun = mocks.purchaseBegin.mock.calls[0][0] as Record<string, unknown>;
-  expect(admit).toMatchObject({ p_listing_ids: ["listing-1"], p_buyer: "guest-buyer-1" });
+  expect(admit).toMatchObject({ p_listing_ids: ["55555555-5555-4555-8555-0000000000a1"], p_buyer: "guest-buyer-1" });
   // The admission belongs to this request: purchase_begin binds it under the
   // same key, in its own transaction (20261108130000).
   expect(admit.p_request).toBe(begun.p_idempotency_key);
@@ -1123,12 +1140,12 @@ it("a failed guest delivery write after reserving keeps the reservation: no admi
 
   expect(result.error).toContain("Couldn't confirm the delivery method");
   expect(mocks.guestRelease).not.toHaveBeenCalled();
-  expect(vi.mocked(setGuestOrders)).toHaveBeenCalledWith(["order-1"]);
+  expect(vi.mocked(setGuestReceipt)).toHaveBeenCalledWith(["order-1"]);
   expect(mocks.createPayment).not.toHaveBeenCalled();
 });
 
 it("never admits guest holds for a signed-in buyer", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   await checkoutCart({}, cartCheckoutForm());
   expect(mocks.guestAdmit).not.toHaveBeenCalled();
 });
@@ -1136,7 +1153,7 @@ it("never admits guest holds for a signed-in buyer", async () => {
 // R69-age: a guest confirms 18+ before any account is made or emailed.
 it("guest checkout refuses a post without the 18+ box and creates no account", async () => {
   mocks.auth.mockResolvedValue({ data: { user: null } });
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   const form = cartCheckoutForm();
   form.set("email", "guest@drvn.test");
 
@@ -1148,7 +1165,7 @@ it("guest checkout refuses a post without the 18+ box and creates no account", a
 
 it("guest checkout records the 18+ confirmation against the guest account before the order", async () => {
   mocks.auth.mockResolvedValue({ data: { user: null } });
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.guestBuyer.mockResolvedValue({ buyer: { id: "guest-1", created: false } });
   mocks.recordAge.mockResolvedValue(false);
   const form = cartCheckoutForm();
@@ -1168,13 +1185,13 @@ it("guest DRVN checkout resumes after a reload: replays the frozen fulfilment, n
   asGuest();
   const shipping = { name: "Buyer One", line1: "10 Main Street", line2: null, city: "Detroit", postcode: "48201", country: "US", state: null, phone: null, isCollection: false };
   const guestKey = createHash("sha256")
-    .update(JSON.stringify(["guest:device-1", FORM_KEY, shipping, ["listing-1"]]))
+    .update(JSON.stringify(["guest:device-1", FORM_KEY, shipping, ["55555555-5555-4555-8555-0000000000a1"]]))
     .digest("hex");
   mocks.attemptRead.mockResolvedValue({
     data: {
       buyer_id: "guest-buyer-1",
-      request_fingerprint: { ids: ["listing-1"], shipping: { "listing-1": 500 } },
-      result: { orders: [{ order_id: "order-1", seller_id: "seller-1", currency: "USD", subtotal_cents: 5000, shipping_cents: 500, platform_fee_cents: 550, total_cents: 5500, listing_ids: ["listing-1"] }], skipped: [] },
+      request_fingerprint: { ids: ["55555555-5555-4555-8555-0000000000a1"], shipping: { "55555555-5555-4555-8555-0000000000a1": 500 } },
+      result: { orders: [{ order_id: "order-1", seller_id: "seller-1", currency: "USD", subtotal_cents: 5000, shipping_cents: 500, platform_fee_cents: 550, total_cents: 5500, listing_ids: ["55555555-5555-4555-8555-0000000000a1"] }], skipped: [] },
     },
     error: null,
   });
@@ -1195,12 +1212,12 @@ it("guest DRVN checkout resumes after a reload: replays the frozen fulfilment, n
   expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({
     p_buyer_id: "guest-buyer-1",
     p_idempotency_key: guestKey,
-    p_shipping_overrides: { "listing-1": 500 },
+    p_shipping_overrides: { "55555555-5555-4555-8555-0000000000a1": 500 },
   }));
   expect(vi.mocked(freezeOrderShipping)).toHaveBeenCalledWith(
     expect.anything(),
     expect.arrayContaining([expect.objectContaining({ order_id: "order-1" })]),
-    new Map([["listing-1", frozenQuote]]),
+    new Map([["55555555-5555-4555-8555-0000000000a1", frozenQuote]]),
   );
   expect(mocks.createPayment).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: guestKey }));
   expect(result.payment?.clientSecret).toBe("secret");
@@ -1212,7 +1229,7 @@ it("guest resume fails closed, charging nothing, when its frozen DRVN quote can'
   mocks.attemptRead.mockResolvedValue({
     data: {
       buyer_id: "guest-buyer-1",
-      request_fingerprint: { ids: ["listing-1"], shipping: { "listing-1": 500 } },
+      request_fingerprint: { ids: ["55555555-5555-4555-8555-0000000000a1"], shipping: { "55555555-5555-4555-8555-0000000000a1": 500 } },
       result: { orders: [{ order_id: "order-1" }], skipped: [] },
     },
     error: null,
@@ -1244,7 +1261,7 @@ function attemptFromOtherDevice(line1 = "10 Main Street") {
     ...attempt,
     // Started under the first device's key, which this device never saw.
     idempotency_key: createHash("sha256")
-      .update(JSON.stringify(["user:buyer-1", OTHER_DEVICE_KEY, { ...shipping, line1 }, ["listing-1"]]))
+      .update(JSON.stringify(["user:buyer-1", OTHER_DEVICE_KEY, { ...shipping, line1 }, ["55555555-5555-4555-8555-0000000000a1"]]))
       .digest("hex"),
     checkout_request_key: cartCheckoutRequestKey("buyer-1", OTHER_DEVICE_KEY),
     checkout_context: { ...attempt.checkout_context, shipping: { ...shipping, line1 } },
@@ -1266,7 +1283,7 @@ it("Finish checkout on another device resumes that order's basket and payment af
   expect(mocks.attemptEq).toHaveBeenCalledWith("contains", "result", { orders: [{ order_id: ORDER_ID }] });
   expect(mocks.release).not.toHaveBeenCalled();
   expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({
-    p_listing_ids: ["listing-1"],
+    p_listing_ids: ["55555555-5555-4555-8555-0000000000a1"],
     p_idempotency_key: attempt.idempotency_key,
     p_checkout_request_key: attempt.checkout_request_key,
     p_checkout_context: attempt.checkout_context,
@@ -1292,9 +1309,9 @@ it("Finish checkout on another device with a new address releases and restarts t
     buyerId: "buyer-1",
     orderIds: [ORDER_ID],
   }));
-  expect(mocks.setCart).toHaveBeenCalledWith(["listing-1"]);
+  expect(mocks.setCart).toHaveBeenCalledWith(["55555555-5555-4555-8555-0000000000a1"]);
   const begun = mocks.purchaseBegin.mock.calls[0][0] as Record<string, unknown>;
-  expect(begun.p_listing_ids).toEqual(["listing-1"]);
+  expect(begun.p_listing_ids).toEqual(["55555555-5555-4555-8555-0000000000a1"]);
   expect(begun.p_checkout_context).toMatchObject({ shipping: { line1: "22 New Road" } });
   expect(mocks.createPayment).toHaveBeenCalled();
   // The replacement's own key is remembered on this device (never the page's).
@@ -1308,7 +1325,7 @@ it("Finish checkout on another device with a new address releases and restarts t
 it("a restart whose freeze fails after reserving the replacement keeps that replacement recoverable", async () => {
   mocks.attemptRead.mockResolvedValue({ data: attemptFromOtherDevice(), error: null });
   mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: ORDER_ID, status: "pending" }], error: null });
-  mocks.cartIds.mockResolvedValue(["listing-b"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000ab"]);
   mocks.cartFreeze.mockResolvedValue({ data: null, error: { message: "freeze failed" } });
   const form = cartCheckoutForm("22 New Road");
   form.set("order_id", ORDER_ID);
@@ -1317,7 +1334,7 @@ it("a restart whose freeze fails after reserving the replacement keeps that repl
   await expect(checkoutCart({}, form)).rejects.toThrow("redirect:/checkout?order=order-1&resume=incomplete");
 
   const begun = mocks.purchaseBegin.mock.calls[0][0] as Record<string, unknown>;
-  expect(begun.p_listing_ids).toEqual(["listing-1"]);
+  expect(begun.p_listing_ids).toEqual(["55555555-5555-4555-8555-0000000000a1"]);
   expect(mocks.createPayment).not.toHaveBeenCalled();
   // The replacement's key is remembered, so the cookie path finds it too.
   expect(mocks.rememberKey).toHaveBeenCalledTimes(1);
@@ -1331,18 +1348,18 @@ it("a restart whose freeze fails after reserving the replacement keeps that repl
 it("restarting order A on another device never adds that device's unrelated cart lines to the payment", async () => {
   mocks.attemptRead.mockResolvedValue({ data: attemptFromOtherDevice(), error: null });
   mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: ORDER_ID, status: "pending" }], error: null });
-  mocks.cartIds.mockResolvedValue(["listing-b"]); // unrelated part B on this device
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000ab"]); // unrelated part B on this device
   const form = cartCheckoutForm("22 New Road");
   form.set("order_id", ORDER_ID);
 
   await expect(checkoutCart({}, form)).rejects.toThrow("redirect:/checkout?order=");
 
   const begun = mocks.purchaseBegin.mock.calls[0][0] as Record<string, unknown>;
-  expect(begun.p_listing_ids).toEqual(["listing-1"]);
-  expect(JSON.stringify(begun)).not.toContain("listing-b");
+  expect(begun.p_listing_ids).toEqual(["55555555-5555-4555-8555-0000000000a1"]);
+  expect(JSON.stringify(begun)).not.toContain("55555555-5555-4555-8555-0000000000ab");
   expect(mocks.createPayment).toHaveBeenCalledWith(expect.objectContaining({ totalCents: 5500 }));
-  // B stays in the cart, untouched; A is kept beside it.
-  expect(mocks.setCart).toHaveBeenCalledWith(["listing-1", "listing-b"]);
+  // B stays in the cart, untouched; A is added after it.
+  expect(mocks.setCart).toHaveBeenCalledWith(["55555555-5555-4555-8555-0000000000ab", "55555555-5555-4555-8555-0000000000a1"]);
   expect(mocks.cartRemove).not.toHaveBeenCalled();
 });
 
@@ -1364,7 +1381,8 @@ it("a Finish checkout order the buyer doesn't own resumes nothing", async () => 
 // A DRVN-shipped part whose seller lost payouts is out of the summary, so the
 // page asked for no quote for it; it must not block the flat-rate part.
 it("review finding 9: checks out the flat-rate part when an excluded DRVN seller has no quote", async () => {
-  const form = cartCheckoutForm();
+  // The summary left the DRVN part out, so the form names the other alone.
+  const form = cartCheckoutForm(undefined, ["22222222-2222-4222-8222-000000000002"]);
   mocks.cartIds.mockResolvedValue(["22222222-2222-4222-8222-000000000001", "22222222-2222-4222-8222-000000000002"]);
   mocks.eligible.mockResolvedValue({
     eligible: [eligiblePart("22222222-2222-4222-8222-000000000002")],
@@ -1381,7 +1399,7 @@ it("review finding 9: checks out the flat-rate part when an excluded DRVN seller
 });
 
 it("review finding 9: a basket whose eligibility can't be read reserves nothing", async () => {
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   mocks.eligible.mockRejectedValue(new Error("payouts read failed"));
 
   const result = await checkoutCart({}, cartCheckoutForm());
@@ -1397,8 +1415,7 @@ const ADDED_SINCE = "22222222-2222-4222-8222-000000000003";
 it("review finding 10: a changed cart cannot add an unseen line to a submitted basket", async () => {
   // The page showed one part; another tab added a second before submitting.
   mocks.cartIds.mockResolvedValue([SHOWN, ADDED_SINCE]);
-  const form = cartCheckoutForm();
-  form.append("basket_id", SHOWN);
+  const form = cartCheckoutForm(undefined, [SHOWN]);
 
   await checkoutCart({}, form);
 
@@ -1411,10 +1428,7 @@ it("review finding 10: a shown part that stopped qualifying is named as left out
   mocks.cartIds.mockResolvedValue([SHOWN, other]);
   mocks.eligible.mockResolvedValue({ eligible: [eligiblePart(SHOWN)], unavailable: [{ id: other, title: "An unavailable part" }] });
   mocks.visibleRead.mockResolvedValue({ data: [{ id: SHOWN, title: "Intercooler" }, { id: other, title: "Downpipe" }], error: null });
-  mocks.itemsRead.mockResolvedValue({ data: [{ listing_id: SHOWN, title: "Intercooler", price_cents: 5000 }], error: null });
-  const form = cartCheckoutForm();
-  form.append("basket_id", SHOWN);
-  form.append("basket_id", other);
+  const form = cartCheckoutForm(undefined, [SHOWN, other]);
 
   const result = await checkoutCart({}, form);
 
@@ -1425,8 +1439,7 @@ it("review finding 10: a shown part that stopped qualifying is named as left out
 it("review finding 10: a basket the page didn't show refuses, reserving nothing", async () => {
   mocks.cartIds.mockResolvedValue([SHOWN]);
   mocks.eligible.mockResolvedValue({ eligible: [], unavailable: [{ id: SHOWN, title: "An unavailable part" }] });
-  const form = cartCheckoutForm();
-  form.append("basket_id", SHOWN);
+  const form = cartCheckoutForm(undefined, [SHOWN]);
 
   const result = await checkoutCart({}, form);
 
@@ -1445,8 +1458,8 @@ it("review finding 10: a malformed basket is refused before anything is read", a
 
 it("review finding 10: a restart buys what the checkout reserved, never a part it skipped", async () => {
   const attempt = attemptFromOtherDevice();
-  // Asked for listing-1 and listing-2; listing-2 was skipped (paused) then.
-  attempt.request_fingerprint = { ...attempt.request_fingerprint, ids: ["listing-1", "listing-2"] };
+  // Asked for two parts; the second was skipped (paused) then.
+  attempt.request_fingerprint = { ...attempt.request_fingerprint, ids: ["55555555-5555-4555-8555-0000000000a1", "55555555-5555-4555-8555-0000000000a2"] };
   mocks.attemptRead.mockResolvedValue({ data: attempt, error: null });
   mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: ORDER_ID, status: "pending" }], error: null });
   mocks.cartIds.mockResolvedValue([]);
@@ -1456,23 +1469,23 @@ it("review finding 10: a restart buys what the checkout reserved, never a part i
   await expect(checkoutCart({}, form)).rejects.toThrow("redirect:/checkout?order=");
 
   const begun = mocks.purchaseBegin.mock.calls[0][0] as Record<string, unknown>;
-  expect(begun.p_listing_ids).toEqual(["listing-1"]);
-  expect(mocks.setCart).toHaveBeenCalledWith(["listing-1"]);
+  expect(begun.p_listing_ids).toEqual(["55555555-5555-4555-8555-0000000000a1"]);
+  expect(mocks.setCart).toHaveBeenCalledWith(["55555555-5555-4555-8555-0000000000a1"]);
 });
 
 it("review finding 10: a guest retry after reservation still finds its attempt and buys its own basket", async () => {
   asGuest();
   const shipping = { name: "Buyer One", line1: "10 Main Street", line2: null, city: "Detroit", postcode: "48201", country: "US", state: null, phone: null, isCollection: false };
-  // The cart still lists both parts; only listing-1 was reserved.
-  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  // The cart still lists both parts; only the first was reserved.
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1", "55555555-5555-4555-8555-0000000000a2"]);
   const guestKey = createHash("sha256")
-    .update(JSON.stringify(["guest:device-1", FORM_KEY, shipping, ["listing-1", "listing-2"]]))
+    .update(JSON.stringify(["guest:device-1", FORM_KEY, shipping, ["55555555-5555-4555-8555-0000000000a1", "55555555-5555-4555-8555-0000000000a2"]]))
     .digest("hex");
   mocks.attemptRead.mockResolvedValue({
     data: {
       buyer_id: "guest-buyer-1",
-      request_fingerprint: { ids: ["listing-1"], shipping: {} },
-      result: { orders: [{ order_id: "order-1", seller_id: "seller-1", currency: "USD", subtotal_cents: 5000, shipping_cents: 500, platform_fee_cents: 550, total_cents: 5500, listing_ids: ["listing-1"] }], skipped: [] },
+      request_fingerprint: { ids: ["55555555-5555-4555-8555-0000000000a1"], shipping: {} },
+      result: { orders: [{ order_id: "order-1", seller_id: "seller-1", currency: "USD", subtotal_cents: 5000, shipping_cents: 500, platform_fee_cents: 550, total_cents: 5500, listing_ids: ["55555555-5555-4555-8555-0000000000a1"] }], skipped: [] },
     },
     error: null,
   });
@@ -1488,7 +1501,7 @@ it("review finding 10: a guest retry after reservation still finds its attempt a
   expect(mocks.attemptEq).toHaveBeenCalledWith("idempotency_key", guestKey);
   expect(mocks.eligible).not.toHaveBeenCalled();
   expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({
-    p_listing_ids: ["listing-1"],
+    p_listing_ids: ["55555555-5555-4555-8555-0000000000a1"],
     p_idempotency_key: guestKey,
   }));
 });
@@ -1496,7 +1509,7 @@ it("review finding 10: a guest retry after reservation still finds its attempt a
 // Review finding 11: "Finish checkout" on an order reopens it or nothing.
 it("review finding 11: a missing explicit attempt sends no purchase_begin call, even with a cart", async () => {
   mocks.attemptRead.mockResolvedValue({ data: null, error: null });
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   const form = cartCheckoutForm();
   form.set("order_id", ORDER_ID);
 
@@ -1509,7 +1522,7 @@ it("review finding 11: a missing explicit attempt sends no purchase_begin call, 
 it("review finding 11: an explicit checkout that has ended is not turned into a new one", async () => {
   mocks.attemptRead.mockResolvedValue({ data: attemptFromOtherDevice(), error: null });
   mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: ORDER_ID, status: "payment_failed" }], error: null });
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1"]);
   const form = cartCheckoutForm();
   form.set("order_id", ORDER_ID);
 
@@ -1521,10 +1534,10 @@ it("review finding 11: an explicit checkout that has ended is not turned into a 
 
 it("review finding 11: a held checkout that can't be reopened is never redirected to", async () => {
   mocks.cartIds.mockResolvedValue([]);
-  mocks.holds.mockResolvedValue(new Map([["listing-1", cartHold(ORDER_ID)]]));
+  mocks.holds.mockResolvedValue(new Map([["55555555-5555-4555-8555-0000000000a1", cartHold(ORDER_ID)]]));
   mocks.resumeForOrder.mockResolvedValue({ state: "missing" });
   mocks.replayOrdersRead.mockResolvedValue({
-    data: [{ id: ORDER_ID, status: "pending", order_items: [{ listing_id: "listing-1", title: "Intercooler" }] }],
+    data: [{ id: ORDER_ID, status: "pending", order_items: [{ listing_id: "55555555-5555-4555-8555-0000000000a1", title: "Intercooler" }] }],
     error: null,
   });
 
@@ -1532,4 +1545,180 @@ it("review finding 11: a held checkout that can't be reopened is never redirecte
 
   expect(mocks.redirect).not.toHaveBeenCalled();
   expect(result.error).toContain("These parts are already held for you");
+});
+
+it("second review finding 6: a form that names no parts is refused, reserving nothing", async () => {
+  mocks.cartIds.mockResolvedValue([SHOWN]);
+  const result = await checkoutCart({}, cartCheckoutForm(undefined, []));
+  expect(result.error).toContain("Your basket changed");
+  expect(mocks.attemptRead).not.toHaveBeenCalled();
+  expect(mocks.purchaseBegin).not.toHaveBeenCalled();
+});
+
+// Second review finding 10: the cart cookie keeps 50 parts. Putting the
+// released checkout's parts in front of a full cart dropped the last ones.
+const PART_A = "55555555-5555-4555-8555-0000000000a1";
+const unrelated = (count: number) =>
+  Array.from({ length: count }, (_, i) => `66666666-6666-4666-8666-${String(i).padStart(12, "0")}`);
+
+/** Order A, opened on a device whose cart is `cart`, sent with a new address. */
+function restartOn(cart: string[], line1 = "22 New Road") {
+  mocks.attemptRead.mockResolvedValue({ data: attemptFromOtherDevice(), error: null });
+  mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: ORDER_ID, status: "pending" }], error: null });
+  mocks.cartIds.mockResolvedValue(cart);
+  const form = cartCheckoutForm(line1, [PART_A]);
+  form.set("order_id", ORDER_ID);
+  return checkoutCart({}, form);
+}
+
+it("second review finding 10: a full device cart refuses an address restart before releasing the original checkout", async () => {
+  const result = await restartOn(unrelated(50));
+
+  expect(result.error).toBe(
+    "Starting this checkout again puts its parts back in your cart, and your cart is full. Remove 1 part from your cart first. Your checkout is still held and nothing was charged."
+  );
+  expect(mocks.release).not.toHaveBeenCalled();
+  expect(mocks.setCart).not.toHaveBeenCalled();
+  expect(mocks.purchaseBegin).not.toHaveBeenCalled();
+  expect(mocks.createPayment).not.toHaveBeenCalled();
+});
+
+it("second review finding 10: a restart that fits keeps every line of the cart, in its order", async () => {
+  const beside = unrelated(49);
+  await expect(restartOn(beside)).rejects.toThrow("redirect:/checkout?order=");
+  expect(mocks.setCart).toHaveBeenLastCalledWith([...beside, PART_A]);
+
+  const including = [...beside.slice(0, 20), PART_A, ...beside.slice(20)];
+  await expect(restartOn(including)).rejects.toThrow("redirect:/checkout?order=");
+  expect(mocks.setCart).toHaveBeenLastCalledWith(including);
+  for (const [begun] of mocks.purchaseBegin.mock.calls) expect(begun.p_listing_ids).toEqual([PART_A]);
+});
+
+it("second review finding 10: an unchanged checkout still resumes beside a full cart", async () => {
+  const result = await restartOn(unrelated(50), "10 Main Street");
+  expect(result.payment?.clientSecret).toBe("secret");
+  expect(mocks.release).not.toHaveBeenCalled();
+  expect(mocks.setCart).not.toHaveBeenCalled();
+});
+
+// Second review finding 5: the payment step describes what was reserved, or
+// isn't offered at all.
+it("second review finding 5: no payment is offered when the reserved parts can't all be read back", async () => {
+  const two = {
+    data: {
+      orders: ["a1", "a2"].map((end, i) => ({
+        order_id: `order-${i + 1}`, seller_id: `seller-${i + 1}`, currency: "USD", subtotal_cents: 5000, shipping_cents: 500,
+        platform_fee_cents: 550, total_cents: 5500, listing_ids: [`55555555-5555-4555-8555-0000000000${end}`],
+      })),
+      skipped: [],
+    },
+    error: null,
+  };
+  const row = (order: string, part: string, price = 5000) => ({
+    id: `item-${order}`, order_id: order, listing_id: `55555555-5555-4555-8555-0000000000${part}`, title: "Intercooler", price_cents: price, shipping_cents: 500,
+  });
+  for (const items of [
+    { data: null, error: { message: "read failed" } },
+    // One seller's part is missing, then a part at a price nobody reserved.
+    { data: [row("order-1", "a1")], error: null },
+    { data: [row("order-1", "a1"), row("order-2", "a2", 4000)], error: null },
+  ]) {
+    mocks.cartIds.mockResolvedValue(PAGE_PARTS);
+    mocks.purchaseBegin.mockResolvedValue(two);
+    mocks.bindPayment.mockResolvedValue({ data: { ok: true, mapped: 2 }, error: null });
+    mocks.itemsRead.mockResolvedValueOnce(items);
+
+    // That same checkout is reopened by its order, to be read again.
+    await expect(checkoutCart({}, cartCheckoutForm())).rejects.toThrow("redirect:/checkout?order=order-1&resume=incomplete");
+  }
+});
+
+// Second review findings 8 and 9: a guest's held checkout, by its order.
+const GUEST_SHIPPING = { name: "Collection", line1: "", line2: null, city: "", postcode: "", country: "", state: null, phone: null, isCollection: true };
+
+function guestPickup() {
+  asGuest();
+  // Another part is in the cart now; the held checkout is for PART_A.
+  mocks.cartIds.mockResolvedValue(unrelated(1));
+  mocks.guestForOrder.mockResolvedValue({
+    state: "live",
+    attempt: { buyerId: "guest-buyer-1", idempotencyKey: "guest-key", orderIds: [ORDER_ID], listingIds: [PART_A], resume: { shipping: GUEST_SHIPPING, quoteIds: {} } },
+  });
+  mocks.attemptRead.mockResolvedValue({
+    data: { buyer_id: "guest-buyer-1", request_fingerprint: { ids: [PART_A], shipping: { [PART_A]: 0 } }, result: { orders: [{ order_id: ORDER_ID }] } },
+    error: null,
+  });
+  mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: ORDER_ID, status: "pending" }], error: null });
+  const form = new FormData();
+  form.append("basket_id", PART_A);
+  form.set("guest_order", ORDER_ID);
+  form.set("email", "guest@example.com");
+  form.set("age_confirmed", "yes");
+  form.set("is_collection", "on");
+  form.set("ship_name", "Collection");
+  return form;
+}
+
+it("second review findings 8 and 9: a guest's held pickup is paid for as it was, whatever the cart holds now", async () => {
+  const result = await checkoutCart({}, guestPickup());
+
+  expect(vi.mocked(resolveGuestBuyer)).toHaveBeenCalledWith("guest@example.com", "guest-buyer-1");
+  expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({
+    p_listing_ids: [PART_A], p_idempotency_key: "guest-key", p_shipping_overrides: { [PART_A]: 0 },
+  }));
+  expect(mocks.createPayment).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: "guest-key" }));
+  expect(mocks.plan).not.toHaveBeenCalled();
+  expect(result.payment?.clientSecret).toBe("secret");
+});
+
+it("second review finding 8: a guest's held pickup can't be turned into a delivery, and stays as it was", async () => {
+  const form = guestPickup();
+  form.delete("is_collection");
+  for (const [field, value] of cartCheckoutForm().entries()) if (field.startsWith("ship_")) form.set(field, value);
+
+  const result = await checkoutCart({}, form);
+
+  expect(result.error).toContain("To change them, start again");
+  expect(mocks.purchaseBegin).not.toHaveBeenCalled();
+  expect(mocks.shipWrite).not.toHaveBeenCalled();
+  expect(mocks.release).not.toHaveBeenCalled();
+  expect(mocks.createPayment).not.toHaveBeenCalled();
+});
+
+it("second review finding 9: without a receipt for it, a guest's checkout link starts nothing", async () => {
+  const form = guestPickup();
+  for (const state of ["missing", "ended", "error"] as const) {
+    mocks.guestForOrder.mockResolvedValue({ state });
+    expect((await checkoutCart({}, form)).error).toContain("We couldn't reopen this checkout");
+  }
+  expect(mocks.guestBuyer).not.toHaveBeenCalled();
+  expect(mocks.purchaseBegin).not.toHaveBeenCalled();
+});
+
+it("second review finding 8: a new guest checkout keeps the details it was started with", async () => {
+  asGuest();
+  await checkoutCart({}, guestForm());
+  expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({
+    p_checkout_request_key: undefined,
+    p_checkout_context: expect.objectContaining({ version: 1, shipping: expect.objectContaining({ line1: "10 Main Street" }) }),
+  }));
+});
+
+it("second review finding 8: Start again lets the guest's checkout go and keeps its parts in the cart", async () => {
+  guestPickup();
+  await expect(startGuestCheckoutAgain(ORDER_ID)).rejects.toThrow("redirect:/cart");
+  expect(mocks.release).toHaveBeenCalledWith(expect.anything(), { buyerId: "guest-buyer-1", idempotencyKey: "guest-key", orderIds: [ORDER_ID] });
+  expect(mocks.setCart).toHaveBeenCalledWith([...unrelated(1), PART_A]);
+});
+
+it("second review finding 8: Start again changes nothing with a full cart or an unresolved payment", async () => {
+  guestPickup();
+  mocks.cartIds.mockResolvedValue(unrelated(50));
+  expect((await startGuestCheckoutAgain(ORDER_ID)).error).toContain("your cart is full");
+  expect(mocks.release).not.toHaveBeenCalled();
+
+  mocks.cartIds.mockResolvedValue([]);
+  mocks.release.mockResolvedValue({ outcome: "unresolved" });
+  expect((await startGuestCheckoutAgain(ORDER_ID)).error).toContain("still being confirmed");
+  expect(mocks.setCart).not.toHaveBeenCalled();
 });
