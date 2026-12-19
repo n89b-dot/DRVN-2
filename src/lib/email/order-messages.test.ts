@@ -22,12 +22,14 @@ const facts: OrderEmailFacts = {
   refundedCents: 0,
   cancelledBecause: null,
 };
+/** A whole refund, with the money back. */
+const refunded = { refundedCents: facts.totalCents };
 const to = (kind: OrderEmailKind, over: Partial<OrderEmailFacts> = {}) => renderOrderEmail(kind, { ...facts, ...over }, { origin: "https://d.example", guest: false });
 const KINDS: OrderEmailKind[] = ["order_sold", "order_paid", "order_shipped", "order_delivered", "receipt_auto_confirmed", "order_disputed", "dispute_resolved", "admin_action", "order_refunded", "payout_setup_reminder", "order_cancelled", "order_partially_refunded", "dispatch_reminder"];
 
 describe("order emails say what happened, safely (OS-W41, report five #116)", () => {
   it.each(KINDS)("%s: one-line subject, escaped HTML, a link to the order and why it was sent", (kind) => {
-    const email = renderOrderEmail(kind, facts, { origin: "https://drvn.example", guest: false });
+    const email = renderOrderEmail(kind, { ...facts, ...refunded }, { origin: "https://drvn.example", guest: false });
     expect(email.subject).not.toMatch(/[\r\n]/);
     expect(email.html).not.toContain("<script>");
     expect(email.html).not.toContain("<b>999");
@@ -42,8 +44,8 @@ describe("order emails say what happened, safely (OS-W41, report five #116)", ()
   });
 
   it("the day-14 refund says why; an ordinary refund doesn't", () => {
-    expect(renderOrderEmail("order_refunded", { ...facts, payoutDeadlineRefund: true }, { origin: "https://d.example", guest: false }).text).toMatch(/payouts weren't set up within 14 days/);
-    expect(renderOrderEmail("order_refunded", facts, { origin: "https://d.example", guest: false }).text).not.toMatch(/14 days/);
+    expect(renderOrderEmail("order_refunded", { ...facts, ...refunded, payoutDeadlineRefund: true }, { origin: "https://d.example", guest: false }).text).toMatch(/payouts weren't set up within 14 days/);
+    expect(renderOrderEmail("order_refunded", { ...facts, ...refunded }, { origin: "https://d.example", guest: false }).text).not.toMatch(/14 days/);
   });
 
   it("N1063: a card dispute the bank decided for the buyer tells nobody a refund is coming (work review #147)", () => {
@@ -57,7 +59,18 @@ describe("order emails say what happened, safely (OS-W41, report five #116)", ()
     expect(buyer.text).toContain("DRVN is not sending a separate refund");
     expect(seller.text).toMatch(/against the sale and took the payment back/);
     // An ordinary refund still says the money is on its way.
-    expect(to("order_refunded").text).toContain("5–10 business days");
+    expect(to("order_refunded", refunded).text).toContain("5–10 business days");
+  });
+
+  it("third review finding 8: no refund email can be written while the money isn't all back, whatever the cause", () => {
+    for (const cause of [{}, { payoutDeadlineRefund: true }, { lateCaptureRefund: true }]) {
+      for (const buyer of [true, false]) {
+        expect(() => to("order_refunded", { ...cause, buyer, refundedCents: facts.totalCents - 1 })).toThrow("The refund is not complete");
+        expect(to("order_refunded", { ...cause, buyer, ...refunded }).subject).toContain("refunded");
+      }
+    }
+    // The bank's decision stands whatever DRVN has sent.
+    expect(to("order_refunded", { chargebackLost: true }).subject).toContain("card dispute");
   });
 
   it("N1063: a partial refund gives the amount so far, to each side in its own words", () => {
@@ -143,7 +156,7 @@ describe("order emails say only what is true, in the one template (7.3d)", () =>
   });
 
   it.each(KINDS)("%s: never the word update", (kind) => {
-    const email = to(kind);
+    const email = to(kind, refunded);
     expect(`${email.subject}\n${email.text}`).not.toMatch(/\bupdat/i);
   });
 

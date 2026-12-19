@@ -183,7 +183,10 @@ export async function readOfferAttentionByRole(
       .or(stillLive),
     supabase
       .from("offers")
-      .select("id", { count: "exact", head: true })
+      // Joined like the Made page: a counter on a part its seller paused
+      // can't be opened or answered, so it waits on no one until the part
+      // is back (third review, finding 10).
+      .select("id, listings!inner(id)", { count: "exact", head: true })
       .eq("buyer_id", userId)
       .eq("status", "countered")
       .or(stillLive),

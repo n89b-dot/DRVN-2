@@ -11,6 +11,7 @@ const empty: OffersListData = {
   roleTotal: 0,
   attention: 0,
   scopedTitle: null,
+  at: Date.parse("2026-12-18T12:00:00.000Z"),
 };
 
 /** A failed read is never an empty page (6.4d). */
@@ -38,8 +39,9 @@ describe("the list's state", () => {
       status: "open",
       listing: null,
       page: 2,
+      at: null,
     });
-    expect(parseOffersParams({ role: "sideways", status: "lost" })).toEqual({ role: null, status: null, listing: null, page: 1 });
+    expect(parseOffersParams({ role: "sideways", status: "lost" })).toEqual({ role: null, status: null, listing: null, page: 1, at: null });
   });
 
   it("has at most one Ask your agent, in the list's head, and none unless asked for (6.4e)", () => {
@@ -67,6 +69,21 @@ describe("the list's state", () => {
     const scoped = renderToStaticMarkup(<OffersListPane data={data} params={parseOffersParams({ listing })} ask />);
     expect(asks(scoped)).toBe(1);
     expect(scoped).toContain(`href="/agent?about=listing:${listing}"`);
+  });
+
+  it("third review finding 11: links to later pages carry the moment; page one and the filters start from now", () => {
+    const item = { id: "o1", title: "Big brake kit", cover: null, askingCents: 145000, name: "Sam", amountCents: 130000, counterCents: null, status: "open", createdAt: "2026-12-16T10:00:00Z", expiresAt: null, unread: false, needsYou: true };
+    const data = { ...empty, total: 60, roleTotal: 60, items: [item] };
+    const draw = (page: string) => renderToStaticMarkup(<OffersListPane data={data} params={parseOffersParams({ role: "received", page, at: String(empty.at) })} />);
+    const one = draw("1");
+    expect(one).toContain(`href="/offers?role=received&amp;page=2&amp;at=${empty.at}"`);
+    expect(one).toContain('href="/offers/o1?role=received"');
+    const two = draw("2");
+    expect(two).toContain(`href="/offers?role=received&amp;page=3&amp;at=${empty.at}"`);
+    expect(two).toContain(`href="/offers/o1?role=received&amp;page=2&amp;at=${empty.at}"`);
+    expect(two).toMatch(/rel="prev" href="\/offers\?role=received"/);
+    expect(two).toContain('href="/offers?role=made"');
+    expect(two).toContain('href="/offers?role=received&amp;status=open"');
   });
 
   it("every row and filter beside an open offer carries the list's state", () => {

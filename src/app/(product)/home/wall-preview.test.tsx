@@ -333,12 +333,24 @@ describe("Home's preview at the tap (design C)", () => {
     expect(answer).toBeDefined();
   });
 
+  it("a part that no longer stands where it did is never in a preview after a Back (review of round two, 12)", async () => {
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    // e1's seller has been unfollowed, or its fit withdrawn, since: this wall
+    // would not have it now. e2 stands where it stood.
+    keptCards.mockResolvedValueOnce({ ok: true, cards: WALL.map((c) => ({ ...c, tier: c.id === "e1" ? undefined : c.tier })), gone: [] });
+    await act(async () => draw(ALL_PARTS, [{ text: "Parts for sale", strong: true }]));
+    expect(Array.from(host.querySelectorAll<HTMLElement>("article")).map((el) => el.dataset.id)).toContain("e1");
+    await choose(ENGINE);
+    expect(Array.from(preview()!.querySelectorAll<HTMLElement>("article")).map((el) => el.dataset.id)).toEqual(["e2"]);
+  });
+
   it("a tap's words and its answer may each move what is below; a dimmed preview and a Back may not (second review, 23)", async () => {
     const cancel = vi.fn();
     const animate = vi.fn(() => ({ cancel }));
     (HTMLElement.prototype as unknown as { animate: unknown }).animate = animate;
     let height = 80;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ top: 0, height }) as DOMRect);
+    const running = () => cancel.mock.calls.length;
     const band = () => animate.mock.contexts.filter((el) => (el as unknown as HTMLElement).dataset?.below === "band").length;
     const grow = (to: number) => {
       height = to;
@@ -360,7 +372,10 @@ describe("Home's preview at the tap (design C)", () => {
       });
       grow(120);
       expect(band()).toBe(2);
+      // Back cuts the movement still running, at once, not only the next one.
+      const before = running();
       act(() => void window.dispatchEvent(new PopStateEvent("popstate")));
+      expect(running()).toBe(before + 1);
       draw(ALL_PARTS, [{ text: "Parts for sale", strong: true }]);
       grow(80);
       expect(band()).toBe(2);
@@ -620,6 +635,13 @@ describe("Home reads ahead the walls its band offers (plan: home narrows in plac
     await choose(CAR);
     expect(shown()).toEqual(["g1", "g2"]);
     expect(host.querySelector<HTMLElement>('[data-id="g2"]')!.dataset.saved).toBe("yes");
+  });
+
+  it("a part the wall has found no longer stands where it did is in no wall read ahead (review of round two, 12)", async () => {
+    draw(ALL_PARTS, ALL_SAID, HERE.map((c) => (c.id === "e1" ? { ...c, strayed: true } : c)), ON);
+    await whenIdle();
+    await choose(CAR);
+    expect(shown()).toEqual(["g1", "g2"]);
   });
 
   it("a tap back to the wall drawn shows that wall, and no later tap brings a preview of it back (403)", async () => {

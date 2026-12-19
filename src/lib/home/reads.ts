@@ -307,7 +307,7 @@ function asFollowed(card: ListingCardData): ListingCardData {
 }
 
 /**
- * What a card says on this wall. On Following, who. On one car's wall, that
+ * What a card says on this wall. On Following, who, while they are followed. On one car's wall, that
  * car's evidence and nothing else (FT-2): it never keeps what another of
  * the member's cars gives it, since the sentence names this car and the
  * card says only "Fits". A year needed or outside the years is said; no
@@ -321,7 +321,7 @@ function lineFor(
   evidence: Evidence,
   { following, followedSeller }: { /** The wall is Following. */ following: boolean; followedSeller: boolean }
 ): ListingCardData {
-  if (following) return asFollowed(card);
+  if (following) return followedSeller ? asFollowed(card) : { ...card, fit: null };
   if (plan.car) {
     const { year, make, model } = plan.car;
     const kind = evidence.complete ? evidenceKind(row, plan.car, evidence) : "unknown";
@@ -869,16 +869,43 @@ export async function readWallNow(supabase: Client, viewerId: string, readState:
 }
 
 /**
+ * The tier of this wall a part stands in as its listing is now, by the rules
+ * the tiers are read with (`wallPlan`, `marketplace_query_sql`), or null when
+ * the wall would not have it: another kind, a seller no longer followed, a
+ * fit withdrawn. Null too when its fitment was not all read, since nothing
+ * then says where it stands. A car with no year is read every part stated
+ * for its model, whatever the years; a garage only those stated for all. A
+ * garage is read whole and judged here by the band's cars, so a part there
+ * for a car past them is said to have moved, never wrongly to have stayed.
+ */
+function tierNow(row: PartRow & { status: string | null }, { cars, followed, state }: WallNow, plan: WallPlan, evidence: Evidence): TierName | null {
+  if (row.status !== "active") return null;
+  if ((state.cat && row.category !== state.cat) || (state.sub && row.subcategory !== state.sub)) return null;
+  const isFollowed = Boolean(row.seller_id && followed.includes(row.seller_id));
+  if (state.whose === "following") return isFollowed ? "followed" : null;
+  if (plan.unmatched || !evidence.complete) return null;
+  if (plan.car) {
+    const kind = evidenceKind(row, plan.car, evidence);
+    if (kind === "seller_stated" || (kind === "year_needed" && plan.car.year === null)) return "stated";
+    return kind === "source_model" ? "source" : null;
+  }
+  const kinds = cars.filter((car) => car.make && car.model).map((car) => evidenceKind(row, car, evidence));
+  if (kinds.includes("seller_stated")) return "stated";
+  return isFollowed || kinds.includes("source_model") ? "near" : "newest";
+}
+
+/**
  * The cards a wall kept for Back, read again as they are now, for the wall
  * they are on (night review, finding 7): price and state, Save and Like,
  * and what each says about fit, from the listing's own fitment and source
  * car today, never from what was kept. A fit the seller has since removed,
  * a source car made private, a car of the member's replaced: none of it
- * survives. A part no longer readable is `gone`. The wall is read once by
+ * survives. Each says the tier it stands in today, or none when this wall
+ * would no longer have it. A part no longer readable is `gone`. The wall is read once by
  * the caller (`readWallNow`), who checks it is still the one on screen.
  * At most 100 parts a call (they are named in the address).
  */
-export async function readKeptCards(supabase: Client, viewerId: string, wall: WallNow, ids: string[]): Promise<{ cards: ListingCardData[]; gone: string[] }> {
+export async function readKeptCards(supabase: Client, viewerId: string, wall: WallNow, ids: string[]): Promise<{ cards: WallCard[]; gone: string[] }> {
   const { cars, followed, state } = wall;
   const plan = wallPlan(state, cars, followed);
   const wanted = ids.slice(0, 100);
@@ -894,7 +921,7 @@ export async function readKeptCards(supabase: Client, viewerId: string, wall: Wa
       following: state.whose === "following",
       followedSeller: Boolean(row.seller_id && following.has(row.seller_id)),
     });
-    return [{ ...line, status_flag: flagFor(row.status) }];
+    return [{ ...line, status_flag: flagFor(row.status), tier: tierNow(row, wall, plan, evidence) ?? undefined }];
   });
   const found = new Set(fresh.map((card) => card.id));
   return { cards: fresh, gone: wanted.filter((id) => !found.has(id)) };

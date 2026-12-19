@@ -83,3 +83,18 @@ it("switching participants in the mounted conversation clears the old viewer's r
   await act(async () => finish({ uploaded: [{ file, path: "anna/ben/private.jpg", url: "https://x.test/p" }], failed: [] }));
   nothingOfAnnas();
 });
+
+// Third review: the case above changes the recipient too, so a draft kept by
+// recipient alone would pass it. Here both members write to the same person.
+it("a reply kept in the tab belongs to the member who wrote it, not only to who it is for", async () => {
+  await draw("anna", "cara");
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+  act(() => {
+    setter.call(box(), "Anna to Cara");
+    box().dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await draw("ben", "cara");
+  nothingOfAnnas();
+  await draw("anna", "cara");
+  expect(box().value).toBe("Anna to Cara");
+});

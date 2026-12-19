@@ -11,11 +11,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const SELLER = "00000000-0000-4000-8000-000000000001";
 const REQUEST = "11111111-1111-4111-8111-111111111111";
 const LISTING = "22222222-2222-4222-8222-222222222222";
+const CREATED = "2026-12-27T10:00:00.000001+00:00";
+const EDITED_SINCE = "2026-12-27T10:05:00.000001+00:00";
 
 const state = vi.hoisted(() => ({
   calls: [] as { name: string; args: Record<string, unknown> }[],
   canPublish: true,
   saveError: null as { code: string; message: string } | null,
+  saved: {} as Record<string, unknown>,
+  agent: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -37,7 +41,7 @@ vi.mock("@/lib/media-url", () => ({
   keepValidGalleryImages: (values: unknown) => (Array.isArray(values) ? values : []),
 }));
 vi.mock("@/lib/listing-import/consume", () => ({ consumeListingImport: vi.fn() }));
-vi.mock("@/features/agent/actions", () => ({ saveListingAgentForRequest: vi.fn() }));
+vi.mock("@/features/agent/actions", () => ({ saveListingAgentForRequest: state.agent }));
 vi.mock("@/features/commerce/fulfillment", () => ({ fulfillmentProfileReady: () => true, loadFulfillmentProfile: vi.fn() }));
 vi.mock("@/lib/shipping/provider", () => ({ integratedShippingEnabled: () => false }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -50,9 +54,16 @@ vi.mock("@/lib/supabase/server", () => ({
       if (name === "save_listing_creation") {
         return state.saveError
           ? { data: null, error: state.saveError }
-          : { data: { listing_id: LISTING, completed: true, replayed: false }, error: null };
+          : { data: { listing_id: LISTING, completed: true, replayed: false, ...state.saved }, error: null };
       }
       return { data: null, error: null };
+    },
+    // The listing as it stands now: edited since the request created it.
+    from: () => {
+      const query: Record<string, unknown> = {};
+      for (const method of ["select", "eq"]) query[method] = () => query;
+      query.maybeSingle = async () => ({ data: { updated_at: EDITED_SINCE }, error: null });
+      return query;
     },
   }),
 }));
@@ -82,6 +93,9 @@ beforeEach(() => {
   state.calls = [];
   state.canPublish = true;
   state.saveError = null;
+  state.saved = {};
+  state.agent.mockReset();
+  state.agent.mockResolvedValue({});
 });
 
 describe("createListing refusals (N72)", () => {
@@ -118,5 +132,37 @@ describe("createListing refusals (N72)", () => {
     expect(await createListing({}, form())).toEqual({ error: PHOTO_REQUIRED });
     state.saveError = { code: "XX000", message: "boom" };
     expect((await createListing({}, form())).error).toMatch(/Your form is still here/);
+  });
+});
+
+describe("a new listing's agent step (second review, findings 2 and 4)", () => {
+  const withAgent = () => form({
+    offer_floor: "600", agent_present: "1", agent_stamp: "none", agent_on: "on", agent_target: "850", agent_style: "balanced", agent_ack: "on",
+  });
+
+  it("is bound to the version the request created, not to a later edit's", async () => {
+    // The first answer was lost; the seller edited the listing, then resent.
+    state.saved = { replayed: true, listing_version: CREATED };
+    await expect(createListing({}, withAgent())).rejects.toThrow(`redirect /listings/${LISTING}`);
+    expect(state.agent).toHaveBeenCalledOnce();
+    expect(state.agent.mock.calls[0][0]).toMatchObject({ creation: true, requestId: REQUEST, listingId: LISTING, listingVersion: CREATED });
+  });
+
+  it("asks the seller to check when the version was never recorded, and applies nothing", async () => {
+    state.saved = { replayed: true, listing_version: null };
+    await expect(createListing({}, withAgent())).rejects.toThrow(`redirect /listings/${LISTING}/edit?agent=check`);
+    expect(state.agent).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ error: "x", stale: true }, "check"],
+    [{ error: "x", unknown: true }, "check"],
+    [{ error: "x", refused: "mode" }, "mode"],
+    [{ error: "x", refused: "closed" }, "closed"],
+    [{ error: "x" }, "failed"],
+  ])("sends %o to the edit page's own words", async (outcome, said) => {
+    state.saved = { listing_version: CREATED };
+    state.agent.mockResolvedValue(outcome);
+    await expect(createListing({}, withAgent())).rejects.toThrow(`redirect /listings/${LISTING}/edit?agent=${said}`);
   });
 });

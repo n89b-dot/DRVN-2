@@ -70,7 +70,7 @@ export default async function OfferThreadPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ role?: string; status?: string; listing?: string; page?: string }>;
+  searchParams: Promise<{ role?: string; status?: string; listing?: string; page?: string; at?: string }>;
 }) {
   const { id } = await params;
   // The list beside the offer keeps its own state from the URL.

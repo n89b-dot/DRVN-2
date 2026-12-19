@@ -49,7 +49,8 @@ export const EMAIL_SAMPLES: { name: string; html: () => string }[] = [
   { name: "receipt", html: () => order("order_paid", { buyer: true }) },
   { name: "shipped", html: () => order("order_shipped", { buyer: true }) },
   { name: "delivered", html: () => order("order_delivered", { payoutAt: day(5) }) },
-  { name: "refunded-guest", html: () => order("order_refunded", { buyer: true }, true) },
+  // Refunded in full: the email is only written once the whole total is back (third review, finding 8).
+  { name: "refunded-guest", html: () => order("order_refunded", { buyer: true, refundedCents: facts.totalCents }, true) },
   {
     name: "digest",
     html: () => renderDigest({

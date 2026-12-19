@@ -74,7 +74,7 @@ describe("the order email drain (OS-W41, report five #116)", () => {
   it("respects a mute for dispatch emails but never for a receipt, a refund or a payout notice", async () => {
     const send = vi.fn(async () => ({ status: "sent" as const, providerId: null }));
     const muted = { order_updates: false, offers_sales: false };
-    const admin = fakeAdmin([row({ id: "r1", kind: "order_shipped", notification_prefs: muted }), row({ id: "r2", kind: "order_paid", notification_prefs: muted }), row({ id: "r3", kind: "order_refunded", notification_prefs: muted }), row({ id: "r4", kind: "payout_setup_reminder", notification_prefs: muted })]);
+    const admin = fakeAdmin([row({ id: "r1", kind: "order_shipped", notification_prefs: muted }), row({ id: "r2", kind: "order_paid", notification_prefs: muted }), row({ id: "r3", kind: "order_refunded", notification_prefs: muted }), row({ id: "r4", kind: "payout_setup_reminder", notification_prefs: muted })], { refunded_cents: 1000 });
     await processOrderEmails(admin as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
     expect(admin.completed.find((c) => c.p_id === "r1")).toMatchObject({ p_outcome: "skipped", p_reason: "muted" });
     expect(send).toHaveBeenCalledTimes(3);
@@ -257,37 +257,89 @@ describe("the order email drain (OS-W41, report five #116)", () => {
     expect(send.mock.calls[0][0].text).toContain("arrived after checkout ended");
   });
 
-  it("second review finding 11: a compensated late capture waits for the refund balance to recover", async () => {
+  /**
+   * One outbox row kept between passes, changed only as claim_order_emails
+   * and complete_order_email change it: an attempt is counted at the claim,
+   * a retry waits for the next pass, and a retry on the fifth is the last.
+   */
+  function outbox(over: Partial<Row>, order: Record<string, unknown>) {
+    const kept = { status: "pending", attempts: 0 };
+    const fail: string[] = [];
     const send = vi.fn<(message: { subject: string; text: string; idempotencyKey: string }) => Promise<{ status: "sent"; providerId: null }>>(async () => ({ status: "sent", providerId: null }));
-    const pass = async (attempt: number, refunded_cents: number) => {
-      // An unrelated email behind it is never held up.
-      const admin = fakeAdmin([row({ id: "w1", attempt, kind: "order_refunded" }), row({ id: `other-${attempt}` })], { refund_cause: "late_capture", refunded_cents });
-      const tally = await processOrderEmails(admin as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
-      return { tally, completed: admin.completed };
+    const pass = async () => {
+      const admin = fakeAdmin([], order, fail);
+      let due = kept.status === "pending";
+      admin.rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => {
+        if (name === "claim_order_emails") {
+          if (!due) return { data: [], error: null };
+          due = false;
+          Object.assign(kept, { status: "sending", attempts: kept.attempts + 1 });
+          return { data: [row({ ...over, id: "kept", attempt: kept.attempts })], error: null };
+        }
+        if (kept.status !== "sending" || args.p_attempt !== kept.attempts) return { data: "stale", error: null };
+        if (args.p_outcome === "retry") expect(args.p_reason).toBe("not_sent");
+        kept.status = String(answers(args.p_outcome, kept.attempts >= 5));
+        return { data: kept.status, error: null };
+      });
+      return processOrderEmails(admin as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
     };
-    for (const [attempt, refunded] of [[1, 0], [2, 400]]) {
-      const { tally, completed } = await pass(attempt, refunded);
-      expect(completed[0]).toMatchObject({ p_id: "w1", p_outcome: "retry", p_reason: "not_sent", p_error: "the refund is not complete" });
-      // Not read as email failing.
-      expect(tally).toMatchObject({ waiting: 1, sent: 1, retrying: 0, failed: 0, errors: 0 });
-    }
-    expect(send.mock.calls.map(([message]) => message.idempotencyKey)).toEqual(["order-email/other-1", "order-email/other-2"]);
+    return { kept, order, fail, send, pass };
+  }
+  const REVERSED = [
+    ["late_capture", /^Your payment for order .+ was refunded$/],
+    ["payout_deadline", /^Order .+ was refunded$/],
+    ["seller_cancel", /^Order .+ was refunded$/],
+    ["return", /^Order .+ was refunded$/],
+  ] as const;
 
-    send.mockClear();
-    const { completed } = await pass(3, 1000);
-    expect(completed[0]).toMatchObject({ p_id: "w1", p_outcome: "sent" });
-    const refunds = send.mock.calls.map(([message]) => message).filter((message) => message.idempotencyKey === "order-email/w1");
-    expect(refunds).toHaveLength(1);
-    expect(refunds[0].subject).toMatch(/^Your payment for order .+ was refunded$/);
+  it.each(REVERSED)("a refund the provider took back (%s) waits, and is announced once the replacement is paid", async (refund_cause, subject) => {
+    const one = outbox({ kind: "order_refunded" }, { refund_cause, refunded_cents: 0 });
+    // Waiting for the money is not email failing.
+    expect(await one.pass()).toMatchObject({ claimed: 1, waiting: 1, sent: 0, retrying: 0, failed: 0, errors: 0 });
+    one.order.refunded_cents = 999;
+    expect(await one.pass()).toMatchObject({ claimed: 1, waiting: 1, sent: 0 });
+    expect(one.send).not.toHaveBeenCalled();
+
+    one.order.refunded_cents = 1000;
+    expect(await one.pass()).toMatchObject({ claimed: 1, waiting: 0, sent: 1 });
+    expect(one.kept).toEqual({ status: "sent", attempts: 3 });
+    expect(await one.pass()).toMatchObject({ claimed: 0 });
+    expect(one.send).toHaveBeenCalledTimes(1);
+    expect(one.send.mock.calls[0][0]).toMatchObject({ subject: expect.stringMatching(subject), idempotencyKey: "order-email/kept" });
     expect(alerts.sendAdminAlert).not.toHaveBeenCalled();
   });
 
-  it("second review finding 11: a refund still incomplete at the last try sends nothing and tells an operator why", async () => {
-    const send = vi.fn(async () => ({ status: "sent" as const, providerId: null }));
-    const admin = fakeAdmin([row({ id: "w2", attempt: 5, kind: "order_refunded" })], { refund_cause: "late_capture", refunded_cents: 999 });
-    expect(await processOrderEmails(admin as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 })).toMatchObject({ failed: 1, waiting: 0 });
-    expect(send).not.toHaveBeenCalled();
-    expect(alerts.sendAdminAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: "order_email_failed", orderId: ORDER, dedupKey: "order-email-failed:w2", detail: expect.stringContaining("has not been fully returned") }));
+  it("the bank's decision on a card dispute is announced whatever DRVN has refunded", async () => {
+    const one = outbox({ kind: "order_refunded" }, { refund_cause: "card_dispute_lost", refunded_cents: 0 });
+    expect(await one.pass()).toMatchObject({ sent: 1, waiting: 0 });
+  });
+
+  it.each([
+    ["buyer", true],
+    ["seller", false],
+  ])("a refund still incomplete at the fifth try sends nothing and tells an operator the %s wasn't told", async (who, buyer) => {
+    const one = outbox({ kind: "order_refunded", buyer }, { refund_cause: "payout_deadline", refunded_cents: 999 });
+    for (let attempt = 1; attempt <= 4; attempt++) expect(await one.pass()).toMatchObject({ waiting: 1, failed: 0 });
+    expect(alerts.sendAdminAlert).not.toHaveBeenCalled();
+    expect(await one.pass()).toMatchObject({ waiting: 0, failed: 1 });
+    expect(one.send).not.toHaveBeenCalled();
+    expect(alerts.sendAdminAlert).toHaveBeenCalledTimes(1);
+    expect(alerts.sendAdminAlert).toHaveBeenCalledWith(expect.objectContaining({
+      kind: "order_email_failed", orderId: ORDER, dedupKey: "order-email-failed:kept",
+      title: `A ${who} wasn't told about a refund that isn't complete`, detail: expect.stringContaining("has not been fully returned"),
+    }));
+  });
+
+  it.each(["orders", "order_items"])("third review finding 9: held four times, then %s can't be read on the fifth: an operator is told", async (table) => {
+    const one = outbox({ kind: "order_refunded" }, { refund_cause: "late_capture", refunded_cents: 0 });
+    for (let attempt = 1; attempt <= 4; attempt++) await one.pass();
+    one.fail.push(table);
+    expect(await one.pass()).toMatchObject({ failed: 1, retrying: 0 });
+    expect(one.kept).toEqual({ status: "failed", attempts: 5 });
+    expect(alerts.sendAdminAlert).toHaveBeenCalledTimes(1);
+    expect(alerts.sendAdminAlert).toHaveBeenCalledWith(expect.objectContaining({
+      kind: "order_email_failed", orderId: ORDER, dedupKey: "order-email-failed:kept", detail: expect.stringContaining("the order could not be read"),
+    }));
   });
 
   it("second review finding 11: the balance is read after the wait between two emails, not before it", async () => {
