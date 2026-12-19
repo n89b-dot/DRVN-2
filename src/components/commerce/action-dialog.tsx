@@ -1,7 +1,7 @@
 "use client";
 
 import { unstable_rethrow, useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 
 import {
   Button,
@@ -26,7 +26,7 @@ export type ActionDialogState =
   | null;
 
 export type ActionField =
-  | { kind: "text"; name: string; label: string; hint?: string; optional?: boolean }
+  | { kind: "text"; name: string; label: string; hint?: string; optional?: boolean; /** What it starts with, to be corrected. */ defaultValue?: string }
   | {
       kind: "reason";
       name?: string;
@@ -70,6 +70,7 @@ export function ActionDialog({
   triggerDisabled = false,
   hidden,
   fields,
+  children,
   submitLabel,
   cannotUndo = false,
   confirmNote,
@@ -86,6 +87,9 @@ export function ActionDialog({
   /** Subject ids etc., rendered as hidden inputs. */
   hidden: Record<string, string>;
   fields: ActionField[];
+  /** A field of the action's own (a CarPicker), above the listed ones. It posts
+   *  with the form by its hidden fields. */
+  children?: ReactNode;
   submitLabel: string;
   /** No way back from here: says so above the buttons. */
   cannotUndo?: boolean;
@@ -191,6 +195,7 @@ export function ActionDialog({
               <HiddenField key={name} name={name} value={value} />
             ))}
 
+            {children}
             {fields.map((f, i) => {
               const fieldId = `${idBase}-${i}`;
               if (f.kind === "reason") {
@@ -208,7 +213,7 @@ export function ActionDialog({
                 );
               }
               if (f.kind === "text") {
-                return <TextField key={fieldId} id={fieldId} name={f.name} label={f.label} optional={f.optional} hint={f.hint} maxLength={255} autoComplete="off" />;
+                return <TextField key={fieldId} id={fieldId} name={f.name} label={f.label} optional={f.optional} hint={f.hint} defaultValue={f.defaultValue} maxLength={255} autoComplete="off" />;
               }
               if (f.kind === "amount") {
                 return (

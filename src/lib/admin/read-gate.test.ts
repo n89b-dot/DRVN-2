@@ -45,13 +45,14 @@ vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/evidence-urls", () => ({ signEvidenceUrls: vi.fn() }));
 // The pages' mutation imports aren't under test here.
 vi.mock("@/lib/admin/actions", () => Object.fromEntries(
-  ["adminForceRefund", "adminResolveForSeller", "adminRemoveListing", "adminRestoreListing", "adminSuspendUser", "adminUnsuspendUser", "adminResolveReport", "adminResolveIdentityReview", "adminRunTransferWorker", "adminReplaceFailedRefund", "adminResolveRecovery", "adminRetryCarryPayout", "adminCancelCarryPayout", "adminAddNote", "adminReconcileOperation", "adminMessageParties", "adminResolveReports", "adminReplayWebhookEvent", "adminSendTestAlert", "adminCaseClaim", "adminCaseUpdate"].map((name) => [name, vi.fn()])
+  ["adminForceRefund", "adminResolveForSeller", "adminRemoveListing", "adminRestoreListing", "adminSuspendUser", "adminUnsuspendUser", "adminResolveReport", "adminResolveIdentityReview", "adminResolveUnlistedCar", "adminRunTransferWorker", "adminReplaceFailedRefund", "adminResolveRecovery", "adminRetryCarryPayout", "adminCancelCarryPayout", "adminAddNote", "adminReconcileOperation", "adminMessageParties", "adminResolveReports", "adminReplayWebhookEvent", "adminSendTestAlert", "adminCaseClaim", "adminCaseUpdate"].map((name) => [name, vi.fn()])
 ));
 vi.mock("next/link", () => ({ default: () => null }));
 
 const queries = await import("./queries");
 const identity = await import("./product-identity");
 const copyright = await import("./copyright");
+const carList = await import("./car-list");
 
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -96,6 +97,8 @@ const reads: [string, () => Promise<unknown>][] = [
   ["getProductCoverage", () => identity.getProductCoverage()],
   ["getIdentityReviews", () => identity.getIdentityReviews("open")],
   ["countOpenIdentityReviews", () => identity.countOpenIdentityReviews()],
+  ["getUnlistedCars", () => carList.getUnlistedCars("open")],
+  ["countUnlistedCars", () => carList.countUnlistedCars()],
   ["getCopyrightNotices (open)", () => copyright.getCopyrightNotices("open")],
   ["getCopyrightNotices (closed)", () => copyright.getCopyrightNotices("closed", 1)],
 ];
@@ -109,6 +112,7 @@ describe("every privileged read checks for itself", () => {
     const exported = [
       ...Object.entries(queries).filter(([name, value]) => typeof value === "function" && name !== "uuidPrefixRange" && name !== "ExportTooLargeError"),
       ...Object.entries(identity).filter(([, value]) => typeof value === "function"),
+      ...Object.entries(carList).filter(([, value]) => typeof value === "function"),
       ...Object.entries(copyright).filter(([, value]) => typeof value === "function"),
     ].map(([name]) => name);
     expect([...new Set(exported)].sort()).toEqual([...new Set(reads.map(([name]) => name.replace(/ \(.*\)$/, "")))].sort());

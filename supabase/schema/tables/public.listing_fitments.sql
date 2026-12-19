@@ -32,6 +32,7 @@ alter table public.listing_fitments add constraint listing_fitments_year_start_s
 CREATE INDEX listing_fitments_catalog_model_idx ON public.listing_fitments USING btree (catalog_model_id);
 CREATE UNIQUE INDEX listing_fitments_claim_uniq ON public.listing_fitments USING btree (listing_id, lower(make), lower(model), COALESCE(year_start, 0), COALESCE(year_end, 9999));
 CREATE INDEX listing_fitments_listing_idx ON public.listing_fitments USING btree (listing_id);
+CREATE INDEX listing_fitments_unlisted_idx ON public.listing_fitments USING btree (lower(make), lower(model)) WHERE (catalog_model_id IS NULL);
 CREATE INDEX listing_fitments_vehicle_idx ON public.listing_fitments USING btree (lower(make), lower(model));
 
 -- Grants

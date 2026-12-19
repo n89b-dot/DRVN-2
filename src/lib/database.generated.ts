@@ -6509,6 +6509,38 @@ export type Database = {
           },
         ]
       }
+      unlisted_cars_left: {
+        Row: {
+          left_at: string
+          left_by: string | null
+          make_key: string
+          model_key: string
+          reason: string
+        }
+        Insert: {
+          left_at?: string
+          left_by?: string | null
+          make_key: string
+          model_key: string
+          reason: string
+        }
+        Update: {
+          left_at?: string
+          left_by?: string | null
+          make_key?: string
+          model_key?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unlisted_cars_left_left_by_fkey"
+            columns: ["left_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicle_generations: {
         Row: {
           created_at: string
@@ -8835,6 +8867,17 @@ export type Database = {
         Args: { p_decision: string; p_reason: string; p_review: string }
         Returns: Json
       }
+      resolve_unlisted_car: {
+        Args: {
+          p_decision: string
+          p_list_make?: string
+          p_list_model?: string
+          p_make: string
+          p_model: string
+          p_reason: string
+        }
+        Returns: Json
+      }
       resolve_vehicle_generation: {
         Args: { p_model_id: number; p_year: number }
         Returns: number
@@ -9153,6 +9196,21 @@ export type Database = {
       unlink_mod_listing: {
         Args: { p_car: string; p_expected_revision: string; p_mod_item: string }
         Returns: Json
+      }
+      unlisted_cars: {
+        Args: { p_left?: boolean; p_limit?: number; p_offset?: number }
+        Returns: {
+          cars: number
+          first_at: string
+          left_at: string
+          listings: number
+          make: string
+          model: string
+          reason: string
+          total: number
+          year_from: number
+          year_to: number
+        }[]
       }
       update_listing_atomic: {
         Args: {

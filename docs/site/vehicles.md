@@ -239,6 +239,17 @@ two things:
    `catalog_model_id is null` is what "not listed" means; there is no
    separate mark.
 
+**Staff decide the ones not listed** on the console's Cars page
+(`/admin/cars`, `src/lib/admin/car-list.ts`). `unlisted_cars()`
+(20261229120000) gathers every garage car and fitment row with no
+`catalog_model_id` by its words; nothing files them. Staff choose the listed
+car with the same picker, add the car to the list, or leave it as typed.
+`resolve_unlisted_car()` does it in one transaction: the make or model the
+list lacks is added (`source = 'drvn_staff'`), every row that says the typed
+words says the list's and is tied, and the audit log gets a row. It refuses a
+hidden name. A car added shows in the picker within a day, when the CDN's
+copy of the list runs out; the row staff decided is tied at once.
+
 **The VIN** fills the picker in and saves nothing by itself (`readVin` in
 `garage/actions.ts`, rate limited as `RATE_LIMITS.readVin`). The member sees
 the car and may change it. When the registry names a model the list names

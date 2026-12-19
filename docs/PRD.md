@@ -140,6 +140,7 @@ The line on a part that says whether it goes on your car. It is the promise the 
 | FT-2 | What may be said, and when, is the table below | P0 |
 | FT-3 | The database and shared code return the kind of evidence, never a sentence. Screens take the words from FT-1 | P0 |
 | FT-4 | Nothing is claimed from a shared make or platform alone | P0 |
+| FT-5 | A seller says which cars a part fits with the **car picker** (M-1), up to ten, each with a first and a last year or none for every year. A car the list doesn't have is typed in, and buyers see it as typed | P0 |
 
 | What DRVN knows | What the part says |
 |---|---|
@@ -226,6 +227,7 @@ The line on a part that says whether it goes on your car. It is the promise the 
 | ID | Requirement | P |
 |---|---|---|
 | AD-1 | Admin uses the same design system and components as the rest of DRVN, at a working density. Its pages and what they do stay as built | P1 |
+| AD-2 | The Cars page holds every car a member typed because the list doesn't have it (G-9), with the garage cars and parts that say it. Staff choose which listed car it is, add it to the list, or leave it as typed. Choosing or adding ties every car and part that says it, and each decision is in the audit log | P1 |
 
 ### Launch settings
 

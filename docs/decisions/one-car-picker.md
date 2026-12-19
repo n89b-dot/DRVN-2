@@ -41,7 +41,7 @@ Audi's 80, 90, 100, 200, 4000, 5000 and V8 look like mistakes and aren't: they a
 | Garage, edit a car | Typed words | The picker, with a year |
 | Sell, and editing a listing: what it fits | Typed words with suggestions from a second list | The picker as rows, each with a first and last year |
 | Sell, after importing a listing | The same rows, filled from the advert | The same rows. A car the list doesn't have by exactly that name stays in the notes, in the advert's words |
-| Staff console, cars not listed | Nothing | A queue, where staff choose the row a car belongs to with the same picker |
+| Staff console, cars not listed | Nothing | A queue at `/admin/cars`: staff choose the car it is with the same picker, add it to the list, or leave it as typed |
 | Home, and "Your garage" in the Marketplace | The member's own cars as buttons | Nothing: these choose among cars already named |
 | A saved search | Takes the Marketplace's vehicle as it is | Nothing: there is no car field in it |
 | Search | Words | Nothing: it finds parts, not cars |
@@ -82,3 +82,6 @@ The hard cases, and what happens:
 | The VIN fills the picker in and the member checks it, before anything is saved | A wrong model was saved unseen before. Where the VIN names a model another way (328i for a 3 Series), the make is filled in and the model is asked for |
 | What a part fits is tied to the list by its words, in the database | A name is unique in the list, so the words say one car or none, and the ids can't be wrong or forged. It also ties a car typed by hand when its words are exactly a listed car's, unlike the Garage, because buyers are already matched by those words |
 | A car that isn't listed can be the main car, and Home says no part is matched to it | The member still owns it, and the line says what to do |
+| The staff queue is read from the cars and parts themselves, gathered by their words, and only "leave it" is stored | A stored queue can disagree with the rows it is about. A car leaves it by being in the list |
+| When staff add or choose a car, the typed words on every car and part that said it become the list's words | Fit is matched by the words, and one spelling is the point. The member's year and everything else stay |
+| Staff can add a car, and can't hide, rename or reorder one, on the console | Those need care across every car already tied, and are done as data in a migration |
