@@ -755,7 +755,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     description: "Optimized image plate with role-based `sizes` presets and the undrawn no-photo fallback.",
     use: "Every product image. Pick a `role` (hero/card/row/thumb/avatar…).",
     avoid: "Raw <img> tags anywhere.",
-    variants: ["fallback: part | car (the grey block with the picture or the garage mark)", "frame: thumb (the 64×48 row thumbnail)"],
+    variants: ["fallback: part | car (the grey block with the picture or the garage mark)", "frame: thumb (the 64×48 row thumbnail)", "develops: the one large photo at a page's head comes up as it lands (DESIGN.md, Develop); never a thumbnail or a list's photo"],
     states: ["image", "no-image fallback (+plate-undrawn mark)", "unsigned or failed member photo → fallback (N940)"],
   },
   {
@@ -960,7 +960,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "pattern",
     category: "card",
     status: "active",
-    description: "A car's name and actions beside its photo (G-8, W-9, `.carintro`): the photo on the left with nothing in its box, and beside it a grey line saying whose car it is (“Your car”), or on someone else's car a grey pill with who built it (`by`: their photo and name, linked to them), the name as an h1 Statement (an h2 with `titleAs`, under a page's own title) with the year in grey, colour and tags, the actions, and a FactLine at the foot. On a phone the photo comes first, full width. `compact` says which car a task is about without outweighing it: a small photo beside the name at every width (96px, 248px from 768px), the name at the small statement size and all in ink.",
+    description: "A car's name and actions beside its photo (G-8, W-9, `.carintro`): the photo on the left with nothing in its box, and beside it a grey line saying whose car it is (“Your car”), or on someone else's car a grey pill with who built it (`by`: their photo and name, linked to them), the name as an h1 Statement (an h2 with `titleAs`, under a page's own title) with the year in grey, colour and tags, the actions, and a FactLine at the foot. On a phone the photo comes first, full width. The photo develops as it lands (not `compact`). `compact` says which car a task is about without outweighing it: a small photo beside the name at every width (96px, 248px from 768px), the name at the small statement size and all in ink.",
     use: "The head of a car's view in the Garage and of a car's own page; `compact` on Manage, where it only names the car being edited.",
     avoid: "Text, a scrim or a control inside the photo; a large figure; Follow (only a member is followed).",
     variants: ["compact"],
@@ -1241,7 +1241,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "navigation",
     status: "active",
-    description: "URL-backed sheet tabs over the `.tabstrip` recipe: one grey segmented pill whose black piece slides to the chosen tab; on a phone it stays inside the page's edge and scrolls sideways when its tabs are wider. Arrow keys, Home and End move the choice. Optional `onChange(key)` for callers that react to the switch (e.g. hiding a rail).",
+    description: "URL-backed sheet tabs over the `.tabstrip` recipe: one grey segmented pill whose black piece slides to the chosen tab; on a phone it stays inside the page's edge and scrolls sideways when its tabs are wider. Arrow keys, Home and End move the choice. The chosen tab's panel rises into place (DESIGN.md, Turn to); the one a page opens on, and any on the staff console, is still. Optional `onChange(key)` for callers that react to the switch (e.g. hiding a rail).",
     use: "Profile/car sheet sections. The chosen tab is kept in the address; `defaultTab` names the one a page opens on with none (a shop's profile opens on Parts), which alone leaves it out.",
   },
   {
@@ -1993,7 +1993,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "profile",
     status: "active",
     description:
-      "Who a member is, beside their main car's photo (P-11): a raised block with their photo, their name as the statement, a grey line (handle, place, member since, a shop's returns) with an optional badge, their one line about themselves (the tagline; no bio), their links, the buttons and a one-line hint, then their facts as a FactLine under the block. The car's photo stands to the right from 1024px and comes first on a phone; nothing is drawn on it. A car with no photo (`hasCar`) is the grey block with the garage mark; a member with no car has no box, and the block takes the full width.",
+      "Who a member is, beside their main car's photo (P-11): a raised block with their photo, their name as the statement, a grey line (handle, place, member since, a shop's returns) with an optional badge, their one line about themselves (the tagline), their links, the buttons and a one-line hint, then their facts as a FactLine under the block. The car's photo stands to the right from 1024px and comes first on a phone; nothing is drawn on it, and it develops as it lands. A car with no photo (`hasCar`) is the grey block with the garage mark; a member with no car has no box, and the block takes the full width.",
     use: "The top of a member's profile, public (`/u/[username]`) and their own (`/profile`). A visitor gets Follow (black) and Share (grey) with the hint, which goes once they follow; the member gets Edit profile, Share and View public, all grey. Pass every button through `action` and the facts as `facts` (FactLine's pairs).",
     avoid: "Words or controls on the car's photo; a Store button (the Parts tab is the shop); parts for sale among the facts. Not for a car: that is CarHead.",
     states: ["a visitor (Follow, Share, hint)", "the member (Edit profile, Share, View public)", "a car with no photo", "no car", "a long name", "zeros left out of the facts"],

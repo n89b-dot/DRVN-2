@@ -29,6 +29,12 @@ import { lessMovement } from "./less-movement";
 const STILL =
   /^\/(admin|login|signup|callback|confirm|logout|onboarding|account-deletion|admin-verify|email-change|terms|privacy|fees|protection|copyright|docs)(\/|$)/;
 
+/** The staff console moves only to press, choose, narrow, say and tick
+ *  (DESIGN.md): a shared piece that would also rise asks this first. */
+export function onStaffConsole(): boolean {
+  return /^\/admin(\/|$)/.test(window.location.pathname);
+}
+
 /** How long a visit counts as arriving after it is first asked about. */
 const WINDOW = 400;
 
@@ -55,6 +61,14 @@ function listen() {
     },
     true,
   );
+}
+
+/** Whether the page now drawn was reached by Back or Forward, which is
+ *  always still: the person is returning to what they have already seen. */
+export function cameBack(): boolean {
+  if (typeof window === "undefined") return false;
+  listen();
+  return performance.now() - poppedAt < 1000;
 }
 
 /** The first part of a path: the section. */

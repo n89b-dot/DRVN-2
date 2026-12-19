@@ -54,8 +54,7 @@ export function ProfileHeader({
   details?: (string | null | undefined)[];
   /** Beside the name: a shop's Verified badge. */
   badge?: ReactNode;
-  /** Their one line about themselves (P-11). There is no second block: a
-   *  bio is not shown (Neil, 18 Dec 2026). */
+  /** Their one line about themselves (P-11). There is no second block. */
   tagline?: string | null;
   /** Their website first, then their other links, each opening outside. */
   links?: { label: string; href: string }[];
@@ -86,7 +85,7 @@ export function ProfileHeader({
           car there is no box at all, and the block takes the width. */}
       {carPhotoUrl || hasCar ? (
         <div className="profintro__photo" data-testid="profile-photo">
-          <Media src={carPhotoUrl ?? undefined} alt="" className="h-full w-full" fallback="car" sizes={MEDIA_SIZES.feature} focal={carPhotoFocal} eager />
+          <Media src={carPhotoUrl ?? undefined} alt="" className="h-full w-full" fallback="car" sizes={MEDIA_SIZES.feature} focal={carPhotoFocal} eager develops />
         </div>
       ) : null}
       <div className="profintro__side">

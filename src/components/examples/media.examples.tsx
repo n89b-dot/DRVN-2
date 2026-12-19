@@ -50,3 +50,8 @@ export const Focal: Example = {
     </div>
   ),
 };
+
+export const Develops: Example = {
+  name: "The one large photo at a page's head, which develops as it lands",
+  render: () => <Media src={PHOTO.golfRSide} alt="2019 Volkswagen Golf R" role="feature" develops className="aspect-[3/2] w-full max-w-[640px] rounded-stage" />,
+};

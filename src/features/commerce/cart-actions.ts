@@ -4,6 +4,7 @@ import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { getCartIds, MAX_CART_ITEMS, removeCartIds, setCartIds } from "@/lib/cart";
 import { loadOwnCheckoutHolds } from "@/lib/checkout-data";
+import { statusNow } from "@/lib/checkout-hold";
 import { readGuestReceipts } from "@/lib/guest-checkout";
 import { sellersNotTakingPayment } from "@/lib/payments/connect";
 import { PART_NOT_BUYABLE_YET_MESSAGE } from "@/lib/payments/payout-readiness";
@@ -32,11 +33,11 @@ export async function addToCart(formData: FormData): Promise<CommerceState> {
   // sit in the cart looking like a real line item.
   const { data: listing } = await supabase
     .from("listings")
-    .select("id, seller_id, status")
+    .select("id, seller_id, status, reserved_until")
     .eq("id", id)
     .maybeSingle();
 
-  if (!listing || listing.status !== "active") {
+  if (!listing || statusNow(listing) !== "active") {
     return { error: "That part is no longer available." };
   }
   // Only meaningful when we know who's asking; `purchase_begin` enforces it

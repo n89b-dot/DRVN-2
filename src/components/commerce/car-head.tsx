@@ -67,6 +67,7 @@ export function CarHead({
           sizes={compact ? "(min-width: 768px) 248px, 96px" : MEDIA_SIZES.feature}
           focal={car.cover_focal}
           eager
+          develops={!compact}
         />
       </div>
       <div className="carintro__body">

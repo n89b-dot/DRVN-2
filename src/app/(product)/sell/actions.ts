@@ -16,6 +16,9 @@ import { schedulePublicPhotoSync } from "@/lib/media-public-copies";
 import { keepValidGalleryImages } from "@/lib/media-url";
 import { RATE_LIMITS, allowAction, rateLimitMessage } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { STILL_HELD, holdLapsed } from "@/lib/checkout-hold";
+import { releaseLapsedHolds } from "@/lib/payments/reservation-expiry";
 import { capture } from "@/lib/analytics";
 import { consumeListingImport } from "@/lib/listing-import/consume";
 import type { ListingStatus } from "@/lib/database.types";
@@ -559,6 +562,9 @@ export async function updateListing(_prev: SellState, formData: FormData): Promi
     publish: formData.get("publish") === "1",
   });
 
+  const freed = await freeLapsedHold(supabase, user.id, id);
+  if (freed.error) return { error: freed.error, outcome: "rejected" };
+
   // One transaction: the listing, its photos, fitment and alternate part
   // numbers all change, or none of them do — and the outcome is recorded
   // against the request in the same commit.
@@ -828,6 +834,8 @@ async function changeListingStatus(
   status: ListingStatus,
   bound: { version: string; fromDraft?: boolean } | null
 ): Promise<{ error?: string; needsOnboarding?: boolean; version?: string }> {
+  const freed = await freeLapsedHold(supabase, userId, id);
+  if (freed.error) return { error: freed.error };
   const { data: existing } = await supabase
     .from("listings")
     .select("id, status, price_cents")
@@ -918,6 +926,23 @@ async function changeListingStatus(
   return { version: written.updated_at };
 }
 
+/**
+ * A checkout holding the seller's part past its time is over: the part is
+ * given back before the seller's change, which the database refuses on a
+ * reserved one. Their own listing only. An unread one changes nothing here;
+ * the write that follows decides.
+ */
+async function freeLapsedHold(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  id: string
+): Promise<{ error?: string }> {
+  const { data: listing } = await supabase.from("listings").select("status, reserved_until").eq("id", id).eq("seller_id", userId).maybeSingle();
+  if (!listing || !holdLapsed(listing)) return {};
+  const { held } = await releaseLapsedHolds(createAdminClient(), { listingIds: [id] });
+  return held.length ? { error: STILL_HELD } : {};
+}
+
 export async function deleteListing(
   _prev: ListingActionState,
   formData: FormData
@@ -925,6 +950,9 @@ export async function deleteListing(
   const { supabase, user } = await requireUser();
   const id = String(formData.get("id") ?? "");
   if (!id) return { error: "Missing listing." };
+
+  const freed = await freeLapsedHold(supabase, user.id, id);
+  if (freed.error) return { error: freed.error };
 
   // Order history references listings; 0007 made that FK ON DELETE SET NULL with
   // a title snapshot, so removing a sold listing no longer breaks receipts.
@@ -968,6 +996,8 @@ export async function withdrawListing(
   const { supabase, user } = await requireUser();
   const id = String(formData.get("id") ?? "");
   if (!id) return { error: "Missing listing." };
+  const freed = await freeLapsedHold(supabase, user.id, id);
+  if (freed.error) return { error: freed.error };
   const { data, error } = await supabase.rpc("withdraw_listing", { p_listing: id });
   if (error) {
     if (error.code === "LW423") return { error: "This listing is mid-checkout or sold — the order decides it now." };

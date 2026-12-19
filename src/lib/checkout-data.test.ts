@@ -41,7 +41,9 @@ vi.mock("@/lib/guest-checkout", () => ({
     ((await mocks.guestOrders()) as string[][]).find((ids) => ids.includes(id)) ?? null,
 }));
 
-import { loadCheckoutResumeForOrder, loadInFlightCheckout, loadOwnCheckoutHolds } from "./checkout-data";
+vi.mock("@/lib/payments/connect", () => ({ sellersNotTakingPayment: async () => new Set() }));
+
+import { loadCheckoutResumeForOrder, loadInFlightCheckout, loadOwnCheckoutHolds, readCheckoutListings } from "./checkout-data";
 
 const ORDER = "11111111-1111-4111-8111-111111111111";
 
@@ -55,7 +57,7 @@ it("a signed-in buyer's held cart part finishes by its order; an accepted offer 
   mocks.orders.mockReturnValue({
     data: [
       { id: ORDER, origin_offer_id: null, order_items: [{ listing_id: "listing-1", title: "Intercooler", listings: { reserved_until: "2026-12-18T10:30:00Z" } }] },
-      { id: "order-offer", origin_offer_id: "offer-1", order_items: [{ listing_id: "listing-2", title: "Downpipe", listings: [{ reserved_until: "2026-12-19T10:00:00Z" }] }] },
+      { id: "order-offer", origin_offer_id: "offer-1", order_items: [{ listing_id: "listing-2", title: "Downpipe", listings: [{ reserved_until: "2999-12-19T10:00:00Z" }] }] },
     ],
     error: null,
   });
@@ -66,7 +68,7 @@ it("a signed-in buyer's held cart part finishes by its order; an accepted offer 
     kind: "cart", orderId: ORDER, href: `/checkout?order=${ORDER}`, title: "Intercooler", reservedUntil: "2026-12-18T10:30:00Z",
   });
   expect(holds.get("listing-2")).toEqual({
-    kind: "offer", orderId: "order-offer", href: "/orders/order-offer/checkout", title: "Downpipe", reservedUntil: "2026-12-19T10:00:00Z",
+    kind: "offer", orderId: "order-offer", href: "/orders/order-offer/checkout", title: "Downpipe", reservedUntil: "2999-12-19T10:00:00Z",
   });
 });
 
@@ -167,4 +169,24 @@ it("review finding 10: an in-flight checkout's basket is one attempt's orders, a
   mocks.guestOrders.mockResolvedValue([[ORDER]]);
   expect(await loadInFlightCheckout(null, [ORDER, second])).toBeNull();
   expect(await loadInFlightCheckout("buyer-1", [])).toBeNull();
+});
+
+it("past their time, a cart checkout is still the buyer's to finish and an accepted offer is over", async () => {
+  mocks.orders.mockReturnValue({
+    data: [
+      { id: ORDER, origin_offer_id: null, order_items: [{ listing_id: "listing-1", title: "Intercooler", listings: { reserved_until: "2020-01-01T00:00:00Z" } }] },
+      { id: "order-offer", origin_offer_id: "offer-1", order_items: [{ listing_id: "listing-2", title: "Downpipe", listings: { reserved_until: "2020-01-01T00:00:00Z" } }] },
+    ],
+    error: null,
+  });
+  expect([...(await loadOwnCheckoutHolds("buyer-1")).keys()]).toEqual(["listing-1"]);
+
+  const rows = ["listing-1", "listing-2", "listing-3", "listing-4"].map((id) => ({
+    id, title: id, seller_id: "seller", status: "reserved", reserved_until: id === "listing-4" ? "2999-01-01T00:00:00Z" : "2020-01-01T00:00:00Z",
+  }));
+  const reader = { from: () => ({ select: () => ({ in: async () => ({ data: rows, error: null }) }) }) } as never;
+  const read = await readCheckoutListings(reader, rows.map((row) => row.id), "buyer-1");
+  // Their own checkout's part and one still held are not a new checkout's.
+  expect(read.eligible.map((part) => part.id)).toEqual(["listing-2", "listing-3"]);
+  expect(read.unavailable.map((part) => part.id)).toEqual(["listing-1", "listing-4"]);
 });
