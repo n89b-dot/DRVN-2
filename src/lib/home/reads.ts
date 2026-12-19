@@ -26,6 +26,7 @@ import {
   mergeNewest,
   byNewest,
   SUGGESTED_SELLER_LIMIT,
+  type WallCard,
   type WallState,
 } from "./rules";
 
@@ -48,13 +49,13 @@ type Client = SupabaseClient<Database>;
 
 /** The columns a card is built from, the Marketplace's own list. */
 const CARD_COLUMNS =
-  "id, title, description, created_at, published_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id";
+  "id, title, description, created_at, published_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id, category, subcategory";
 
 type PartRow = Pick<
   Database["public"]["Tables"]["listings"]["Row"],
   | "id" | "title" | "description" | "created_at" | "published_at" | "price_cents" | "shipping_cents" | "shipping_mode"
   | "allows_collection" | "condition" | "location" | "source_car_id" | "part_number" | "brand" | "part_miles"
-  | "part_miles_unit" | "seller_id"
+  | "part_miles_unit" | "seller_id" | "category" | "subcategory"
 >;
 
 export type HomeCar = {
@@ -283,7 +284,15 @@ async function buildCards(
         const row = rowById.get(card.id);
         return [
           card.id,
-          { ...card, viewer_saved: marks.saved.has(card.id), viewer_liked: marks.liked.has(card.id), fit: row ? garageFit(row, cars, evidence) : null },
+          {
+            ...card,
+            viewer_saved: marks.saved.has(card.id),
+            viewer_liked: marks.liked.has(card.id),
+            fit: row ? garageFit(row, cars, evidence) : null,
+            // Its kind, so Home can narrow the parts it already has (plan step 2).
+            category: row?.category ?? null,
+            subcategory: row?.subcategory ?? null,
+          },
         ] as const;
       })
     ),
@@ -499,7 +508,7 @@ export function decodeWallCursor(token: string | null | undefined): Cursor | nul
 }
 
 export type WallPage = {
-  cards: ListingCardData[];
+  cards: WallCard[];
   /** Where the next page reads from; null at the end. */
   cursor: string | null;
   /** A tier could not be read, so the end may not say "That is everything". */
@@ -528,12 +537,34 @@ async function readTiers(
   followed: string[],
   cursor: Cursor | null
 ): Promise<WallPage> {
+  const picked = await pickTiers(supabase, viewerId, plan, narrow, followed, cursor);
+  const { cards, evidence } = await buildCards(
+    supabase,
+    viewerId,
+    picked.ordered.map((item) => item.row),
+    cars
+  );
+  return { cards: cardsFor(plan, picked.ordered, cards, evidence), cursor: picked.cursor, incomplete: picked.incomplete };
+}
+
+type Picked = { ordered: Taken[]; cursor: string | null; incomplete: boolean };
+
+/** The rows of one page of the wall, in the order they are shown, and where
+ *  the next page reads from: every read of `readTiers` but the cards'. */
+async function pickTiers(
+  supabase: Client,
+  viewerId: string,
+  plan: WallPlan,
+  narrow: Narrow,
+  followed: string[],
+  cursor: Cursor | null
+): Promise<Picked> {
   const from = resume(plan, cursor);
-  if (!from) return { cards: [], cursor: null, incomplete: false };
+  if (!from) return { ordered: [], cursor: null, incomplete: false };
   const { start } = from;
   const tiers = plan.tiers.slice(start);
   const firstPositions = tiers.length ? from.positions(tiers[0]) : [];
-  if (!tiers.length) return { cards: [], cursor: null, incomplete: false };
+  if (!tiers.length) return { ordered: [], cursor: null, incomplete: false };
   // The tier read on from reads a page; the ones after it read more, so a
   // page still fills after the parts an earlier tier showed are left out.
   const limitFor = (k: number) => (k === 0 ? WALL_PAGE_SIZE : WALL_PAGE_SIZE * 2) + 1;
@@ -606,7 +637,7 @@ async function readTiers(
 
   // B-1: at most three in a row from one seller where followed sellers'
   // parts are merged in, carried on from where the last page ended.
-  const runs = (tier: number) => plan.tiers[tier]?.streams.some((stream) => stream.kind === "followed") ?? false;
+  const runs = (tier: number) => sellerRuns(plan, tier);
   const before = taken.filter((item) => !runs(item.tier));
   const inRuns = taken.filter((item) => runs(item.tier));
   let ordered = taken;
@@ -623,20 +654,32 @@ async function readTiers(
     if (next && runs(plan.tiers.findIndex((tier) => tier.name === next!.t)) && runs(last.tier)) next.r = [arranged.state.seller, Math.min(arranged.state.count, 3)];
   }
 
-  const { cards, evidence } = await buildCards(
-    supabase,
-    viewerId,
-    ordered.map((item) => item.row),
-    cars
-  );
-  const page = ordered.flatMap((item) => {
+  return { ordered, cursor: next ? encodeWallCursor(next) : null, incomplete };
+}
+
+/** B-1 holds in this tier: followed sellers' parts are merged into it. */
+function sellerRuns(plan: WallPlan, tier: number): boolean {
+  return plan.tiers[tier]?.streams.some((stream) => stream.kind === "followed") ?? false;
+}
+
+/** Each row's card, saying what this wall says about it (H-19, FT-2), and
+ *  where it stands on the wall, so Home can narrow the cards on screen at a
+ *  tap (`previewFrom`): its tier, whether B-1 holds there, when it was
+ *  listed, and when this read was made. */
+function cardsFor(plan: WallPlan, ordered: Taken[], cards: Map<string, ListingCardData>, evidence: Evidence): WallCard[] {
+  const readAt = Date.now();
+  return ordered.flatMap((item): WallCard[] => {
     const card = cards.get(item.row.id);
     if (!card) return [];
     const tier = plan.tiers[item.tier];
-    return [lineFor(card, item.row, plan, evidence, { following: tier.line === "followed", followedSeller: tier.streams[item.stream]?.kind === "followed" })];
+    const place = {
+      tier: tier.name,
+      seller_run: sellerRuns(plan, item.tier),
+      listed_at: item.row.published_at ?? item.row.created_at,
+      read_at: readAt,
+    };
+    return [{ ...lineFor(card, item.row, plan, evidence, { following: tier.line === "followed", followedSeller: tier.streams[item.stream]?.kind === "followed" }), ...place }];
   });
-
-  return { cards: page, cursor: next ? encodeWallCursor(next) : null, incomplete };
 }
 
 /**

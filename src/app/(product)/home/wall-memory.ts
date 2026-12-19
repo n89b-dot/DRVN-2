@@ -1,4 +1,4 @@
-import type { ListingCardData } from "@/components/ui";
+import type { WallCard } from "@/lib/home/rules";
 
 /**
  * What the wall had loaded, so Back to it puts the member where they were.
@@ -19,7 +19,7 @@ import type { ListingCardData } from "@/components/ui";
  */
 
 export type Kept = {
-  cards: ListingCardData[];
+  cards: WallCard[];
   cursor: string | null;
   incomplete: boolean;
   scrollY: number;

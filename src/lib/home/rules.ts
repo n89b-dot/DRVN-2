@@ -1,4 +1,7 @@
+import type { ListingCardData } from "@/components/ui";
 import { categoryHref, marketplaceHref } from "@/lib/marketplace/state";
+import { getCategory } from "@/lib/marketplace/taxonomy";
+import { carTitle } from "@/lib/vehicles/label";
 
 /**
  * Home's fixed rules (PRD H-14 to H-21). Home is one wall of parts, narrowed
@@ -237,6 +240,101 @@ export function historyMode(from: WallState, to: WallState): "push" | "replace" 
   return depth(from) === depth(to) ? "replace" : "push";
 }
 
+// ── A preview at the tap (docs/plans/2026-12-home-narrows-in-place.md) ─────
+
+/** At most a page of cards is shown as a preview. */
+export const PREVIEW_MOST = 24;
+/** A card on screen is used for a preview for fifteen minutes after it
+ *  reached this browser; after that the wall is old enough that waiting for
+ *  the server is right. (The orchestrator's ruling, 18 December 2026, against
+ *  the review's minute, which was for cards read ahead and never seen.) */
+export const PREVIEW_FRESH_MS = 15 * 60_000;
+
+/**
+ * A card on Home's wall, with where it stands on the wall it was read for:
+ * its tier, whether B-1 (three in a row from one seller) holds there, when
+ * it was listed, which read of the server's it came in (`read_at`, the
+ * server's clock: a name for the read, never compared with this one) and
+ * when that read reached this browser (`seen_at`, the browser's own clock).
+ * Kept through reading on, Back and a later check of its price and state,
+ * never read afresh by them.
+ */
+export type WallCard = ListingCardData & {
+  tier?: string;
+  seller_run?: boolean;
+  listed_at?: string | null;
+  read_at?: number;
+  seen_at?: number;
+};
+
+/**
+ * Whether every part of `to` is among the parts of `from`: the same whose,
+ * and `to` as narrow or narrower (a kind within it, a part type within the
+ * kind). Only then can `from`'s cards be filtered down to `to`'s; another
+ * whose never is, whatever a card's fit line says.
+ */
+export function narrowsWithin(from: WallState, to: WallState): boolean {
+  if (from.whose !== to.whose) return false;
+  if (!from.cat) return true;
+  if (from.cat !== to.cat) return false;
+  return !from.sub || from.sub === to.sub;
+}
+
+/** The cards on screen, the wall they were read for, and whether all of it
+ *  was read (a tier that failed, or a fit not all read, is not). */
+export type PreviewSource<T extends WallCard> = { state: WallState; cards: readonly T[]; complete: boolean };
+
+/**
+ * The cards on screen that belong to `to`, at a tap, until the server
+ * answers (a preview: never a count or an ending). Only from a wall that
+ * was read whole and that `to` narrows within; only a card for sale, not
+ * one being checked again (`exclude`), and one that reached this browser
+ * under fifteen minutes ago by its own clock. The member's own parts are
+ * never on the wall (H-16: the server's reads leave them out), so a
+ * preview, which only filters the wall, has none either: the same set the
+ * answer will have. In each tier's own order,
+ * with B-1 applied again where it holds, since filtering can bring one
+ * seller's parts together. Null when there are none: the wall then waits
+ * for the server; it never means there are none.
+ */
+export function previewFrom<T extends WallCard>(
+  to: WallState,
+  source: PreviewSource<T> | null,
+  { now, exclude }: { now: number; exclude?: ReadonlySet<string> }
+): T[] | null {
+  if (!source?.complete || !narrowsWithin(source.state, to)) return null;
+  const cards = source.cards.filter(
+    (card) =>
+      !card.status_flag &&
+      !exclude?.has(card.id) &&
+      typeof card.seen_at === "number" &&
+      now >= card.seen_at &&
+      now - card.seen_at < PREVIEW_FRESH_MS &&
+      (!to.cat || card.category === to.cat) &&
+      (!to.sub || card.subcategory === to.sub)
+  );
+  return cards.length ? arrangePreview(cards).slice(0, PREVIEW_MOST) : null;
+}
+
+/** Each tier's cards together, in order; where B-1 holds, newest first and
+ *  then no more than three in a row from one seller. Never across tiers. */
+export function arrangePreview<T extends WallCard>(cards: readonly T[]): T[] {
+  const placed: T[] = [];
+  for (let at = 0; at < cards.length; ) {
+    let end = at + 1;
+    while (end < cards.length && cards[end].tier === cards[at].tier) end += 1;
+    const group = cards.slice(at, end);
+    if (group[0].seller_run) {
+      const newest = [...group].sort((a, b) => byNewest({ id: a.id, published_at: a.listed_at }, { id: b.id, published_at: b.listed_at }));
+      placed.push(...arrangeBySeller(emptySellerRun<T>(), newest, { final: true }).placed);
+    } else {
+      placed.push(...group);
+    }
+    at = end;
+  }
+  return placed;
+}
+
 /** The car a state names, among the member's cars. */
 export function chosenCar<C extends { slug: string }>(state: WallState, cars: readonly C[]): C | null {
   return state.whose.startsWith("car:") ? cars.find((car) => `car:${car.slug}` === state.whose) ?? null : null;
@@ -363,6 +461,39 @@ export function kindWord(slug: string, label: string): string {
   if (slug === "brakes-suspension") return "Brake";
   if (slug === "wheels-tires") return "Wheel";
   return KIND_SHORT[slug] ?? label;
+}
+
+/** What kind is chosen, in the words the page uses: the kind's label, its
+ *  word before "parts" (`kindWord`), and the part type's label. */
+export function kindWords(state: WallState): { label: string | null; word: string | null; sub: string | null } {
+  const category = state.cat ? getCategory(state.cat) ?? null : null;
+  const sub = category && state.sub ? category.subcategories.find((s) => s.slug === state.sub) ?? null : null;
+  return { label: category?.label ?? null, word: category ? kindWord(category.slug, category.label) : null, sub: sub?.label ?? null };
+}
+
+/**
+ * The sentence for a preview, known at the tap and never with a figure: a
+ * car's names the car ("Engine parts for your 2003 BMW M3"), so the cards
+ * under it and the heading say the same thing. A car's sentence changes
+ * again when the server answers with its count (DESIGN.md: the one heading
+ * that changes twice). None for a car the member does not have.
+ */
+export function previewSentence(
+  state: WallState,
+  cars: readonly { slug: string; year: number | null; make: string | null; model: string | null }[]
+): SaidPiece[] | null {
+  const car = chosenCar(state, cars);
+  if (state.whose.startsWith("car:") && !car) return null;
+  const kind = kindWords(state);
+  return wallSentence({
+    state,
+    car: car ? carTitle(car) : null,
+    categoryLabel: kind.word,
+    subLabel: kind.sub,
+    count: null,
+    empty: false,
+    hasCars: cars.length > 0,
+  });
 }
 
 /** A wall's identity (`wallIdentity` in ./reads): 64 lowercase hex characters. */
