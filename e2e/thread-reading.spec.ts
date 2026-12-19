@@ -155,6 +155,46 @@ test.describe("reading a conversation", () => {
     }
   });
 
+  // Second review, finding 15: the newest here is the reader's own, and a
+  // refresh that brought nothing used to take them back down to it.
+  test("a refresh with nothing new leaves a reader in history where they are", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const fixture = await seedConversation(40, new Date(Date.now() - 3 * 60 * 60_000));
+    try {
+      await signIn(page, fixture.buyerEmail, fixture.password);
+      await page.goto(`/messages/${fixture.offerId}`);
+      await expect(thread(page)).toHaveCSS("overflow-y", "auto");
+      await expect.poll(() => thread(page).evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(2);
+      const historyTop = () => thread(page).evaluate((el) => el.scrollTop);
+      await thread(page).evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
+      await expect.poll(historyTop).toBe(0);
+
+      // Past one 20-second refresh of this page, before anything is sent.
+      const refreshed = await page.waitForResponse(
+        (response) => {
+          const headers = response.request().headers();
+          return Boolean(headers["rsc"]) && !headers["next-router-prefetch"] && new URL(response.url()).pathname.startsWith("/messages/");
+        },
+        { timeout: 35_000 },
+      );
+      await refreshed.finished();
+
+      const sent = await fixture.admin.from("messages").insert({
+        offer_id: fixture.offerId,
+        listing_id: fixture.listingId,
+        sender_id: fixture.seller,
+        recipient_id: fixture.buyer,
+        body: "Arrived after a quiet refresh",
+      });
+      if (sent.error) throw sent.error;
+      await expect(page.getByRole("button", { name: /1 new message/ })).toBeInViewport({ timeout: 35_000 });
+      expect(await historyTop()).toBeLessThan(50);
+    } finally {
+      for (const id of fixture.users.reverse()) await cleanupFixtureUser(id);
+    }
+  });
+
   test("under 860px tall the conversation grows with the page, opens at the latest, and keeps a reader in history", async ({ page }) => {
     test.setTimeout(120_000);
     // A short window keeps the drawing's conversation: no column of its own,
