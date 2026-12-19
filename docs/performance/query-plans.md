@@ -168,6 +168,50 @@ The reviewer reported 43 identical answers and the guard's 48 checks passing. Th
    Targets: six cars under 50 ms, 138 cars under 300 ms. The same change speeds up Home's first screen today.
 2. Either leave the figure in the sentence to wait for the server, or give the fit table the part's category and subcategory (kept by its trigger) with an index, so that each kind is counted up to 100.
 
+## The real Home page, and its read ahead, at two million parts (19 December 2026)
+
+The second benchmark of [`../plans/2026-12-home-narrows-in-place.md`](../plans/2026-12-home-narrows-in-place.md): `scripts/perf/home-page.mjs`, against a production build of the app, signed in. Reading ahead (`HOME_READ_AHEAD`) is off, and these numbers don't turn it on.
+
+**Read with every number here:**
+
+- App, gateway, PostgREST and Postgres were on one 8 GB Mac that was swapping, with no network between them. The database's VM had 2 CPUs and 3 GB. So the number of calls and the longest chain count for more than the milliseconds. A chain is calls that did not overlap: an upper limit on waiting, not proof of it.
+- Everything is warm. The first HTTP samples are one each, in a shared process.
+- Storage's signing is a 60 ms stand-in, in the lines marked (S) only.
+- It is the server's answer: nothing drawn, no photo downloaded.
+- The app was built at `476d0126`, before PR 409 changed `src/lib/shell-counts.ts`, which the page's frame reads.
+
+Medians of 15, 2,000,000 parts. Calls, then the longest chain:
+
+| | One car | Six popular cars, following 150 sellers |
+|---|---|---|
+| First wall | 46 ms, 21 calls, 3 in a row | 60 ms, 22 calls, 4 in a row |
+| A tap on a car | 33 ms, 21 calls, 3 in a row | 35 ms, 21 calls, 3 in a row |
+| A read ahead | 25 ms, 12 calls, 4 in a row; 1 wall, 3 KB | 103 ms, 23 calls, 7 in a row; 7 walls, 13 KB |
+| First wall, every photo newly signed (S) | 114 ms, 24 calls, 7 in a row | 149 ms, 25 calls, 7 in a row |
+| Read ahead, every photo newly signed (S) | 93 ms, 15 calls, 7 in a row | 185 ms, 26 calls, 10 in a row |
+| First HTTP sample: first wall (S) | 1,117 ms | 1,574 ms |
+| First HTTP sample: read ahead (S) | 86 ms | 457 ms |
+| A tap that gives up the member's own read ahead | 33 ms | 35 ms |
+| A tap beside a read ahead that runs on (another tab) | 44 ms | 59 ms |
+
+**A tap that gives up its own read ahead waits no longer than a tap alone.** That holds whether the read had just begun or was half way.
+
+**Others do wait.** A member with one car, while members with six cars read ahead without a pause:
+
+| Reading ahead | First wall | A tap | Each read ahead |
+|---|---|---|---|
+| None | 46 ms | 33 ms | |
+| 5 at once (two runs) | 171 and 176 ms | 152 and 165 ms | 497 and 509 ms |
+| 20 at once | 785 ms (most 1,247) | 846 ms (most 1,166) | 1,892 ms (most 4,006) |
+
+Readers divided by the time each takes gives about ten six-car read aheads a second at both levels: this machine is full at five. Members pause and these readers don't, so it says nothing about how many members a production database carries.
+
+**Before reading ahead is turned on:**
+
+1. A change of account in another tab must drop what was read ahead.
+2. It needs a limit on all members' reads together. The limit it has is per member.
+3. The same measurement on a production-sized database, with its network.
+
 ## The car-and-parts graph at two million parts (B1, October 18, 2026)
 
 The B1 gate: product coverage measured, `listing_vehicle_fit` output
