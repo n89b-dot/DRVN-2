@@ -50,7 +50,7 @@ begin
     (m, 'Deleter@Example.test', '{"full_name":"Dana Deleter","avatar_url":"https://x.test/a.png"}'),
     (o, 'other@example.test', '{}'),
     (held, 'held@example.test', '{}');
-  update public.profiles set username = 'dana_deletes', display_name = 'Dana Deleter', bio = 'I sell turbos' where id = m;
+  update public.profiles set username = 'dana_deletes', display_name = 'Dana Deleter' where id = m;
   update public.profiles set username = 'olly_other', display_name = 'Olly' where id = o;
 
   -- ---------- N38: usernames ----------
@@ -181,7 +181,6 @@ begin
   -- S4: the profile, and the handle retired.
   if (select display_name from public.profiles where id = m) <> 'Deleted member'
      or (select username from public.profiles where id = m) is not null
-     or (select bio from public.profiles where id = m) is not null
      or not exists (select 1 from private.username_tombstones where username = 'dana_deletes')
      or public.username_available('dana_deletes') <> 'taken'
      or not pg_temp.raises(format('update public.profiles set username = %L where id = %L', 'dana_deletes', u2), '23505') then

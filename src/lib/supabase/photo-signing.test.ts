@@ -210,7 +210,7 @@ describe("only photo fields are signed, never a URL a member wrote (N940, #178 r
       ["messages?select=id,body", [{ id: 1, body: `look at this ${other} nice` }, { id: 2, body: other }]],
       ["listing_questions?select=id,body,parent_id", [{ id: 1, body: other, parent_id: null }, { id: 2, body: `${other}`, parent_id: 1 }]],
       ["listings?select=id,title,description", [{ id: 1, title: other, description: `see ${other}` }]],
-      ["profiles?select=id,bio,links", [{ id: 1, bio: other, links: [{ label: "website", url: other }] }]],
+      ["profiles?select=id,headline,links", [{ id: 1, headline: other, links: [{ label: "website", url: other }] }]],
       // The same through `*`.
       ["messages?select=*", [{ id: 1, body: other }]],
     ];
@@ -295,7 +295,7 @@ describe("each leak route stays closed (N940, #178 review)", () => {
   it.each([
     ["a message", { body: `nice ${theirs}` }],
     ["a message that is only the link", { body: theirs }],
-    ["a bio", { bio: theirs }],
+    ["a headline", { headline: theirs }],
     ["a listing description", { description: theirs }],
     ["a profile link", { links: [{ label: "website", url: theirs }] }],
     ["a mod's product link", { product_url: theirs }],

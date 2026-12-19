@@ -78,7 +78,7 @@ begin
     insert into private.username_tombstones (username) values (v_username) on conflict (username) do nothing;
   end if;
   update public.profiles
-     set avatar_url = null, display_name = 'Deleted member', username = null, bio = null,
+     set avatar_url = null, display_name = 'Deleted member', username = null,
          headline = null, location = null, country = null, region = null, store_note = null,
          main_car_id = null, default_offer_floor_pct = null, links = '[]'::jsonb
    where id = p_user;

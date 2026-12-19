@@ -54,8 +54,7 @@ export function ProfileHeader({
   details?: (string | null | undefined)[];
   /** Beside the name: a shop's Verified badge. */
   badge?: ReactNode;
-  /** Their one line about themselves (P-11). There is no second block: a
-   *  bio is not shown (Neil, 18 Dec 2026). */
+  /** Their one line about themselves (P-11). There is no second block. */
   tagline?: string | null;
   /** Their website first, then their other links, each opening outside. */
   links?: { label: string; href: string }[];

@@ -535,7 +535,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "Allowed statuses come from who is viewing, never from the URL. The tab can only narrow the viewer's own allowance.",
       "Sold parts are public: a store with twelve sold and two live is a different proposition from a new seller, and hiding the history would flatten them.",
       "The owner sees an edit link where a stranger sees add-to-cart — you can't buy your own part.",
-      "The About tab is gone. A bio is one paragraph, and giving it a tab meant the first thing on somebody's profile was prose rather than their cars.",
+      "The About tab is gone. It held one paragraph, so the first thing on somebody's profile was prose rather than their cars.",
     ],
     decisions: [
       "Old tab keys (?view=forsale, about, activity) still resolve. Those links are in messages and bookmarks, and renaming a tab isn't a good enough reason to break them.",

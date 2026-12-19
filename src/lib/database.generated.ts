@@ -4581,7 +4581,6 @@ export type Database = {
         Row: {
           agent_mode: string
           avatar_url: string | null
-          bio: string | null
           country: string | null
           created_at: string
           default_offer_floor_pct: number | null
@@ -4611,7 +4610,6 @@ export type Database = {
         Insert: {
           agent_mode?: string
           avatar_url?: string | null
-          bio?: string | null
           country?: string | null
           created_at?: string
           default_offer_floor_pct?: number | null
@@ -4641,7 +4639,6 @@ export type Database = {
         Update: {
           agent_mode?: string
           avatar_url?: string | null
-          bio?: string | null
           country?: string | null
           created_at?: string
           default_offer_floor_pct?: number | null

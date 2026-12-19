@@ -39,7 +39,7 @@ export const MESSAGE_PHOTO_SECTIONS = ["message_photos_sent", "message_photos_re
  * recovery detail, admin notes and unrelated counterparty profiles stay out.
  */
 export const ACCOUNT_EXPORT_SECTIONS: readonly ExportSection[] = [
-  { key: "profiles", table: "profiles", projection: "id,username,display_name,avatar_url,headline,bio,location,country,region,main_car_id,store_note,links,notification_prefs,profile_type,created_at,updated_at", access: "owner", filter: "id", cursor: "id" },
+  { key: "profiles", table: "profiles", projection: "id,username,display_name,avatar_url,headline,location,country,region,main_car_id,store_note,links,notification_prefs,profile_type,created_at,updated_at", access: "owner", filter: "id", cursor: "id" },
   { key: "account_emails", table: "account_emails", projection: "user_id,email,created_at,updated_at", access: "owner", filter: "user_id", cursor: "user_id", cutoffColumn: "created_at" },
   { key: "cars", table: "cars", projection: "id,owner_id,slug,make,model,year,color,about,tags,cover_image_url,is_public,vin,trim,engine,drivetrain,body_class,vin_decoded_at,catalog_make_id,catalog_model_id,identity_source,cover_focal_x,cover_focal_y,created_at,updated_at", access: "owner", filter: "owner_id", cursor: "id", cutoffColumn: "created_at" },
   { key: "car_images", table: "car_images", projection: "id,car_id,url,alt,position,created_at,cars!inner(owner_id)", access: "owner", filter: "cars.owner_id", cursor: "id", cutoffColumn: "created_at" },

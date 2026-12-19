@@ -49,6 +49,17 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 28 — a profile no longer has a bio
+
+`20261228120000_drop_profile_bio.sql`. **Destructive:** drops `public.profiles.bio` and whatever was in it. Every existing account is a test account, and nothing is carried anywhere. Its column grants go with it. `profiles_text_bounds` is put back for the display name and the location, and `scrub_deleted_account` is restated without it.
+
+`supabase/tests/profile_bio_removed_guard.sql`; `account_deletion_scrub_guard.sql` no longer fills one in.
+
+**Order with the app:** the app first. The app before it reads the bio into a member's data export, so an export asked for after the column is gone would fail; the app after it runs on either database. The export's version is not raised: a version change has to switch in the app and the database together, and the file only loses one field.
+
+| File | Applied to |
+| --- | --- |
+| `20261228120000_drop_profile_bio.sql` | not applied |
 ## December 28 — a returned part comes back to its seller as a draft
 
 `20261228110000_returned_part_draft.sql`. Adds `public.complete_return(uuid)`, for the server only, and one notice kind, `returned_part_draft`, to `private.notification_member_text`. Changes no row.

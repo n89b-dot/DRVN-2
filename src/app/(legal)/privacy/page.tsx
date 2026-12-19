@@ -10,7 +10,7 @@ export const metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "8 December 2026";
+const UPDATED = "19 December 2026";
 
 /**
  * NOT LEGAL ADVICE — an honest working draft describing what the app actually
@@ -50,7 +50,7 @@ export default function PrivacyPage() {
             confirmed it — never your date of birth.
           </li>
           <li>
-            <strong>Profile</strong> — anything you choose to add: headline, bio, a free-text
+            <strong>Profile</strong> — anything you choose to add: headline, a free-text
             location, a country, links and an avatar. If you run a shop, its shop details
             and return policy.
           </li>
@@ -323,6 +323,10 @@ export default function PrivacyPage() {
         <p>
           We&apos;ll update the date at the top when this changes, and announce anything material in
           the app: every member gets a notification linking to what changed.
+        </p>
+        <p>
+          <strong>19 December 2026:</strong> a profile no longer has a bio. Anything written in
+          one earlier was deleted.
         </p>
         <p>
           <strong>8 December 2026:</strong> DRVN is a marketplace for parts. The pages for writing
