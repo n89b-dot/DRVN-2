@@ -4,7 +4,7 @@ import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Narrowing
 import { dayIn, timeLeftSaid } from "@/lib/format";
 import { reportError } from "@/lib/monitoring";
 import { liveAmountCents } from "@/lib/offer-amount";
-import { offerStatusNow, unexpiredFilter } from "@/lib/offer-live";
+import { offerExpiredFilter, offerNotWaitingFilter, offerStatusNow, offerWaitingFilter } from "@/lib/offer-live";
 import { readOffersNeedingAttention } from "@/lib/shell-counts";
 import { offersWithUnread } from "@/lib/seller-page-reads";
 import type { createClient } from "@/lib/supabase/server";
@@ -33,14 +33,21 @@ export type OffersParams = {
   status: StatusFilter | null;
   listing: string | null;
   page: number;
+  /** The moment page one was read, carried by the links to the pages after
+   *  it, so an offer that ends in between moves nothing (finding 11). */
+  at: number | null;
 };
 
-export function parseOffersParams(raw: { role?: string; status?: string; listing?: string; page?: string }): OffersParams {
+/** How long a page link keeps the moment it was made at; after that the list starts from now. */
+const AT_KEPT_MS = 24 * 60 * 60_000;
+
+export function parseOffersParams(raw: { role?: string; status?: string; listing?: string; page?: string; at?: string }): OffersParams {
   return {
     role: raw.role === "made" || raw.role === "received" ? raw.role : null,
     status: raw.status && (STATUSES as readonly string[]).includes(raw.status) ? (raw.status as StatusFilter) : null,
     listing: raw.listing && UUID_RE.test(raw.listing) ? raw.listing : null,
     page: Math.max(1, Number(raw.page) || 1),
+    at: raw.at && /^\d{13}$/.test(raw.at) ? Number(raw.at) : null,
   };
 }
 
@@ -53,6 +60,7 @@ export function offersQuery(params: OffersParams, overrides: Record<string, stri
       status: params.status ?? undefined,
       listing: params.listing ?? undefined,
       page: params.page > 1 ? String(params.page) : undefined,
+      at: params.page > 1 && params.at ? String(params.at) : undefined,
     },
     overrides,
   );
@@ -84,6 +92,8 @@ export type OffersListData = {
    *  it couldn't be read, never said as nothing waiting. */
   attention: number | null;
   scopedTitle: string | null;
+  /** The moment the pages are split at. */
+  at: number;
 };
 
 /**
@@ -101,12 +111,13 @@ export type OffersListData = {
  *
  * Second review, finding 20: an offer whose time is up is an expired one
  * here, whatever its row still says: in the counts, the pages, the filters
- * and the chip, all at one moment (`now`).
+ * and the chip. Third review, finding 11: the counts, pages and filters stay
+ * at the moment page one was read (`at`), so no row is repeated or skipped;
+ * the chip and "Needs you" say what is true now.
  */
 export async function loadOffersList(supabase: Supabase, me: string, params: OffersParams, role: OfferRole): Promise<OffersListData> {
   const now = Date.now();
-  const unexpired = unexpiredFilter(now);
-  const expired = `expires_at.lte.${new Date(now).toISOString()}`;
+  const at = params.page > 1 && params.at && params.at <= now && now - params.at < AT_KEPT_MS ? params.at : now;
   const columns = "*, listings!inner(id, title, seller_id, price_cents)";
   const filtered = (count: "rows" | "head") => {
     const options = count === "head" ? ({ count: "exact", head: true } as const) : undefined;
@@ -122,9 +133,9 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
             // rows-bounded: one page, by .range() where it is read below
             .select(columns, options)
             .eq("buyer_id", me);
-    if (params.status === "expired") query = query.or(`status.eq.expired,and(status.in.(open,countered),${expired})`);
+    if (params.status === "expired") query = query.or(offerExpiredFilter(at));
+    else if (params.status === "open" || params.status === "countered") query = query.or(offerWaitingFilter(params.status, at));
     else if (params.status) query = query.eq("status", params.status);
-    if (params.status === "open" || params.status === "countered") query = query.or(unexpired);
     // Narrowing to a listing composes with role and status, and can't widen
     // access: `received` is still bounded by the seller's own listings.
     if (params.listing) query = query.eq("listing_id", params.listing);
@@ -133,7 +144,8 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
   const roleTotalQuery =
     role === "received"
       ? supabase.from("offers").select("id, listings!inner(id)", { count: "exact", head: true }).eq("listings.seller_id", me)
-      : supabase.from("offers").select("id", { count: "exact", head: true }).eq("buyer_id", me);
+      : // The same join as the rows: an offer on a part its seller paused is in neither (third review, finding 10).
+        supabase.from("offers").select("id, listings!inner(id)", { count: "exact", head: true }).eq("buyer_id", me);
 
   const waiting = role === "received" ? "open" : "countered";
   const unsplit = Boolean(params.status);
@@ -142,8 +154,8 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
     unsplit
       ? filtered(count)
       : which === "first"
-        ? filtered(count).eq("status", waiting).or(unexpired)
-        : filtered(count).or(`status.neq.${waiting},${expired}`);
+        ? filtered(count).or(offerWaitingFilter(waiting, at))
+        : filtered(count).or(offerNotWaitingFilter(waiting, at));
 
   const [firstCount, restCount, attention, roleTotal] = await Promise.all([
     group("first", "head"),
@@ -215,6 +227,7 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
     roleTotal: roleTotal.count ?? 0,
     attention,
     scopedTitle: scopedOnPage ?? scoped.data?.title ?? null,
+    at,
     items: rows.map((o) => ({ o, status: offerStatusNow(o, now) })).map(({ o, status }) => ({
       id: o.id,
       title: o.listings?.title ?? "Listing",
@@ -281,8 +294,8 @@ export function OffersListPane({
   ask?: boolean;
 }) {
   const base = activeId ? `/offers/${activeId}` : "/offers";
-  const state: OffersParams = { ...params, role: params.role ?? data.role };
-  const link = (overrides: Record<string, string | undefined>) => `${base}${offersQuery(state, { page: undefined, ...overrides })}`;
+  const state: OffersParams = { ...params, role: params.role ?? data.role, at: data.at };
+  const link = (overrides: Record<string, string | undefined>) => `${base}${offersQuery(state, { page: undefined, at: undefined, ...overrides })}`;
   const from = (params.page - 1) * OFFERS_PAGE_SIZE;
   const filtered = Boolean(params.listing || params.status);
 
@@ -401,7 +414,7 @@ export function OffersListPane({
       <Pagination
         page={params.page}
         hasMore={from + OFFERS_PAGE_SIZE < data.total}
-        hrefFor={(p) => `${base}${offersQuery(state, { page: p === 1 ? undefined : String(p) })}`}
+        hrefFor={(p) => `${base}${offersQuery(state, p === 1 ? { page: undefined, at: undefined } : { page: String(p), at: String(data.at) })}`}
       />
     </div>
   );

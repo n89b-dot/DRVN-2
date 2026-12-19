@@ -30,7 +30,7 @@ import {
 import { PAYOUTS_NOT_READY_CODE } from "@/lib/payments/payout-readiness";
 
 import { MAX_SHIPPING_CENTS, PAYOUTS_REQUIRED, PHOTO_REQUIRED, listingWriteRefusal } from "./listing-refusal";
-import { saveListingAgentForRequest } from "@/features/agent/actions";
+import { saveListingAgentForRequest, type ListingAgentOutcome } from "@/features/agent/actions";
 import { creationPayloadHash, editPayloadHash } from "./payload-hash";
 import type { EditCheck as RecoveredEdit } from "./edit-recovery";
 
@@ -40,6 +40,10 @@ export type SellState = {
   /** After an edit saves: the listing's new version, so the next save from
    *  the same form isn't refused as stale (RR-05). */
   version?: string;
+  /** The listing's agent as that save left it, so the next save from the same
+   *  form carries the version and the agent it was told about together. Absent
+   *  when that isn't known. */
+  agentStamp?: string;
   /** How an edit ended (R2-01). `unknown` means the save may have committed
    *  and its answer was lost — the form keeps the draft and its request id,
    *  and checks rather than claiming nothing changed. */
@@ -124,8 +128,8 @@ async function applyListingAgent(
   listingId: string,
   agent: ListingAgentInput | null,
   floor: number | null,
-) {
-  if (!agent) return null;
+): Promise<ListingAgentOutcome> {
+  if (!agent) return {};
   const result = await saveListingAgentForRequest({
     ...request,
     listingId,
@@ -137,9 +141,7 @@ async function applyListingAgent(
     acknowledgeBinding: agent.acknowledgeBinding,
   });
   if (result.error) reportError("[sell] listing agent not saved", { listingId, error: result.error });
-  return result.error
-    ? { error: result.error, stillPaused: Boolean(result.stillPaused), stale: Boolean(result.stale), unknown: Boolean(result.unknown) }
-    : null;
+  return result;
 }
 
 /** Shared field parsing for create and update. */
@@ -429,6 +431,7 @@ export async function createListing(_prev: SellState, formData: FormData): Promi
     listing_id?: string;
     completed?: boolean;
     replayed?: boolean;
+    listing_version?: string | null;
   } | null;
   const listingId = saveResult?.listing_id;
   if (!listingId || !uuid.test(listingId) || saveResult?.completed !== true) {
@@ -476,19 +479,17 @@ export async function createListing(_prev: SellState, formData: FormData): Promi
 
   // The listing is committed; its agent follows. A refusal here doesn't undo
   // the listing — the edit page says so and keeps the block to retry.
-  // The version to bind to is the one this listing has now: a fresh save just
-  // wrote it, and on a resent form a listing edited since no longer matches,
-  // so the old choice is refused rather than applied over the edit.
-  let agentError: Awaited<ReturnType<typeof applyListingAgent>> = null;
+  // Bound to the version this creation wrote, as the save recorded it and as a
+  // replay returns it, never one read here (second review, finding 2): a
+  // listing edited since no longer matches, so the old choice is refused.
   if (!asDraft && agent) {
-    const { data: committed, error: unread } = await supabase
-      .from("listings").select("updated_at").eq("id", listingId).eq("seller_id", user.id).maybeSingle();
-    if (unread || !committed?.updated_at) reportError("[sell] new listing's version unread", { listingId, error: unread });
-    agentError = committed?.updated_at
-      ? await applyListingAgent({ requestId, payloadHash, creation: true, listingVersion: committed.updated_at }, listingId, agent, parsed.fields.offer_floor_cents)
-      : { error: "unread", stillPaused: false, stale: false, unknown: true };
+    const listingVersion = saveResult.listing_version;
+    if (!listingVersion) reportError("[sell] new listing's version not recorded", { listingId });
+    const after: ListingAgentOutcome = listingVersion
+      ? await applyListingAgent({ requestId, payloadHash, creation: true, listingVersion }, listingId, agent, parsed.fields.offer_floor_cents)
+      : { error: "unrecorded", unknown: true };
+    if (after.error) redirect(`/listings/${listingId}/edit?agent=${after.stale || after.unknown ? "check" : after.refused ?? "failed"}`);
   }
-  if (agentError) redirect(`/listings/${listingId}/edit?agent=${agentError.stale || agentError.unknown ? "check" : "failed"}`);
   if (asDraft) redirect(`/listings/${listingId}/edit?saved=draft`);
   redirect(`/listings/${listingId}`);
 }
@@ -649,29 +650,31 @@ export async function updateListing(_prev: SellState, formData: FormData): Promi
       id, agent, parsed.fields.offer_floor_cents,
     );
     return {
-      ok: !agentAfter
-        ? "Published. It's on the market now."
-        : agentAfter.stale || agentAfter.unknown
-          ? "Published. It's on the market now. Open the listing to check your agent's settings."
-          : `Published. It's on the market now, but your agent's limits weren't set: ${agentAfter.error}`,
+      ok: agentAfter.stale || agentAfter.unknown
+        ? "Published. It's on the market now. Open the listing to check your agent's settings."
+        : agentAfter.error && !agentAfter.refused
+          ? `Published. It's on the market now, but your agent's limits weren't set: ${agentAfter.error}`
+          : `Published. It's on the market now.${agentAfter.error ? ` ${agentAfter.error}` : ""}`,
       version: published.version ?? result.updated_at,
+      agentStamp: agentAfter.stamp,
       outcome: "saved",
     };
   }
 
-  const agentError = await applyListingAgent(
+  const agentAfter = await applyListingAgent(
     { requestId, payloadHash, creation: false, listingVersion: result.updated_at },
     id, agent, parsed.fields.offer_floor_cents,
   );
   return {
     // A paused agent that couldn't resume still had its limits saved; the
     // message says that, not that nothing was saved (readiness 71).
-    ok: agentError
-      ? agentError.stillPaused || agentError.stale || agentError.unknown
-        ? `Listing updated. ${agentError.error}`
-        : `Listing updated, but your agent's limits weren't saved: ${agentError.error}`
-      : "Listing updated.",
+    ok: !agentAfter.error
+      ? "Listing updated."
+      : agentAfter.stillPaused || agentAfter.stale || agentAfter.unknown || agentAfter.refused
+        ? `Listing updated. ${agentAfter.error}`
+        : `Listing updated, but your agent's limits weren't saved: ${agentAfter.error}`,
     version: result.updated_at,
+    agentStamp: agentAfter.stamp,
     outcome: "saved",
   };
 }

@@ -292,9 +292,10 @@ export function ThreadView({
     const arrived = messages.filter((m) => !previous.has(m.id));
     // A refresh that brought nothing leaves the reader and the count alone.
     if (landed.current && arrived.length === 0) return;
-    // A message of the member's own is followed when it comes in, not for as
-    // long as it stays the latest.
-    if (!landed.current || pinned.current || arrived.some((m) => m.sender_id === me)) {
+    // A message of the member's own is followed when it comes in as the
+    // latest, not for as long as it stays so, and not when a reply to it
+    // came in the same refresh (sent from another tab, say).
+    if (!landed.current || pinned.current || (latestMine && !previous.has(latestId))) {
       landed.current = true;
       unseenIds.current.clear();
       unseenUncounted.current = false;
@@ -306,10 +307,10 @@ export function ThreadView({
     // Two windows that share nothing: more came than the window holds.
     if (previous.size && arrived.length === messages.length) unseenUncounted.current = true;
     for (const message of arrived) {
-      if (message.kind === "message") unseenIds.current.add(message.id);
+      if (message.kind === "message" && message.sender_id !== me) unseenIds.current.add(message.id);
     }
     setUnseen(unseenUncounted.current ? "many" : unseenIds.current.size);
-  }, [messages, historyShown, latestId, me]);
+  }, [messages, historyShown, latestId, latestMine, me]);
 
   return (
     <>

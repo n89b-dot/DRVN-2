@@ -224,11 +224,14 @@ describe("against rows: the history pages and the receipts (second review, findi
       const tests: ((row: Row) => boolean)[] = [];
       let values: Partial<Row> | null = null;
       let limit = Infinity;
+      // Only what the code asks for, in the order it asks: with no order the
+      // rows come back as they were stored.
+      const orders: { column: string; ascending: boolean }[] = [];
       const value = (row: Row, column: string) => row[column as keyof Row];
       const query: Record<string, unknown> = {
         select: () => query,
         not: () => query,
-        order: () => query,
+        order: (column: string, { ascending = true }: { ascending?: boolean } = {}) => (orders.push({ column, ascending }), query),
         eq: (column: string, v: unknown) => (tests.push((r) => value(r, column) === v), query),
         is: (column: string, v: unknown) => (tests.push((r) => value(r, column) === v), query),
         in: (column: string, v: unknown[]) => (tests.push((r) => v.includes(value(r, column))), query),
@@ -240,7 +243,13 @@ describe("against rows: the history pages and the receipts (second review, findi
           if (table !== "messages") return resolve({ data: [], error: null });
           const found = rows.filter((row) => tests.every((test) => test(row)));
           if (values) found.forEach((row) => Object.assign(row, values));
-          const order = (a: Row, b: Row) => (a.created_at === b.created_at ? (a.id < b.id ? 1 : -1) : a.created_at < b.created_at ? 1 : -1);
+          const order = (a: Row, b: Row) => {
+            for (const { column, ascending } of orders) {
+              const [x, y] = [value(a, column) ?? "", value(b, column) ?? ""];
+              if (x !== y) return (x < y ? -1 : 1) * (ascending ? 1 : -1);
+            }
+            return 0;
+          };
           resolve({ data: structuredClone([...found].sort(order).slice(0, limit)).map((r) => ({ ...r, body: "", kind: "message", attachments: [], order_id: null, offer_id: null, listing_id: null })), error: null });
         },
       };

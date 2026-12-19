@@ -45,9 +45,25 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **Staging stays level with shared dev** (R-staging-behind). A migration PR is applied to shared dev *and* staging after its review is approved and before it merges, by the same session, with both cells filled. `tests/ci/migrations-md.test.ts` lets a row name `shared-dev` without `staging` (or say `not applied`) only while the file is less than two days old by its timestamp. That check reads the date, so it runs once a night from the app's own CI (`npm run test:nightly`, `.github/workflows/nightly-checks.yml`, which tells the alert channel when it fails) and not on a pull request or a push, where it would fail work that changed no migration. A session that cannot reach staging lists the file in `supabase/migrations-staging-pending.json` with the reason, and the next session with the credential applies it and removes the entry.
 
-**A merged migration is never renamed** (#97). Apply order on every target is merge order, so filename order must stay the same as merge order. A pull request may only add migration files, each with a timestamp later than every file already on `main`, and may never rename or remove a file `main` has. The one exception was A6's: the history moved, byte for byte, to `supabase/migrations-archive/`. `tests/ci/migration-order.test.ts` fails a PR that breaks either rule, naming the file.
+**A merged migration is never renamed** (#97). Apply order on every target is merge order, so filename order must stay the same as merge order. A pull request may only add migration files, each with a timestamp later than every file already on `main`, and may never rename or remove a file `main` has. Two exceptions: A6 moved the history, byte for byte, to `supabase/migrations-archive/`; and `20261227090000_listing_agent_request_version.sql` reached `main` after `20261227100000`, let in by name and exact bytes, having been applied to both databases in date order first. `tests/ci/migration-order.test.ts` fails a PR that breaks either rule, naming the file.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
+
+## December 27 — a counted view is not a change to the listing
+
+`20261227110000_views_keep_listing_version.sql`. Replaces one trigger, `listings_touch_updated_at`, with the same trigger and a condition: it stays out when the update changes `view_count`. Adds no function and changes no row.
+
+Found while building the second review's fixes: `listings.updated_at` is the version a seller's edit, a status change and the agent step are checked against, and both view functions update the row. One signed-in member's look at a listing made the seller's open edit fail as changed since it was opened.
+
+`view_count` is the only counter on the table, and only `bump_listing_view` and `record_listing_view` change it. Every other update moves `updated_at` as before, also a photo-only or fitment-only edit, which leaves the row's own values alone.
+
+`supabase/tests/listing_view_version_guard.sql` counts a view through each function, saves an edit opened before them, refuses one from before a real change, and checks that a price, photo, fitment and status change each move it.
+
+**Order with the app:** any. No app code changes with it.
+
+| File | Applied to |
+| --- | --- |
+| `20261227110000_views_keep_listing_version.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
 
 ## December 27 — a part a buyer is paying for is Reserved, not also Under offer
 
@@ -62,6 +78,23 @@ Second review, finding 22: a part with a live offer stayed under offer while ano
 | File | Applied to |
 | --- | --- |
 | `20261227100000_selling_counts_active_stock.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
+
+## December 27 — a new listing's agent step belongs to the version it created, and a refusal stays refused
+
+`20261227090000_listing_agent_request_version.sql`. Adds one column, `private.listing_creation_requests.listing_version`. Restates `public.complete_listing_creation`, `public.claim_listing_creation` and `public.save_listing_creation` with the same signatures and grants, and replaces `public.apply_listing_agent_request` with one more argument (`p_refuse_only`, off by default), for signed-in members only as before. Changes no row.
+
+Second review, findings 2 and 4:
+
+- A listing was created, the answer was lost, and the seller edited the listing. The resent form read the listing's version as it then stood, so its old agent choice was applied over the newer edit. The version the creation wrote is now recorded once, in the creation's own transaction, and the agent step requires it. A request finished before this has no recorded version, and its agent step answers `stale`: the rows there are test data, so nothing is backfilled.
+- A step the app refused itself, because the agent was set to Suggest or closed where the app runs, left no record, so the same request sent again later was applied. The app now always asks the database, which records the refusal. `p_refuse_only` lets the app say that the agent is closed where it runs. It can only refuse; the database's own step still decides.
+
+`supabase/tests/listing_agent_request_guard.sql` gains a published draft, the refusals and their replays. The new `supabase/tests/listing_agent_creation_version_guard.sql` creates, edits and replays with a version that moves on every write.
+
+**Order with the app:** migration first. The app as it stands calls the new function unchanged. The new app against the old database saves listings as before; a new listing with the agent turned on saves, leaves the agent off and asks the seller to check it.
+
+| File | Applied to |
+| --- | --- |
+| `20261227090000_listing_agent_request_version.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
 
 ## December 26 — the seller's counts read live offers by one rule
 

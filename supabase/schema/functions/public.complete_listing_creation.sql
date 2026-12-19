@@ -20,7 +20,11 @@ begin
   end if;
 
   update private.listing_creation_requests r
-  set completed_at = coalesce(r.completed_at, now())
+  set completed_at = coalesce(r.completed_at, now()),
+      -- Once, with the completion: never today's version for an old request.
+      listing_version = case when r.completed_at is null
+                             then (select l.updated_at from public.listings l where l.id = p_listing)
+                             else r.listing_version end
   where r.seller_id = v_actor
     and r.request_id = p_request
     and r.payload_hash = p_payload_hash
