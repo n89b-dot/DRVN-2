@@ -7,6 +7,7 @@ import { cartCount } from "@/lib/cart";
 import type { Database } from "@/lib/database.types";
 import { reportError } from "@/lib/monitoring";
 import { mutedKindFilter } from "@/lib/notification-prefs";
+import { unexpiredFilter } from "@/lib/offer-live";
 
 /**
  * The badges the app shell shows.
@@ -148,16 +149,31 @@ export async function loadOffersNeedingAttention(
 
 /**
  * The same count, or null when either read failed (reported): for a page that
- * says what is waiting in words (Selling's Needs you), where a failed read
- * must not be said as "nothing waiting". A badge can take the 0.
+ * says what is waiting in words, where a failed read must not be said as
+ * "nothing waiting". A badge can take the 0.
  */
 export async function readOffersNeedingAttention(
   supabase: SupabaseClient<Database>,
-  userId: string
+  userId: string,
+  now?: number
 ): Promise<number | null> {
+  const { received, made } = await readOfferAttentionByRole(supabase, userId, now);
+  return received === null || made === null ? null : received + made;
+}
+
+/**
+ * The two sides of that count apart, for a page that links each to where it
+ * is answered (Selling's Needs you): open offers on the member's listings,
+ * and counters on offers they made. Null on the side whose read failed.
+ */
+export async function readOfferAttentionByRole(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  now: number = Date.now()
+): Promise<{ received: number | null; made: number | null }> {
   // An offer past its expiry waits on no one, even before the sweep closes
-  // it (review finding 16): live means no expiry, or one still ahead.
-  const stillLive = `expires_at.is.null,expires_at.gt.${new Date().toISOString()}`;
+  // it (review finding 16).
+  const stillLive = unexpiredFilter(now);
   const [received, made] = await Promise.all([
     supabase
       .from("offers")
@@ -175,9 +191,11 @@ export async function readOffersNeedingAttention(
 
   if (received.error) reportError("[shell] offers count: received failed", received.error);
   if (made.error) reportError("[shell] offers count: made failed", made.error);
-  if (received.error || made.error) return null;
 
-  return (received.count ?? 0) + (made.count ?? 0);
+  return {
+    received: received.error ? null : (received.count ?? 0),
+    made: made.error ? null : (made.count ?? 0),
+  };
 }
 
 /**

@@ -4,11 +4,11 @@ import { liveLine, needsYou, partsSaid, stockSaid, viewsSaid } from "./statement
 
 describe("Selling says each count in words, with its plural right (Tuner 6.3a)", () => {
   it("one of each is singular: never '1 orders'", () => {
-    expect(needsYou({ offers: 1, questions: 1, toDispatch: 1 })).toEqual({
+    expect(needsYou({ offers: 1, counters: 0, questions: 1, toDispatch: 1 })).toEqual({
       state: "waiting",
       unchecked: null,
       items: [
-        { count: "1 offer", rest: "waiting on you", href: "/offers" },
+        { count: "1 offer", rest: "waiting on you", href: "/offers?role=received" },
         { count: "1 question", rest: "to answer", href: "/listings" },
         { count: "1 order", rest: "to dispatch", href: "/orders?view=sales&status=paid" },
       ],
@@ -16,7 +16,7 @@ describe("Selling says each count in words, with its plural right (Tuner 6.3a)",
   });
 
   it("two of each is plural, and each link's words say what waits", () => {
-    const needs = needsYou({ offers: 2, questions: 2, toDispatch: 2 });
+    const needs = needsYou({ offers: 2, counters: 0, questions: 2, toDispatch: 2 });
     expect(needs.state === "waiting" && needs.items.map((item) => `${item.count} ${item.rest}`)).toEqual([
       "2 offers waiting on you",
       "2 questions to answer",
@@ -25,8 +25,8 @@ describe("Selling says each count in words, with its plural right (Tuner 6.3a)",
   });
 
   it("nothing waiting, every read having worked, is said as nothing", () => {
-    expect(needsYou({ offers: 0, questions: 0, toDispatch: 0 })).toEqual({ state: "nothing" });
-    const some = needsYou({ offers: 0, questions: 3, toDispatch: 0 });
+    expect(needsYou({ offers: 0, counters: 0, questions: 0, toDispatch: 0 })).toEqual({ state: "nothing" });
+    const some = needsYou({ offers: 0, counters: 0, questions: 3, toDispatch: 0 });
     expect(some.state === "waiting" && some.items.map((item) => item.count)).toEqual(["3 questions"]);
   });
 
@@ -48,16 +48,16 @@ describe("Selling says each count in words, with its plural right (Tuner 6.3a)",
 
 describe("review finding 20: every waiting task keeps its own destination", () => {
   it("offers, questions and dispatch each link where they are answered, in a fixed order", () => {
-    const needs = needsYou({ offers: 3, questions: 2, toDispatch: 1 });
+    const needs = needsYou({ offers: 3, counters: 0, questions: 2, toDispatch: 1 });
     expect(needs.state === "waiting" && needs.items.map((item) => item.href)).toEqual([
-      "/offers",
+      "/offers?role=received",
       "/listings",
       "/orders?view=sales&status=paid",
     ]);
   });
 
   it("with one read failed, the others still link to their own places", () => {
-    const needs = needsYou({ offers: null, questions: 2, toDispatch: 4 });
+    const needs = needsYou({ offers: null, counters: 0, questions: 2, toDispatch: 4 });
     expect(needs.state === "waiting" && needs.items.map((item) => item.href)).toEqual([
       "/listings",
       "/orders?view=sales&status=paid",
@@ -68,26 +68,26 @@ describe("review finding 20: every waiting task keeps its own destination", () =
 
 describe("a read that failed is never said as an empty shop (Tuner 6.3a, R2-05)", () => {
   it("one failed read with others waiting: what loaded is shown, and the failed one is named", () => {
-    const needs = needsYou({ offers: 2, questions: null, toDispatch: 0 });
+    const needs = needsYou({ offers: 2, counters: 0, questions: null, toDispatch: 0 });
     expect(needs).toEqual({
       state: "waiting",
       unchecked: "questions",
-      items: [{ count: "2 offers", rest: "waiting on you", href: "/offers" }],
+      items: [{ count: "2 offers", rest: "waiting on you", href: "/offers?role=received" }],
     });
   });
 
   it("the dispatch read failed and nothing else waits: never 'Nothing is waiting on you'", () => {
-    expect(needsYou({ offers: 0, questions: 0, toDispatch: null })).toEqual({
+    expect(needsYou({ offers: 0, counters: 0, questions: 0, toDispatch: null })).toEqual({
       state: "unchecked",
       unchecked: "orders to dispatch",
-      clear: "No offers waiting and no questions to answer.",
+      clear: "No offers waiting, no counteroffers to answer and no questions to answer.",
     });
   });
 
   it("every read failed: all three are named, and nothing is said to be clear", () => {
-    expect(needsYou({ offers: null, questions: null, toDispatch: null })).toEqual({
+    expect(needsYou({ offers: null, counters: null, questions: null, toDispatch: null })).toEqual({
       state: "unchecked",
-      unchecked: "offers, questions and orders to dispatch",
+      unchecked: "offers, counteroffers, questions and orders to dispatch",
       clear: null,
     });
   });

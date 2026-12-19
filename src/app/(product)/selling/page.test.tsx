@@ -43,7 +43,7 @@ vi.mock("@/lib/supabase/page-context", () => ({
       name === "seller_open_questions" ? { data: mocks.questions(), error: null } : { data: [{ live_count: 1, offer_count: 0, draft_count: 0, sold_count: 0 }], error: null },
   }),
 }));
-vi.mock("@/lib/shell-counts", () => ({ readOffersNeedingAttention: async () => mocks.offers(), loadAgentNeedsCount: async () => 0 }));
+vi.mock("@/lib/shell-counts", () => ({ readOfferAttentionByRole: async () => mocks.offers(), loadAgentNeedsCount: async () => 0 }));
 vi.mock("@/lib/payments/ledger", () => ({ getSellerLedger: async () => ({ status: "failed" }) }));
 vi.mock("@/lib/payments/connect", () => ({ getPayoutSetupState: async () => "ready" }));
 vi.mock("@/lib/seller-page-reads", () => ({ liveViewTotal: async () => 0 }));
@@ -74,7 +74,7 @@ beforeEach(() => {
     profiles: { data: { main_car_id: null, main_car: null }, error: null },
     orders: { data: null, error: null, count: 1 },
   };
-  mocks.offers.mockReturnValue(3);
+  mocks.offers.mockReturnValue({ received: 3, made: 0 });
   mocks.questions.mockReturnValue(2);
 });
 
@@ -104,7 +104,7 @@ it("review finding 19: someone else's car named as main is ignored; a failed rea
 
 it("review finding 20: all three waiting counts are independently reachable", async () => {
   const html = await render();
-  expect(html).toMatch(/<a href="\/offers"[^>]*><strong>3 offers<\/strong> waiting on you<\/a>/);
+  expect(html).toMatch(/<a href="\/offers\?role=received"[^>]*><strong>3 offers<\/strong> waiting on you<\/a>/);
   expect(html).toMatch(/<a href="\/listings"[^>]*><strong>2 questions<\/strong> to answer<\/a>/);
   expect(html).toMatch(/<a href="\/orders\?view=sales&amp;status=paid"[^>]*><strong>1 order<\/strong> to dispatch<\/a>/);
   // No link wraps another.
@@ -120,4 +120,39 @@ it("review finding 16: the soonest offer end counts only offers still ahead", as
   expect(Date.parse(ahead![2] as string)).toBeGreaterThanOrEqual(before - 1000);
   expect(Date.parse(ahead![2] as string)).toBeLessThanOrEqual(Date.now());
   expect(mocks.filters.offers).toContainEqual(["eq", "status", "open"]);
+});
+
+const COUNTER_LINK = /<a href="\/offers\?role=made"[^>]*><strong>1 counteroffer<\/strong> to answer<\/a>/;
+
+it("second review finding 21: a member who sells and has only a buyer counter opens Made", async () => {
+  mocks.offers.mockReturnValue({ received: 0, made: 1 });
+  mocks.questions.mockReturnValue(0);
+  // Their own part has an offer ending soon: never said about the counter.
+  mocks.tables.offers = { data: { expires_at: new Date(Date.now() + 3_600_000).toISOString() }, error: null };
+  const html = await render();
+  expect(html).toMatch(COUNTER_LINK);
+  expect(html).not.toContain("role=received");
+  expect(html).not.toContain("lapses in");
+  expect(html).toContain("Answer these first: people are waiting on them.");
+});
+
+it("second review finding 21: both sides waiting are two links; received alone is one", async () => {
+  mocks.offers.mockReturnValue({ received: 3, made: 1 });
+  let html = await render();
+  expect(html).toMatch(COUNTER_LINK);
+  expect(html).toMatch(/<a href="\/offers\?role=received"[^>]*><strong>3 offers<\/strong> waiting on you<\/a>/);
+  mocks.offers.mockReturnValue({ received: 3, made: 0 });
+  html = await render();
+  expect(html).not.toContain("role=made");
+});
+
+it("second review finding 21: a side that couldn't be read is named, and the other still links", async () => {
+  mocks.offers.mockReturnValue({ received: null, made: 1 });
+  expect(await render()).toMatch(COUNTER_LINK);
+  mocks.offers.mockReturnValue({ received: 0, made: null });
+  mocks.questions.mockReturnValue(0);
+  mocks.tables.orders = { data: null, error: null, count: 0 };
+  const html = await render();
+  expect(html).toContain("<strong>counteroffers.</strong>");
+  expect(html).not.toContain("is waiting on you.");
 });
