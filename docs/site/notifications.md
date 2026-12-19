@@ -148,6 +148,7 @@ Source of truth: `src/lib/notifications/kinds.ts`.
 | `order_delivered` | marketplace | `order_updates` | DB trigger | Delivery confirmed. |
 | `order_disputed` | marketplace | `order_updates` | DB trigger | A dispute opened on an order. |
 | `order_partially_refunded` | marketplace | `order_updates` | DB trigger | Part of an order was refunded, with the amount: to the buyer and the seller (20261111090000). The email is always sent. |
+| `returned_part_draft` | marketplace | always shown | DB trigger | A returned, refunded part is the seller's again, as a draft: once per return, opening the part, or their drafts when there are several (complete_return, 20261228110000). |
 | `dispatch_reminder` | marketplace | always shown | DB trigger | A paid order is due to be dispatched within a day: once per order, to the seller (database job, 20261111090000). |
 | `payout_setup_reminder` | marketplace | always shown | DB trigger | Payouts are not set up and a sale is waiting: one a day on days 3, 7 and 12 (database job, 20261111090000). |
 | `receipt_due` | marketplace | always shown | DB trigger | Your untracked order will be marked delivered in a few days unless you confirm receipt or report a problem (database job, 20261006100100; only when the owner turns auto-confirm on). Never muted: it is the buyer's notice. |
