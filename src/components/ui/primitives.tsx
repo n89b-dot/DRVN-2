@@ -6,6 +6,7 @@ import { MEDIA_SIZES } from "./media-sizes";
 
 import { cx, initialOf } from "@/lib/format";
 import { usePhotoFallback } from "./photo-image";
+import { useDevelop } from "./use-develop";
 
 import { Icon } from "./icons";
 
@@ -63,6 +64,7 @@ export function Media({
   sizes,
   focal,
   eager = false,
+  develops = false,
 }: {
   src?: string;
   alt: string;
@@ -91,6 +93,9 @@ export function Media({
   /** Non-destructive framing (0043): 0..1 focal point kept in frame at every
    *  crop via object-position. Null/undefined = centered as before. */
   focal?: { x: number | null; y: number | null } | null;
+  /** The one large photo at the head of a page: it develops as it lands
+   *  (DESIGN.md, Movement). Never a thumbnail, or a photo in a list. */
+  develops?: boolean;
 }) {
   const resolvedSizes = sizes ?? MEDIA_SIZES[role ?? "card"];
   const leading = eager || role === "hero";
@@ -98,6 +103,7 @@ export function Media({
   // storage layer refused (an expired or unsigned link), shows the no-photo
   // plate instead of a broken image. Keyed by src, so a new photo gets a try.
   const { shown, onError } = usePhotoFallback(src);
+  const { key, className: developing, ref } = useDevelop(shown, develops);
   const framed = cx(frame === "thumb" && "order__img", className);
   if (!shown) {
     // The plate variants carry a drawn mark; the plain fallback stays empty so
@@ -128,13 +134,15 @@ export function Media({
       {/* Optimization is on: next.config.ts allows the Supabase storage host,
           so these resize and serve AVIF/WebP instead of full-size originals. */}
       <Image
+        key={key}
+        ref={ref}
         src={shown}
         alt={alt}
         fill
         sizes={resolvedSizes}
         loading={leading ? "eager" : "lazy"}
         fetchPriority={leading ? "high" : undefined}
-        className="object-cover"
+        className={cx("object-cover", developing)}
         onError={onError}
         style={
           focal && focal.x !== null && focal.y !== null

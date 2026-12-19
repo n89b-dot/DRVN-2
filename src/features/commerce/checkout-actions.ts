@@ -41,6 +41,8 @@ import {
   type LiveGuestAttempt,
 } from "@/lib/checkout-data";
 import type { CheckoutBreakdown, CommerceState, CheckoutOutcome, ShippingDetails } from "./action-types";
+import { STILL_HELD, holdLapsed } from "@/lib/checkout-hold";
+import { releaseLapsedHolds } from "@/lib/payments/reservation-expiry";
 import { releaseCartCheckout } from "./checkout-release";
 import { describeParts, readableListingTitles, type VisitorReader } from "./listing-titles";
 
@@ -92,7 +94,7 @@ async function ownHeldListingIds(
 ): Promise<Map<string, string | null>> {
   const { data, error } = await admin
     .from("orders")
-    .select("id, order_items(listing_id, title)")
+    .select("id, origin_offer_id, order_items(listing_id, title, listings(reserved_until))")
     .eq("buyer_id", buyerId)
     .in("status", LIVE_ORDER_STATUSES);
   if (error || !Array.isArray(data)) return new Map();
@@ -100,6 +102,9 @@ async function ownHeldListingIds(
   const held = new Map<string, string | null>();
   for (const order of data) {
     for (const item of order.order_items ?? []) {
+      // As loadOwnCheckoutHolds: an accepted offer past its time holds nothing.
+      const listing = Array.isArray(item.listings) ? item.listings[0] : item.listings;
+      if (order.origin_offer_id && holdLapsed({ status: "reserved", reserved_until: listing?.reserved_until })) continue;
       if (item.listing_id && (!wanted || wanted.has(item.listing_id))) held.set(item.listing_id, item.title ?? null);
     }
   }
@@ -1201,6 +1206,21 @@ export async function checkoutCart(
       return { error: BASKET_UNREADABLE_MESSAGE };
     }
     eligibleRows = eligible.filter((listing) => shown.has(listing.id));
+    // A part another checkout is holding past its time is given back now, so
+    // this one can reserve it (the jobs that do it otherwise run every few
+    // minutes). Its state is then read again: that buyer may have paid.
+    const lapsed = eligibleRows.filter((listing) => holdLapsed(listing)).map((listing) => listing.id);
+    if (lapsed.length) {
+      const { held } = await releaseLapsedHolds(createAdminClient(), { listingIds: lapsed, buyerId });
+      try {
+        ({ eligible } = await readCheckoutListings(reader, eligibleRows.map((listing) => listing.id), buyerId));
+      } catch (eligibilityError) {
+        reportError("[checkout] basket eligibility unreadable", { eligibilityError });
+        return { error: BASKET_UNREADABLE_MESSAGE };
+      }
+      eligibleRows = eligible.filter((listing) => !held.includes(listing.id));
+      if (!eligibleRows.length && held.length) return { error: `${STILL_HELD} Nothing was charged.` };
+    }
     const buying = new Set(eligibleRows.map((listing) => listing.id));
     excluded = ids.filter((id) => !buying.has(id) && shown.has(id));
     if (!eligibleRows.length) {

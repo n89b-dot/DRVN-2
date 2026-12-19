@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { refund } = vi.hoisted(() => ({ refund: vi.fn() }));
+vi.mock("@/lib/payments/refunds", () => ({ refundOrder: refund }));
+vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 
 import { RETURN_TRANSITIONS, canTransition } from "@/lib/domain/states";
-import { returnEntitlementCents, ACTIVE_RETURN_STATUSES } from "./returns";
+import type { OrderReturn } from "@/lib/database.types";
+import { completeReturn, returnEntitlementCents, ACTIVE_RETURN_STATUSES } from "./returns";
 
 /**
  * The return-domain rules that decide money (§26/§28/§31). The DB guard
@@ -60,5 +65,40 @@ describe("return lifecycle map", () => {
     for (const status of ["completed", "rejected", "expired", "cancelled"] as const) {
       expect(ACTIVE_RETURN_STATUSES).not.toContain(status);
     }
+  });
+});
+
+describe("completing a return", () => {
+  const ret = { id: "ret-1", order_id: "order-1", status: "received", refund_amount_cents: 9000, label_deduction_cents: 0, return_type: "shop_policy" } as OrderReturn;
+  const calls: string[] = [];
+  const answer = vi.fn();
+  const admin = {
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { status: "delivered" }, error: null }) }) }) }),
+    rpc: async (name: string, args: unknown) => { calls.push(name); return answer(args); },
+  } as never;
+
+  beforeEach(() => {
+    calls.length = 0;
+    refund.mockReset().mockImplementation(async () => { calls.push("refund"); return { ok: true }; });
+    answer.mockReset().mockReturnValue({ data: { ok: true, listing_ids: ["part"] }, error: null });
+  });
+
+  it("closes it in one database step, only after the refund", async () => {
+    expect(await completeReturn(admin, ret)).toEqual({ ok: true });
+    expect(calls).toEqual(["refund", "complete_return"]);
+    expect(answer).toHaveBeenCalledWith({ p_return: "ret-1" });
+  });
+
+  it("leaves it open while the refund is pending or refused", async () => {
+    refund.mockResolvedValue({ ok: false, pending: true, error: "pending" });
+    expect(await completeReturn(admin, ret)).toEqual({ ok: false, pending: true, error: "pending" });
+    expect(calls).toEqual([]);
+  });
+
+  it("says it isn't done when the database step fails, so the worker tries again", async () => {
+    answer.mockReturnValue({ data: null, error: { message: "down" } });
+    expect(await completeReturn(admin, ret)).toEqual({ ok: false, error: "down" });
+    answer.mockReturnValue({ data: { ok: false, reason: "escalated" }, error: null });
+    expect((await completeReturn(admin, ret)).ok).toBe(false);
   });
 });

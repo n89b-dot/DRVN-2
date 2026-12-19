@@ -136,7 +136,7 @@ export default async function CarPage({
       // count: a part with a buyer part-way through didn't vanish.
       supabase
         .from("listings")
-        .select("id, title, description, created_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id, status")
+        .select("id, title, description, created_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id, status, reserved_until")
         .eq("source_car_id", car.id)
         .in("status", ["active", "reserved", "sold"])
         .order("created_at", { ascending: false })

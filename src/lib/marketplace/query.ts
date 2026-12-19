@@ -11,6 +11,7 @@ import {
   type PartFit,
 } from "@/lib/marketplace/fitment";
 import { reportError } from "@/lib/monitoring";
+import { statusNow } from "@/lib/checkout-hold";
 import { searchListingPage } from "@/lib/marketplace/search/typesense";
 import { resolveVehicleFilter, type VehicleFilterSelection } from "@/lib/vehicles/catalog";
 import { vehicleLabel } from "@/lib/vehicles/label";
@@ -106,6 +107,9 @@ type HydratableListingRow = {
   source_car_id?: string | null;
   /** Non-active rows render their state as the card's ink flag. */
   status?: string | null;
+  /** Read with `status` where a reserved part is shown, so a hold past its
+   *  time isn't (checkout-hold.ts). */
+  reserved_until?: string | null;
 };
 
 /**
@@ -230,9 +234,14 @@ export async function hydrateListingCards(
       seller_id: r.seller_id ?? null,
       source_car_name: sourceName || null,
       source_car_slug: sourceName ? (source?.slug ?? null) : null,
-      status_flag: r.status && r.status !== "active" ? r.status : null,
+      status_flag: flagNow(r),
     };
   });
+}
+
+function flagNow(row: HydratableListingRow): string | null {
+  const status = statusNow({ status: row.status, reserved_until: row.reserved_until });
+  return status && status !== "active" ? status : null;
 }
 
 function parseSort(value: string | undefined): ListingSort {

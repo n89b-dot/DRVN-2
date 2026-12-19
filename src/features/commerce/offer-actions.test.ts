@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   order: vi.fn(),
   insert: vi.fn(),
   redirect: vi.fn(),
+  offerRow: vi.fn(),
+  releaseLapsed: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -21,7 +23,11 @@ vi.mock("@/lib/analytics", () => ({ capture: vi.fn() }));
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/suspension", () => ({ SUSPENDED_MESSAGE: "suspended", isSuspended: vi.fn().mockResolvedValue(false) }));
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ auth: { getUser: mocks.auth }, rpc: mocks.rpc }),
+  createClient: async () => ({
+    auth: { getUser: mocks.auth },
+    rpc: mocks.rpc,
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.offerRow }) }) }),
+  }),
 }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
@@ -31,6 +37,8 @@ vi.mock("@/lib/supabase/admin", () => ({
     }),
   }),
 }));
+
+vi.mock("@/lib/payments/reservation-expiry", () => ({ releaseLapsedHolds: mocks.releaseLapsed }));
 
 import { acceptCounter, counterOffer, respondToOffer, withdrawOffer } from "./offer-actions";
 
@@ -113,4 +121,28 @@ it("takes the buyer to checkout for the order an accepted counter opened", async
   mocks.rpc.mockResolvedValueOnce(moved({ kind: "accept", order_id: "order-9", replayed: true }));
   await acceptCounter({}, form({}));
   expect(mocks.redirect).toHaveBeenCalledWith("/orders/order-9/checkout");
+});
+
+it("accepting on a part held past its time gives it back and makes the same move once more", async () => {
+  mocks.offerRow.mockResolvedValue({ data: { listing_id: "listing-1", listings: { status: "reserved", reserved_until: "2020-01-01T00:00:00Z" } } });
+  mocks.releaseLapsed.mockResolvedValueOnce({ held: [] });
+  mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: "OF007" } }).mockResolvedValueOnce(moved({ kind: "accept", order_id: "order-1" }));
+  await expect(respondToOffer({}, form({ decision: "accepted" }))).resolves.toHaveProperty("ok");
+  expect(mocks.releaseLapsed).toHaveBeenCalledWith(expect.anything(), { listingIds: ["listing-1"] });
+  expect(mocks.rpc.mock.calls[1]).toEqual(mocks.rpc.mock.calls[0]);
+
+  mocks.releaseLapsed.mockResolvedValueOnce({ held: ["listing-1"] });
+  mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: "OF007" } });
+  expect((await respondToOffer({}, form({ decision: "accepted" }))).error).toBe("We're still checking whether an earlier buyer paid for this. Try again in a few minutes.");
+  expect(mocks.rpc).toHaveBeenCalledTimes(3);
+});
+
+it("a part in someone's running checkout, or any other move, is refused as before", async () => {
+  mocks.offerRow.mockResolvedValue({ data: { listing_id: "listing-1", listings: { status: "reserved", reserved_until: "2999-01-01T00:00:00Z" } } });
+  for (const decision of [{ decision: "accepted" }, { decision: "countered", counter_amount: "150" }] as Record<string, string>[]) {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: "OF007" } });
+    expect((await respondToOffer({}, form(decision))).error).toBeTruthy();
+  }
+  expect(mocks.releaseLapsed).not.toHaveBeenCalled();
+  expect(mocks.rpc).toHaveBeenCalledTimes(2);
 });

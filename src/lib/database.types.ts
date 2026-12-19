@@ -18,7 +18,6 @@ export type Profile = {
   /** Synced from Stripe's account state; gates publishing when payments are real. */
   payouts_enabled: boolean;
   headline: string | null;
-  bio: string | null;
   location: string | null;
   links: Json;
   notification_prefs: Json;

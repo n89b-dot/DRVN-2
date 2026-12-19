@@ -42,6 +42,7 @@ const mocks = vi.hoisted(() => ({
   unpaid: vi.fn(),
   holds: vi.fn(),
   eligible: vi.fn(),
+  releaseLapsed: vi.fn(),
   resumeForOrder: vi.fn(),
   guestForOrder: vi.fn(),
 }));
@@ -70,6 +71,7 @@ vi.mock("@/lib/checkout-data", async (importOriginal) => ({
   loadGuestCheckoutForOrder: mocks.guestForOrder,
 }));
 vi.mock("./checkout-release", () => ({ releaseCartCheckout: mocks.release }));
+vi.mock("@/lib/payments/reservation-expiry", () => ({ releaseLapsedHolds: mocks.releaseLapsed }));
 vi.mock("@/lib/age-confirmation-record", () => ({ recordAgeConfirmation: mocks.recordAge }));
 vi.mock("./checkout-shipping", () => ({
   freezeOrderShipping: vi.fn(),
@@ -1820,4 +1822,65 @@ it("second review finding 8: Start again changes nothing with a full cart or an 
   mocks.release.mockResolvedValue({ outcome: "unresolved" });
   expect((await startGuestCheckoutAgain(ORDER_ID)).error).toContain("still being confirmed");
   expect(mocks.setCart).not.toHaveBeenCalled();
+});
+
+const LAPSED = { status: "reserved", reserved_until: "2020-01-01T00:00:00Z" };
+const STILL_CHECKING = "We're still checking whether an earlier buyer paid for this. Try again in a few minutes.";
+
+it("a part another checkout held past its time is given back, read again, then reserved", async () => {
+  mocks.cartIds.mockResolvedValue([SHOWN]);
+  mocks.eligible.mockResolvedValueOnce({ eligible: [eligiblePart(SHOWN, LAPSED)], unavailable: [] });
+  mocks.releaseLapsed.mockResolvedValue({ held: [] });
+
+  const result = await checkoutCart({}, cartCheckoutForm(undefined, [SHOWN]));
+
+  expect(result.error).toBeUndefined();
+  expect(mocks.releaseLapsed).toHaveBeenCalledWith(expect.anything(), { listingIds: [SHOWN], buyerId: "buyer-1" });
+  expect(mocks.eligible).toHaveBeenCalledTimes(2);
+  expect(mocks.releaseLapsed.mock.invocationCallOrder[0]).toBeLessThan(mocks.purchaseBegin.mock.invocationCallOrder[0]);
+  expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({ p_listing_ids: [SHOWN] }));
+});
+
+it("a checkout with nothing held past its time releases nothing", async () => {
+  mocks.cartIds.mockResolvedValue([SHOWN]);
+  await checkoutCart({}, cartCheckoutForm(undefined, [SHOWN]));
+  expect(mocks.releaseLapsed).not.toHaveBeenCalled();
+  expect(mocks.eligible).toHaveBeenCalledTimes(1);
+});
+
+it("a part whose earlier payment is still settling isn't reserved, and the buyer is told why", async () => {
+  mocks.cartIds.mockResolvedValue([SHOWN]);
+  mocks.eligible.mockResolvedValue({ eligible: [eligiblePart(SHOWN, LAPSED)], unavailable: [] });
+  mocks.releaseLapsed.mockResolvedValue({ held: [SHOWN] });
+
+  const result = await checkoutCart({}, cartCheckoutForm(undefined, [SHOWN]));
+
+  expect(result.error).toBe(`${STILL_CHECKING} Nothing was charged.`);
+  expect(mocks.purchaseBegin).not.toHaveBeenCalled();
+});
+
+it("in a basket of two, only the one still held is left out, and it is named", async () => {
+  const other = "22222222-2222-4222-8222-000000000002";
+  mocks.cartIds.mockResolvedValue([SHOWN, other]);
+  mocks.eligible.mockResolvedValue({ eligible: [eligiblePart(SHOWN), eligiblePart(other, LAPSED)], unavailable: [] });
+  mocks.releaseLapsed.mockResolvedValue({ held: [other] });
+  mocks.visibleRead.mockResolvedValue({ data: [{ id: SHOWN, title: "Intercooler" }, { id: other, title: "Downpipe" }], error: null });
+
+  const result = await checkoutCart({}, cartCheckoutForm(undefined, [SHOWN, other]));
+
+  expect(mocks.purchaseBegin).toHaveBeenCalledWith(expect.objectContaining({ p_listing_ids: [SHOWN] }));
+  expect(result.payment?.breakdown?.skipped).toEqual(["Downpipe"]);
+});
+
+it("a part the first buyer paid for in time is sold to them, not taken", async () => {
+  mocks.cartIds.mockResolvedValue([SHOWN]);
+  mocks.eligible
+    .mockResolvedValueOnce({ eligible: [eligiblePart(SHOWN, LAPSED)], unavailable: [] })
+    .mockResolvedValueOnce({ eligible: [], unavailable: [{ id: SHOWN, title: "Intercooler" }] });
+  mocks.releaseLapsed.mockResolvedValue({ held: [] });
+
+  const result = await checkoutCart({}, cartCheckoutForm(undefined, [SHOWN]));
+
+  expect(result.error).toContain("Your basket changed");
+  expect(mocks.purchaseBegin).not.toHaveBeenCalled();
 });

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { onStaffConsole } from "@/lib/motion/arrive";
+
 import { ChosenPiece } from "./chosen-piece";
 
 export type SheetTab = {
@@ -32,6 +34,10 @@ export type SheetTab = {
  * Every panel is rendered into the HTML regardless of which is active, so
  * crawlers and in-page find see the whole sheet. Inactive panels use the
  * `hidden` attribute, which makes them properly inert for assistive tech.
+ *
+ * A chosen tab's panel rises into place (DESIGN.md, Movement: Turn to).
+ * The panel a page opens on does not (the page itself arrives), and neither
+ * does one on the staff console, which keeps still.
  *
  * Note on the pre-tab `#about` / `#activity` anchors: a fragment is never sent
  * to the server, so it cannot select a panel during SSR, and reading it on the
@@ -64,11 +70,14 @@ export function SheetTabs({
   const [active, setActive] = useState(() =>
     initialTab && keys.includes(initialTab) ? initialTab : fallback
   );
+  /** The panel a press has turned to, which rises. */
+  const [turned, setTurned] = useState<string | null>(null);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const select = useCallback(
     (key: string, { focus = false }: { focus?: boolean } = {}) => {
       setActive(key);
+      if (key !== active) setTurned(onStaffConsole() ? null : key);
       onChange?.(key);
 
       const url = new URL(window.location.href);
@@ -94,7 +103,7 @@ export function SheetTabs({
         if (top > window.innerHeight * 0.4) strip.scrollIntoView({ block: "start" });
       }
     },
-    [fallback, paramName, onChange]
+    [active, fallback, paramName, onChange]
   );
 
   // Initial render can land with the active tab past the strip's clipped
@@ -158,6 +167,7 @@ export function SheetTabs({
           aria-labelledby={`tab-${tab.key}`}
           tabIndex={0}
           hidden={tab.key !== active}
+          className={tab.key === active && tab.key === turned ? "tabpanel--turned" : undefined}
         >
           {tab.panel}
         </div>

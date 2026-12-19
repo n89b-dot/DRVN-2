@@ -34,7 +34,7 @@ describe("reduce motion cuts every CSS movement (DESIGN.md, Movement)", () => {
   // Give's mark, Say, Unfold, Tick and Send: each is a CSS animation, so the
   // rule above makes it a cut. It still ends, so Said hears its end and lets
   // the old words go.
-  it.each(["mark-on", "said-arrive", "said-leave", "unfold-down", "deal", "tick-draw", "send-lift"])(
+  it.each(["mark-on", "said-arrive", "said-leave", "unfold-down", "deal", "tick-draw", "send-lift", "develop", "turn-to"])(
     "%s is a keyframe the stylesheet draws",
     (name) => {
       expect(motion).toContain(`@keyframes ${name} {`);

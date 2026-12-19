@@ -40,6 +40,7 @@ import { EditListingForm } from "./edit-listing-form";
 import { soldFacts, soldHeadDate } from "./sold-facts";
 import { listingState } from "../../listing-view";
 import { reportError } from "@/lib/monitoring";
+import { statusNow } from "@/lib/checkout-hold";
 import { carTitle } from "@/lib/vehicles/label";
 
 /** The orders that count as the part's sale, as My listings reads them. */
@@ -62,7 +63,7 @@ export default async function EditListingPage({
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  const { data: listing, error } = await supabase
+  const { data: row, error } = await supabase
     .from("listings")
     .select("*")
     .eq("id", id)
@@ -72,7 +73,10 @@ export default async function EditListingPage({
     reportError("[listings/edit] failed to load listing", { id, error });
     throw new Error("Could not load this listing");
   }
-  if (!listing || listing.seller_id !== user.id) notFound();
+  if (!row || row.seller_id !== user.id) notFound();
+  // A checkout past its time holds nothing: the form opens, and a save gives
+  // the part back first (freeLapsedHold).
+  const listing = { ...row, status: statusNow(row) };
 
   const timeZone = await readerTimeZone();
   const state = listingState({ status: listing.status, topOffer: null });

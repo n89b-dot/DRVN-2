@@ -7,6 +7,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { capture } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/server";
 import { reportError } from "@/lib/monitoring";
+import { STILL_HELD, holdLapsed, statusNow } from "@/lib/checkout-hold";
+import { releaseLapsedHolds } from "@/lib/payments/reservation-expiry";
 import { offerMoveCore, type OfferMoveKind } from "@/lib/capabilities/negotiation";
 import type { CommerceState } from "./action-types";
 import { SUSPENDED_MESSAGE, isSuspended } from "@/lib/suspension";
@@ -68,10 +70,10 @@ export async function makeOffer(_prev: CommerceState, formData: FormData): Promi
     }
     const { data: listing } = await supabase
       .from("listings")
-      .select("seller_id, status, price_cents, shipping_mode")
+      .select("seller_id, status, reserved_until, price_cents, shipping_mode")
       .eq("id", listingId)
       .maybeSingle();
-    if (!listing || listing.status !== "active") return { error: "Listing is not available." };
+    if (!listing || statusNow(listing) !== "active") return { error: "Listing is not available." };
     if (listing.seller_id === user.id) return { error: "You can't offer on your own listing." };
     // Decision of record (0053): offers freeze order money at accept time, but
     // DRVN Shipping is priced per-address at checkout — the two can't both hold
@@ -87,6 +89,13 @@ export async function makeOffer(_prev: CommerceState, formData: FormData): Promi
     }
     // The seller's minimum is private (20261017130000); the database checks it
     // on submit and the refusal below never names it.
+
+    // A checkout is holding it past its time: the part is given back now, so
+    // the offer can be made on a part that is for sale.
+    if (holdLapsed(listing)) {
+      const { held } = await releaseLapsedHolds(createAdminClient(), { listingIds: [listingId], buyerId: user.id });
+      if (held.length) return { error: `${STILL_HELD} Your offer wasn't sent.` };
+    }
   }
 
   // One live offer per buyer per part. Say so plainly instead of letting the
@@ -143,12 +152,25 @@ export async function makeOffer(_prev: CommerceState, formData: FormData): Promi
  * is the move_offer capability's (src/lib/capabilities/negotiation.ts), so the
  * screens and the agent build the same idempotency key on one path.
  */
-function moveOffer(
+async function moveOffer(
   supabase: Awaited<ReturnType<typeof createClient>>,
   move: { offerId: string; kind: OfferMoveKind; round: number; amountCents?: number },
 ) {
+  const moved = await offerMoveCore(supabase, move);
+  // OF007 on an accept: the part isn't for sale. When that is only another
+  // buyer's checkout past its time, it is given back and the same move made
+  // once more (the refusal saved nothing).
+  if (move.kind !== "accept" || moved.error?.code !== "OF007") return moved;
+  const { data: offer } = await supabase.from("offers").select("listing_id, listings(status, reserved_until)").eq("id", move.offerId).maybeSingle();
+  const listing = Array.isArray(offer?.listings) ? offer.listings[0] : offer?.listings;
+  if (!offer?.listing_id || !listing || !holdLapsed(listing)) return moved;
+  const { held } = await releaseLapsedHolds(createAdminClient(), { listingIds: [offer.listing_id] });
+  if (held.length) return { result: null, error: { code: STILL_HELD_CODE, message: STILL_HELD } };
   return offerMoveCore(supabase, move);
 }
+
+/** Ours, not the database's: the hold past its time couldn't be given back. */
+const STILL_HELD_CODE = "STILL_HELD";
 
 /** What a member sees for each refusal offer_open / offer_move can give. */
 function moveErrorMessage(code: string | undefined): string | null {
@@ -158,6 +180,7 @@ function moveErrorMessage(code: string | undefined): string | null {
     case "OF003": return "This offer changed since you opened it. Reload to see the latest.";
     case "OF004": return "That amount isn't allowed here. A counter goes above the last offer and stays within the asking price.";
     case "OF005": return "That offer has already been settled.";
+    case STILL_HELD_CODE: return STILL_HELD;
     case "OF007": return "That part is no longer available.";
     case "OF009": return "Too many offer moves in a short time. Try again in a few minutes.";
     // N54: a block between the two, in either direction.

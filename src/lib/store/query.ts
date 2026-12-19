@@ -55,7 +55,7 @@ export async function fetchStorePage(
   const { data, count, error } = await supabase
     .from("listings")
     .select(
-      "id, title, description, created_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id, status",
+      "id, title, description, created_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id, status, reserved_until",
       { count: "exact" }
     )
     .eq("seller_id", sellerId)

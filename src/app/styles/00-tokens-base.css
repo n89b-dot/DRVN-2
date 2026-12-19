@@ -288,8 +288,11 @@
   --t-arrive-step: 40ms; /* ... one row after another, at most six */
   --t-tick: 300ms; /* Tick: a tick draws itself (the turn arrow's time) */
   --t-send: 360ms; /* Send: a new message of mine joins the thread */
+  --t-develop: 900ms; /* Develop: the large photo at a page's head comes up as it lands */
+  --develop-scale: 1.03; /* ... from 3% larger */
+  --t-turn-to: 420ms; /* Turn to: the chosen tab's panel rises */
   /* How far things travel, on the 4 pixel grid. */
-  --rise-s: 8px; /* Say, Send, Arrive */
+  --rise-s: 8px; /* Say, Send, Arrive, Turn to */
   --rise-m: 12px; /* Unfold: a dealt pill */
   --rise-l: 16px; /* Close; a band's words come in from the side */
   --rise-xl: 24px; /* Narrow: a new part */
