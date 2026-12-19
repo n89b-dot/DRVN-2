@@ -16,6 +16,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requiredRead } from "@/lib/supabase/required-read";
 
 import {
+  ALL_PARTS,
   arrangeBySeller,
   carVehicle,
   chosenCar,
@@ -26,6 +27,7 @@ import {
   mergeNewest,
   byNewest,
   SUGGESTED_SELLER_LIMIT,
+  wallHref,
   type WallCard,
   type WallState,
 } from "./rules";
@@ -537,7 +539,7 @@ async function readTiers(
   followed: string[],
   cursor: Cursor | null
 ): Promise<WallPage> {
-  const picked = await pickTiers(supabase, viewerId, plan, narrow, followed, cursor);
+  const picked = await pickTiers(supabase, viewerId, plan, narrow, followed, cursor, WALL_PAGE_SIZE);
   const { cards, evidence } = await buildCards(
     supabase,
     viewerId,
@@ -557,7 +559,9 @@ async function pickTiers(
   plan: WallPlan,
   narrow: Narrow,
   followed: string[],
-  cursor: Cursor | null
+  cursor: Cursor | null,
+  /** Cards a page: WALL_PAGE_SIZE, or AHEAD_PAGE_SIZE when read ahead. */
+  size: number
 ): Promise<Picked> {
   const from = resume(plan, cursor);
   if (!from) return { ordered: [], cursor: null, incomplete: false };
@@ -567,7 +571,7 @@ async function pickTiers(
   if (!tiers.length) return { ordered: [], cursor: null, incomplete: false };
   // The tier read on from reads a page; the ones after it read more, so a
   // page still fills after the parts an earlier tier showed are left out.
-  const limitFor = (k: number) => (k === 0 ? WALL_PAGE_SIZE : WALL_PAGE_SIZE * 2) + 1;
+  const limitFor = (k: number) => (k === 0 ? size : size * 2) + 1;
 
   const reads = await Promise.all(
     tiers.map((tier, k) =>
@@ -614,7 +618,7 @@ async function pickTiers(
     const positions = tier.streams.map((_, s) => (k === 0 ? firstPositions[s] : null));
     let stopped = false;
     for (const item of merged) {
-      if (taken.length >= WALL_PAGE_SIZE || bounds.some((bound) => byNewest(item, bound) > 0)) {
+      if (taken.length >= size || bounds.some((bound) => byNewest(item, bound) > 0)) {
         stopped = true;
         break;
       }
@@ -766,6 +770,84 @@ export async function readWallPage(
   const state = readState(cars);
   if (wallIdentity(viewerId, state, cars) !== identity) return { reset: true };
   return readTiers(supabase, viewerId, wallPlan(state, cars, followed), state, cars, followed, cursor);
+}
+
+// ── Read ahead (docs/plans/2026-12-home-narrows-in-place.md, step 3) ───────
+
+/** Cards a wall read ahead: two rows on most screens, never a whole page. */
+export const AHEAD_PAGE_SIZE = 12;
+/** Walls whose rows are read at once: few, so a tap's own reads are not crowded out. */
+const AHEAD_AT_ONCE = 2;
+
+export type AheadWall = {
+  /** The wall, as its address names it: no kind chosen. */
+  href: string;
+  /** Its first cards, as its own page would draw them (fit lines its own). */
+  cards: WallCard[];
+  /** All of it was read, its fit too: only then may it supply a preview. */
+  complete: boolean;
+};
+
+/**
+ * The first cards of every wall the band offers, so a tap can answer at once
+ * with parts Home already has (a preview: never a count or an ending): all
+ * parts, each car on the band (HOME_CAR_LIMIT) and Following if they follow
+ * anyone; at most eight, less the one already `drawn`. Each wall's rows are
+ * read as its own page reads them, with no kind chosen (a kind filters what
+ * is here, `previewFrom`); cars of one model and year share their read. The
+ * cards of all of them are then filled in one round, each saying what its
+ * own wall says. The cars and follows are read from the session: `drawn`
+ * only leaves a wall out. A wall that cannot be read is left out, and its
+ * tap waits for the server. `garage` is what All parts is (`wallIdentity`),
+ * so the browser can tell an answer for another member or other cars.
+ */
+export async function readWallsAhead(
+  supabase: Client,
+  viewerId: string,
+  { drawn, signal }: { drawn: string | null; signal?: AbortSignal }
+): Promise<{ garage: string; walls: AheadWall[] }> {
+  const [{ cars }, followed] = await Promise.all([readHomeCars(supabase, viewerId), readFollowedSellers(supabase, viewerId)]);
+  const garage = wallIdentity(viewerId, ALL_PARTS, cars);
+  const states: WallState[] = [
+    ALL_PARTS,
+    ...cars.map((car): WallState => ({ ...ALL_PARTS, whose: `car:${car.slug}` })),
+    ...(followed.length ? [{ ...ALL_PARTS, whose: "following" } as WallState] : []),
+  ].filter((state) => state.whose !== drawn);
+  // Walls with the same reads (two cars of one model and year) read once.
+  const reads = new Map<string, { plan: WallPlan; picked: Picked | null }>();
+  const walls: { state: WallState; plan: WallPlan; key: string }[] = [];
+  for (const state of states) {
+    const plan = wallPlan(state, cars, followed);
+    if (plan.unmatched || !plan.tiers.length) continue;
+    const key = JSON.stringify(plan.tiers);
+    if (!reads.has(key)) reads.set(key, { plan, picked: null });
+    walls.push({ state, plan, key });
+  }
+  const waiting = [...reads.values()];
+  for (let at = 0; at < waiting.length && !signal?.aborted; at += AHEAD_AT_ONCE) {
+    await Promise.all(
+      waiting.slice(at, at + AHEAD_AT_ONCE).map(async (read) => {
+        try {
+          read.picked = await pickTiers(supabase, viewerId, read.plan, ALL_PARTS, followed, null, AHEAD_PAGE_SIZE);
+        } catch (error) {
+          reportError("[home] read ahead failed", error);
+        }
+      })
+    );
+  }
+  if (signal?.aborted) return { garage, walls: [] };
+  // One round of covers, sellers, marks and fitments for every wall's rows,
+  // a part on two walls read once.
+  const rows = new Map<string, PartRow>();
+  for (const { picked } of waiting) for (const item of picked?.ordered ?? []) rows.set(item.row.id, item.row);
+  const { cards, evidence } = await buildCards(supabase, viewerId, [...rows.values()], cars);
+  return {
+    garage,
+    walls: walls.flatMap(({ state, plan, key }) => {
+      const picked = reads.get(key)?.picked;
+      return picked ? [{ href: wallHref(state), cards: cardsFor(plan, picked.ordered, cards, evidence), complete: !picked.incomplete && evidence.complete }] : [];
+    }),
+  };
 }
 
 /** The card's word for a part's state: none while it is for sale; "unavailable"

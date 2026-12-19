@@ -44,9 +44,12 @@ Built today: source 1 only. Every tap also asks the server, whatever the preview
    - Only for fifteen minutes after the cards reached the browser, timed on the browser's own clock, never against the server's. After that the wall is old enough that waiting for the server is right. (The orchestrator's ruling, 18 December 2026, against the review's one minute, which was for cards read ahead and never seen. Neil may overturn it.)
    - Only cards already known to be this member's, for this whose, are filtered. A card is never moved into another car's wall because of what its fit line says.
    - A later tap with no cards of its own keeps the preview showing, dimmed and not to be pressed, under its own words. Its cards never become another wall's.
-2. **What was read ahead** (not built; branch `tuner/home-read-ahead`).
+2. **What was read ahead** (built, off: `HOME_READ_AHEAD=on` turns it on, after the second benchmark; see "How it is proved").
    - Once the first wall is usable, while the phone is idle, Home reads the first page of the other walls the band offers. Those are all parts, each of the member's cars in the band (at most six, `HOME_CAR_LIMIT`), and Following if they follow anyone.
-   - It considers at most eight walls, and reuses the first page already drawn when that page answers one of them.
+   - It considers at most eight walls, and reuses the first page already drawn when that page answers one of them: the browser names that wall, and it is left out. A wall the member leaves is kept beside them, for the way back.
+   - What is on the screen comes first. A part the screen knows is sold, or is checking again, is in no preview; a Save or Like made since shows.
+   - A Back or a Forward, and a wall being drawn again, let go of all of it: a wall restored checks every card, and an older read must not say what it may no longer.
+   - An answer for another member, or for other cars than the page was drawn with, is not used.
    - Each page is read without a kind chosen, and a kind filters it (source 1). Twelve cards of a wall may hold none of a rarer kind. Then there is no preview, and the wall dims (see "The rule").
    - The whole garage still decides All parts. The six-car limit applies to the band.
 3. **The server's answer** (see "Reconciling" below).
@@ -62,10 +65,10 @@ The sentence says what the cards under it are:
 
 - **A private Route Handler, not a server action.**
   - Next sends a page's Server Functions one at a time: `node_modules/next/dist/docs/01-app/01-getting-started/07-mutating-data.md`, line 207.
-  - A read ahead running as a server action would hold a tap's request behind it. So both run through one Route Handler, `src/app/api/home/wall/route.ts`. Reading ahead and a tap are separate requests, and a tap never waits for reading ahead.
+  - A read ahead running as a server action would hold a tap's request behind it. So it runs through a Route Handler, `src/app/api/home/wall/route.ts`. Reading ahead and a tap are separate requests, and a tap gives up a read still out.
 - **One `POST`, two operations:**
-  - `{ mode: "ahead" }`;
-  - `{ mode: "wall", whose?, cat?, sub?, cursor? }`.
+  - `{ mode: "ahead", drawn? }` (built; `drawn` is the wall already on the page, left out);
+  - `{ mode: "wall", whose?, cat?, sub?, cursor? }` (not built: a tap is still the page's own navigation).
   - The browser names a wall with the same fields as its address. It never sends a member, a seller list, a car, a make, a model, a year or a page size.
 - **The handler, in order:**
   1. `requireSameOrigin` (`src/lib/http/origin.ts`).
@@ -139,7 +142,7 @@ The design has to hold with millions of catalogue models and a separate car for 
   - 12 cards a wall, not 24;
   - two walls at a time to start with, raised only after measuring;
   - cars and follows read once a batch;
-  - only the first two rows of photos of each wall fetched early, at low priority;
+  - only the first two rows of photos of each wall fetched early, at low priority (not built: the second benchmark says first what reading ahead costs);
   - skipped while the tab is hidden, when the phone asks to save data (`navigator.connection.saveData`), and on 2G.
 - **The fit reads must walk their index first: step 1b.**
   - Measured on 17 December 2026 (`docs/performance/query-plans.md`, "Home's read ahead at two million parts"), Postgres reads every fit row of a car's make and model for these reads.
@@ -179,7 +182,7 @@ The design has to hold with millions of catalogue models and a separate car for 
 - Step 1's 21-read benchmark stays, labelled as a database comparison.
   - It checks every HTTP status and the shape of every answer, parallel calls included.
   - One failed request fails the run.
-- A second benchmark measures the real, signed-in Home handler:
+- A second benchmark, `scripts/perf/home-page.mjs`, measures the real, signed-in Home page and the read-ahead route, for a member with six popular cars who follows sellers and one with one car. It ran at two million parts on 19 December 2026 ([`../performance/query-plans.md`](../performance/query-plans.md)). Reading ahead stays off: it still needs a limit on all members' reads together, which the limit per member does not give. What it is for:
 
 | Measure | What it includes |
 |---|---|

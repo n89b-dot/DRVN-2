@@ -35,7 +35,7 @@ vi.mock("@/components/commerce", async (original) => ({
 }));
 
 const { WallAnswer, WallParts, WallProvider, WallSentence, useWall } = await import("./wall");
-const { forgetWalls } = await import("./wall-memory");
+const { cameByHistory, forgetWalls } = await import("./wall-memory");
 
 const NOW = Date.now();
 const GOLF = { slug: "golf", year: 2019, make: "Volkswagen", model: "Golf R" };
@@ -72,10 +72,10 @@ function Goer() {
   return null;
 }
 
-function draw(state: WallState, said: SaidPiece[], cards: WallCard[] = WALL, { incomplete = false, cursor = null as string | null } = {}) {
+function draw(state: WallState, said: SaidPiece[], cards: WallCard[] = WALL, { incomplete = false, cursor = null as string | null, garage = null as string | null } = {}) {
   act(() =>
     root.render(
-      <WallProvider state={state} cars={[GOLF]}>
+      <WallProvider state={state} cars={[GOLF]} ahead={garage ? { garage } : null}>
         <Navigating />
         <Goer />
         <WallSentence said={said} />
@@ -109,6 +109,8 @@ beforeEach(() => {
     },
   );
   forgetWalls();
+  // A Back in the test before is not this page's.
+  cameByHistory();
   resetNavigation();
   (globalThis as { navigation?: unknown }).navigation = { currentEntry: { key: "entry-1" } };
   window.scrollTo = vi.fn() as typeof window.scrollTo;
@@ -381,5 +383,314 @@ describe("Home's preview at the tap (design C)", () => {
       delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate;
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe("Home reads ahead the walls its band offers (plan: home narrows in place, step 3)", () => {
+  const CAR: WallState = { whose: "car:golf", cat: null, sub: null };
+  const CAR_ENGINE: WallState = { ...CAR, cat: "engine" };
+  const ALL_SAID: SaidPiece[] = [{ text: "Parts for sale", strong: true }];
+  const ON = { garage: "garage-1" };
+  // Their own reads: when a read reached the browser is remembered by its time.
+  const HERE = WALL.map((c) => ({ ...c, read_at: NOW - 2 }));
+  const AHEAD = [card("g1", "engine", { fit: { kind: "seller_stated", car: GOLF } } as Partial<WallCard>), card("e1", "engine"), card("g2", "wheels")].map((c) => ({ ...c, read_at: NOW - 1 }));
+  const walls = (cards: WallCard[] = AHEAD, over: Record<string, unknown> = {}) => ({ garage: "garage-1", walls: [{ href: wallHref(CAR), cards, complete: true, ...over }] });
+  let answer: unknown;
+  let idle: Array<() => void>;
+  let clock: number;
+  const request = vi.fn();
+  const signalOf = (call: number) => (request.mock.calls[call][1] as RequestInit).signal!;
+  const asked = (call = 0) => JSON.parse(String((request.mock.calls[call][1] as RequestInit).body));
+  /** The page is idle: what waits for that runs, and its answer comes. */
+  const whenIdle = () =>
+    act(async () => {
+      for (const run of idle.splice(0)) run();
+    });
+  const back = () => act(async () => void window.dispatchEvent(new PopStateEvent("popstate")));
+
+  /** Who this browser is signed in as, as the cookie the session is kept in. */
+  const signIn = (session: string | null) => {
+    document.cookie = `sb-test-auth-token.0=${session ?? ""}; path=/${session === null ? "; max-age=0" : ""}`;
+  };
+
+  beforeEach(() => {
+    signIn("anna");
+    answer = walls();
+    idle = [];
+    clock = NOW;
+    vi.spyOn(Date, "now").mockImplementation(() => clock);
+    request.mockReset().mockImplementation(async () => ({ ok: true, json: async () => answer }));
+    vi.stubGlobal("fetch", request);
+    vi.stubGlobal("requestIdleCallback", (run: () => void) => idle.push(run));
+    vi.stubGlobal("cancelIdleCallback", (id: number) => void idle.splice(id - 1, 1, () => {}));
+  });
+  afterEach(() => {
+    signIn(null);
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(navigator, "connection");
+    Reflect.deleteProperty(document, "visibilityState");
+  });
+
+  it("off, nothing is asked for and a tap on a car waits for the server", async () => {
+    draw(ALL_PARTS, ALL_SAID);
+    await whenIdle();
+    expect(request).not.toHaveBeenCalled();
+    await choose(CAR);
+    expect(preview()).toBeNull();
+  });
+
+  it("off, the page waits for nothing more and listens to nothing more than it did", async () => {
+    const listening = vi.spyOn(document, "addEventListener");
+    draw(ALL_PARTS, ALL_SAID);
+    expect(idle).toHaveLength(0);
+    expect(listening.mock.calls.filter(([type]) => type === "visibilitychange")).toHaveLength(0);
+    act(() => root.render(<p>a part</p>));
+    draw(ALL_PARTS, ALL_SAID, HERE, ON);
+    expect(idle).toHaveLength(1);
+    expect(listening.mock.calls.filter(([type]) => type === "visibilitychange")).toHaveLength(1);
+  });
+
+  describe("another member signs in here, in another tab or window (review of round two, 6)", () => {
+    it("a tap shows them nothing read for the last, at once and from then on", async () => {
+      draw(ALL_PARTS, ALL_SAID, HERE, ON);
+      await whenIdle();
+      signIn("ben");
+      await choose(CAR);
+      expect(preview()).toBeNull();
+      await act(async () => navigation.finish());
+      // Not brought back if the first member signs in again: it is gone.
+      signIn("anna");
+      await choose(CAR);
+      expect(preview()).toBeNull();
+    });
+
+    it("signing out counts, and so does an answer still on its way", async () => {
+      draw(ALL_PARTS, ALL_SAID, HERE, ON);
+      await whenIdle();
+      signIn(null);
+      await choose(CAR);
+      expect(preview()).toBeNull();
+      await act(async () => navigation.finish());
+      signIn("anna");
+      let late!: (value: unknown) => void;
+      request.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)));
+      await whenIdle();
+      expect(request).toHaveBeenCalledTimes(2);
+      signIn("ben");
+      await act(async () => late({ ok: true, json: async () => answer }));
+      signIn("anna");
+      await choose(CAR);
+      expect(preview()).toBeNull();
+    });
+
+    it("the wall they leave is not kept for them either", async () => {
+      draw(ALL_PARTS, ALL_SAID, HERE, ON);
+      await whenIdle();
+      signIn("ben");
+      await choose(CAR);
+      await act(async () => {
+        draw(CAR, [{ text: "3 parts", strong: true }], AHEAD, ON);
+        navigation.finish();
+      });
+      await choose(ALL_PARTS);
+      expect(preview()).toBeNull();
+    });
+
+    it("what was read goes as soon as the tab is shown again, before any tap", async () => {
+      draw(ALL_PARTS, ALL_SAID, HERE, ON);
+      await whenIdle();
+      signIn("ben");
+      await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+      // Read again for whoever is here now; the server answers with their cars.
+      expect(request).toHaveBeenCalledTimes(2);
+    });
+
+    it("a browser that shows no session is read nothing ahead", async () => {
+      signIn(null);
+      draw(ALL_PARTS, ALL_SAID, HERE, ON);
+      await whenIdle();
+      expect(request).not.toHaveBeenCalled();
+    });
+  });
+
+  it("once the page is idle it asks once, naming only the wall drawn; a tap on a car then shows its cards at once, under its words", async () => {
+    draw(ALL_PARTS, ALL_SAID, HERE, ON);
+    expect(request).not.toHaveBeenCalled();
+    await whenIdle();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0][0]).toBe("/api/home/wall");
+    expect(asked()).toEqual({ mode: "ahead", drawn: "all" });
+    await choose(CAR);
+    expect(preview()).not.toBeNull();
+    expect(shown()).toEqual(["g1", "e1", "g2"]);
+    expect(heading()).toContain("2019 Volkswagen Golf R");
+    expect(heading()).not.toMatch(/^\d/);
+    // A kind within it narrows those cards in turn.
+    await choose(CAR_ENGINE);
+    expect(shown()).toEqual(["g1", "e1"]);
+  });
+
+  it("the wall left is kept for the way back to it, less than a minute after it was read", async () => {
+    draw(ALL_PARTS, ALL_SAID, HERE, ON);
+    await whenIdle();
+    await choose(CAR);
+    await act(async () => {
+      draw(CAR, [{ text: "3 parts", strong: true }], AHEAD, ON);
+      navigation.finish();
+    });
+    await choose(ALL_PARTS);
+    expect(preview()).not.toBeNull();
+    expect(shown()).toEqual(["e1", "w1", "e2", "b1"]);
+  });
+
+  it("a wall narrowed to a kind is not all of its whose: it is not left out, nor kept as if it were", async () => {
+    draw(ENGINE, [{ text: "Engine parts", strong: true }], [HERE[0]], ON);
+    await whenIdle();
+    expect(asked()).toEqual({ mode: "ahead" });
+    await choose(ALL_PARTS);
+    expect(preview()).toBeNull();
+  });
+
+  it("cards read ahead are used for a minute, then the tap waits; they are asked for again when the tab comes back", async () => {
+    draw(ALL_PARTS, ALL_SAID, HERE, ON);
+    await whenIdle();
+    clock += 59_000;
+    await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(request).toHaveBeenCalledTimes(1);
+    clock += 1_000;
+    await choose(CAR);
+    expect(preview()).toBeNull();
+    await act(async () => navigation.finish());
+    await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("a tap gives up a read still out, and its late answer is not used", async () => {
+    let late!: (value: unknown) => void;
+    request.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)));
+    draw(ALL_PARTS, ALL_SAID, HERE, ON);
+    await whenIdle();
+    await choose(ENGINE);
+    expect(signalOf(0).aborted).toBe(true);
+    await act(async () => late({ ok: true, json: async () => answer }));
+    await choose(CAR);
+    expect(shown()).not.toContain("g1");
+  });
+
+  it("nothing is read ahead while a tap waits for its answer, however the read was asked for; it is once the tap is over", async () => {
+    draw(ALL_PARTS, ALL_SAID, HERE, ON);
+    await choose(CAR);
+    await whenIdle();
+    await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(request).not.toHaveBeenCalled();
+    await act(async () => navigation.finish());
+    await whenIdle();
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it("an answer for another member or other cars is not used, and what was read goes when the cars change", async () => {
+    answer = { ...walls(), garage: "garage-2" };
+    draw(ALL_PARTS, ALL_SAID, HERE, ON);
+    await whenIdle();
+    await choose(CAR);
+    expect(preview()).toBeNull();
+    await act(async () => navigation.finish());
+    // Now the page is drawn for those cars; what is read for them is used until they change again.
+    draw(ALL_PARTS, ALL_SAID, HERE, { garage: "garage-2" });
+    await whenIdle();
+    draw(ALL_PARTS, ALL_SAID, HERE, { garage: "garage-3" });
+    await choose(CAR);
+    expect(preview()).toBeNull();
+  });
+
+  it("a wall read in part, a failed read and an answer that is not one give no preview", async () => {
+    for (const bad of [walls(AHEAD, { complete: false }), { walls: "no" }, null, { garage: "garage-1", walls: [{ href: 4 }] }]) {
+      answer = bad;
+      draw(ALL_PARTS, ALL_SAID, HERE, ON);
+      await whenIdle();
+      await choose(CAR);
+      expect(preview(), JSON.stringify(bad)?.slice(0, 60)).toBeNull();
+      act(() => root.unmount());
+      root = createRoot(host);
+    }
+    request.mockRejectedValueOnce(new Error("offline"));
+    draw(ALL_PARTS, ALL_SAID, HERE, ON);
+    await whenIdle();
+    await choose(CAR);
+    expect(preview()).toBeNull();
+  });
+
+  it("Back lets go of what was read before it: no fit is said again that the wall is now checking (403, finding 18)", async () => {
+    draw(ALL_PARTS, ALL_SAID, HERE, ON);
+    await whenIdle();
+    await back();
+    await choose(CAR);
+    expect(preview()).toBeNull();
+  });
+
+  it("a part the wall now says is sold, or can't vouch for, is in no preview; a Save made since shows", async () => {
+    draw(ALL_PARTS, ALL_SAID, [card("e1", "engine", { status_flag: "sold" }), HERE[1], { ...HERE[1], id: "g2" }], ON);
+    await whenIdle();
+    act(() => marked.mark!("g2", "saved", true));
+    await choose(CAR);
+    expect(shown()).toEqual(["g1", "g2"]);
+    expect(host.querySelector<HTMLElement>('[data-id="g2"]')!.dataset.saved).toBe("yes");
+  });
+
+  it("a part the wall has found no longer stands where it did is in no wall read ahead (review of round two, 12)", async () => {
+    draw(ALL_PARTS, ALL_SAID, HERE.map((c) => (c.id === "e1" ? { ...c, strayed: true } : c)), ON);
+    await whenIdle();
+    await choose(CAR);
+    expect(shown()).toEqual(["g1", "g2"]);
+  });
+
+  it("a tap back to the wall drawn shows that wall, and no later tap brings a preview of it back (403)", async () => {
+    draw(ALL_PARTS, ALL_SAID, HERE, ON);
+    await whenIdle();
+    await choose(CAR);
+    await choose(ALL_PARTS);
+    expect(preview()).toBeNull();
+    await choose(INTERIOR);
+    expect(preview()).toBeNull();
+    expect(heading()).toBe("Parts for sale");
+  });
+
+  it("only its own tap slides the page for a wall read ahead; a Back ends it (403, finding 23)", async () => {
+    const cancel = vi.fn();
+    const animate = vi.fn(() => ({ cancel }));
+    (HTMLElement.prototype as unknown as { animate: unknown }).animate = animate;
+    let height = 80;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ top: 0, height }) as DOMRect);
+    const band = () => animate.mock.contexts.filter((el) => (el as unknown as HTMLElement).dataset?.below === "band").length;
+    try {
+      draw(ALL_PARTS, ALL_SAID, HERE, ON);
+      await whenIdle();
+      await choose(CAR);
+      height = 120;
+      act(() => resized());
+      expect(band()).toBe(1);
+      await back();
+      expect(cancel).toHaveBeenCalled();
+      height = 80;
+      act(() => resized());
+      expect(band()).toBe(1);
+    } finally {
+      delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate;
+    }
+  });
+
+  it("asks nothing while the tab is hidden, when the phone saves data, or on 2G", async () => {
+    for (const connection of [{ saveData: true }, { effectiveType: "2g" }, { effectiveType: "slow-2g" }]) {
+      Object.defineProperty(navigator, "connection", { value: connection, configurable: true });
+      draw(ALL_PARTS, ALL_SAID, HERE, ON);
+      await whenIdle();
+      act(() => root.unmount());
+      root = createRoot(host);
+    }
+    Reflect.deleteProperty(navigator, "connection");
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    draw(ALL_PARTS, ALL_SAID, HERE, ON);
+    await whenIdle();
+    expect(request).not.toHaveBeenCalled();
   });
 });

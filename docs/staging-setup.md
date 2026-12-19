@@ -342,6 +342,7 @@ Emails:
 | `ANTHROPIC_API_KEY` | optional (step 0.3), from the Anthropic console. One key serves the listing importer and the agent; unset, both report disabled |
 | `AGENT_MODEL`, `AGENT_AI_MODE`, `AGENT_MAX_ITERATIONS` | optional. Model (default `claude-opus-5-5`; one of the priced models in `src/lib/ai/config.ts`), mode `anthropic` \| `stub` \| `disabled`, tool-loop cap 1–20 (default 8). Runbook §4 has each row |
 | `AGENTS_BETA` | `on` only if staging exercises the agent; the steps still open from `/admin/agent` (runbook §13e) |
+| `HOME_READ_AHEAD` | unset, until reading ahead on Home has been measured; then `on` to try it here first |
 | `AGENT_WORKER_DATABASE_URL` | only if staging exercises the agent: the `agent_worker` login through the transaction pooler, after runbook §13a. Without it `/api/jobs/agent` runs no worker pass |
 | `LISTING_IMPORT_MODEL`, `LISTING_IMPORT_AI_MODE` | optional importer model and mode override. Never set `LISTING_IMPORT_ALLOW_STUB_IN_PRODUCTION`, `LISTING_IMPORT_ALLOW_PRIVATE_HOSTS` or `LISTING_IMPORT_PUBLIC_BROWSER_ENABLED` on staging — the last two are ignored in production anyway |
 | `DRVN_PUBLIC_CACHE` | leave unset (`off` is for the isolated e2e stack) |

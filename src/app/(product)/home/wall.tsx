@@ -44,6 +44,7 @@ import {
 } from "@/components/ui";
 import type { VehicleSummary } from "@/components/ui/vehicle-card";
 import {
+  AHEAD_FRESH_MS,
   ALL_PARTS,
   KIND_SHORT,
   historyMode,
@@ -64,6 +65,7 @@ import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
 import { durations, wallGlideMs } from "@/lib/motion";
 import { lessMovement } from "@/lib/motion/less-movement";
 import { createMovement, playLoose, type Movement } from "@/lib/motion/movement";
+import { sessionMark } from "@/lib/supabase/session-mark";
 import { carTitle } from "@/lib/vehicles/label";
 
 import { keptCards, loadMoreWall, type KeptCards } from "./actions";
@@ -113,11 +115,14 @@ type Wall = {
   /** A preview was drawn for `href`: the answer glides from it, never
    *  arriving afresh a second time. */
   calm: (href: string) => void;
+  /** The wall is not the member's now and is being drawn again: what was
+   *  read ahead with it goes too. */
+  dropAhead: () => void;
 };
 
 /**
  * A preview (docs/plans/2026-12-home-narrows-in-place.md, design C): cards
- * on screen for the wall wanted, never a count or an ending. `displayed` is
+ * on screen, or read ahead, for the wall wanted, never a count or an ending. `displayed` is
  * the wall they belong to and `said` its words, with no figure. A later tap
  * with none of its own keeps them, dimmed (`waiting`), under their own
  * words: they never become the cards of a wall they were not read for.
@@ -182,6 +187,133 @@ type Choice = { id: number; to: WallState; froze: Recorder | null; passed: boole
  *  wall the server had drawn then, and when it ends at the latest. */
 type Leave = { id: number; state: WallState; until: number };
 
+/** Run `run` once the page is idle; returns the cancel. */
+function whenIdle(run: () => void): () => void {
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(run, { timeout: 3000 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(run, 1200);
+  return () => window.clearTimeout(id);
+}
+
+/** The phone asks to save data, or the connection is 2G: nothing is read ahead. */
+function sparing(): boolean {
+  const connection = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return Boolean(connection?.saveData || connection?.effectiveType?.endsWith("2g"));
+}
+
+const wholeOf = (state: WallState): WallState => ({ whose: state.whose, cat: null, sub: null });
+
+/**
+ * The first cards of each wall the band offers, read ahead so a tap on a car
+ * has parts to show at once (POST /api/home/wall). Once the wall drawn is
+ * usable, while the page is idle; again after each answer and when the tab
+ * comes back, if what was read is over a minute old. A tap gives up a read
+ * still out, and none starts until it is over (`pending`), so it never waits
+ * behind one. The wall the member leaves is
+ * kept beside them, for the way back. All of it is in this tab's memory, for
+ * one member and the cars the page was drawn with (`garage`), and is let go
+ * on a Back or Forward: a wall restored checks every card again, and an
+ * older read must not say what it may no longer (second review, 18). It is
+ * the member's who was signed in here when it was read, too: should this
+ * browser's session change, in this tab or another, none of it is shown
+ * again (`theirs`, asked at each tap and as the tab is shown), and an answer
+ * still out is not taken. Off (`garage` null), nothing is asked for, kept,
+ * waited for or listened to.
+ */
+function useReadAhead(garage: string | null, drawn: WallState, pending: boolean) {
+  const walls = useRef(new Map<string, PreviewSource<WallCard>>());
+  const readAt = useRef(Number.NEGATIVE_INFINITY);
+  const reading = useRef<AbortController | null>(null);
+  // The session what is kept was read in.
+  const session = useRef<string | null>(null);
+  const cancel = useCallback(() => {
+    reading.current?.abort();
+    reading.current = null;
+  }, []);
+  const forget = useCallback(() => {
+    cancel();
+    walls.current.clear();
+    readAt.current = Number.NEGATIVE_INFINITY;
+    session.current = null;
+  }, [cancel]);
+  /** What is kept is still this browser's member's; if not, it goes. */
+  const theirs = useCallback(() => {
+    if (session.current !== null && session.current === sessionMark()) return true;
+    forget();
+    return false;
+  }, [forget]);
+  const drawnWhose = drawn.cat ? undefined : drawn.whose;
+  const read = useCallback(() => {
+    if (!garage || pending || reading.current || document.visibilityState === "hidden" || sparing()) return;
+    if (theirs() && Date.now() - readAt.current < AHEAD_FRESH_MS) return;
+    const asking = sessionMark();
+    if (!asking) return;
+    const control = new AbortController();
+    reading.current = control;
+    void (async () => {
+      try {
+        const response = await fetch("/api/home/wall", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ mode: "ahead", drawn: drawnWhose }),
+          credentials: "same-origin",
+          signal: control.signal,
+        });
+        const answer = (response.ok ? await response.json() : null) as { garage?: string; walls?: { href: string; cards: WallCard[]; complete: boolean }[] } | null;
+        if (control.signal.aborted || answer?.garage !== garage || !Array.isArray(answer.walls)) return;
+        // `garage` names the member: the answer was theirs, and they are still here.
+        if (asking !== sessionMark()) return;
+        session.current = asking;
+        readAt.current = Date.now();
+        for (const wall of answer.walls) {
+          const params = new URLSearchParams(String(wall.href).split("?")[1] ?? "");
+          if (!Array.isArray(wall.cards)) continue;
+          const state = { ...ALL_PARTS, whose: (params.get("whose") ?? "all") as Whose };
+          walls.current.set(wallHref(state), { state, cards: arrived(wall.cards), complete: wall.complete === true });
+        }
+      } catch {
+        // No preview then: every tap waits for the server, as it would have.
+      } finally {
+        if (reading.current === control) reading.current = null;
+      }
+    })();
+  }, [garage, drawnWhose, pending, theirs]);
+  // Other cars, or another member: nothing read for the last is kept.
+  useEffect(() => forget, [forget, garage]);
+  useEffect(() => (garage ? whenIdle(read) : undefined), [garage, read, drawn]);
+  useEffect(() => {
+    if (!garage) return;
+    const shown = () => read();
+    document.addEventListener("visibilitychange", shown);
+    return () => document.removeEventListener("visibilitychange", shown);
+  }, [garage, read]);
+  /** At a tap, what the wall on screen knows now: its Save and Like, the
+   *  parts it can't vouch for, and itself, if it is all of its whose. */
+  const leaving = useCallback(
+    (source: PreviewSource<WallCard> | null) => {
+      cancel();
+      if (!garage || !theirs() || !source) return;
+      const now = new Map(source.cards.map((card) => [card.id, card]));
+      const out = ({ id }: WallCard) => source.doubted?.has(id) || Boolean(now.get(id)?.status_flag || now.get(id)?.strayed);
+      for (const [href, wall] of walls.current) {
+        const cards = wall.cards
+          .filter((card) => !out(card))
+          .map((card) => {
+            const seen = now.get(card.id);
+            return seen ? { ...card, viewer_saved: seen.viewer_saved, viewer_liked: seen.viewer_liked } : card;
+          });
+        walls.current.set(href, { ...wall, cards });
+      }
+      if (source.complete && !source.state.cat) walls.current.set(wallHref(source.state), source);
+    },
+    [garage, cancel, theirs],
+  );
+  const wall = useCallback((state: WallState) => (garage && theirs() ? (walls.current.get(wallHref(wholeOf(state))) ?? null) : null), [garage, theirs]);
+  return useMemo(() => ({ leaving, wall, forget }), [leaving, wall, forget]);
+}
+
 /**
  * Home's choices (H-18), as one small machine. While no choice is out, the
  * wall writes down where the member is. A choice freezes that place, puts
@@ -197,11 +329,15 @@ type Leave = { id: number; state: WallState; until: number };
 export function WallProvider({
   state,
   cars = [],
+  ahead = null,
   children,
 }: {
   state: WallState;
   /** The member's cars, for a preview's words. */
   cars?: readonly { slug: string; year: number | null; make: string | null; model: string | null }[];
+  /** Reading ahead is on: what the member's cars are (`wallIdentity` of All
+   *  parts), so an answer for any others is not used. */
+  ahead?: { garage: string } | null;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -231,10 +367,13 @@ export function WallProvider({
     sliding.current?.stop();
     sliding.current = null;
   }, []);
-  // A Back or a Forward draws still, whatever was tapped just before it.
+  const { leaving, wall: wallAhead, forget: dropAhead } = useReadAhead(ahead?.garage ?? null, state, pending);
+  // A Back or a Forward draws still, whatever was tapped just before it, and
+  // lets go of what was read ahead before it.
   useEffect(() => {
     const traversed = () => {
       still();
+      dropAhead();
       tap.current = null;
       if (choice.current) choice.current.passed = true;
     };
@@ -243,7 +382,7 @@ export function WallProvider({
       window.removeEventListener("popstate", traversed);
       still();
     };
-  }, [still]);
+  }, [still, dropAhead]);
   const [arrival, setArrival] = useState(0);
   const arrive = useCallback(() => setArrival((n) => n + 1), []);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -279,10 +418,14 @@ export function WallProvider({
       // what they are (design C). A tap with none keeps a preview showing,
       // dimmed under its own words; else the wall dims as before. Back to the
       // wall still drawn, that wall shows, and the preview is over.
-      const cards = previewFrom(next, screen.current?.() ?? null, { now: Date.now() });
+      // What is on screen comes first, then what was read ahead.
+      const drawnNow = href === wallHref(committed.current);
+      const source = screen.current?.() ?? null;
+      leaving(source);
+      const now = Date.now();
+      const cards = previewFrom(next, source, { now }) ?? (drawnNow ? null : previewFrom(next, wallAhead(next), { now, fresh: AHEAD_FRESH_MS }));
       const said = cards ? previewSentence(next, cars) : null;
       if (cards && said) leave.current = { id, state: committed.current, until: performance.now() + wallGlideMs() + 100 };
-      const drawnNow = href === wallHref(committed.current);
       setPreview((current) =>
         cards && said
           ? { key: String(id), requested: next, displayed: next, cards, said, waiting: false }
@@ -301,7 +444,7 @@ export function WallProvider({
         else router.replace(href, { scroll: false });
       });
     },
-    [router, want, cars, still],
+    [router, want, cars, still, leaving, wallAhead],
   );
   // Before paint, as each wall is drawn: what is drawn is now what Back
   // would leave from; the choice out ends, answered or not.
@@ -348,7 +491,7 @@ export function WallProvider({
   const tapFor = useCallback((href: string) => (tap.current?.href === href ? { far: tap.current.far } : null), []);
   return (
     <WallContext.Provider
-      value={{ state: wanted, drawn: state, pending, go, band, record, tapFor, slide, arrival, arrive, preview, offer, calm }}
+      value={{ state: wanted, drawn: state, pending, go, band, record, tapFor, slide, arrival, arrive, preview, offer, calm, dropAhead }}
     >
       {children}
     </WallContext.Provider>
@@ -936,7 +1079,7 @@ export function WallParts({
   carNamed?: boolean;
 }) {
   const router = useRouter();
-  const { drawn, pending, go, record, tapFor, arrive, offer } = useWall();
+  const { drawn, pending, go, record, tapFor, arrive, offer, dropAhead } = useWall();
   // Drawn after a tap: the parts move from the last wall's (ColumnWall).
   // Cut to the top from far down, the wall arrives there afresh.
   const [tapped] = useState(() => tapFor(wallHref(drawn)));
@@ -1035,6 +1178,7 @@ export function WallParts({
         state: drawn,
         cards: cards.filter((card) => !uncheckedIds.has(card.id) && !holding.has(card.id)).map((card) => withMarks(card, marks.current)),
         complete: !incomplete && !redrawing,
+        doubted: new Set([...uncheckedIds, ...holding]),
       })),
     [offer, drawn, cards, uncheckedIds, holding, incomplete, redrawing, marks],
   );
@@ -1119,10 +1263,11 @@ export function WallParts({
     renewing.current = true;
     forgetWall(memory.current);
     memory.current = null;
+    dropAhead();
     setCursor(null);
     setRedrawing(true);
     router.refresh();
-  }, [router]);
+  }, [router, dropAhead]);
   const applyKept = useCallback(
     (read: KeptRead) => {
       if (read.reset) return startOver();

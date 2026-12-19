@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import { AccountRowList } from "@/components/commerce";
 import { Alert, PageFrame } from "@/components/ui";
 import { FollowButton } from "@/features/social/buttons";
-import { readWall } from "@/lib/home/reads";
-import { kindWords, parseWallState, wallEnd, wallHref, wallSentence } from "@/lib/home/rules";
+import { homeReadsAhead } from "@/lib/home/read-ahead";
+import { readWall, wallIdentity } from "@/lib/home/reads";
+import { ALL_PARTS, kindWords, parseWallState, wallEnd, wallHref, wallSentence } from "@/lib/home/rules";
 import { CATEGORIES } from "@/lib/marketplace/taxonomy";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { carTitle } from "@/lib/vehicles/label";
@@ -52,7 +53,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <PageFrame>
-      <WallProvider state={state} cars={wall.cars}>
+      <WallProvider state={state} cars={wall.cars} ahead={homeReadsAhead() ? { garage: wallIdentity(user.id, ALL_PARTS, wall.cars) } : null}>
         <header className="wallhead">
           <WallSentence
             said={

@@ -36,6 +36,13 @@ ENGINE=http://127.0.0.1:8109 KEY=perf-key LIMIT=200000 bash scripts/perf/load-en
 # 7. Home's read ahead: every wall the band offers, one member, each read and
 #    all at once (docs/plans/2026-12-home-narrows-in-place.md, step 1).
 API=http://127.0.0.1:55442 bash scripts/perf/home-read-ahead.sh
+
+# 8. Home's real page: the production build as signed-in members, the first
+#    wall, the read ahead, and a tap while it runs. What each part of it costs
+#    (cards, fit evidence, signing). Storage's own signing time is a stand-in
+#    (SIGN_MS). Build first, with Docker stopped: each needs the memory.
+node scripts/perf/home-page.mjs build
+node scripts/perf/home-page.mjs
 ```
 
 With a 3 GB Docker VM the 2M seed is killed while it rebuilds its indexes.
