@@ -15,7 +15,7 @@ import { reportError } from "@/lib/monitoring";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requiredRead } from "@/lib/supabase/required-read";
 
-import { readKindsPresent, withKindsOf } from "./kinds";
+import { readKindsPresent } from "./kinds";
 import {
   arrangeBySeller,
   carVehicle,
@@ -30,6 +30,7 @@ import {
   type KindsPresent,
   type WallCard,
   type WallState,
+  withKindsOf,
 } from "./rules";
 
 /**

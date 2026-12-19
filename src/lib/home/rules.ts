@@ -255,6 +255,30 @@ export function kindLit(present: KindsPresent, chosen: boolean, cat: string, sub
   return sub === undefined ? present.kinds.includes(cat) : present.subs.includes(`${cat}/${sub}`);
 }
 
+type Kinded = { category?: string | null; subcategory?: string | null };
+
+/** A part on the wall is proof of its kind, whatever a copy a minute old
+ *  says. It only ever lights: a kind with no card here stays as it was. */
+export function withKindsOf(known: KindsPresent, cards: readonly Kinded[]): KindsPresent {
+  if (!known) return null;
+  const kinds = new Set(known.kinds);
+  const subs = new Set(known.subs);
+  for (const { category, subcategory } of cards) {
+    if (!category) continue;
+    kinds.add(category);
+    if (subcategory) subs.add(`${category}/${subcategory}`);
+  }
+  return { kinds: [...kinds], subs: [...subs] };
+}
+
+/** The parts whose kind or part type would be dimmed as things are known. */
+export function unlitParts<T extends Kinded>(known: KindsPresent, cards: readonly T[]): T[] {
+  return cards.filter(
+    ({ category, subcategory }) =>
+      category && !(kindLit(known, false, category) && (!subcategory || kindLit(known, false, category, subcategory)))
+  );
+}
+
 // ── A preview at the tap (docs/plans/2026-12-home-narrows-in-place.md) ─────
 
 /** At most a page of cards is shown as a preview. */

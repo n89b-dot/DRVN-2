@@ -5,11 +5,13 @@
 -- does, read by the same rules over every part; a walk that stops early
 -- names only kinds that have a part and says it is not complete; and the
 -- cap is on rows read, so a model whose rows do not fit the car's year
--- cannot make it read on. The plain answer for a car is what
--- marketplace_page shows for it, the wall the bar stands over. Checked for
+-- cannot make it read on. The plain answer for a car is its wall: the two
+-- calls Home makes (src/lib/home/reads.ts, marketRows: 'stated', then
+-- 'source'), read to the end, whole and narrowed to each kind. Checked for
 -- a private source car (its owner only), suspended sellers and car owners,
 -- the viewer's own parts, a car with no year, sold parts and a part with no
--- type. Also who may ask, and how much.
+-- type. Then for hundreds of parts at random, after ordinary edits, so the
+-- two rules cannot drift apart. Also who may ask, and how much.
 begin;
 
 -- The kinds of these parts, as the functions name them.
@@ -21,10 +23,49 @@ $$;
 create function pg_temp.sorted(kinds text[]) returns text[] language sql as $$
   select coalesce(array_agg(k order by k), '{}') from unnest(kinds) k
 $$;
--- The wall: every part the Marketplace shows this caller for the vehicle.
-create function pg_temp.wall(vehicle text, yr int, not_seller uuid) returns uuid[] language sql as $$
-  select coalesce(array_agg(id), '{}') from public.marketplace_page(p_vehicle => vehicle, p_vyear => yr, p_not_seller => not_seller, p_limit => 101)
-$$;
+-- A car's wall on Home, every page of it: its two tiers, each read on from its last part.
+create function pg_temp.wall(vehicle text, yr int, me uuid, kind text default '/') returns uuid[] language plpgsql as $$
+declare
+  ids uuid[] := '{}';
+  tier text; part record; n int; at_time timestamptz; at_id uuid;
+begin
+  foreach tier in array array['stated', 'source'] loop
+    at_time := null; at_id := null;
+    loop
+      n := 0;
+      for part in select id, published_at from public.marketplace_page(p_category => split_part(kind, '/', 1), p_subcategory => split_part(kind, '/', 2),
+        p_vehicle => vehicle, p_vyear => yr, p_fit => false, p_fit_via => tier, p_not_seller => me, p_sort => 'newest', p_limit => 25,
+        p_after_created => at_time, p_after_id => at_id) order by published_at desc, id desc
+      loop
+        n := n + 1; ids := ids || part.id; at_time := part.published_at; at_id := part.id;
+      end loop;
+      exit when n < 25;
+    end loop;
+  end loop;
+  return ids;
+end $$;
+-- The walk against that wall, for one caller and car: the kinds of every
+-- part on it, and for each kind asked about, whether the wall narrowed to it
+-- has a part. Says what differs, or null.
+create function pg_temp.differs(asked text[], mk bigint, mo bigint, yr int, me uuid) returns text language plpgsql as $$
+declare
+  got text[]; want text[]; whole boolean; ids uuid[]; kind text;
+begin
+  select pg_temp.sorted(k.kinds), k.complete into got, whole from public.home_car_kinds(asked, mk, mo, yr) k;
+  ids := pg_temp.wall(mk || '-' || mo, yr, me);
+  want := pg_temp.kinds_of(ids);
+  if not whole or got is distinct from want then
+    return format('model %s year %s as %s: %s (complete %s), the wall has %s', mo, yr, me, got, whole, want);
+  end if;
+  foreach kind in array asked loop
+    ids := pg_temp.wall(mk || '-' || mo, yr, me, kind);
+    if (cardinality(ids) > 0) is distinct from (kind = any(got)) then
+      return format('model %s year %s as %s: %s is %s, the wall narrowed to it has %s parts', mo, yr, me, kind,
+        case when kind = any(got) then 'lit' else 'dimmed' end, cardinality(ids));
+    end if;
+  end loop;
+  return null;
+end $$;
 -- This guard's own helpers are called while acting as other roles. A new
 -- function is closed by default (architecture plan 2, item A3), so they are opened here.
 grant execute on all routines in schema pg_temp to public;
@@ -44,6 +85,7 @@ declare
   who uuid; yr int; model bigint; n int;
   got text[]; want text[]; whole boolean;
   refused boolean;
+  difference text;
   checks int := 0;
 begin
   insert into auth.users(id, email) values
@@ -107,16 +149,14 @@ begin
   end if;
   checks := checks + 2;
 
-  -- 3. One car: exactly the kinds of the parts its wall shows, whoever asks.
+  -- 3. One car: exactly the kinds of the parts its wall shows, whoever asks,
+  --    and a kind is named exactly where the wall narrowed to it has a part.
   foreach who in array array[m_one, m_priv, s_one] loop
     perform set_config('request.jwt.claims', json_build_object('sub', who, 'role', 'authenticated')::text, true);
     foreach model in array array[mo_a, mo_b, mo_none] loop
       foreach yr in array array[2016, 1992, 1970, 0] loop
-        want := pg_temp.kinds_of(pg_temp.wall(mk || '-' || model, yr, who));
-        select pg_temp.sorted(k.kinds), k.complete into got, whole from public.home_car_kinds(asked, mk, model, yr) k;
-        if not whole or got is distinct from want then
-          raise exception 'FAIL: model % year % as %: % (complete %), the wall has %', model, yr, who, got, whole, want;
-        end if;
+        difference := pg_temp.differs(asked, mk, model, yr, who);
+        if difference is not null then raise exception 'FAIL: %', difference; end if;
         checks := checks + 1;
       end loop;
     end loop;
@@ -191,6 +231,73 @@ begin
   perform set_config('role', 'supabase_admin', true);
 
   raise notice 'all home kinds checks passed (%)', checks;
+end $$;
+
+-- 8. The same for 400 parts at random (the same ones every run), after
+--    ordinary edits, so the fit rows read are ones the triggers kept.
+do $$
+declare
+  u uuid[] := array(select gen_random_uuid() from generate_series(1, 10));  -- the last three are suspended
+  mk bigint; mo bigint; models bigint[]; cars uuid[]; asked text[];
+  who uuid; yr int; n int;
+  difference text;
+  walls int := 0;
+begin
+  perform setseed(0.414);
+  insert into auth.users(id, email) select x, 'agree-' || o || '@drvn.test' from unnest(u) with ordinality t(x, o);
+  insert into public.profiles(id, username) select x, 'agree_' || o from unnest(u) with ordinality t(x, o)
+    on conflict (id) do update set username = excluded.username;
+  insert into public.catalog_makes(name) values ('Zzagree') returning id into mk;
+  for n in 1..3 loop
+    insert into public.catalog_models(make_id, name) values (mk, 'Agree' || n) returning id into mo;
+    models := models || mo;
+  end loop;
+  insert into public.cars(id, owner_id, slug, make, model, year, is_public)
+  select gen_random_uuid(), u[1 + (random() * 9)::int], 'agree-' || g, 'Zzagree', 'Agree' || (1 + (random() * 2)::int), 2000 + (random() * 20)::int, random() < 0.6
+  from generate_series(1, 40) g;
+  cars := array(select id from public.cars where slug like 'agree-%');
+  asked := array['engine/', 'engine/internals', 'engine/drivetrain', 'engine/transmission', 'engine/engine-mounts', 'engine/maintenance',
+                 'performance/', 'performance/exhaust', 'performance/intake', 'performance/turbo', 'performance/tuning', 'wheels-tires/', 'wheels-tires/wheels'];
+  insert into public.listings(seller_id, source_car_id, title, category, subcategory, condition, price_cents, currency, status, created_at)
+  select u[1 + (random() * 9)::int], case when random() < 0.5 then cars[1 + (random() * 39)::int] end, 'agree_' || g,
+    split_part(r.kind, '/', 1), nullif(split_part(r.kind, '/', 2), ''), 'used', 1000, 'USD',
+    case when random() < 0.75 then 'active' else 'sold' end, now() - interval '1 day' - g * interval '1 minute'
+  -- "g > 0" ties the pick to the row, so each part has its own.
+  from generate_series(1, 400) g cross join lateral (select asked[1 + (random() * (cardinality(asked) - 1))::int] as kind where g > 0) r;
+  insert into public.listing_fitments(listing_id, make, model, year_start, year_end)
+  select l.id, 'Zzagree', 'Agree' || (1 + (random() * 2)::int), case when not z.every then 2000 + z.y end, case when not z.every then 2000 + z.y + (random() * 4)::int end
+  from public.listings l cross join generate_series(1, 2)
+  cross join lateral (select random() < 0.1 as every, (random() * 18)::int as y where l.id is not null) z
+  where l.title like 'agree\_%' and random() < 0.35
+  on conflict do nothing;
+
+  update public.listings set price_cents = 2000 where title like 'agree\_%' and random() < 0.2;
+  update public.listings set status = 'sold' where title like 'agree\_%' and status = 'active' and random() < 0.1;
+  update public.cars set is_public = not is_public where slug like 'agree-%' and random() < 0.3;
+  update public.cars set model = 'Agree1' where slug like 'agree-%' and random() < 0.2;
+  delete from public.listing_fitments f using public.listings l where l.id = f.listing_id and l.title like 'agree\_%' and random() < 0.15;
+  -- Nothing in DRVN changes a listing's seller: a member may not (no grant,
+  -- and guard_listing_member_write refuses it), and no function does. Only
+  -- the database's owner can, as here. It matters because the walk reads the
+  -- seller from the fit row's copy and the wall from the listing.
+  update public.listings set seller_id = u[1 + (random() * 9)::int] where title like 'agree\_%' and source_car_id is null and random() < 0.1;
+  get diagnostics n = row_count;
+  if n = 0 then raise exception 'FAIL: no listing changed its seller, so that was not tried'; end if;
+  update public.profiles set suspended_at = now(), suspended_reason = 'guard' where id = any(u[8:10]);
+
+  perform set_config('role', 'authenticated', true);
+  foreach who in array u loop
+    perform set_config('request.jwt.claims', json_build_object('sub', who, 'role', 'authenticated')::text, true);
+    foreach mo in array models loop
+      foreach yr in array array[0, 2000, 2010, 2020, 2030] loop
+        difference := pg_temp.differs(asked, mk, mo, yr, who);
+        if difference is not null then raise exception 'FAIL, at random: %', difference; end if;
+        walls := walls + 1;
+      end loop;
+    end loop;
+  end loop;
+  perform set_config('role', 'supabase_admin', true);
+  raise notice 'the walk and the wall agree on % cars, whole and narrowed to % kinds each', walls, cardinality(asked);
 end $$;
 
 rollback;

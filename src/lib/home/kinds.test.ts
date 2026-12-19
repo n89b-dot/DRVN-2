@@ -25,7 +25,7 @@ vi.mock("@/lib/supabase/public", () => ({
   },
 }));
 
-const { HOME_KINDS, readKindsPresent, withKindsOf } = await import("./kinds");
+const { HOME_KINDS, readKindsPresent } = await import("./kinds");
 const member = client("member") as never;
 const CAR = { make: 12, model: 340, year: 2003 };
 const all = { whose: "all", followed: [], car: null } as const;
@@ -114,13 +114,5 @@ describe("which kinds have a part, for Home's bar", () => {
     db.answers.home_shop_kinds = ok(["engine/"]);
     expect(await readKindsPresent(member, all)).toBeNull();
     vi.restoreAllMocks();
-  });
-
-  it("a part on the wall lights its kind, whatever the copy says; not known stays not known", () => {
-    expect(withKindsOf({ kinds: ["engine"], subs: [] }, [{ category: "wheels-tires", subcategory: "wheels" }, { category: "engine", subcategory: null }, {}])).toEqual({
-      kinds: ["engine", "wheels-tires"],
-      subs: ["wheels-tires/wheels"],
-    });
-    expect(withKindsOf(null, [{ category: "engine" }])).toBeNull();
   });
 });

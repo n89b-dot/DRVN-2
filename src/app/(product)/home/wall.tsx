@@ -50,8 +50,10 @@ import {
   kindLit,
   previewFrom,
   previewSentence,
+  unlitParts,
   unseen,
   wallHref,
+  withKindsOf,
   type KindsPresent,
   type PreviewSource,
   type SaidPiece,
@@ -117,6 +119,8 @@ type Wall = {
   calm: (href: string) => void;
   /** The kinds known to have a part for `state.whose`; null until known. */
   present: KindsPresent;
+  /** Cards on screen whose kind is dimmed: it is lit, until whose changes. */
+  light: (whose: Whose, cards: readonly WallCard[]) => void;
 };
 
 /**
@@ -270,6 +274,18 @@ export function WallProvider({
       wanted = false;
     };
   }, [kinds, whose]);
+  // Read on, or kept for a Back, the wall can show a part of a kind the
+  // answer did not have: the part is proof, and its kind is lit.
+  const [proved, setProved] = useState<{ whose: Whose; cards: readonly WallCard[] } | null>(null);
+  const light = useCallback(
+    (whose: Whose, cards: readonly WallCard[]) =>
+      setProved((current) => ({ whose, cards: current?.whose === whose ? [...current.cards, ...cards] : cards })),
+    [],
+  );
+  const present = useMemo(
+    () => (known?.whose === wanted.whose ? withKindsOf(known.present, proved?.whose === wanted.whose ? proved.cards : []) : null),
+    [known, proved, wanted.whose],
+  );
   const [preview, setPreview] = useState<Preview | null>(null);
   const screen = useRef<(() => PreviewSource<WallCard> | null) | null>(null);
   const offer = useCallback((source: () => PreviewSource<WallCard> | null) => {
@@ -372,7 +388,7 @@ export function WallProvider({
   const tapFor = useCallback((href: string) => (tap.current?.href === href ? { far: tap.current.far } : null), []);
   return (
     <WallContext.Provider
-      value={{ state: wanted, drawn: state, pending, go, band, record, tapFor, slide, arrival, arrive, preview, offer, calm, present: known?.whose === wanted.whose ? known.present : null }}
+      value={{ state: wanted, drawn: state, pending, go, band, record, tapFor, slide, arrival, arrive, preview, offer, calm, present, light }}
     >
       {children}
     </WallContext.Provider>
@@ -647,7 +663,7 @@ function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
  * six kinds in one row, and a chosen kind's own row under it. A chosen kind
  * is black with a ×; pressing it again clears it. Each row scrolls sideways
  * when it has to, never wraps. A kind or part type known to have no part for
- * whose is chosen is dimmed and cannot be pressed, as the drawing has it;
+ * whose is chosen is dimmed and does nothing, as the drawing has it;
  * until that is known, all are lit.
  */
 export function WallBar({ cars }: { cars: VehicleSummary[] }) {
@@ -968,7 +984,7 @@ export function WallParts({
   carNamed?: boolean;
 }) {
   const router = useRouter();
-  const { drawn, pending, go, record, tapFor, arrive, offer } = useWall();
+  const { state, drawn, pending, go, record, tapFor, arrive, offer, present, light } = useWall();
   // Drawn after a tap: the parts move from the last wall's (ColumnWall).
   // Cut to the top from far down, the wall arrives there afresh.
   const [tapped] = useState(() => tapFor(wallHref(drawn)));
@@ -1070,6 +1086,14 @@ export function WallParts({
       })),
     [offer, drawn, cards, uncheckedIds, holding, incomplete, redrawing, marks],
   );
+  // No part is on screen with its kind dimmed: before paint, whichever page
+  // it came on, and as the kinds become known. It settles: once lit, none is
+  // left to say. Not from a wall being drawn again, which is not theirs.
+  useLayoutEffect(() => {
+    if (redrawing || state.whose !== drawn.whose) return;
+    const unlit = unlitParts(present, cards);
+    if (unlit.length) light(drawn.whose, unlit);
+  }, [present, cards, light, state.whose, drawn.whose, redrawing]);
   // The server's next first page replaces what is on screen (Try again, or a
   // wall started over).
   const renewing = useRef(false);

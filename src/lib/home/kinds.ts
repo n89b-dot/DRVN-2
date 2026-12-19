@@ -83,16 +83,3 @@ function unknown(error: unknown): null {
   if ((error as { code?: string } | null)?.code !== "PGRST202") reportError("[home] kinds with a part failed", error);
   return null;
 }
-
-/** A part on the wall is proof of its kind, whatever a copy a minute old says. */
-export function withKindsOf(known: KindsPresent, cards: readonly { category?: string | null; subcategory?: string | null }[]): KindsPresent {
-  if (!known) return null;
-  const kinds = new Set(known.kinds);
-  const subs = new Set(known.subs);
-  for (const { category, subcategory } of cards) {
-    if (!category) continue;
-    kinds.add(category);
-    if (subcategory) subs.add(`${category}/${subcategory}`);
-  }
-  return { kinds: [...kinds], subs: [...subs] };
-}
