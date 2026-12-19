@@ -61,7 +61,7 @@ Second review, finding 22: a part with a live offer stayed under offer while ano
 
 | File | Applied to |
 | --- | --- |
-| `20261227100000_selling_counts_active_stock.sql` | not applied |
+| `20261227100000_selling_counts_active_stock.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
 
 ## December 26 — the seller's counts read live offers by one rule
 
