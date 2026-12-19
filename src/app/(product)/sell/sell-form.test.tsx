@@ -38,7 +38,7 @@ Element.prototype.scrollIntoView ??= function scrollIntoView() {};
 
 const { SellForm } = await import("./sell-form");
 type Props = Parameters<typeof SellForm>[0];
-type Read = Pick<Props, "agentStamp" | "listingAgent"> & { listing: NonNullable<Props["listing"]> };
+type Read = Pick<Props, "agentStamp" | "listingAgent" | "suggestedPriceCents"> & { listing: NonNullable<Props["listing"]> };
 
 const V1 = "2026-12-27T10:00:00.000001+00:00";
 const V2 = "2026-12-27T10:01:00.000001+00:00";
@@ -255,5 +255,50 @@ describe("an open form and its version stay together (second review, finding 3)"
     expect(sent(1).expected_updated_at).toBe(V1);
     expect(bar().textContent).toContain("Listing updated.");
     expect(bar().textContent).not.toContain("changed since you opened it");
+  });
+
+  /** A draft, its Publish sent and the answer lost; the check is held open. */
+  async function publishLost() {
+    const draft = { ...LISTING, status: "draft" };
+    await read({ ...OFF, listing: draft });
+    await type("sell-description", "Sent with the publish.");
+    updateListing.mockResolvedValueOnce({ error: "We couldn't confirm the save.", outcome: "unknown" });
+    let answer!: (check: unknown) => void;
+    checkListingEdit.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    await press("Publish");
+    expect(checkListingEdit).toHaveBeenCalledTimes(1);
+    return async () => {
+      // The edit's own version; publishing has moved the listing on since.
+      await act(async () => answer({ outcome: "saved", version: V2, live: true, agent: null }));
+      await settle();
+      await read({ ...OFF, listing: { ...draft, status: "active", description: "Sent with the publish.", updated_at: V3 } });
+    };
+  }
+
+  it("typing done while a lost publish is being checked is kept when the listing is read again (third review, finding 1)", async () => {
+    const recovered = await publishLost();
+    await type("sell-description", "Typed while it was checking.");
+    await recovered();
+    expect(field<HTMLTextAreaElement>("sell-description").value).toBe("Typed while it was checking.");
+    expect(bar().textContent).toContain(SAID_MOVED);
+  });
+
+  it("a lost publish with nothing typed since draws the published listing", async () => {
+    const recovered = await publishLost();
+    await recovered();
+    expect(field<HTMLTextAreaElement>("sell-description").value).toBe("Sent with the publish.");
+    expect(button("Save changes")).toBeTruthy();
+    expect(bar().textContent).not.toContain("changed since you opened it");
+  });
+
+  it("a newer saved price is a change even while a suggested price is filled in over it (third review, finding 2)", async () => {
+    const at = (price_cents: number, updated_at: string): Read => ({ ...OFF, suggestedPriceCents: 8000, listing: { ...LISTING, price_cents, offer_floor_cents: null, updated_at } });
+    await read(at(10000, V1));
+    expect(field("sell-price").value).toBe("80.00");
+    await type("sell-description", "Typed over the suggestion.");
+    await read(at(12000, V2));
+    expect(field<HTMLTextAreaElement>("sell-description").value).toBe("Typed over the suggestion.");
+    expect(bar().textContent).toContain(SAID_MOVED);
+    expect(button("Save changes")).toBeUndefined();
   });
 });

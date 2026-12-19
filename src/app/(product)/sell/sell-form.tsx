@@ -192,6 +192,12 @@ type SellFormProps = {
   canPublish?: boolean;
   /** Present when editing an existing listing. */
   listing?: ListingDraft;
+  /** A suggested price, filled in unsaved over the listing's own. Apart from
+   *  `listing`, whose price is always the saved one: a newer saved price
+   *  must never read as no change (third review, finding 2). */
+  suggestedPriceCents?: number | null;
+  /** An edit only: told whether there is work a refresh must not lose. */
+  onUnsaved?: (unsaved: boolean) => void;
   /** Seed values for a fresh listing (Garage → Sell, imported listing). */
   initialValues?: SellFormInitialValues;
   /** DRVN Shipping availability (0053): the flag/provider state plus whether
@@ -233,13 +239,15 @@ type SellFormProps = {
  * (refreshedEdit): the fields, their version and the agent's stamp are
  * replaced together or not at all.
  */
-export function SellForm(props: SellFormProps) {
+export function SellForm({ onUnsaved, ...props }: SellFormProps) {
   const { listing, agentStamp = "none", listingAgent = null } = props;
   const read: EditSnapshot | null = listing ? { listing, agentStamp, listingAgent } : null;
   const [shown, setShown] = useState(read);
   const [work, setWork] = useState<EditWork>(NO_WORK);
   // Each copy of the form drawn: a new one starts from the snapshot shown.
   const [drawn, setDrawn] = useState<{ copy: number; said?: SellState }>({ copy: 0 });
+  const unsaved = work.edited || work.busy || work.unsettled;
+  useEffect(() => onUnsaved?.(unsaved), [unsaved, onUnsaved]);
   if (!read || !shown) return <SellFormFields {...props} />;
 
   const replace = (said?: SellState) => {
@@ -276,6 +284,7 @@ function SellFormFields({
   makes,
   userId,
   listing,
+  suggestedPriceCents,
   initialValues,
   canPublish = true,
   drvnShipping,
@@ -291,7 +300,7 @@ function SellFormFields({
   said,
   onWork,
   onReload,
-}: SellFormProps & {
+}: Omit<SellFormProps, "onUnsaved"> & {
   /** What the form this one replaced last said. */
   said?: SellState;
   /** An edit's work, as it happens (EditWork). */
@@ -363,6 +372,14 @@ function SellFormFields({
   // they are asked about before the next save is called a conflict — the
   // seller's own save is never reported to them as somebody else's.
   const earlierEdits = useRef<string[]>([]);
+  // Counts what the member changes. A save that turns out to have gone
+  // through covers only what was in the form when it was sent: anything
+  // changed since is still unsaved (third review, finding 1).
+  const edits = useRef(0);
+  function edited() {
+    edits.current += 1;
+    onWork?.({ edited: true });
+  }
 
   const subcategories = CATEGORIES.find((c) => c.slug === category)?.subcategories ?? [];
   const money = (cents: number | null | undefined) =>
@@ -377,7 +394,7 @@ function SellFormFields({
   // again — changing a price used to fail on a checkbox two sections away.
   // Touching the grade or any checklist answer clears it (below).
   const [attestAccurate, setAttestAccurate] = useState(Boolean(listing?.grade));
-  const [price, setPrice] = useState(listing ? money(listing.price_cents) : prefill?.price ?? "");
+  const [price, setPrice] = useState(listing ? money(suggestedPriceCents ?? listing.price_cents) : prefill?.price ?? "");
   // P-9: a seller default, applied to the FORM only. The listing keeps its
   // own offer_floor_cents, so changing the setting later never alters what
   // a live listing already accepts — that would be a silent repricing.
@@ -540,7 +557,7 @@ function SellFormFields({
   /** A photo the member added, moved, described or removed. Measuring one
    *  (below) changes nothing they did, so it doesn't come through here. */
   function changeImages(change: (current: GalleryImage[]) => GalleryImage[]) {
-    onWork?.({ edited: true });
+    edited();
     setImages(change);
   }
 
@@ -585,7 +602,7 @@ function SellFormFields({
     const taken = Array.from(files).slice(0, room);
     setPhotoNote(taken.length < files.length ? "A listing takes up to 12 photos." : null);
     if (taken.length) {
-      onWork?.({ edited: true });
+      edited();
       queue.addFiles(taken);
     }
   }
@@ -714,8 +731,9 @@ function SellFormFields({
 
   /** An edit whose answer was lost: ask, read-only, whether it committed,
    *  and then what is in place: live or not, the agent's limits or not
-   *  (round 9, finding 11). The draft stays in the form whatever the answer. */
-  async function reconcileEdit(asked: EditAsked, sent: ReturnType<typeof agentSent>) {
+   *  (round 9, finding 11). The draft stays in the form whatever the answer.
+   *  `sentAt` is the count of edits the save was sent with. */
+  async function reconcileEdit(asked: EditAsked, sent: ReturnType<typeof agentSent>, sentAt: number) {
     const request = editRequest.current;
     if (!listing || !request) return;
     request.unconfirmed = true;
@@ -727,7 +745,7 @@ function SellFormFields({
       earlierEdits.current = [];
       const said = recoveredEditSaid(asked, check);
       setState({ ...said, version: check.version, outcome: "saved" });
-      onWork?.({ edited: false, saved: { version: check.version, agent: sent, said } });
+      onWork?.({ edited: edits.current !== sentAt, saved: { version: check.version, agent: sent, said } });
       // Live: the page is read again and shows it on the market.
       if (asked.publishing && check.live) router.refresh();
     } else {
@@ -787,7 +805,7 @@ function SellFormFields({
       as="form"
       noValidate
       onChange={(event) => {
-        onWork?.({ edited: true });
+        edited();
         noteWork(event.currentTarget);
       }}
       onClick={(event) => noteWork(event.currentTarget)}
@@ -833,6 +851,7 @@ function SellFormFields({
         }
         if (publishing) formData.set("publish", "1");
         const sent = agentSent(formData);
+        const sentAt = edits.current;
         submitting.current = true;
         setPending(true);
         onWork?.({ busy: true, edited: false });
@@ -867,7 +886,7 @@ function SellFormFields({
               // Said with the save's own reason, so no one wonders whether it went live.
               error: publishing && next.error && next.outcome !== "unknown" ? `${next.error} Nothing was published.` : next.error,
             }));
-            if (isEdit && next.outcome === "unknown") await reconcileEdit(asked, sent);
+            if (isEdit && next.outcome === "unknown") await reconcileEdit(asked, sent, sentAt);
           } catch (error) {
             if (!isEdit && keep && savedListingRedirect(error)) {
               cancelWork();
@@ -877,7 +896,7 @@ function SellFormFields({
             if (isEdit) {
               onWork?.({ edited: true });
               setState((previous) => ({ version: previous.version, agentStamp: previous.agentStamp, ...UNCONFIRMED_EDIT }));
-              await reconcileEdit(asked, sent);
+              await reconcileEdit(asked, sent, sentAt);
             } else {
               setState({ error: "Couldn’t confirm the save. Your draft is still here; try again." });
             }
@@ -1363,7 +1382,7 @@ function SellFormFields({
             })()}
             onCountChange={(count) => {
               // Told once as it draws, with the count it was given.
-              if (count !== fitmentCount) onWork?.({ edited: true });
+              if (count !== fitmentCount) edited();
               setFitmentCount(count);
             }}
           />
