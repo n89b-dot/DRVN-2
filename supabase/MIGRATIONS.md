@@ -49,6 +49,22 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 28 — a returned part comes back to its seller as a draft
+
+`20261228110000_returned_part_draft.sql`. Adds `public.complete_return(uuid)`, for the server only, and one notice kind, `returned_part_draft`, to `private.notification_member_text`. Changes no row.
+
+A completed, refunded return left the part Sold for good. `complete_return` now closes the return in place of the app's own write, under the one lock order (listing, order, return), and puts the order's sold listings back with the seller as drafts. It does so only once the refund has settled (or nothing is owed) and everything in the order has come back, and never to a listing that is no longer Sold or that another order has since bought. It is the same listing, as when a seller cancels a sale. The seller is told once.
+
+Returns completed before this stay as they are.
+
+`supabase/tests/returned_part_draft_guard.sql`.
+
+**Order with the app:** this migration first. The app that calls it is in the same pull request; without the function a received return stays received, its refund already made, and the worker tries again.
+
+| File | Applied to |
+| --- | --- |
+| `20261228110000_returned_part_draft.sql` | not applied |
+
 ## December 27 — a counted view is not a change to the listing
 
 `20261227110000_views_keep_listing_version.sql`. Replaces one trigger, `listings_touch_updated_at`, with the same trigger and a condition: it stays out when the update changes `view_count`. Adds no function and changes no row.

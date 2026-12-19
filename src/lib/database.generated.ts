@@ -7404,6 +7404,7 @@ export type Database = {
         }
         Returns: string
       }
+      complete_return: { Args: { p_return: string }; Returns: Json }
       complete_return_label: {
         Args: { p_label: Json; p_return: string }
         Returns: Json

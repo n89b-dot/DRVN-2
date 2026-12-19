@@ -21,7 +21,7 @@ AS $function$
                     'report_reviewed', 'listing_removed', 'car_hidden', 'car_restored',
                     'account_suspended', 'account_restored', 'password_changed', 'copyright_takedown', 'policy_updated',
                     'admin_action',
-                    'payout_setup_reminder', 'order_partially_refunded', 'dispatch_reminder') then 'none'
+                    'payout_setup_reminder', 'order_partially_refunded', 'dispatch_reminder', 'returned_part_draft') then 'none'
   end;
 $function$;
 

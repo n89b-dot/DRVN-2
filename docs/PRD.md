@@ -188,6 +188,7 @@ The line on a part that says whether it goes on your car. It is the promise the 
 | B-1 | A new part from a seller you follow appears on Home under Following. At most three in a row from one seller | P0 |
 | B-2 | It also sends an in-app notice, one per seller per run, however many parts they list. It has its own switch. No email and no push | P1 |
 | C-1 | After an order arrives, each item can be added to a car in your garage, once, from the purchase record | P1 |
+| C-2 | When everything in an order has been returned and its refund is done, each part goes back to its seller as a draft: the same listing, with its photos, fitment and old price, for the seller to check and publish. It never goes straight back on sale, and the seller is told. A return of part of an order, or one not yet refunded, changes nothing | P1 |
 
 ### Offers
 
