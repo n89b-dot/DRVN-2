@@ -14,7 +14,7 @@
 
 ## Why
 
-- There were two lists that didn't agree: one for the garage, one for a listing's fitment. A part and a car could name the same model differently and never meet.
+- There were two lists that didn't agree: one for the garage, one for a listing's fitment. A part and a car could name the same model differently and never meet. The second list (`vehicle_makes`, `vehicle_models`, filled from a US government file as sellers typed) is read by nothing now, and its two tables are dropped in a change of their own after the app stops using them.
 - Two fields, Make then Model, made somebody who knows they want "Golf R" say Volkswagen first.
 
 ## What was wrong with the list
