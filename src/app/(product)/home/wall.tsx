@@ -662,9 +662,9 @@ function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
  * holds at the top as the wall scrolls: whose (once the band has gone), the
  * six kinds in one row, and a chosen kind's own row under it. A chosen kind
  * is black with a ×; pressing it again clears it. Each row scrolls sideways
- * when it has to, never wraps. A kind or part type known to have no part for
- * whose is chosen is dimmed and does nothing, as the drawing has it;
- * until that is known, all are lit.
+ * when it has to, never wraps. A kind or part type known to have no part
+ * (in the shop, or from the sellers followed) is dimmed and does nothing, as
+ * the drawing has it; until that is known, all are lit.
  */
 export function WallBar({ cars }: { cars: VehicleSummary[] }) {
   const { state, go, present } = useWall();

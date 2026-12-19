@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CATEGORIES } from "@/lib/marketplace/taxonomy";
 
@@ -36,6 +36,7 @@ beforeEach(() => {
   reportError.mockReset();
   Object.assign(db, { answers: {}, asked: [], shared: [] });
 });
+afterEach(() => vi.unstubAllEnvs());
 
 describe("which kinds have a part, for Home's bar", () => {
   it("names every category and part type once, few enough for the read to accept", () => {
@@ -53,7 +54,29 @@ describe("which kinds have a part, for Home's bar", () => {
     expect(db.shared).toEqual([{ maxAge: 60, kinds: ["listings"] }]);
   });
 
-  it("a car is asked only about what the shop has, and dims what its walk saw none of", async () => {
+  it("a car dims only what the whole shop has none of: its own kinds are never read unless HOME_CAR_KINDS is on", async () => {
+    db.answers.home_shop_kinds = ok(["engine/", "engine/internals", "wheels-tires/"]);
+    db.answers.home_car_kinds = ok([{ kinds: ["engine/"], complete: true }]);
+    for (const value of [undefined, "", "off", "ON", "true", "1"]) {
+      vi.stubEnv("HOME_CAR_KINDS", value);
+      db.asked = [];
+      expect(await readKindsPresent(member, car), `HOME_CAR_KINDS=${value}`).toEqual({ kinds: ["engine", "wheels-tires"], subs: ["engine/internals"] });
+      expect(db.asked).toEqual([{ by: "everyone", name: "home_shop_kinds", args: { p_kinds: HOME_KINDS } }]);
+    }
+  });
+
+  it("a car the catalogue does not know has the shop's answer, switched on or off", async () => {
+    db.answers.home_shop_kinds = ok(["engine/"]);
+    for (const value of [undefined, "on"]) {
+      vi.stubEnv("HOME_CAR_KINDS", value);
+      db.asked = [];
+      expect(await readKindsPresent(member, { ...car, car: null })).toEqual({ kinds: ["engine"], subs: [] });
+      expect(db.asked.map((asked) => asked.name)).toEqual(["home_shop_kinds"]);
+    }
+  });
+
+  it("switched on, a car is asked only about what the shop has, and dims what its walk saw none of", async () => {
+    vi.stubEnv("HOME_CAR_KINDS", "on");
     db.answers.home_shop_kinds = ok(["engine/", "engine/internals", "wheels-tires/"]);
     db.answers.home_car_kinds = ok([{ kinds: ["engine/"], complete: true }]);
     expect(await readKindsPresent(member, car)).toEqual({ kinds: ["engine"], subs: [] });
@@ -64,13 +87,15 @@ describe("which kinds have a part, for Home's bar", () => {
     });
   });
 
-  it("a walk that stopped early dims only what the whole shop has none of", async () => {
+  it("switched on, a walk that stopped early dims only what the whole shop has none of", async () => {
+    vi.stubEnv("HOME_CAR_KINDS", "on");
     db.answers.home_shop_kinds = ok(["engine/", "wheels-tires/"]);
     db.answers.home_car_kinds = ok([{ kinds: ["engine/"], complete: false }]);
     expect(await readKindsPresent(member, car)).toEqual({ kinds: ["engine", "wheels-tires"], subs: [] });
   });
 
-  it("a car with no year is asked for every year; an empty shop needs no walk", async () => {
+  it("switched on, a car with no year is asked for every year; an empty shop needs no walk", async () => {
+    vi.stubEnv("HOME_CAR_KINDS", "on");
     db.answers.home_shop_kinds = ok(["engine/"]);
     db.answers.home_car_kinds = ok([{ kinds: [], complete: true }]);
     expect(await readKindsPresent(member, { ...car, car: { ...CAR, year: null } })).toEqual({ kinds: [], subs: [] });
@@ -87,10 +112,10 @@ describe("which kinds have a part, for Home's bar", () => {
     expect(db.asked).toEqual([{ by: "member", name: "home_seller_kinds", args: { p_sellers: ["s1"] } }]);
   });
 
-  it("not known is null, never empty: nobody followed, a car the catalogue does not know, a failed read", async () => {
+  it("not known is null, never empty: nobody followed, a failed read", async () => {
     expect(await readKindsPresent(member, { whose: "following", followed: [], car: null })).toBeNull();
-    expect(await readKindsPresent(member, { whose: "car", followed: [], car: null })).toBeNull();
     expect(db.asked).toHaveLength(0);
+    vi.stubEnv("HOME_CAR_KINDS", "on");
     const failed: Answer = { data: null, error: { code: "57014", message: "timeout" } };
     db.answers = { home_shop_kinds: failed, home_seller_kinds: failed };
     expect(await readKindsPresent(member, all)).toBeNull();

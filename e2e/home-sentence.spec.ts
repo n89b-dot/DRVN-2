@@ -17,8 +17,8 @@ import { expectSettledWithin } from "./helpers";
  * for All parts, each car, Following, every kind, and a car with a kind, at
  * 360, 390, 430, 768 and 1440 wide, the band of cars below stays put while
  * the words fit that height, and slides once, one way, when a long name
- * needs another line. A kind with no part for the car chosen does nothing
- * when pressed, so it is chosen on All parts and the car after it. Each tap
+ * needs another line. A kind none of the car's parts are in is chosen on All
+ * parts and the car after it, as a member who browses does. Each tap
  * is recorded every frame: the heading's words,
  * where the band is and how many lines the sentence takes. Every kind and
  * every part type is measured for overflow at the narrowest, and Clear is
@@ -315,34 +315,47 @@ for (const width of [360, 390, 430, 768, 1440]) {
   });
 }
 
-test("a kind with no part for the car chosen is dimmed and does nothing, by pointer or keyboard; on All parts it can be pressed (H-15)", async ({ browser }, testInfo) => {
+test("a kind the shop has none of is dimmed and does nothing, by pointer or keyboard; one it has can be pressed, with a car chosen too (H-15)", async ({ browser }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  // This file lists a part in every category. The part type no test lists:
+  const none = { category: "engine", subcategory: "transmission", name: "Transmission" };
+  const listed = await admin
+    .from("listings")
+    .select("id", { count: "exact", head: true })
+    .match({ category: none.category, subcategory: none.subcategory, status: "active" })
+    .throwOnError();
+  expect(listed.count, `no test may list a ${none.name} part: this one needs a part type the shop has none of`).toBe(0);
   const { context, page } = await signedIn(browser, baseURL, 390);
   try {
     const pill = (kind: (typeof KINDS)[number]) => kinds(page).getByRole("button", { name: kindName(kind) });
+    const types = page.getByRole("group", { name: "Which Engine part" });
+    const empty = types.getByRole("button", { name: none.name });
     await band(page).getByRole("button", { name: long, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(new RegExp(`^1 part for your ${escape(long)}$`));
-    for (const kind of KINDS) {
-      if (kind === KINDS[1]) await expect(pill(kind), `${kind.label} has a part`).toBeEnabled();
-      else await expect(pill(kind), `${kind.label} has none`).toBeDisabled();
-    }
-    // It is still reached by keyboard, where pressing it does nothing.
-    await pill(KINDS[5]).focus();
-    await expect(pill(KINDS[5])).toBeFocused();
-    await page.keyboard.press("Enter");
-    await pill(KINDS[5]).click({ force: true });
-    await expect(pill(KINDS[5])).toHaveAttribute("aria-pressed", "false");
-    await expect(page).toHaveURL(/\/home\?whose=car[^&]*$/);
-    // The part types under the one that has a part, each by its own parts.
     await pill(KINDS[1]).click();
-    const types = page.getByRole("group", { name: "Which Engine part" });
-    await expect(types.getByRole("button", { name: "Drivetrain" })).toBeDisabled();
-    await expect(types.getByRole("button", { name: "Internals" })).toBeEnabled();
-    await expect(types.getByRole("button", { name: "All Engine" })).toBeEnabled();
-    // All parts: lit again, and pressed.
-    await band(page).getByRole("button", { name: "All parts", exact: true }).click();
+    const chosen = /\/home\?whose=car[^&]*&cat=engine$/;
+    await expect(page).toHaveURL(chosen);
+    await expect(empty, "the shop has none").toBeDisabled();
+    // It is still reached by keyboard, where pressing it does nothing.
+    await empty.focus();
+    await expect(empty).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Space");
+    await empty.click({ force: true });
+    await expect(empty).toHaveAttribute("aria-pressed", "false");
+    await expect(page).toHaveURL(chosen);
+    // What the shop has is lit, though this car has only Engine internals.
+    const last = types.getByRole("button", { name: "OEM parts" });
+    await expect(last, "the shop has one, for another car").toBeEnabled();
+    for (const kind of KINDS) await expect(pill(kind), `the shop has ${kind.label}`).toBeEnabled();
+    // And it can be pressed: the wall says this car has none, with no figure.
     await pill(KINDS[5]).click();
-    await expect(page).toHaveURL(/\/home\?cat=wheels-tires$/);
+    await expect(page).toHaveURL(/\/home\?whose=car[^&]*&cat=wheels-tires$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(new RegExp(`^No Wheel parts for your ${escape(long)}`));
+    // The same on All parts.
+    await band(page).getByRole("button", { name: "All parts", exact: true }).click();
+    await pill(KINDS[1]).click();
+    await expect(empty).toBeDisabled();
   } finally {
     await context.close();
   }
