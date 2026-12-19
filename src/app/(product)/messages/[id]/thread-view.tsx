@@ -154,28 +154,37 @@ export function ThreadView({
   // Review finding 17: what is drawn is the last thread read successfully.
   const [shown, setShown] = useState(() => ({
     loaded: !loadFailed,
+    // Whether the window drawn is an earlier one. A failed read keeps the
+    // last window, so this can differ from the address for a moment.
+    history: viewingHistory,
     messages: loadedMessages,
     events: loadedEvents,
     hasEarlier: loadedHasEarlier,
     earliest: loadedEarliest,
   }));
+  // New messages below the reader: how many, or more than can be counted.
+  const [unseen, setUnseen] = useState<number | "many">(0);
   if (
     !loadFailed &&
-    (shown.messages !== loadedMessages ||
+    (shown.history !== viewingHistory ||
+      shown.messages !== loadedMessages ||
       shown.events !== loadedEvents ||
       shown.hasEarlier !== loadedHasEarlier ||
       shown.earliest !== loadedEarliest ||
       !shown.loaded)
   ) {
+    // Into earlier messages, or back from them: the old count is over.
+    if (shown.history !== viewingHistory) setUnseen(0);
     setShown({
       loaded: true,
+      history: viewingHistory,
       messages: loadedMessages,
       events: loadedEvents,
       hasEarlier: loadedHasEarlier,
       earliest: loadedEarliest,
     });
   }
-  const { messages, events, hasEarlier, earliest } = shown;
+  const { messages, events, hasEarlier, earliest, history: historyShown } = shown;
   // An offer waiting on this member's decision is the view's black button.
   const decisionWaiting = liveOffers.some(offerWaitsOnReader);
   // RR-13: hydrate in the zone the server rendered in, then switch to the
@@ -209,7 +218,6 @@ export function ThreadView({
   const unseenIds = useRef(new Set<string>());
   // More arrived in one refresh than the window holds: no exact count.
   const unseenUncounted = useRef(false);
-  const [unseen, setUnseen] = useState<number | "many">(0);
   const clearUnseen = () => {
     unseenIds.current.clear();
     unseenUncounted.current = false;
@@ -269,34 +277,39 @@ export function ThreadView({
     };
   }, []);
   useEffect(() => {
-    const previous = previousIds.current;
-    const current = new Set(messages.map((m) => m.id));
-    previousIds.current = current;
-    // History is not the live window: coming back from it counts nothing.
-    const counting = !viewingHistory && Boolean(latestId);
-    const landing = counting && (!landed.current || pinned.current || latestMine);
-    if (!counting || landing) {
+    // Earlier messages are not the live window. Going there ends the count,
+    // and coming back lands on the latest as opening the thread does: what
+    // is there then is the new baseline, and only what comes after is new.
+    if (historyShown) {
+      landed.current = false;
       unseenIds.current.clear();
       unseenUncounted.current = false;
+      return;
     }
-    if (landing) {
+    if (!latestId) return;
+    const previous = previousIds.current;
+    previousIds.current = new Set(messages.map((m) => m.id));
+    const arrived = messages.filter((m) => !previous.has(m.id));
+    // A refresh that brought nothing leaves the reader and the count alone.
+    if (landed.current && arrived.length === 0) return;
+    // A message of the member's own is followed when it comes in, not for as
+    // long as it stays the latest.
+    if (!landed.current || pinned.current || arrived.some((m) => m.sender_id === me)) {
       landed.current = true;
+      unseenIds.current.clear();
+      unseenUncounted.current = false;
+      setUnseen(0);
       scrollToLatest(threadRef.current, endRef.current);
       pinned.current = true;
+      return;
     }
-    if (counting && !landing) {
-      // Two windows that share nothing: more came than the window holds.
-      if (previous.size && ![...current].some((id) => previous.has(id))) unseenUncounted.current = true;
-      for (const message of messages) {
-        if (!previous.has(message.id) && message.sender_id !== me && message.kind === "message") {
-          unseenIds.current.add(message.id);
-        }
-      }
-      setUnseen(unseenUncounted.current ? "many" : unseenIds.current.size);
-    } else {
-      setUnseen(0);
+    // Two windows that share nothing: more came than the window holds.
+    if (previous.size && arrived.length === messages.length) unseenUncounted.current = true;
+    for (const message of arrived) {
+      if (message.kind === "message") unseenIds.current.add(message.id);
     }
-  }, [messages, viewingHistory, latestId, latestMine, me]);
+    setUnseen(unseenUncounted.current ? "many" : unseenIds.current.size);
+  }, [messages, historyShown, latestId, me]);
 
   return (
     <>
