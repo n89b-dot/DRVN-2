@@ -49,6 +49,22 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 27 — a counted view is not a change to the listing
+
+`20261227110000_views_keep_listing_version.sql`. Replaces one trigger, `listings_touch_updated_at`, with the same trigger and a condition: it stays out when the update changes `view_count`. Adds no function and changes no row.
+
+Found while building the second review's fixes: `listings.updated_at` is the version a seller's edit, a status change and the agent step are checked against, and both view functions update the row. One signed-in member's look at a listing made the seller's open edit fail as changed since it was opened.
+
+`view_count` is the only counter on the table, and only `bump_listing_view` and `record_listing_view` change it. Every other update moves `updated_at` as before, also a photo-only or fitment-only edit, which leaves the row's own values alone.
+
+`supabase/tests/listing_view_version_guard.sql` counts a view through each function, saves an edit opened before them, refuses one from before a real change, and checks that a price, photo, fitment and status change each move it.
+
+**Order with the app:** any. No app code changes with it.
+
+| File | Applied to |
+| --- | --- |
+| `20261227110000_views_keep_listing_version.sql` | not applied |
+
 ## December 26 — the seller's counts read live offers by one rule
 
 `20261226110000_seller_live_offer_counts.sql`. Adds one function, `public.live_listing_offers` (caller's rights, signed-in members and the server), and restates `public.seller_listing_stats` and `public.seller_register_tally` to read it. Changes no row.
