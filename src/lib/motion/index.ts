@@ -88,6 +88,10 @@ export const durations = {
   tick: 0.3,
   /** Send: a new message of mine joins the thread. CSS `--t-send`. */
   send: 0.36,
+  /** Develop: the large photo at a page's head comes up as it lands. CSS `--t-develop`. */
+  develop: 0.9,
+  /** Turn to: the chosen tab's panel rises. CSS `--t-turn-to`. */
+  turnTo: 0.42,
   /** Older names, until phase 3 gives each piece its Tuner movement. */
   fast: 0.14,
   standard: 0.26,
