@@ -37,9 +37,9 @@ ENGINE=http://127.0.0.1:8109 KEY=perf-key LIMIT=200000 bash scripts/perf/load-en
 #    all at once (docs/plans/2026-12-home-narrows-in-place.md, step 1).
 API=http://127.0.0.1:55442 bash scripts/perf/home-read-ahead.sh
 
-# 8. Which kinds have a part, for Home's bar to dim the rest: the candidate
-#    reads (home-kinds.sql), checked against the plain answer, then timed.
-#    DROP=1 takes the candidates away again.
+# 8. Which kinds have a part, for Home's bar to dim the rest: the three reads
+#    the app makes, checked against the plain answer, then timed. DROP=1 takes
+#    its member away again.
 bash scripts/perf/home-kinds.sh
 ```
 

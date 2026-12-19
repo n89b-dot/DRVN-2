@@ -112,7 +112,7 @@ Where the old read was already a short walk, the new one is one to two milliseco
 
 ## Which kinds have a part, at two million parts (19 December 2026)
 
-Home's bar is to dim the categories and part types with nothing in them. `scripts/perf/home-kinds.sh` checks four candidate reads (`home-kinds.sql`) against the plain answer, then times them through a real PostgREST.
+Home's bar is to dim the categories and part types with nothing in them. The numbers here are for four candidate reads, checked against the plain answer and then timed through a real PostgREST. `scripts/perf/home-kinds.sh` now does the same for the three reads that were built; the candidates and the script that timed them are in git history (3c192708).
 
 **Read with every number here:** one 8 GB Mac that was swapping, with no network between PostgREST and the database; the database's VM had 2 CPUs and 3 GB. Nothing is cold, as the checks read the same pages first. Medians of five. Every timed answer matched the plain one. 36 kinds and part types were asked about; six have no part in the seed.
 
@@ -132,7 +132,7 @@ Home's bar is to dim the categories and part types with nothing in them. `script
 - **The All parts answer matters.** On the commonest model the walk alone stops at its cap, and a kind it has not seen is not known to be empty, so all 36 stay lit. Asked only about the 30 with a part somewhere, it finds them all and the other six can be dimmed.
 - **The cap counts rows read, not parts that fit.** As tried here it counted parts that fit. Where few fit the car's year, the walk read 64,388 rows of the commonest model to find 2,001: 594 ms, then 182, then 83 (one query as the member, in psql, not through the script).
 
-The walk as built has been timed only on a small stand-in, in psql, warm: one model of 160,000 fit rows on a plain Postgres 17. At its cap of 2,000 rows it took 13 to 16 ms (72 the first time) where every part fits the year, and 2 to 3 ms where one in a hundred does or none. `home-kinds.sql` still has the version that was tried.
+The walk as built has been timed only on a small stand-in, in psql, warm: one model of 160,000 fit rows on a plain Postgres 17. At its cap of 2,000 rows it took 13 to 16 ms (72 the first time) where every part fits the year, and 2 to 3 ms where one in a hundred does or none.
 
 **Not proven:** the walk as built at two million parts; how many empty kinds stay lit on real stock (the seed spreads kinds evenly over models); a cold first request; and a fit table that has been vacuumed. This one had not been, so every index row was also looked up in the table.
 
