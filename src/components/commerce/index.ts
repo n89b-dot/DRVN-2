@@ -23,3 +23,4 @@ export { CategoryTiles } from "./category-tiles";
 export { CarBand, type CarBandChoice } from "./car-band";
 export { FitLine } from "./fit-line";
 export { CarHead } from "./car-head";
+export { CarPicker, type CarChoice, type CarPickerYear } from "./car-picker";

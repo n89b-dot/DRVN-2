@@ -241,6 +241,13 @@
       max-height: none;
       overflow: visible;
     }
+    /* The car picker's list opens in the sheet, not over its edge, so a
+       sheet holding one scrolls when the list makes it taller than the
+       window. */
+    .bsheet--center .bsheet__panel:has(.carpick) {
+      max-height: calc(100dvh - 48px);
+      overflow-y: auto;
+    }
   }
   /* Inside a sheet the finder's refinement row becomes a stack — one field
      per line, the label a heading — instead of the inline flex row that

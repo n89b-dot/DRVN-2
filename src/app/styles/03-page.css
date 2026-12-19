@@ -585,12 +585,7 @@
     gap: 8px;
     min-width: 0;
   }
-  /* The fields keep no space under them here, so Show parts lines up with
-     their bottoms. */
-  .door__pick .field {
-    margin-bottom: 0;
-  }
-  /* Show parts stands as tall as the two fields beside it (.ctl's 48px). */
+  /* Show parts stands as tall as the field beside it (48px). */
   .door__pick > .btn {
     min-height: 48px;
   }
@@ -667,13 +662,32 @@
   }
   /* "What do you drive?": white fields on the grey page, as on a grey
      block. */
-  .door__pick .ctl {
-    background-color: var(--raised);
-  }
   @media (min-width: 640px) {
+    /* Three rows: the label, the field with Show parts beside it, and the
+       list that opens under the field. The list has a row of its own, so
+       opening it moves nothing above it. */
     .door__pick {
       grid-template-columns: minmax(0, 1fr) auto;
-      align-items: end;
+      grid-template-rows: auto auto auto;
+      gap: 0 8px;
+    }
+    .door__pick > .field {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+      grid-template-rows: subgrid;
+      gap: 0;
+    }
+    .door__pick .field__label {
+      align-self: end;
+      margin-bottom: 8px;
+    }
+    .door__pick .carpick {
+      grid-row: 2 / span 2;
+      grid-template-rows: subgrid;
+    }
+    .door__pick > .btn {
+      grid-column: 2;
+      grid-row: 2;
     }
   }
   /* Wider than 900 the bar draws its own search field: one to a page. */
@@ -702,10 +716,20 @@
       gap: 40px 48px;
       padding-top: 32px;
     }
+    /* The words end level with the field, and stay there when its list
+       opens under them both. */
     .door__drive {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      align-items: end;
-      gap: 48px;
+      grid-template-rows: 1fr auto auto;
+      gap: 0 48px;
+    }
+    .door__words {
+      grid-row: 1 / span 2;
+      align-self: end;
+    }
+    .door__pick {
+      grid-row: 1 / span 3;
+      grid-template-rows: subgrid;
     }
   }
 

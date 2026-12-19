@@ -1,9 +1,11 @@
 import "server-only";
 import { cache } from "react";
 
-import type { CatalogMake, CatalogModel } from "@/lib/database.types";
+import type { CatalogMake } from "@/lib/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
+
+import { searchCars, type CarMatch, type SearchModel } from "./search";
 
 // Catalog names are public reference data, with no cookies or user-specific
 // visibility. Revalidate every five minutes; purchasing still checks live data.
@@ -25,14 +27,13 @@ const catalogClient = () =>
  * docs/site/vehicles.md). Display strings on cars stay frozen snapshots.
  */
 
-export type CatalogMakeOption = Pick<CatalogMake, "id" | "name" | "popularity_decile">;
-export type CatalogModelOption = Pick<CatalogModel, "id" | "name" | "aliases" | "popularity_decile">;
+export type CatalogMakeOption = Pick<CatalogMake, "id" | "name" | "popularity_decile" | "picker_order">;
 
 export async function getCatalogMakes(): Promise<CatalogMakeOption[]> {
   const catalog = catalogClient();
   const { data, error } = await catalog
     .from("catalog_makes")
-    .select("id, name, popularity_decile")
+    .select("id, name, popularity_decile, picker_order")
     .order("popularity_decile", { ascending: true, nullsFirst: false })
     .order("name", { ascending: true })
     .limit(1000);
@@ -40,17 +41,80 @@ export async function getCatalogMakes(): Promise<CatalogMakeOption[]> {
   return data ?? [];
 }
 
-export async function getCatalogModels(makeId: number): Promise<CatalogModelOption[]> {
+/** PostgREST answers at most this many rows at once (supabase/config.toml). */
+const PAGE = 1000;
+
+type CarIndex = {
+  makes: Map<number, string>;
+  /** The makes shown first, and their place. */
+  popular: Map<number, number>;
+  models: (SearchModel & { picker_order: number | null })[];
+  readAt: number;
+};
+let carIndex: Promise<CarIndex> | null = null;
+
+async function readCarIndex(): Promise<CarIndex> {
   const catalog = catalogClient();
-  const { data, error } = await catalog
-    .from("catalog_models")
-    .select("id, name, aliases, popularity_decile")
-    .eq("make_id", makeId)
-    .order("popularity_decile", { ascending: true, nullsFirst: false })
-    .order("name", { ascending: true })
-    .limit(2000);
-  if (error) throw new Error(`Vehicle catalog unavailable: ${error.code}`);
-  return data ?? [];
+  const models: CarIndex["models"] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await catalog
+      .from("catalog_models")
+      .select("id, make_id, name, aliases, popularity_decile, picker_order")
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(`Vehicle catalog unavailable: ${error.code}`);
+    models.push(...(data ?? []));
+    if ((data ?? []).length < PAGE) break;
+  }
+  const rows = await getCatalogMakes();
+  return {
+    makes: new Map(rows.map((make) => [make.id, make.name])),
+    popular: new Map(rows.flatMap((make) => (make.picker_order ? [[make.id, make.picker_order] as const] : []))),
+    models,
+    readAt: Date.now(),
+  };
+}
+
+/** Every make and model, kept in memory as long as the shared copy is. */
+async function getCarIndex(): Promise<CarIndex> {
+  const held = carIndex ? await carIndex.catch(() => null) : null;
+  if (held && Date.now() - held.readAt < CATALOG_REVALIDATE_SECONDS * 1000) return held;
+  // A refresh that fails keeps the list already held: it rarely changes.
+  carIndex = readCarIndex().catch((error: unknown) => {
+    if (held) return held;
+    throw error;
+  });
+  return carIndex;
+}
+
+export type PickerMake = { id: number; name: string; popular?: number };
+
+/**
+ * The makes the car picker offers: every make with a model to choose, A to Z,
+ * the popular ones with their place. A make with no models is left out, since choosing it
+ * would lead nowhere.
+ */
+export async function getPickerMakes(): Promise<PickerMake[]> {
+  const { makes, models, popular } = await getCarIndex();
+  const chosen = new Set(models.map((model) => model.make_id));
+  return [...makes]
+    .filter(([id]) => chosen.has(id))
+    .map(([id, name]) => ({ id, name, ...(popular.has(id) && { popular: popular.get(id) }) }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+}
+
+/** One make's models for the picker, the popular ones with their place. */
+export async function getPickerModels(makeId: number): Promise<{ id: number; name: string; aliases: string[] | null; popular?: number }[]> {
+  const { makes, models } = await getCarIndex();
+  if (!makes.has(makeId)) return [];
+  const own = models.filter((model) => model.make_id === makeId);
+  return own.map(({ id, name, aliases, picker_order }) => ({ id, name, aliases: aliases ?? null, ...(picker_order && { popular: picker_order }) }));
+}
+
+/** Models across every make that match what was typed, and a year typed with it. */
+export async function findCatalogCars(query: string): Promise<{ cars: CarMatch[]; year: number | null }> {
+  const { makes, models } = await getCarIndex();
+  return searchCars(makes, models, query);
 }
 
 /**

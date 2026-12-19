@@ -1,0 +1,63 @@
+# Decision: one way to say which car
+
+**Status: decided 19 December 2026 (Neil).**
+
+## The ruling
+
+**Wherever a car is named, it is chosen the same way, from one list.** Garage, a listing's fitment, the Marketplace's vehicle and the front door use `CarPicker` (`src/components/commerce/car-picker.tsx`).
+
+- When a car isn't in the list, the member can still type it. It is marked as not listed, and staff get it in a queue to add.
+- The list is good, accurate and holds older and rarer cars, but it doesn't try to hold every car ever made.
+- **Popular cars come first and the rest is behind one line.** A long list of models hardly anybody chooses is not shown to everybody (Neil, 19 December 2026, on seeing the full lists). Choosing Volkswagen shows about a dozen models and "Show every Volkswagen model". Typing finds every car either way.
+
+## Why
+
+- There were two lists that didn't agree: one for the garage, one for a listing's fitment. A part and a car could name the same model differently and never meet.
+- Two fields, Make then Model, made somebody who knows they want "Golf R" say Volkswagen first.
+
+## Every place a car is named
+
+| Where | Today | With this work |
+|---|---|---|
+| Marketplace, "Choose a vehicle" | Make and Model fields | The picker, with a year. A make alone is enough |
+| Front door, "What do you drive?" | Make and Model fields | The picker, with no year field; a year typed with the car goes along |
+| Garage, Add a car | Year, Make and Model fields, or a VIN, or typed | The picker, with a year. The VIN stays and fills it in |
+| Sign-up, "What do you drive?" | The same fields as Garage | The same picker as Garage |
+| Garage, edit a car | Typed words | The picker, with a year |
+| Sell, and editing a listing: what it fits | Typed words with suggestions from a second list | The picker as rows, each with a first and last year |
+| Sell, after importing a listing | The same rows, filled from the advert | The same rows. A car the list doesn't have comes in as not listed |
+| Staff console, cars not listed | Nothing | A queue, where staff choose the row a car belongs to with the same picker |
+| Home, and "Your garage" in the Marketplace | The member's own cars as buttons | Nothing: these choose among cars already named |
+| A saved search | Takes the Marketplace's vehicle as it is | Nothing: there is no car field in it |
+| Search | Words | Nothing: it finds parts, not cars |
+| The car on a part being sold (the source car) | The member's own cars | Nothing: the same |
+
+## One pattern, two layouts
+
+The picker may change its size and its year, and nothing else (Neil, 19 December 2026: as much consistency as possible, so people don't get confused).
+
+| | `form` | `row` |
+|---|---|---|
+| For | One car | One of up to ten in a longer form |
+| Labels | Shown | For screen readers; the fields say what they are |
+| Year | One, beside the car, under it on a phone | A first and a last, with Remove, on the same line; on a second line on a phone |
+| Typing, what matches, the order, the words, the black pills, the movement, a year typed with the car, "My car isn't listed" as the last line | The same | The same |
+
+The hard cases, and what happens:
+
+- **Ten rows on a phone with the keyboard up.** One list is open at a time. The row goes to the top of the screen and the list is as tall as the room the keyboard leaves.
+- **In a sheet.** The list opens in the sheet and the sheet scrolls. Escape closes the list first, then the sheet.
+- **A long make and model.** The names wrap inside the field, which grows.
+- **By keyboard.** Tab goes field, chosen make and model, clear, year. Arrows move in the list, Enter chooses, Backspace steps back.
+- **A slow connection.** The list says "Loading…" or "Looking…", and if it fails, "The list of cars couldn't be loaded" with Try again. "Nothing in the list matches" is said only when the list answered.
+
+## How it was built, and what may be overturned
+
+| Choice | Why |
+|---|---|
+| The 16 makes and about a dozen models of each long make are written by hand, as data on the catalogue (`picker_order`, migration 20261229090000) | The catalogue's popularity counts ordinary road cars worldwide. It puts Opel above Subaru, and a Nissan Dualis above a 350Z. When DRVN has enough garages and listings, what members own can order them instead |
+| Every make with more than 14 models has its own list. A make without one shows everything | Filling in by the catalogue's popularity put junk first: "1937" for De Soto, "Bmw Alpina B3 3" for Alpina |
+| The list opens in the page, under the field, never over what is below | On a phone, the keyboard leaves no room for a floating list |
+| Makes with no models are left out | Choosing one led nowhere |
+| The Marketplace's vehicle and the front door don't offer typing a car | A car that isn't listed has nothing to match parts with |
+| A year typed with the car ("2013 genesis coupe") is kept | People say the car that way |

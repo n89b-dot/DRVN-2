@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BottomSheet, Button, FilterButton, FilterGroup, Select, TextField } from "@/components/ui";
+import { BottomSheet, Button, FilterButton, FilterGroup, Select } from "@/components/ui";
 import { marketplaceHref, type ListingFilters } from "@/lib/marketplace/state";
 import type { VehicleFilterSelection } from "@/lib/vehicles/catalog";
 import { VehicleFilterField } from "./vehicle-filter-field";
@@ -71,8 +71,7 @@ export function VehicleControl({ filters, selection, garage }: { filters: Listin
             const car = garage[Number(event.currentTarget.value)];
             if (car) choose(car.vehicle, car.year);
           }}><option value="" disabled>Choose one of your cars</option>{garage.map((car, index) => <option key={`${car.vehicle}-${index}`} value={index}>{car.label}</option>)}</Select>}
-          <VehicleFilterField initial={selection} />
-          <TextField id="vehicle-year" label="Vehicle year" optional fieldClassName="!mb-0" className="w-full max-w-none" name="vyear" type="number" min="1900" max={new Date().getFullYear() + 1} defaultValue={filters.vyear ?? ""} placeholder="Year not known" />
+          <VehicleFilterField initial={selection} initialYear={filters.vyear} askYear />
           <Button type="submit" variant="live">Use vehicle</Button>
         </form>
       </BottomSheet>
