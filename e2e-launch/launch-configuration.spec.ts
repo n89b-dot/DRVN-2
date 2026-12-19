@@ -347,7 +347,8 @@ test.describe.serial("launch configuration (N1078)", () => {
     await page.goto("/cart");
     await page.locator(`a[href="/checkout?guestOrder=${first.orderId}"]`).first().click();
     await expect(page).toHaveURL(new RegExp(`/checkout\\?guestOrder=${first.orderId}`));
-    await expect(page.getByText(pickupTitle).first()).toBeVisible();
+    // The phone's folded summary names it too, hidden at this width.
+    await expect(page.getByText(pickupTitle).filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByText(besideTitle)).toHaveCount(0);
     await guestDetails(page, email);
     await page.getByRole("button", { name: /continue to payment/i }).first().click();
@@ -388,7 +389,7 @@ test.describe.serial("launch configuration (N1078)", () => {
     await expectStripeFormMounted(page);
     const { orderId } = await paymentFor(tabPath);
     await expect(page).toHaveURL(new RegExp(`/checkout\\?guestOrder=${orderId}`));
-    await expect(page.getByText(tabTitle).first()).toBeVisible();
+    await expect(page.getByText(tabTitle).filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByText(otherTabTitle)).toHaveCount(0);
     await context.close();
   });
