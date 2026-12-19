@@ -542,7 +542,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** Anywhere a car is named: Garage, a listing's fitment, the Marketplace's vehicle, the front door. The caller keeps the choice. `year` draws one year or a first and last beside it, filled when a year is typed with the car; `layout="row"` is one of several cars in a longer form, with `onRemove`. `unlisted` offers typing a car the list doesn't have; `anyModel` takes a make alone; `startOpen` has the list open on the page.
 - **Not for:** Choosing among the member's own cars (ChoiceGroup rows, CarBand).
 - **Built from:** [Button](#button), [FieldError](#fielderror), [FieldHint](#fieldhint), [FormField](#formfield), [Icon](#icon), [TextField](#textfield)
-- **Used by:** also `src/features/garage/car-identity-fields.tsx`, `src/features/marketplace/vehicle-filter-field.tsx`
+- **Used by:** pages `/sell`; also `src/features/garage/car-identity-fields.tsx`, `src/features/marketplace/vehicle-filter-field.tsx`
 - **Import:** `@/components/commerce` (Forms)
 
 ### Checkbox

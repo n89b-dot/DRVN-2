@@ -31,7 +31,7 @@ describe("what an imported advert says a part fits", () => {
   });
 
   it("keeps the ids through storage, only as a pair", () => {
-    const stored = { isSalePost: true, title: "Coilovers", ...advert(), resolvedFitments: [{ make: "BMW", model: "M3", catalog_make_id: 1, catalog_model_id: 10 }, { make: "BMW", model: "M5", catalog_make_id: 1 }] };
+    const stored = { ...advert(), isSalePost: true, title: "Coilovers", resolvedFitments: [{ make: "BMW", model: "M3", catalog_make_id: 1, catalog_model_id: 10 }, { make: "BMW", model: "M5", catalog_make_id: 1 }] };
     expect(parseExtraction(stored)?.resolvedFitments).toEqual([
       { make: "BMW", model: "M3", year_start: null, year_end: null, catalog_make_id: 1, catalog_model_id: 10 },
       { make: "BMW", model: "M5", year_start: null, year_end: null },
