@@ -249,6 +249,9 @@ export const PREVIEW_MOST = 24;
  *  the server is right. (The orchestrator's ruling, 18 December 2026, against
  *  the review's minute, which was for cards read ahead and never seen.) */
 export const PREVIEW_FRESH_MS = 15 * 60_000;
+/** A card read ahead, or left behind on another wall, is used for a minute:
+ *  the member is not looking at it, so nothing says it is old. */
+export const AHEAD_FRESH_MS = 60_000;
 
 /**
  * A card on Home's wall, with where it stands on the wall it was read for:
@@ -281,15 +284,18 @@ export function narrowsWithin(from: WallState, to: WallState): boolean {
 }
 
 /** The cards on screen, the wall they were read for, and whether all of it
- *  was read (a tier that failed, or a fit not all read, is not). */
-export type PreviewSource<T extends WallCard> = { state: WallState; cards: readonly T[]; complete: boolean };
+ *  was read (a tier that failed, or a fit not all read, is not). `doubted`:
+ *  parts on it that no other wall's cards may show either (being checked
+ *  again, or not for sale now). */
+export type PreviewSource<T extends WallCard> = { state: WallState; cards: readonly T[]; complete: boolean; doubted?: ReadonlySet<string> };
 
 /**
  * The cards on screen that belong to `to`, at a tap, until the server
  * answers (a preview: never a count or an ending). Only from a wall that
  * was read whole and that `to` narrows within; only a card for sale, not
  * one being checked again (`exclude`), and one that reached this browser
- * under fifteen minutes ago by its own clock. The member's own parts are
+ * under fifteen minutes ago by its own clock (`fresh`: a minute for cards
+ * read ahead). The member's own parts are
  * never on the wall (H-16: the server's reads leave them out), so a
  * preview, which only filters the wall, has none either: the same set the
  * answer will have. In each tier's own order,
@@ -300,7 +306,7 @@ export type PreviewSource<T extends WallCard> = { state: WallState; cards: reado
 export function previewFrom<T extends WallCard>(
   to: WallState,
   source: PreviewSource<T> | null,
-  { now, exclude }: { now: number; exclude?: ReadonlySet<string> }
+  { now, exclude, fresh = PREVIEW_FRESH_MS }: { now: number; exclude?: ReadonlySet<string>; fresh?: number }
 ): T[] | null {
   if (!source?.complete || !narrowsWithin(source.state, to)) return null;
   const cards = source.cards.filter(
@@ -309,7 +315,7 @@ export function previewFrom<T extends WallCard>(
       !exclude?.has(card.id) &&
       typeof card.seen_at === "number" &&
       now >= card.seen_at &&
-      now - card.seen_at < PREVIEW_FRESH_MS &&
+      now - card.seen_at < fresh &&
       (!to.cat || card.category === to.cat) &&
       (!to.sub || card.subcategory === to.sub)
   );

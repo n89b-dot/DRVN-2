@@ -76,7 +76,7 @@ vi.mock("@/lib/marketplace/query", async (original) => ({
   },
 }));
 
-const { readKeptCards, readWall, readWallNow, readWallPage: readWallPageOrReset, WALL_PAGE_SIZE } = await import("./reads");
+const { AHEAD_PAGE_SIZE, readKeptCards, readWall, readWallNow, readWallsAhead, wallIdentity, readWallPage: readWallPageOrReset, WALL_PAGE_SIZE } = await import("./reads");
 
 /** Kept parts read again as the action reads them: the wall once, then the parts. */
 async function keptFor(params: Params, identity: string, ids: string[]) {
@@ -91,7 +91,7 @@ async function readWallPage(...args: Parameters<typeof readWallPageOrReset>) {
   if ("reset" in page) throw new Error("the wall was to be drawn again");
   return page;
 }
-const { CAR_COUNT_CAP, MAX_SELLER_RUN, parseWallState, unseen } = await import("./rules");
+const { ALL_PARTS, CAR_COUNT_CAP, HOME_CAR_LIMIT, MAX_SELLER_RUN, parseWallState, unseen } = await import("./rules");
 const { CATEGORIES } = await import("@/lib/marketplace/taxonomy");
 
 const ME = "me";
@@ -631,5 +631,100 @@ describe("The wall's reads, counted", () => {
         // The cars the parts came off are read with the cards, once (round 9, 34).
       ].sort()
     );
+  });
+});
+
+describe("The walls the band offers, read ahead (plan: home narrows in place, step 3)", () => {
+  const ahead = (drawn: string | null = null, signal?: AbortSignal) => readWallsAhead(client(), ME, { drawn, signal });
+  const pages = () => db.asked.filter((q) => q.name === "marketplace_page");
+
+  it("all parts, every car on the band and Following, each wall's first cards as its own page draws them", async () => {
+    db.cars = [SILVIA, M3];
+    db.follows = ["s1"];
+    db.sourceCars = [{ id: "donor", make: "BMW", model: "M3" }];
+    db.parts = [part("stated", "s1", FOR_M3), part("off-one", "s2", [], { source_car_id: "donor", source: FOR_M3 }), part("silvia", "s3", FOR_SILVIA), part("mine", ME, FOR_M3), part("other", "s4")];
+    db.fitments = [
+      { listing_id: "stated", make: "BMW", model: "M3", year_start: 2001, year_end: 2006 },
+      { listing_id: "silvia", make: "Nissan", model: "Silvia", year_start: null, year_end: null },
+    ];
+    const { walls, garage } = await ahead();
+    expect(walls.map((wall) => wall.href).sort()).toEqual(["/home", "/home?whose=car%3Am3", "/home?whose=car%3As15", "/home?whose=following"].sort());
+    expect(garage).toBe(wallIdentity(ME, ALL_PARTS, (await readWall(client(), ME, stateFrom({}))).cars));
+    for (const wall of walls) {
+      const own = await readWall(client(), ME, stateFrom(Object.fromEntries(new URL(wall.href, "https://x").searchParams)));
+      const said = (cards: typeof own.cards) => cards.map(({ id, fit, shown_because, tier, seller_run, listed_at, category }) => ({ id, fit, shown_because, tier, seller_run, listed_at, category }));
+      expect(said(wall.cards), wall.href).toEqual(said(own.cards));
+      expect(wall.complete).toBe(true);
+    }
+  });
+
+  it("every car on the band, not the first two, and at most eight walls", async () => {
+    db.cars = Array.from({ length: HOME_CAR_LIMIT }, (_, i) => ({ ...M3, id: `car-${i}`, slug: `car-${i}`, year: 1990 + i }));
+    db.follows = ["s1"];
+    db.parts = [part("a", "s1")];
+    const { walls } = await ahead();
+    expect(walls).toHaveLength(HOME_CAR_LIMIT + 2);
+    expect(walls.length).toBeLessThanOrEqual(8);
+  });
+
+  it("the wall already drawn is left out: The displayed All parts page is reused", async () => {
+    db.cars = [M3];
+    db.follows = ["s1"];
+    const { walls } = await ahead("all");
+    expect(walls.map((wall) => wall.href)).toEqual(["/home?whose=car%3Am3", "/home?whose=following"]);
+    expect(pages().some((q) => q.args?.p_fit)).toBe(false);
+    expect((await ahead("car:m3")).walls.map((wall) => wall.href)).toEqual(["/home", "/home?whose=following"]);
+  });
+
+  it("Two identical cars share a vehicle read while keeping separate walls", async () => {
+    db.cars = [M3, { ...M3, id: "car-m3-b", slug: "m3-b" }];
+    db.parts = [part("stated", "s1", FOR_M3)];
+    db.fitments = [{ listing_id: "stated", make: "BMW", model: "M3", year_start: 2001, year_end: 2006 }];
+    const { walls } = await ahead("all");
+    expect(walls.map((wall) => [wall.href, ids(wall.cards)]).sort()).toEqual([["/home?whose=car%3Am3", ["stated"]], ["/home?whose=car%3Am3-b", ["stated"]]]);
+    expect(pages()).toHaveLength(2);
+  });
+
+  it("Following and All parts share card filling without sharing their reason lines", async () => {
+    db.cars = [M3];
+    db.follows = ["s1"];
+    db.parts = [part("stated", "s1", FOR_M3)];
+    db.fitments = [{ listing_id: "stated", make: "BMW", model: "M3", year_start: 2001, year_end: 2006 }];
+    const { walls } = await ahead();
+    const on = (href: string) => walls.find((wall) => wall.href === href)!.cards[0];
+    expect(fitLine(on("/home").fit)?.text).toBe("Fits your 2003 BMW M3");
+    expect([on("/home?whose=following").fit, on("/home?whose=following").shown_because]).toEqual([null, "You follow Seller s1"]);
+    for (const name of ["saves", "likes", "listing_fitments", "follows", "profiles"]) expect(db.asked.filter((q) => q.name === name), name).toHaveLength(1);
+  });
+
+  it("twelve cards a wall, reading no further than that needs", async () => {
+    db.cars = [M3];
+    db.parts = Array.from({ length: 40 }, (_, i) => part(uid(i), `s${i}`, FOR_M3));
+    const { walls } = await ahead();
+    expect(walls.map((wall) => wall.cards.length)).toEqual([AHEAD_PAGE_SIZE, AHEAD_PAGE_SIZE]);
+    expect(Math.max(...pages().map((q) => Number(q.args?.p_limit)))).toBe(AHEAD_PAGE_SIZE * 2 + 1);
+  });
+
+  it("a wall that cannot be read is left out, and one read in part says so", async () => {
+    db.cars = [M3];
+    db.parts = [part("a", "s1")];
+    db.fails = (_kind, name, args) => name === "marketplace_page" && !args?.p_fit_via;
+    expect((await ahead()).walls.map((wall) => wall.href)).toEqual(["/home?whose=car%3Am3"]);
+    db.fails = (_kind, name, args) => name === "marketplace_page" && args?.p_fit === true && args?.p_fit_via === "stated";
+    expect((await ahead()).walls.map((wall) => [wall.href, wall.complete])).toEqual([["/home", false], ["/home?whose=car%3Am3", true]]);
+    // Fit not read: no card says anything about it, and no wall is whole.
+    db.fails = (_kind, name) => name === "listing_fitments";
+    expect((await ahead()).walls.every((wall) => !wall.complete)).toBe(true);
+  });
+
+  it("a request given up (a tap) reads no further walls and fills no cards", async () => {
+    db.cars = [SILVIA, M3];
+    db.follows = ["s1"];
+    db.parts = [part("a", "s1", FOR_M3)];
+    const control = new AbortController();
+    control.abort();
+    expect((await ahead(null, control.signal)).walls).toEqual([]);
+    expect(pages()).toHaveLength(0);
+    expect(db.asked.some((q) => q.name === "listing_fitments")).toBe(false);
   });
 });
