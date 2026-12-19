@@ -64,7 +64,7 @@ Second review, findings 2 and 4:
 
 | File | Applied to |
 | --- | --- |
-| `20261227090000_listing_agent_request_version.sql` | not applied |
+| `20261227090000_listing_agent_request_version.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
 
 ## December 26 — the seller's counts read live offers by one rule
 
