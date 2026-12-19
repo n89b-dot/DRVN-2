@@ -895,6 +895,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "A card says why it is there in one line: the fit wording, or You follow {name}. Never more fit than the listing's own fitment shows.",
       "A figure only when narrowed to one of the member's own cars, 99+ past the cap.",
       "Choosing at the same step replaces the history entry; going deeper or wider adds one.",
+      "A category or part type the whole shop has none of is dimmed and does nothing, with a car chosen too; on Following, one the sellers followed have none of. One more read, off by default (HOME_CAR_KINDS), would dim by the chosen car's own parts.",
       "Nothing on Home scrolls sideways.",
     ],
     validation:

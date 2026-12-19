@@ -44,6 +44,9 @@ const db = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
+/** Which kinds have a part has its own tests (kinds.test.ts). */
+const readKindsPresent = vi.hoisted(() => vi.fn());
+vi.mock("./kinds", async (original) => ({ ...(await original<typeof import("./kinds")>()), readKindsPresent }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     rpc: (name: string, args: Record<string, unknown>) => {
@@ -256,6 +259,34 @@ beforeEach(() => {
   minute = 0;
   Object.assign(db, { parts: [], cars: [], mainCarId: null, follows: [], saved: [], liked: [], fitments: [], sourceCars: [], profiles: [], asked: [], fails: null });
   db.suggested = { data: [], error: null };
+  readKindsPresent.mockReset().mockResolvedValue(null);
+});
+
+describe("the bar's kinds (which have a part, for what is chosen)", () => {
+  const asked = () => readKindsPresent.mock.calls.at(-1)![1];
+
+  it("are asked for what is chosen: All parts, the car as the catalogue knows it, or the sellers followed", async () => {
+    db.cars = [M3, { ...SILVIA, catalog_model_id: null }];
+    db.follows = ["s1"];
+    await readWall(client(), ME, stateFrom({}));
+    expect(asked()).toEqual({ whose: "all", followed: ["s1"], car: null });
+    await readWall(client(), ME, stateFrom({ whose: "car:m3", cat: "engine" }));
+    expect(asked()).toEqual({ whose: "car", followed: ["s1"], car: { make: 12, model: 340, year: 2003 } });
+    await readWall(client(), ME, stateFrom({ whose: "car:s15" }));
+    expect(asked()).toEqual({ whose: "car", followed: ["s1"], car: null });
+    await readWall(client(), ME, stateFrom({ whose: "following" }));
+    expect(asked()).toEqual({ whose: "following", followed: ["s1"], car: null });
+  });
+
+  it("the wall does not wait for them, and a part it shows is lit whatever they say", async () => {
+    db.parts = [part("p1", "s1", [], { category: "engine", subcategory: "internals" })];
+    let answer!: (known: unknown) => void;
+    readKindsPresent.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const wall = await readWall(client(), ME, stateFrom({}));
+    expect(ids(wall.cards)).toEqual(["p1"]);
+    answer({ kinds: ["wheels-tires"], subs: [] });
+    expect(await wall.kinds).toEqual({ kinds: ["wheels-tires", "engine"], subs: ["engine/internals"] });
+  });
 });
 
 describe("All parts: yours first, then everything newest first (H-16)", () => {

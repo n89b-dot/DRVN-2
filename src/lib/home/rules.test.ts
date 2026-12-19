@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  kindLit,
+  unlitParts,
+  withKindsOf,
   previewSentence,
   previewFrom,
   arrangePreview,
@@ -452,5 +455,39 @@ describe("Home: a preview at the tap, from the cards on screen (plan: narrows in
     const kind = previewSentence(engine, cars);
     expect(words(kind)).toBe(words(wallSentence({ state: engine, car: null, categoryLabel: "Engine", subLabel: null, count: null, empty: false, hasCars: true })));
     expect(words(previewSentence({ whose: "following", cat: null, sub: null }, []))).toMatch(/sellers you follow/);
+  });
+});
+
+describe("Home: which kinds can be pressed (the drawing dims the empty ones)", () => {
+  it("lit when present, when chosen, or when not known", () => {
+    const present = { kinds: ["engine"], subs: ["engine/turbo"] };
+    expect(kindLit(present, false, "engine")).toBe(true);
+    expect(kindLit(present, false, "wheels-tires")).toBe(false);
+    expect(kindLit(present, true, "wheels-tires")).toBe(true);
+    expect(kindLit(present, false, "engine", "turbo")).toBe(true);
+    expect(kindLit(present, false, "engine", "intake")).toBe(false);
+    expect(kindLit(null, false, "wheels-tires")).toBe(true);
+  });
+
+  it("a part on the wall lights its kind, whatever the copy says; not known stays not known", () => {
+    expect(withKindsOf({ kinds: ["engine"], subs: [] }, [{ category: "wheels-tires", subcategory: "wheels" }, { category: "engine", subcategory: null }, {}])).toEqual({
+      kinds: ["engine", "wheels-tires"],
+      subs: ["wheels-tires/wheels"],
+    });
+    expect(withKindsOf(null, [{ category: "engine" }])).toBeNull();
+  });
+
+  it("names only the parts that would light something, so a wall already lit says nothing", () => {
+    const known = { kinds: ["engine"], subs: ["engine/turbo"] };
+    const cards = [
+      { id: "lit", category: "engine", subcategory: "turbo" },
+      { id: "no type", category: "engine", subcategory: null },
+      { id: "type", category: "engine", subcategory: "intake" },
+      { id: "kind", category: "wheels-tires", subcategory: null },
+      { id: "neither" },
+    ];
+    expect(unlitParts(known, cards).map((c) => c.id)).toEqual(["type", "kind"]);
+    expect(unlitParts(withKindsOf(known, cards), cards)).toEqual([]);
+    expect(unlitParts(null, cards)).toEqual([]);
   });
 });

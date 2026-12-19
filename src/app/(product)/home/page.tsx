@@ -52,7 +52,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <PageFrame>
-      <WallProvider state={state} cars={wall.cars}>
+      <WallProvider state={state} cars={wall.cars} kinds={wall.kinds}>
         <header className="wallhead">
           <WallSentence
             said={

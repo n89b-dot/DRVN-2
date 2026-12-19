@@ -80,6 +80,7 @@ Set in the host's environment for each project (never in the repository). `job_c
 | `AGENT_WORKER_DATABASE_URL` | required for the agent to act | | | | |
 | `E2E_TEST_PROJECT_REF` | never in production | | | | |
 | `DRVN_PUBLIC_CACHE` | optional | | | | |
+| `HOME_CAR_KINDS` | optional | | | | |
 | `DRVN_SITE_ORIGIN` | optional (operator shell) | | | | |
 | `DRVN_MONITOR_ALERT_URL`, `DRVN_MONITOR_HEARTBEAT_URL`, `DRVN_MONITOR_STATE_FILE`, `DRVN_MONITOR_INTERVAL_MS` | monitor host only | | | | |
 | `TYPESENSE_URL`, `TYPESENSE_API_KEY` | optional | | | | |

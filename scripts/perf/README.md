@@ -36,6 +36,12 @@ ENGINE=http://127.0.0.1:8109 KEY=perf-key LIMIT=200000 bash scripts/perf/load-en
 # 7. Home's read ahead: every wall the band offers, one member, each read and
 #    all at once (docs/plans/2026-12-home-narrows-in-place.md, step 1).
 API=http://127.0.0.1:55442 bash scripts/perf/home-read-ahead.sh
+
+# 8. Which kinds have a part, for Home's bar to dim the rest: the three reads
+#    of 20261228090000, checked against the plain answer, then timed. The app
+#    makes the one for a car only with HOME_CAR_KINDS=on. DROP=1 takes its
+#    member away again.
+bash scripts/perf/home-kinds.sh
 ```
 
 With a 3 GB Docker VM the 2M seed is killed while it rebuilds its indexes.

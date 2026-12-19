@@ -344,6 +344,7 @@ Emails:
 | `AGENTS_BETA` | `on` only if staging exercises the agent; the steps still open from `/admin/agent` (runbook §13e) |
 | `AGENT_WORKER_DATABASE_URL` | only if staging exercises the agent: the `agent_worker` login through the transaction pooler, after runbook §13a. Without it `/api/jobs/agent` runs no worker pass |
 | `LISTING_IMPORT_MODEL`, `LISTING_IMPORT_AI_MODE` | optional importer model and mode override. Never set `LISTING_IMPORT_ALLOW_STUB_IN_PRODUCTION`, `LISTING_IMPORT_ALLOW_PRIVATE_HOSTS` or `LISTING_IMPORT_PUBLIC_BROWSER_ENABLED` on staging — the last two are ignored in production anyway |
+| `HOME_CAR_KINDS` | leave unset (`on` dims Home's categories by the chosen car's own parts, one more read a tap) |
 | `DRVN_PUBLIC_CACHE` | leave unset (`off` is for the isolated e2e stack) |
 | `TYPESENSE_URL`, `TYPESENSE_API_KEY` | optional (step 0.3) |
 | `POSTHOG_KEY`, `POSTHOG_HOST` | optional (step 0.3) |

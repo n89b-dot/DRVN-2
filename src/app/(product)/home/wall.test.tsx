@@ -52,7 +52,7 @@ vi.mock("@/components/commerce", async (original) => ({
   ),
 }));
 
-const { WallParts, WallProvider, leavesTheWall, useWall } = await import("./wall");
+const { WallBar, WallParts, WallProvider, leavesTheWall, useWall } = await import("./wall");
 const { forgetWalls } = await import("./wall-memory");
 
 const card = (n: number, saved = false): ListingCardData =>
@@ -957,5 +957,64 @@ describe("Home's wall says no more fit than is true now (night review, 6 and 7)"
     await act(async () => draw("member-1", page(0), ALL_PARTS, "e".repeat(64)));
     expect(shownIds()).toHaveLength(24);
     expect(keptCards).not.toHaveBeenCalled();
+  });
+});
+
+describe("a part on the wall lights its kind, whichever page it came on (H-15)", () => {
+  const GOLF = { whose: "car:golf", cat: null, sub: null } as WallState;
+  const SUPRA = { whose: "car:supra", cat: null, sub: null } as WallState;
+  type Known = { kinds: string[]; subs: string[] };
+  const of = (n: number, category: string, subcategory: string | null = null) => ({ ...card(n), category, subcategory }) as ListingCardData;
+  const engines = (from: number, count = 24) => Array.from({ length: count }, (_, i) => of(from + i, "engine"));
+  const drawBar = (state: WallState, kinds: Promise<Known> | null, first = engines(0)) =>
+    act(async () =>
+      root.render(
+        <WallProvider state={state} kinds={kinds}>
+          <Navigating />
+          <Chooser />
+          <WallBar cars={[]} />
+          <WallParts key={wallHref(state)} viewer="member-1" identity={WALL_ID} initialCards={first} initialCursor="next-1" initialIncomplete={false} end={END} />
+        </WallProvider>,
+      ),
+    );
+  const off = (name: string) =>
+    [...host.querySelectorAll('[aria-label^="Wh"] button')].find((b) => b.textContent?.includes(name))!.getAttribute("aria-disabled") === "true";
+  const readOn = async (cards: ListingCardData[]) => {
+    loadMoreWall.mockResolvedValueOnce({ ok: true, cards, cursor: "next-2", incomplete: false });
+    await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Show more"))!.click());
+  };
+  const ONLY_ENGINE = { kinds: ["engine"], subs: [] };
+
+  it("a second page with a part of a dimmed kind lights that kind, and no other", async () => {
+    await drawBar(GOLF, Promise.resolve(ONLY_ENGINE));
+    expect([off("Wheels"), off("Performance"), off("Engine")]).toEqual([true, true, false]);
+    await readOn([...engines(24, 23), of(47, "wheels-tires", "wheels")]);
+    expect([off("Wheels"), off("Performance"), off("Engine")]).toEqual([false, true, false]);
+  });
+
+  it("a part type is lit the same way", async () => {
+    await drawBar({ ...GOLF, cat: "engine" }, Promise.resolve(ONLY_ENGINE));
+    expect([off("Internals"), off("Drivetrain")]).toEqual([true, true]);
+    await readOn([of(24, "engine", "internals")]);
+    expect([off("Internals"), off("Drivetrain")]).toEqual([false, true]);
+  });
+
+  it("it only lights: a page without a kind dims nothing, and an answer that comes after the part does not either", async () => {
+    let answer!: (known: Known) => void;
+    await drawBar(GOLF, new Promise((resolve) => (answer = resolve)));
+    await readOn([of(24, "wheels-tires")]);
+    await act(async () => answer({ kinds: ["engine", "performance"], subs: [] }));
+    expect([off("Wheels"), off("Performance"), off("Engine")]).toEqual([false, false, false]);
+    await readOn(engines(25));
+    expect([off("Wheels"), off("Performance"), off("Engine")]).toEqual([false, false, false]);
+  });
+
+  it("what one car's parts lit stays through its own kinds, and says nothing of another car", async () => {
+    await drawBar(GOLF, Promise.resolve(ONLY_ENGINE));
+    await readOn([of(24, "wheels-tires")]);
+    await drawBar({ ...GOLF, cat: "engine" }, Promise.resolve(ONLY_ENGINE));
+    expect(off("Wheels")).toBe(false);
+    await drawBar(SUPRA, Promise.resolve(ONLY_ENGINE));
+    expect(off("Wheels")).toBe(true);
   });
 });

@@ -110,6 +110,34 @@ Where the old read was already a short walk, the new one is one to two milliseco
 > the record of what was measured at the time and cannot be re-run. Everything
 > about the Marketplace, cars, parts, saved items and writes still can.
 
+## Which kinds have a part, at two million parts (19 December 2026)
+
+Home's bar is to dim the categories and part types with nothing in them. The numbers here are for four candidate reads, checked against the plain answer and then timed through a real PostgREST. `scripts/perf/home-kinds.sh` now does the same for the three reads that were built; the candidates and the script that timed them are in git history (3c192708).
+
+**Read with every number here:** one 8 GB Mac that was swapping, with no network between PostgREST and the database; the database's VM had 2 CPUs and 3 GB. Nothing is cold, as the checks read the same pages first. Medians of five. Every timed answer matched the plain one. 36 kinds and part types were asked about; six have no part in the seed.
+
+| Read | Time | |
+|---|---|---|
+| All parts, a probe per kind | 80 ms | |
+| Sellers followed (3, 30 or 300), their parts grouped | 5 to 59 ms | first HTTP call up to 118 ms |
+| Sellers followed, a probe per kind | 16 to 197 ms | |
+| One car, a probe per kind | 52 to 58 ms (6 for a model with no parts) | needs two new columns and a 354 MB index |
+| One car, newest parts walked, at most 500 that fit | 9 to 12 ms (3) | |
+| One car, at most 2,000 | 8 to 23 ms (3) | first HTTP call up to 76 ms |
+| One car, at most 10,000 | 9 to 135 ms (3) | |
+| One car, any of those caps, asked only about kinds with a part somewhere in the shop | 7 to 9 ms (3) | |
+
+**What was built** (`20261228090000_home_kinds_present.sql`): the grouped read for the sellers followed, and the walk for a car with a cap of 2,000 rows read. The All parts answer counts a member's own parts too, so it is the same for everyone: one shared copy, at most a minute old, which the walk is given. No new columns. The wall does not wait for any of it.
+
+**The walk for a car is switched off** (`HOME_CAR_KINDS`, off unless it is `on`). With a car chosen, Home makes the All parts read only, and dims what the whole shop has none of.
+
+- **The All parts answer matters.** On the commonest model the walk alone stops at its cap, and a kind it has not seen is not known to be empty, so all 36 stay lit. Asked only about the 30 with a part somewhere, it finds them all and the other six can be dimmed.
+- **The cap counts rows read, not parts that fit.** As tried here it counted parts that fit. Where few fit the car's year, the walk read 64,388 rows of the commonest model to find 2,001: 594 ms, then 182, then 83 (one query as the member, in psql, not through the script).
+
+The walk as built has been timed only on a small stand-in, in psql, warm: one model of 160,000 fit rows on a plain Postgres 17. At its cap of 2,000 rows it took 13 to 16 ms (72 the first time) where every part fits the year, and 2 to 3 ms where one in a hundred does or none.
+
+**Not measured:** the walk as built at two million parts, which nothing runs while it is off; how many empty kinds stay lit on real stock (the seed spreads kinds evenly over models); a cold first request; and a fit table that has been vacuumed. This one had not been, so every index row was also looked up in the table.
+
 ## Home's read ahead at two million parts (17 December 2026)
 
 This section is step 1 of [`../plans/2026-12-home-narrows-in-place.md`](../plans/2026-12-home-narrows-in-place.md).

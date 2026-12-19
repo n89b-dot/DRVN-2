@@ -9,13 +9,17 @@ import { expectSettledWithin } from "./helpers";
 
 /**
  * Home's sentence (round 9). A tap changes it once, when the server has
- * answered, from the old words to the new in place: never the wanted words
- * first and the server's after. The sentence is one size and wraps as it
+ * answered, from the old words to the new in place. The one exception is a
+ * kind pressed while the whole of a car's wall is on screen with parts of
+ * that kind: those are shown at the tap (a preview), under words that say
+ * what they are with no figure, and the server's answer adds the figure. The sentence is one size and wraps as it
  * needs to; the head keeps three lines' height on a phone and two wide, so
  * for All parts, each car, Following, every kind, and a car with a kind, at
  * 360, 390, 430, 768 and 1440 wide, the band of cars below stays put while
  * the words fit that height, and slides once, one way, when a long name
- * needs another line. Each tap is recorded every frame: the heading's words,
+ * needs another line. A kind none of the car's parts are in is chosen on All
+ * parts and the car after it, as a member who browses does. Each tap
+ * is recorded every frame: the heading's words,
  * where the band is and how many lines the sentence takes. Every kind and
  * every part type is measured for overflow at the narrowest, and Clear is
  * checked beside the longest names. Runs in all three browser engines.
@@ -80,6 +84,24 @@ test.beforeAll(async () => {
       await admin.from("listing_fitments").insert({ listing_id: part.data.id, make, model, year_start: year - 2, year_end: year + 2 }).throwOnError();
     }
   }
+  // A part of every kind that fits none of the cars: on All parts every kind
+  // can be pressed, and the last part type of each with it.
+  await admin
+    .from("listings")
+    .insert(
+      CATEGORIES.map((category) => ({
+        seller_id: made.seller,
+        title: `Home sentence ${stamp} ${category.slug}`,
+        category: category.slug,
+        subcategory: category.subcategories.at(-1)!.slug,
+        condition: "used",
+        price_cents: 20000,
+        shipping_cents: 1200,
+        status: "active",
+        currency: "USD",
+      }))
+    )
+    .throwOnError();
   // None of the member's cars has a photo: the car with no photo is every one.
   for (const car of longer) {
     await admin.from("cars").insert({ owner_id: made.member, slug: car.slug, make: car.make, model: car.model, year: car.year, is_public: false }).throwOnError();
@@ -125,10 +147,35 @@ async function signedIn(browser: Browser, baseURL: string, width: number, motion
   const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, storageState: session, ...(motion ? { reducedMotion: "no-preference" as const } : {}) });
   const page = await context.newPage();
   await page.goto("/home");
+  // Hides the gap in which a tap is lost: see live().
+  await live(page);
   return { context, page };
 }
 
 const band = (page: Page) => page.getByRole("group", { name: "Whose parts to show" });
+
+/**
+ * Waits until the wall takes a tap. This hides a real limit of the page, so
+ * nothing in this file shows that the limit is gone: Home is drawn, words and
+ * all, before its buttons work, and a tap in that gap is lost, not kept for
+ * later. Measured 19 December 2026 on a production build on a fast Mac: the
+ * buttons work 264 to 410ms after the load event, and every real click at the
+ * load event was lost (WebKit 15 of 15, Chromium 10 of 10, Firefox 10 of 10).
+ * A phone was not measured. It waits because these tests are about what a tap
+ * does once it is taken; without it they fail now and then on a slow machine.
+ *
+ * The band's arrow keys work from the same moment its buttons do, and change
+ * nothing.
+ */
+async function live(page: Page) {
+  const choices = band(page).getByRole("button");
+  await expect(async () => {
+    await choices.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(choices.nth(1)).toBeFocused({ timeout: 250 });
+  }, "the band answers").toPass({ timeout: 20_000 });
+  await choices.nth(1).blur();
+}
 
 /** Where the band sits on the page, as laid out: a slide in progress (a
  *  transform) does not count, only where it has been put. */
@@ -226,24 +273,31 @@ for (const width of [360, 390, 430, 768, 1440]) {
         kind === engine ? new RegExp(`^1 Engine part for your ${escape(long)}$`) : new RegExp(`^No ${escape(kind.word)} parts for your ${escape(long)}$`);
       // Whatever else the shared test database holds for a kind.
       const forSale = (kind: (typeof KINDS)[number]) => new RegExp(`^(?:${escape(kind.word)} parts for sale|No ${escape(kind.word)} parts for sale right now)$`);
-      const steps: [Tap, RegExp][] = [
+      // A step with a third part is a preview: those words first, then the server's.
+      const steps: [Tap, RegExp, string?][] = [
         [{ where: "whose", name: short, final: /./ }, new RegExp(`^4 parts for your ${escape(short)}$`)],
         [{ where: "whose", name: long, final: /./ }, new RegExp(`^1 part for your ${escape(long)}$`)],
-        // Every kind for the long name: one with a count, the rest with none.
-        ...KINDS.map((kind): [Tap, RegExp] => [{ where: "kind", name: kindName(kind), final: /./ }, forLong(kind)]),
+        // Every kind for the long name: one with a count, and its part on
+        // screen already (a preview), the rest with none. Those are dimmed while the car is chosen, so each is chosen on All
+        // parts and the car after it.
+        [{ where: "kind", name: kindName(engine), final: /./ }, forLong(engine), `Engine parts for your ${long}`],
+        ...KINDS.filter((kind) => kind !== engine).flatMap((kind, i): [Tap, RegExp][] => [
+          [{ where: "whose", name: "All parts", final: /./ }, forSale(i === 0 ? engine : KINDS.filter((k) => k !== engine)[i - 1])],
+          [{ where: "kind", name: kindName(kind), final: /./ }, forSale(kind)],
+          [{ where: "whose", name: long, final: /./ }, forLong(kind)],
+        ]),
         [{ where: "whose", name: "Following", final: /./ }, /^You follow no one yet$/],
-        // Every kind for all parts, from Wheels & Tires (still chosen) round.
         [{ where: "whose", name: "All parts", final: /./ }, forSale(KINDS[5])],
-        ...KINDS.slice(0, 5).map((kind): [Tap, RegExp] => [{ where: "kind", name: kindName(kind), final: /./ }, forSale(kind)]),
         [{ where: "clear", name: "Clear", final: /./ }, /^Parts for sale, yours first$/],
       ];
       // The head keeps three lines' height on a phone, two wide.
       const kept = width <= 900 ? 3 : 2;
-      for (const [step, final] of steps) {
+      for (const [step, final, previewed] of steps) {
         const frames = await tap(page, step, final);
         const what = `${String(step.name)} at ${width}`;
         const changes = frames.filter((frame, i) => i > 0 && frame.text !== frames[i - 1].text).map((frame) => frame.text);
-        expect(changes, `${what}: the words changed ${changes.length} times: ${JSON.stringify(changes)}`).toHaveLength(1);
+        expect(changes, `${what}: the words changed ${changes.length} times: ${JSON.stringify(changes)}`).toHaveLength(previewed ? 2 : 1);
+        if (previewed) expect(changes[0], `${what}: the preview's words`).toBe(previewed);
         const tops = frames.map((frame) => frame.top);
         if (frames.every((frame) => frame.lines <= kept)) {
           // Within the head's height the band never moves.
@@ -260,6 +314,52 @@ for (const width of [360, 390, 430, 768, 1440]) {
     }
   });
 }
+
+test("a kind the shop has none of is dimmed and does nothing, by pointer or keyboard; one it has can be pressed, with a car chosen too (H-15)", async ({ browser }, testInfo) => {
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  // This file lists a part in every category. The part type no test lists:
+  const none = { category: "engine", subcategory: "transmission", name: "Transmission" };
+  const listed = await admin
+    .from("listings")
+    .select("id", { count: "exact", head: true })
+    .match({ category: none.category, subcategory: none.subcategory, status: "active" })
+    .throwOnError();
+  expect(listed.count, `no test may list a ${none.name} part: this one needs a part type the shop has none of`).toBe(0);
+  const { context, page } = await signedIn(browser, baseURL, 390);
+  try {
+    const pill = (kind: (typeof KINDS)[number]) => kinds(page).getByRole("button", { name: kindName(kind) });
+    const types = page.getByRole("group", { name: "Which Engine part" });
+    const empty = types.getByRole("button", { name: none.name });
+    await band(page).getByRole("button", { name: long, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(new RegExp(`^1 part for your ${escape(long)}$`));
+    await pill(KINDS[1]).click();
+    const chosen = /\/home\?whose=car[^&]*&cat=engine$/;
+    await expect(page).toHaveURL(chosen);
+    await expect(empty, "the shop has none").toBeDisabled();
+    // It is still reached by keyboard, where pressing it does nothing.
+    await empty.focus();
+    await expect(empty).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Space");
+    await empty.click({ force: true });
+    await expect(empty).toHaveAttribute("aria-pressed", "false");
+    await expect(page).toHaveURL(chosen);
+    // What the shop has is lit, though this car has only Engine internals.
+    const last = types.getByRole("button", { name: "OEM parts" });
+    await expect(last, "the shop has one, for another car").toBeEnabled();
+    for (const kind of KINDS) await expect(pill(kind), `the shop has ${kind.label}`).toBeEnabled();
+    // And it can be pressed: the wall says this car has none, with no figure.
+    await pill(KINDS[5]).click();
+    await expect(page).toHaveURL(/\/home\?whose=car[^&]*&cat=wheels-tires$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(new RegExp(`^No Wheel parts for your ${escape(long)}`));
+    // The same on All parts.
+    await band(page).getByRole("button", { name: "All parts", exact: true }).click();
+    await pill(KINDS[1]).click();
+    await expect(empty).toBeDisabled();
+  } finally {
+    await context.close();
+  }
+});
 
 test("several quick taps end in one change, to the last (round 9)", async ({ browser }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
@@ -298,30 +398,53 @@ test("several quick taps end in one change, to the last (round 9)", async ({ bro
   }
 });
 
-/** Every frame from now: how far the heading sits below its place, and how
- *  clear it is, until told to stop. */
+/** Every rise of the heading from now, by its own animation: the words, how
+ *  far below and how faint it starts, how long it is, and whether it ran to
+ *  its end. Not by frames: a slow machine can draw none of the first 140ms. */
 const recordRise = (page: Page) =>
   page.evaluate(() => {
-    const w = window as unknown as { rise_: { text: string; at: number; below: number; opacity: number; arriving: boolean }[]; rising: boolean };
-    w.rise_ = [];
-    w.rising = true;
-    const step = () => {
-      const h1 = document.querySelector("header h1") as HTMLElement | null;
-      if (h1) {
-        const style = getComputedStyle(h1);
-        const arriving = h1.getAnimations().some((a) => (a as CSSAnimation).animationName === "wallhead-arrive" && a.playState === "running");
-        w.rise_.push({ text: h1.textContent ?? "", at: performance.now(), below: parseFloat(style.top) || 0, opacity: parseFloat(style.opacity), arriving });
-      }
-      if (w.rising) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
+    type Rise = { text: string; from: string; faint: string; ms: number; ran: number; cut: boolean };
+    const w = window as unknown as { rises_: Rise[] };
+    w.rises_ = [];
+    // Each event belongs to its own heading's rise, not to whichever is last.
+    const of = new WeakMap<EventTarget, Rise>();
+    const on = (type: "animationstart" | "animationend" | "animationcancel", hear: (event: AnimationEvent) => void) =>
+      document.addEventListener(type, (event) => event.animationName === "wallhead-arrive" && hear(event), { capture: true });
+    on("animationstart", (event) => {
+      const h1 = event.target as HTMLElement;
+      const rise = h1.getAnimations().find((a) => (a as CSSAnimation).animationName === "wallhead-arrive");
+      const first = (rise?.effect as KeyframeEffect | undefined)?.getKeyframes()[0];
+      const risen: Rise = {
+        text: h1.textContent ?? "",
+        from: String(first?.top),
+        faint: String(first?.opacity),
+        ms: Number(rise?.effect?.getTiming().duration),
+        ran: 0,
+        cut: false,
+      };
+      w.rises_.push(risen);
+      of.set(h1, risen);
+    });
+    const over = (event: AnimationEvent, how: Partial<Rise>) => Object.assign(of.get(event.target!) ?? {}, how);
+    on("animationend", (event) => over(event, { ran: Math.round(event.elapsedTime * 1000) }));
+    on("animationcancel", (event) => over(event, { cut: true }));
   });
-const stopRise = (page: Page) =>
-  page.evaluate(() => {
-    const w = window as unknown as { rise_: { text: string; at: number; below: number; opacity: number; arriving: boolean }[]; rising: boolean };
-    w.rising = false;
-    return w.rise_;
-  });
+
+/** The rise of these words, once the browser has told its end or that it was
+ *  cut. Told, not only finished: on a slow machine the event comes up to
+ *  200ms after the animation is no longer running. One that is never over
+ *  fails here. */
+async function riseOf(page: Page, words: RegExp) {
+  const last = () =>
+    page.evaluate(() => (window as unknown as { rises_: { text: string; from: string; faint: string; ms: number; ran: number; cut: boolean }[] }).rises_.at(-1));
+  await expect
+    .poll(async () => {
+      const rise = await last();
+      return Boolean(rise && words.test(rise.text) && (rise.cut || rise.ran > 0));
+    }, "the rise of the new words is over")
+    .toBe(true);
+  return last();
+}
 
 for (const width of [390, 1440]) {
   test(`at ${width} wide, the new words rise 8px over their whole time, and the old leaving never cuts it short (Astra 7)`, async ({ browser }, testInfo) => {
@@ -335,18 +458,14 @@ for (const width of [390, 1440]) {
       await kinds(page).getByRole("button", { name: kindName(KINDS[0]) }).click();
       await kinds(page).getByRole("button", { name: kindName(KINDS[1]) }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Engine parts for sale/);
+      // The last words' rise starts 8px low and unseen, and runs its whole
+      // 360ms: the old words, gone at 200ms, do not end it.
+      expect(await riseOf(page, /Engine/)).toMatchObject({ from: "8px", faint: "0", ms: 360, ran: 360, cut: false });
       await settled(page);
-      const frames = (await stopRise(page)).filter((frame) => /Engine/.test(frame.text));
-      // It starts low and faint, and ends in place and clear.
-      expect(Math.max(...frames.map((frame) => frame.below)), "it rises from below").toBeGreaterThan(4);
-      expect(frames.at(-1)!.below).toBe(0);
-      expect(frames.at(-1)!.opacity).toBe(1);
-      expect(frames.at(-1)!.arriving).toBe(false);
-      // It keeps rising after the old words have gone at 200ms: the rise is
-      // 360ms, so it is still under way well past 250ms.
-      const rising = frames.filter((frame) => frame.arriving && frame.below > 0);
-      const lasted = rising.length ? rising.at(-1)!.at - rising[0].at : 0;
-      expect(lasted, `rose for ${Math.round(lasted)}ms`).toBeGreaterThan(250);
+      // It ends in place and clear.
+      const heading = page.getByRole("heading", { level: 1 });
+      await expect(heading).toHaveCSS("top", /^(0px|auto)$/);
+      await expect(heading).toHaveCSS("opacity", "1");
     } finally {
       await context.close();
     }
