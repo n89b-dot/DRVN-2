@@ -272,6 +272,14 @@ export default async function EditListingPage({
         </Alert>
       )}
 
+      {(agentParam === "mode" || agentParam === "closed") && (
+        <Alert title="Your agent isn't on yet" className="mb-6">
+          {agentParam === "mode"
+            ? "The listing saved, but your agent was set to Off or Suggest in Settings. Set it to Act within my limits, then save again."
+            : "The listing saved, but your agent wasn't available. Save again later to turn it on."}
+        </Alert>
+      )}
+
       {agentParam === "failed" && (
         <Alert title="Your agent isn't on yet" className="mb-6">
           The listing saved, but its agent limits didn&apos;t. Check the minimum and target under Price, then save again.

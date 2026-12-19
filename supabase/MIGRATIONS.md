@@ -49,6 +49,23 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 27 — a new listing's agent step belongs to the version it created, and a refusal stays refused
+
+`20261227090000_listing_agent_request_version.sql`. Adds one column, `private.listing_creation_requests.listing_version`. Restates `public.complete_listing_creation`, `public.claim_listing_creation` and `public.save_listing_creation` with the same signatures and grants, and replaces `public.apply_listing_agent_request` with one more argument (`p_refuse_only`, off by default), for signed-in members only as before. Changes no row.
+
+Second review, findings 2 and 4:
+
+- A listing was created, the answer was lost, and the seller edited the listing. The resent form read the listing's version as it then stood, so its old agent choice was applied over the newer edit. The version the creation wrote is now recorded once, in the creation's own transaction, and the agent step requires it. A request finished before this has no recorded version, and its agent step answers `stale`: the rows there are test data, so nothing is backfilled.
+- A step the app refused itself, because the agent was set to Suggest or closed where the app runs, left no record, so the same request sent again later was applied. The app now always asks the database, which records the refusal. `p_refuse_only` lets the app say that the agent is closed where it runs. It can only refuse; the database's own step still decides.
+
+`supabase/tests/listing_agent_request_guard.sql` gains a published draft, the refusals and their replays. The new `supabase/tests/listing_agent_creation_version_guard.sql` creates, edits and replays with a version that moves on every write.
+
+**Order with the app:** migration first. The app as it stands calls the new function unchanged. The new app against the old database saves listings as before; a new listing with the agent turned on saves, leaves the agent off and asks the seller to check it.
+
+| File | Applied to |
+| --- | --- |
+| `20261227090000_listing_agent_request_version.sql` | not applied |
+
 ## December 26 — the seller's counts read live offers by one rule
 
 `20261226110000_seller_live_offer_counts.sql`. Adds one function, `public.live_listing_offers` (caller's rights, signed-in members and the server), and restates `public.seller_listing_stats` and `public.seller_register_tally` to read it. Changes no row.

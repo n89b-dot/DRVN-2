@@ -12,6 +12,15 @@
 --   6. a lost answer asked again returns the record and writes nothing
 --   7. a stranger can't read or apply anyone's; a suspended seller can't
 --      either; a creation request that never committed is refused
+--   8. second review, finding 5's weak test: a real draft is published and its
+--      agent turned on, then revoked; replaying the publish leaves the one
+--      revoked mandate and adds no task or event (20261227090000)
+--   9. second review, finding 4: a refusal under Suggest is recorded, so the
+--      same request is refused after the member is back on Act; a new save
+--      goes through
+--  10. second review, finding 4: closed where the app runs (p_refuse_only), or
+--      closed in the database, is recorded the same way; p_refuse_only opens
+--      nothing the database keeps closed
 -- Disposable database only; one transaction, rolled back.
 begin;
 
@@ -40,12 +49,12 @@ begin
   return (r->>'updated_at')::timestamptz;
 end $$;
 
-create function pg_temp.apply(p_seller uuid, p_listing uuid, p_request uuid, p_hash text, p_version timestamptz, p_stamp text, p_on boolean, p_target integer default null)
+create function pg_temp.apply(p_seller uuid, p_listing uuid, p_request uuid, p_hash text, p_version timestamptz, p_stamp text, p_on boolean, p_target integer default null, p_refuse_only boolean default false)
 returns jsonb language plpgsql as $$
 declare r jsonb;
 begin
   perform pg_temp.act(p_seller);
-  r := public.apply_listing_agent_request(p_request, p_listing, p_hash, false, p_version, p_stamp, p_on, 40000, p_target, 'balanced', true);
+  r := public.apply_listing_agent_request(p_request, p_listing, p_hash, false, p_version, p_stamp, p_on, 40000, p_target, 'balanced', true, p_refuse_only);
   perform pg_temp.reset();
   return r;
 end $$;
@@ -86,6 +95,13 @@ declare
   before text;
   refused text;
   fails text[] := '{}';
+  other uuid := gen_random_uuid();
+  draft uuid := gen_random_uuid();
+  part_c uuid := gen_random_uuid();
+  part_d uuid := gen_random_uuid();
+  made uuid;
+  kept text;
+  vd timestamptz; vl timestamptz; vc timestamptz; vn timestamptz;
 begin
   update public.agent_controls set cleared_at = now() where scope = 'all' and cleared_at is null;
   update public.agent_beta_steps set open = true where step = 'seller';
@@ -207,6 +223,95 @@ begin
      or (select agent_result - 'intent' from private.listing_edit_requests where seller_id = seller and request_id = r6) || jsonb_build_object('replayed', true) <> a then
     fails := fails || format('FAIL 6: asking again did not return the record unchanged: %s', a);
   end if;
+
+  -- ---------- 8. A published draft's replay never turns a revoked agent on ----------
+  -- A second seller: sections 9 and 10 change the member's own agent setting.
+  insert into auth.users(id, email, raw_user_meta_data) values (other, 'agent-request-other@drvn.test', '{}');
+  -- Going live needs payouts (N244).
+  update public.profiles set payouts_enabled = true where id = other;
+  insert into public.listings(id, seller_id, title, category, price_cents, shipping_cents, status, updated_at) values
+    (draft, other, 'Agent request turbo', 'performance', 50000, 0, 'draft', opened),
+    (part_c, other, 'Agent request turbo', 'performance', 50000, 0, 'active', opened),
+    (part_d, other, 'Agent request turbo', 'performance', 50000, 0, 'active', opened);
+  insert into public.listing_images(listing_id, url, position) values
+    (draft, 'https://example.test/c.webp', 0), (part_c, 'https://example.test/d.webp', 0), (part_d, 'https://example.test/e.webp', 0);
+  r1 := gen_random_uuid();
+  vd := pg_temp.save(other, draft, r1, repeat('1', 64), opened);
+  -- Publish, as the app does: the seller's own write, at the version the save wrote.
+  perform pg_temp.act(other);
+  update public.listings set status = 'active' where id = draft and status = 'draft' and updated_at = vd returning updated_at into vl;
+  perform pg_temp.reset();
+  if vl is null or not exists (select 1 from public.listings where id = draft and status = 'active') then
+    raise exception 'SETUP: the draft did not go live';
+  end if;
+  a := pg_temp.apply(other, draft, r1, repeat('1', 64), vl, 'none', true);
+  if not (a->>'ok')::boolean or a->>'status' <> 'active' then raise exception 'SETUP: the published draft''s agent failed: %', a; end if;
+  made := (a->>'mandate_id')::uuid;
+  perform pg_temp.act(other);
+  perform public.agent_mandate_set_status(made, 'revoked');
+  perform pg_temp.reset();
+  kept := pg_temp.trail(draft);
+  -- The replay is bound to the draft's own version, which publishing replaced.
+  a := pg_temp.apply(other, draft, r1, repeat('1', 64), vd - interval '1 second', 'none', true);
+  if not (a->>'replayed')::boolean or a->>'status' <> 'active' or (a->>'mandate_id')::uuid is distinct from made then
+    fails := fails || format('FAIL 8: the publish''s replay was not answered from its record: %s', a);
+  end if;
+  if pg_temp.trail(draft) <> kept
+     or (select count(*) from public.agent_mandates where listing_id = draft) <> 1
+     or (select status from public.agent_mandates where id = made) <> 'revoked' then
+    fails := fails || format('FAIL 8: replaying the publish changed the agent: %s -> %s', kept, pg_temp.trail(draft));
+  end if;
+
+  -- ---------- 9. Refused under Suggest, refused after returning to Act ----------
+  r2 := gen_random_uuid();
+  vc := pg_temp.save(other, part_c, r2, repeat('2', 64), opened);
+  perform pg_temp.act(other);
+  perform public.agent_mode_set('suggest');
+  perform pg_temp.reset();
+  a := pg_temp.apply(other, part_c, r2, repeat('2', 64), vc, 'none', true);
+  if (a->>'ok')::boolean or a->>'code' is distinct from 'AG009'
+     or (select agent_result->>'code' from private.listing_edit_requests where seller_id = other and request_id = r2) is distinct from 'AG009' then
+    fails := fails || format('FAIL 9: a refusal under Suggest was not recorded: %s', a);
+  end if;
+  perform pg_temp.act(other);
+  perform public.agent_mode_set('act');
+  perform pg_temp.reset();
+  a := pg_temp.apply(other, part_c, r2, repeat('2', 64), vc, 'none', true);
+  if (a->>'ok')::boolean or a->>'code' is distinct from 'AG009' or not (a->>'replayed')::boolean or pg_temp.trail(part_c) <> '0/0/' then
+    fails := fails || format('FAIL 9: the refused request was applied after returning to Act: %s / %s', a, pg_temp.trail(part_c));
+  end if;
+  r3 := gen_random_uuid();
+  vn := pg_temp.save(other, part_c, r3, repeat('3', 64), vc);
+  a := pg_temp.apply(other, part_c, r3, repeat('3', 64), vn, 'none', true);
+  if not (a->>'ok')::boolean then fails := fails || format('FAIL 9: a new save after returning to Act was refused: %s', a); end if;
+
+  -- ---------- 10. Closed, and closed for good for that request ----------
+  r4 := gen_random_uuid();
+  vc := pg_temp.save(other, part_d, r4, repeat('4', 64), opened);
+  a := pg_temp.apply(other, part_d, r4, repeat('4', 64), vc, 'none', true, null, true);
+  if (a->>'ok')::boolean or a->>'code' is distinct from 'closed' or pg_temp.trail(part_d) <> '0/0/' then
+    fails := fails || format('FAIL 10: a step closed where the app runs was %s', a);
+  end if;
+  a := pg_temp.apply(other, part_d, r4, repeat('4', 64), vc, 'none', true);
+  if a->>'code' is distinct from 'closed' or not (a->>'replayed')::boolean or pg_temp.trail(part_d) <> '0/0/' then
+    fails := fails || format('FAIL 10: the closed request was applied once the app was open again: %s', a);
+  end if;
+  update public.agent_beta_steps set open = false where step = 'seller';
+  r5 := gen_random_uuid();
+  vn := pg_temp.save(other, part_d, r5, repeat('5', 64), vc);
+  a := pg_temp.apply(other, part_d, r5, repeat('5', 64), vn, 'none', true, null, false);
+  if a->>'code' is distinct from 'closed' or pg_temp.trail(part_d) <> '0/0/' then
+    fails := fails || format('FAIL 10: a step the database keeps closed was %s', a);
+  end if;
+  update public.agent_beta_steps set open = true where step = 'seller';
+  a := pg_temp.apply(other, part_d, r5, repeat('5', 64), vn, 'none', true);
+  if a->>'code' is distinct from 'closed' or not (a->>'replayed')::boolean or pg_temp.trail(part_d) <> '0/0/' then
+    fails := fails || format('FAIL 10: the closed request was applied once the step opened: %s', a);
+  end if;
+  r8 := gen_random_uuid();
+  vc := pg_temp.save(other, part_d, r8, repeat('8', 64), vn);
+  a := pg_temp.apply(other, part_d, r8, repeat('8', 64), vc, 'none', true);
+  if not (a->>'ok')::boolean then fails := fails || format('FAIL 10: a new save once open was refused: %s', a); end if;
 
   -- ---------- 7. Strangers, a suspended seller, an uncommitted creation ----------
   begin

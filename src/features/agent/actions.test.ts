@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
   reportError: vi.fn(),
   capture: vi.fn(),
+  betaOn: true,
 }));
 
 /** A query builder that answers `maybeSingle()` with the row queued for its table. */
@@ -20,7 +21,7 @@ function chain(table: string) {
 }
 
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`redirect:${to}`); } }));
-vi.mock("@/lib/agent/beta", () => ({ agentStepOpen: async () => true, agentTabOpen: async () => true }));
+vi.mock("@/lib/agent/beta", () => ({ agentsBetaOn: () => mocks.betaOn, agentStepOpen: async () => mocks.betaOn, agentTabOpen: async () => true }));
 vi.mock("@/lib/agent/member-mode", () => ({ loadAgentMode: mocks.loadAgentMode }));
 vi.mock("@/lib/agent/context", () => ({ memberContext: (id: string, scope: string) => ({ id, scope }) }));
 vi.mock("@/lib/capabilities/negotiation", () => ({ setAgentLimits: { name: "set_agent_limits" }, applyListingAgentRequest: { name: "apply_listing_agent_request" } }));
@@ -43,6 +44,7 @@ function buyerInput() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.rows.clear();
+  mocks.betaOn = true;
   mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
   mocks.loadAgentMode.mockResolvedValue("act");
   mocks.rpc.mockResolvedValue({ data: "revoked", error: null });
@@ -67,11 +69,8 @@ describe("the member's agent mode (AG-7)", () => {
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("refuses to turn Let DRVN handle offers on under Off, but still lets it be turned off", async () => {
+  it("still lets Let DRVN handle offers be turned off under Off", async () => {
     mocks.loadAgentMode.mockResolvedValue("off");
-    await expect(saveListingAgentForRequest(sellerOn)).resolves.toEqual({ error: "Agent is off in Settings." });
-    expect(mocks.invokeCapability).not.toHaveBeenCalled();
-
     mocks.invokeCapability.mockResolvedValue({ result: { ok: true, status: "off", changed: true, replayed: false }, code: null });
     await expect(saveListingAgentForRequest({ ...sellerOn, on: false })).resolves.toEqual({ ok: "Your agent stopped handling offers on this listing." });
     expect(mocks.invokeCapability).toHaveBeenCalledWith(
@@ -146,8 +145,80 @@ describe("the agent step of a listing save (review finding 5)", () => {
     expect(mocks.invokeCapability).toHaveBeenCalledOnce();
     mocks.invokeCapability.mockResolvedValue({ result: { ok: false, code: "AG009", replayed: false }, code: null });
     await expect(saveListingAgentForRequest(sellerOn)).resolves.toEqual({
-      error: "Your agent is set to Off or Suggest in Settings, so it can't negotiate for you.",
+      error: "Your agent didn't change, because it was set to Off or Suggest in Settings. Set it to Act within my limits, then save again.",
+      refused: "mode",
     });
+  });
+});
+
+/** apply_listing_agent_request as the database runs it (20261227090000): the
+ *  first answer to a request is recorded, and is its answer from then on. The
+ *  guard listing_agent_request_guard.sql proves the function itself. */
+function recorder() {
+  const recorded = new Map<string, Record<string, unknown>>();
+  const database = { mode: "act", stepOpen: true, turnedOn: 0 };
+  mocks.invokeCapability.mockImplementation(async (_capability: unknown, _run: unknown, input: { requestId: string; on: boolean; refuseOnly?: boolean }) => {
+    const before = recorded.get(input.requestId);
+    if (before) return { result: { ...before, replayed: true }, code: null };
+    const result = input.refuseOnly || !database.stepOpen
+      ? { ok: false, code: "closed" }
+      : input.on && database.mode !== "act"
+        ? { ok: false, code: "AG009", stamp: "s1" }
+        : { ok: true, status: "active", changed: true, stamp: "s2" };
+    if (result.ok) database.turnedOn += 1;
+    recorded.set(input.requestId, result);
+    return { result: { ...result, replayed: false }, code: null };
+  });
+  return { recorded, database };
+}
+const NEW_SAVE = { requestId: "44444444-4444-4444-8444-444444444444" };
+
+describe("a refused agent step stays refused for that save (second review, finding 4)", () => {
+  it("a Suggest refusal remains refused after returning to Act, and a new save goes through", async () => {
+    const { recorded, database } = recorder();
+    database.mode = "suggest";
+    mocks.loadAgentMode.mockResolvedValue("suggest");
+    const refused = await saveListingAgentForRequest(sellerOn);
+    expect(refused.refused).toBe("mode");
+    expect(refused.error).toBe("Your agent didn't change, because it was set to Off or Suggest in Settings. Set it to Act within my limits, then save again.");
+    expect(recorded.get(REQUEST)).toMatchObject({ ok: false, code: "AG009" });
+
+    database.mode = "act";
+    mocks.loadAgentMode.mockResolvedValue("act");
+    await expect(saveListingAgentForRequest(sellerOn)).resolves.toEqual(refused);
+    expect(database.turnedOn).toBe(0);
+
+    await expect(saveListingAgentForRequest({ ...sellerOn, ...NEW_SAVE })).resolves.toMatchObject({ ok: "Your agent is handling offers on this listing." });
+    expect(database.turnedOn).toBe(1);
+  });
+
+  it("closed where the app runs, then open again: still refused, and said", async () => {
+    const { recorded, database } = recorder();
+    mocks.betaOn = false;
+    const refused = await saveListingAgentForRequest(sellerOn);
+    expect(refused).toEqual({ error: "Your agent didn't change, because it wasn't available. Save again later to set it.", refused: "closed" });
+    expect(recorded.get(REQUEST)).toMatchObject({ ok: false, code: "closed" });
+
+    mocks.betaOn = true;
+    await expect(saveListingAgentForRequest(sellerOn)).resolves.toEqual(refused);
+    expect(database.turnedOn).toBe(0);
+    await expect(saveListingAgentForRequest({ ...sellerOn, ...NEW_SAVE })).resolves.toMatchObject({ ok: expect.any(String) });
+  });
+
+  it("closed in the database is said too, not passed over as done", async () => {
+    const { database } = recorder();
+    database.stepOpen = false;
+    await expect(saveListingAgentForRequest(sellerOn)).resolves.toMatchObject({ refused: "closed" });
+    database.stepOpen = true;
+    await expect(saveListingAgentForRequest(sellerOn)).resolves.toMatchObject({ refused: "closed" });
+    expect(database.turnedOn).toBe(0);
+  });
+
+  it("no answer is never called a refusal", async () => {
+    mocks.invokeCapability.mockResolvedValue({ result: null, code: null });
+    const result = await saveListingAgentForRequest(sellerOn);
+    expect(result.unknown).toBe(true);
+    expect(result.refused).toBeUndefined();
   });
 });
 

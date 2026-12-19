@@ -128,6 +128,8 @@ export const applyListingAgentRequest = defineCapability({
     targetCents: z.number().int().positive().nullable(),
     style: z.enum(["firm", "balanced", "flexible"]),
     acknowledgeBinding: z.boolean(),
+    /** The agent is closed where the app runs: the database records the refusal and changes nothing. */
+    refuseOnly: z.boolean().default(false),
   }),
   output: z.object({ result: z.custom<ListingAgentRequestResult>().nullable(), code: z.string().nullable() }),
   async run({ supabase }, input) {
@@ -144,6 +146,7 @@ export const applyListingAgentRequest = defineCapability({
       p_target_cents: input.targetCents as number,
       p_style: input.style,
       p_acknowledge_binding: input.acknowledgeBinding,
+      ...(input.refuseOnly ? { p_refuse_only: true } : {}),
     });
     if (error) return { result: null, code: error.code ?? null };
     return { result: data as unknown as ListingAgentRequestResult, code: null };
