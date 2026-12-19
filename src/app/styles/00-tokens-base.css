@@ -416,10 +416,12 @@ body {
   outline-offset: 3px;
 }
 /* The search pill and the chat composer's pill draw their own ring
-   (`.search:focus-within`, `.chatbox__row`). This has to sit unlayered
+   (`.search:focus-within`, `.chatbox__row`), and so does the car picker's
+   box (`.carpick__box`). This has to sit unlayered
    beside the global rule above — the components-layer `outline: none` loses
    to any unlayered style, so a second box still drew inside the pill. */
 .search input:focus-visible,
+.carpick__input:focus-visible,
 .chatbox__input:focus-visible {
   outline: none;
 }

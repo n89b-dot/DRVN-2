@@ -28,6 +28,7 @@ import { Client } from "pg";
 import { directClientConfig, loadTargets, readDbEnv, resolveTarget } from "./lib/supabase-db.mjs";
 import {
   VEHICLESDB,
+  catalogueSeedSql,
   coverageLines,
   curatedCoverageSql,
   generationSeedSql,
@@ -69,6 +70,7 @@ async function fetchPinned(file) {
 const [makes, models] = await Promise.all([fetchPinned("catalog/car/makes.json"), fetchPinned("catalog/car/models.json")]);
 const version = VEHICLESDB.release;
 const seedSql = generationSeedSql();
+const catalogueSql = catalogueSeedSql();
 console.log(`VehiclesDB ${version} (${VEHICLESDB.commit.slice(0, 7)}, hashes verified): ${makes.length} car makes, ${models.length} car models`);
 console.log(`target: ${target.name} (${target.ref}) at ${target.host}`);
 
@@ -103,7 +105,7 @@ async function coverage(incoming) {
 
 const before = await totals();
 console.log(`catalogue now: ${before.makes} makes, ${before.models} models, ${before.generations} generations`);
-const code = importConfirmationCode(target.ref, seedSql);
+const code = importConfirmationCode(target.ref, `${seedSql}\n${catalogueSql}`);
 if (!values.apply) {
   for (const line of coverageLines(await coverage(incomingPairs(makes, models)), "after this import")) console.log(line);
   console.log(`Dry run: nothing was changed. To import and seed generations, re-run with --apply --confirm ${code}`);
@@ -166,7 +168,9 @@ try {
   }
   console.log(`models upserted: ${modelsUpserted}, skipped (unknown make): ${skippedNoMake}`);
 
-  // The curated generations seed and its backfill, straight from the migration.
+  // What DRVN fills in by hand (which makes and models the car picker shows
+  // first), then the curated generations seed and its backfill, straight from the migration.
+  await client.query(catalogueSql);
   await client.query(seedSql);
   await client.query("commit");
 } catch (error) {

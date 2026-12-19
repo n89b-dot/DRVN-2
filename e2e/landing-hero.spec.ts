@@ -188,10 +188,11 @@ for (const viewport of WIDTHS) {
         // Buying line up: label, heading and buttons level.
         if (viewport.width >= 1440) {
           const picker = main.getByRole("form", { name: "What do you drive?", exact: true });
-          const fieldHeight = await picker.getByRole("combobox", { name: "Make" }).evaluate((element) => element.getBoundingClientRect().height);
+          // The field is the box around the words typed and the car chosen.
+          const fieldHeight = await picker.getByRole("combobox", { name: "Car" }).evaluate((element) => element.parentElement!.getBoundingClientRect().height);
           const showParts = picker.getByRole("button", { name: "Show parts", exact: true });
           const buttonHeight = await showParts.evaluate((element) => element.getBoundingClientRect().height);
-          expect(Math.abs(buttonHeight - fieldHeight), "Show parts is as tall as Make").toBeLessThanOrEqual(1);
+          expect(Math.abs(buttonHeight - fieldHeight), "Show parts is as tall as the field").toBeLessThanOrEqual(1);
           const wordsEnd = await main.getByText(/^Tell us the car/).evaluate((element) => element.getBoundingClientRect().bottom);
           const fieldsEnd = await showParts.evaluate((element) => element.getBoundingClientRect().bottom);
           expect(Math.abs(wordsEnd - fieldsEnd), "the words and the fields end level").toBeLessThanOrEqual(2);

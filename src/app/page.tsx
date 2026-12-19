@@ -165,7 +165,7 @@ export default async function LandingPage() {
             </p>
           </div>
           <form action="/marketplace" method="get" className="door__pick" aria-labelledby="door-drive">
-            <VehicleFilterField initial={null} side />
+            <VehicleFilterField initial={null} />
             <Button type="submit" variant="live">
               Show parts
             </Button>

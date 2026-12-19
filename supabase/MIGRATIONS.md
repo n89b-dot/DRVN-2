@@ -124,6 +124,18 @@ Review finding 5: a listing form saved the listing, then set the seller's agent 
 | --- | --- |
 | `20261226100000_listing_agent_request_outcome.sql` | shared-dev 2026-12-18; staging 2026-12-18 |
 
+## December 29 — what the car picker shows first
+
+`20261229090000_car_picker_order.sql`. Adds one nullable column, `picker_order`, to `catalog_makes` and to `catalog_models`, each with a check that a place is a positive number, and fills them by name: 16 makes, and a short list of models for each of 84 makes. Adds no row, renames nothing, and nothing that matches a car to a part reads it.
+
+The catalogue holds about 4,900 models, and a make's whole list is too long to read. The car picker shows the makes and models that have a place, in that order, with the rest behind one line. The order is written by hand because `popularity_decile` counts road cars worldwide. It is data, so it can change by a migration without a release. On a new database, where the catalogue is empty until `scripts/import-vehiclesdb.mjs` runs, it fills nothing; the import runs the same statements again at its end. `supabase/tests/car_picker_order_guard.sql` checks it.
+
+**Order with the app:** migration first. The picker's three routes read `picker_order`; before the migration they fail, and the picker says the list of cars couldn't be loaded.
+
+| File | Applied to |
+| --- | --- |
+| `20261229090000_car_picker_order.sql` | not applied |
+
 ## December 28 — which categories have a part, for Home's bar
 
 `20261228090000_home_kinds_present.sql`. Adds three read-only functions: `public.home_shop_kinds` (the whole shop; anyone may ask), `public.home_seller_kinds` (the sellers named) and `public.home_car_kinds` (one car's model and year), the last two for members. Changes no row, table or index.

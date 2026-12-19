@@ -2092,6 +2092,22 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     a11y: "A single link; aria-current=page when open; unread dot has an aria-label with the count.",
   },
   {
+    name: "CarPicker",
+    importPath: COMMERCE,
+    file: "src/components/commerce/car-picker.tsx",
+    layer: "pattern",
+    category: "form",
+    status: "active",
+    description:
+      "The one way to say which car: a field over DRVN's list of cars. Nothing typed, it offers the popular makes as pills, with the rest behind \"Show every make\"; typing finds makes and models together, whatever the spaces, dashes or capitals, and takes a year typed with them. The make chosen stands in the field as a black pill and the list becomes its popular models, the rest behind one line.",
+    use: "Anywhere a car is named: Garage, a listing's fitment, the Marketplace's vehicle, the front door. The caller keeps the choice. `year` draws one year or a first and last beside it, filled when a year is typed with the car; `layout=\"row\"` is one of several cars in a longer form, with `onRemove`. `unlisted` offers typing a car the list doesn't have; `anyModel` takes a make alone; `startOpen` has the list open on the page.",
+    avoid: "Choosing among the member's own cars (ChoiceGroup rows, CarBand). Any other long list (ComboField).",
+    states: ["nothing typed", "every make or model shown", "typing", "a make chosen", "a car chosen", "changing it", "not listed, typed by hand", "nothing matches", "the list couldn't be loaded", "with a year", "as one of several rows"],
+    a11y: "An ARIA combobox with one grouped list: arrows move, Enter chooses, Escape closes and keeps the car it was, Backspace in an empty field steps back to the make. The chosen make and model are buttons that change them. What was found is announced.",
+    responsive: "The list opens in the page under the field, never over it, and is as tall as the room a phone's keyboard leaves. On a phone the field goes to the top of the screen as it opens. A long name wraps inside its pill.",
+    cssRecipe: ".carpick",
+  },
+  {
     name: "CarPill",
     importPath: COMMERCE,
     file: "src/components/commerce/car-pill.tsx",

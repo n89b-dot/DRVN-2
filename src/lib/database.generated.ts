@@ -1585,6 +1585,7 @@ export type Database = {
           created_at: string
           id: number
           name: string
+          picker_order: number | null
           popularity_decile: number | null
           slug: string | null
           source: string
@@ -1597,6 +1598,7 @@ export type Database = {
           created_at?: string
           id?: never
           name: string
+          picker_order?: number | null
           popularity_decile?: number | null
           slug?: string | null
           source?: string
@@ -1609,6 +1611,7 @@ export type Database = {
           created_at?: string
           id?: never
           name?: string
+          picker_order?: number | null
           popularity_decile?: number | null
           slug?: string | null
           source?: string
@@ -1626,6 +1629,7 @@ export type Database = {
           id: number
           make_id: number
           name: string
+          picker_order: number | null
           popularity_decile: number | null
           source: string
           source_version: string | null
@@ -1638,6 +1642,7 @@ export type Database = {
           id?: never
           make_id: number
           name: string
+          picker_order?: number | null
           popularity_decile?: number | null
           source?: string
           source_version?: string | null
@@ -1650,6 +1655,7 @@ export type Database = {
           id?: never
           make_id?: number
           name?: string
+          picker_order?: number | null
           popularity_decile?: number | null
           source?: string
           source_version?: string | null

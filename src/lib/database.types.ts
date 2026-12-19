@@ -107,6 +107,8 @@ export type CatalogMake = {
   vdb_id: string | null;
   /** 1 (most common) … 10; null = unknown, ranked last. */
   popularity_decile: number | null;
+  /** Place among the makes the car picker shows first; null = with the rest. */
+  picker_order: number | null;
   source: string;
   source_version: string | null;
   created_at: string;
