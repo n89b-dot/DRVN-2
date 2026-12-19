@@ -1,14 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/shell-counts", () => ({ readOffersNeedingAttention: async () => 1 }));
 vi.mock("@/lib/seller-page-reads", () => ({ offersWithUnread: async () => new Set<string>() }));
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 
-import { loadOffersList, parseOffersParams } from "./offers-list";
+import { readOfferAttentionByRole } from "@/lib/shell-counts";
+import { needsYou } from "../selling/statements";
+import { loadOffersList, offersQuery, parseOffersParams, type OffersListData } from "./offers-list";
 
-type Row = { id: string; status: string; expires_at?: string | null; created_at: string; listing_id: string; buyer_id: string; listings: { id: string; title: string; seller_id: string; price_cents: number } };
+type Row = { id: string; status: string; expires_at?: string | null; responded_at?: string | null; counter_amount_cents?: number | null; paused?: boolean; created_at: string; listing_id: string; buyer_id: string; listings: { id: string; title: string; seller_id: string; price_cents: number } };
 
-/** The `or` filters the list sends: each condition, `and(…)` and `in.(…)`, as PostgREST reads them. */
+/** A moment in microseconds, as Postgres holds it; Date.parse alone stops at the millisecond. */
+function micros(iso: string): number {
+  const digits = /\.(\d+)/.exec(iso)?.[1] ?? "";
+  return Math.floor(Date.parse(iso) / 1000) * 1_000_000 + Number(digits.padEnd(6, "0").slice(0, 6));
+}
+
+/** The `or` filters the list sends: each condition, `and(…)`, `or(…)`, `not` and `in.(…)`, as PostgREST reads them. */
 function orFilter(expression: string): (row: Row) => boolean {
   const split = (text: string) => {
     const parts: string[] = [];
@@ -27,15 +34,20 @@ function orFilter(expression: string): (row: Row) => boolean {
   const test = (condition: string, row: Row): boolean => {
     const and = condition.match(/^and\((.*)\)$/);
     if (and) return split(and[1]).every((inner) => test(inner, row));
-    const [, column, operator, value] = condition.match(/^(\w+)\.(\w+)\.(.*)$/)!;
+    const or = condition.match(/^or\((.*)\)$/);
+    if (or) return split(or[1]).some((inner) => test(inner, row));
+    const negated = condition.match(/^(\w+)\.not\.(.*)$/);
+    const [, column, operator, value] = (negated ? `${negated[1]}.${negated[2]}` : condition).match(/^(\w+)\.(\w+)\.(.*)$/)!;
     const held = (row as unknown as Record<string, string | null>)[column] ?? null;
+    // As in SQL, "not" of a comparison with null is still no match; "is null" is never in doubt.
+    if (negated) return operator === "is" ? held !== null : held !== null && !test(`${column}.${operator}.${value}`, row);
     if (operator === "is") return held === null;
     if (held === null) return false;
     if (operator === "eq") return held === value;
     if (operator === "neq") return held !== value;
     if (operator === "in") return value.slice(1, -1).split(",").includes(held);
-    if (operator === "gt") return Date.parse(held) > Date.parse(value);
-    if (operator === "lte") return Date.parse(held) <= Date.parse(value);
+    if (operator === "gt") return micros(held) > micros(value);
+    if (operator === "lte") return micros(held) <= micros(value);
     throw new Error(`unexpected ${condition}`);
   };
   return (row) => split(expression).some((condition) => test(condition, row));
@@ -43,53 +55,51 @@ function orFilter(expression: string): (row: Row) => boolean {
 
 /**
  * A stand-in for PostgREST's offers table, as far as the list reads it: the
- * filters, newest first, and a range. Like PostgREST, a range that starts
+ * filters, the order asked for and nothing else (rows otherwise come as they
+ * were written), the read rule that hides a paused part from its buyers when
+ * the read joins it, and a range. Like PostgREST, a range that starts
  * past the last row is refused (416, PGRST103) when a count is asked for or
  * there are rows; a head read answers the count.
  */
 function fakeClient(rows: Row[], { refuseRows = false } = {}) {
-  const ranged: { status: string; range: [number, number] }[] = [];
+  const ranged: [number, number][] = [];
   function table(name: string) {
     const filters: ((row: Row) => boolean)[] = [];
     let head = false;
     let range: [number, number] | null = null;
-    let statusSaid = "all";
+    const orders: { column: string; ascending: boolean }[] = [];
     const builder = {
-      select(_columns: string, options?: { count?: string; head?: boolean }) {
+      select(columns: string, options?: { count?: string; head?: boolean }) {
         head = Boolean(options?.head);
+        if (columns.includes("listings!inner")) filters.push((row) => !row.paused);
         return builder;
       },
       eq(column: string, value: string) {
-        if (column === "status") statusSaid = `=${value}`;
         filters.push((row) => (column === "listings.seller_id" ? row.listings.seller_id === value : (row as unknown as Record<string, string>)[column] === value));
         return builder;
       },
-      neq(column: string, value: string) {
-        statusSaid = `!=${value}`;
-        filters.push((row) => (row as unknown as Record<string, string>)[column] !== value);
-        return builder;
-      },
       or(expression: string) {
-        const rest = expression.match(/^status\.neq\.(\w+)/);
-        if (rest) statusSaid = `!=${rest[1]}`;
         filters.push(orFilter(expression));
         return builder;
       },
       in() {
         return builder;
       },
-      order() {
+      order(column: string, { ascending = true } = {}) {
+        orders.push({ column, ascending });
         return builder;
       },
       range(from: number, to: number) {
         range = [from, to];
-        ranged.push({ status: statusSaid, range });
+        ranged.push(range);
         return builder;
       },
       maybeSingle: async () => ({ data: null, error: null }),
       then(resolve: (value: unknown) => void) {
         if (name !== "offers") return resolve({ data: [], error: null });
-        const matched = rows.filter((row) => filters.every((f) => f(row))).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+        const matched = rows.filter((row) => filters.every((f) => f(row)));
+        const value = (row: Row, column: string) => String((row as unknown as Record<string, unknown>)[column]);
+        for (const { column, ascending } of orders.toReversed()) matched.sort((a, b) => value(a, column).localeCompare(value(b, column)) * (ascending ? 1 : -1));
         if (head) return resolve({ data: null, count: matched.length, error: null });
         if (range && (refuseRows || range[0] >= matched.length))
           return resolve({ data: null, error: { code: "PGRST103", message: "Requested range not satisfiable" } });
@@ -125,7 +135,7 @@ describe("reading a page of offers", () => {
     expect(list.total).toBe(27);
     // Page one held the waiting offer and 24 of the rest; page two the last 2.
     expect(list.items.map((item) => item.id)).toEqual(["declined-1", "declined-0"]);
-    expect(ranged).toEqual([{ status: "!=open", range: [24, 25] }]);
+    expect(ranged).toEqual([[24, 25]]);
   });
 
   it("page one leads with what waits, then the rest", async () => {
@@ -155,7 +165,7 @@ describe("reading a page of offers", () => {
     const list = await loadOffersList(client, seller, parseOffersParams({ status: "declined", page: "2" }), "received");
     expect(list.failed).toBe(false);
     expect(list.items).toHaveLength(1);
-    expect(ranged).toEqual([{ status: "=declined", range: [25, 25] }]);
+    expect(ranged).toEqual([[25, 25]]);
   });
 });
 
@@ -194,28 +204,112 @@ describe("offers whose time is up but whose row hasn't changed", () => {
 
   it("second review finding 20: with 25 waiting and expired ones among them, no offer is missing or shown twice", async () => {
     vi.useFakeTimers({ now: NOW });
-    // All made in the same second, so only the id settles their order.
+    // All made in the same second, so only the id settles their order; written in no order.
     const rows = Array.from({ length: 60 }, (_, i): Row => ({
       ...base,
-      id: `offer-${String(i).padStart(2, "0")}`,
-      status: i % 5 === 4 ? "declined" : "open",
-      expires_at: i < 29 ? at(5) : at(-5),
+      id: `offer-${String((i * 37) % 60).padStart(2, "0")}`,
+      status: i < 45 ? "open" : "declined",
+      expires_at: i < 25 ? at(5) : at(-5),
     }));
+    const waiting = new Set(rows.slice(0, 25).map((row) => row.id));
+    const newest = (held: boolean) => rows.filter((row) => waiting.has(row.id) === held).map((row) => row.id).sort().reverse();
     const { client } = fakeClient(rows);
     const pages = [];
     for (const page of ["1", "2", "3"]) pages.push(await loadOffersList(client, seller, parseOffersParams({ page }), "received"));
-    const seen = pages.flatMap((page) => page.items.map((item) => item.id));
-    expect(seen).toHaveLength(60);
-    expect(new Set(seen).size).toBe(60);
-    const waiting = rows.filter((row, i) => row.status === "open" && i < 29).length;
-    expect(pages.flatMap((page) => page.items).map((item) => item.needsYou)).toEqual(Array.from({ length: 60 }, (_, i) => i < waiting));
+    // Page one is exactly what waits; the rest follows, newest first.
+    expect(pages.map((page) => page.items.map((item) => item.id))).toEqual([newest(true), newest(false).slice(0, 25), newest(false).slice(25)]);
+    expect(pages[0].items.every((item) => item.needsYou)).toBe(true);
+    expect(pages.slice(1).flatMap((page) => page.items).some((item) => item.needsYou)).toBe(false);
   });
 
-  it("second review finding 21: Selling's link to Made shows the counter that is waiting", async () => {
+  /** The link to another page, as the list draws it, read back as the page would. */
+  const follow = (list: OffersListData, page: number, role: "received" | "made", status?: string) =>
+    parseOffersParams(Object.fromEntries(new URLSearchParams(offersQuery({ ...parseOffersParams({ role, status }), page, at: list.at }))));
+
+  it.each([
+    ["its time ran out and the row isn't marked", {}],
+    ["its time ran out and the sweep marked it", { status: "expired", responded_at: at(2) }],
+    ["someone else bought the part", { status: "expired", responded_at: at(2), expires_at: at(600) }],
+  ])("third review finding 11: an offer that ends between two pages moves nothing: %s", async (_case, ended) => {
+    for (const [role, status, me] of [["received", "open", seller], ["made", "countered", "buyer-1"]] as const) {
+      vi.useFakeTimers({ now: NOW });
+      const counter_amount_cents = status === "countered" ? 9000 : null;
+      const made = (minute: number) => new Date(Date.UTC(2026, 11, 2, 0, minute)).toISOString();
+      const rows = Array.from({ length: 25 }, (_, i): Row => ({ ...base, id: `waiting-${i}`, status, counter_amount_cents, expires_at: i === 0 ? at(1) : at(600), created_at: made(i) }));
+      // Declined, and newer than the oldest one waiting.
+      rows.push({ ...base, id: "D", status: "declined", created_at: made(30) }, { ...base, id: "older", status: "declined", created_at: made(-30) });
+      const { client } = fakeClient(rows);
+
+      const one = await loadOffersList(client, me, parseOffersParams({ role }), role);
+      expect(one.items.at(-1)).toMatchObject({ id: "waiting-0", needsYou: true });
+      vi.setSystemTime(NOW + 3 * 60_000);
+      Object.assign(rows[0], ended);
+
+      const two = await loadOffersList(client, me, follow(one, 2, role), role);
+      expect(two.items.map((item) => item.id)).toEqual(["D", "older"]);
+      // Chosen by status, the same: still in "open", not yet in "expired".
+      expect((await loadOffersList(client, me, { ...follow(one, 2, role, status), page: 2 }, role)).total).toBe(25);
+      expect((await loadOffersList(client, me, follow(one, 2, role, "expired"), role)).total).toBe(0);
+      // Page one again starts from now: it has ended, and says so.
+      const again = await loadOffersList(client, me, parseOffersParams({ role }), role);
+      expect(again.items.find((item) => item.id === "waiting-0") ?? (await loadOffersList(client, me, follow(again, 2, role), role)).items.find((item) => item.id === "waiting-0")).toMatchObject({ status: "expired", needsYou: false });
+    }
+  });
+
+  it("third review finding 11: on a later page an offer that has since ended says so, and a moment from the future or long ago is not kept", async () => {
     vi.useFakeTimers({ now: NOW });
-    const { client } = fakeClient([{ ...base, id: "counter", status: "countered", expires_at: at(5) }, { ...base, id: "mine", buyer_id: "someone", status: "open", listings: { ...base.listings, seller_id: "buyer-1" } }]);
-    const params = parseOffersParams({ role: "made" });
-    const list = await loadOffersList(client, "buyer-1", params, params.role!);
+    const rows = Array.from({ length: 26 }, (_, i): Row => ({ ...base, id: `w-${String(i).padStart(2, "0")}`, status: "open", expires_at: i === 0 ? at(1) : at(600) }));
+    const { client } = fakeClient(rows);
+    const one = await loadOffersList(client, seller, parseOffersParams({}), "received");
+    vi.setSystemTime(NOW + 3 * 60_000);
+    const two = await loadOffersList(client, seller, follow(one, 2, "received"), "received");
+    expect(two.items).toEqual([expect.objectContaining({ id: "w-00", status: "expired", needsYou: false })]);
+    for (const wrong of [at(60), at(-60 * 48)]) {
+      const list = await loadOffersList(client, seller, parseOffersParams({ page: "2", at: String(Date.parse(wrong)) }), "received");
+      expect(list.at).toBe(Date.now());
+    }
+    expect(parseOffersParams({ page: "2", at: "yesterday" }).at).toBeNull();
+  });
+
+  it("third review finding 14: an offer ending within this millisecond is waiting in the pages and on its chip alike", async () => {
+    vi.useFakeTimers({ now: NOW });
+    const ending = (id: string, fraction: string): Row => ({ ...base, id, status: "open", expires_at: `2026-12-18T12:00:00.${fraction}+00:00` });
+    const { client } = fakeClient([ending("after", "0005"), ending("exact", "000000"), ending("before", "0000")]);
+    const list = await loadOffersList(client, seller, parseOffersParams({}), "received");
+    expect(list.items.map(({ id, status, needsYou }) => [id, status, needsYou])).toEqual([
+      ["after", "open", true],
+      ["exact", "expired", false],
+      ["before", "expired", false],
+    ]);
+  });
+
+  /** Where Selling's Needs you sends the reader for counters, from the real count. */
+  async function countersLink(client: never, me: string): Promise<string | null> {
+    const { made } = await readOfferAttentionByRole(client, me);
+    const said = needsYou({ offers: 0, counters: made, questions: 0, toDispatch: 0 });
+    return said.state === "waiting" ? said.items[0].href : null;
+  }
+
+  it("second review finding 21: Selling's own link for a waiting counter opens the list that shows it", async () => {
+    vi.useFakeTimers({ now: NOW });
+    const counter: Row = { ...base, id: "counter", status: "countered", counter_amount_cents: 9000, expires_at: at(5) };
+    const { client } = fakeClient([counter, { ...base, id: "mine", buyer_id: "someone", status: "open", listings: { ...base.listings, seller_id: "buyer-1" } }]);
+    const href = await countersLink(client, "buyer-1");
+    const params = parseOffersParams(Object.fromEntries(new URL(href!, "https://d.example").searchParams));
+    const list = await loadOffersList(client, "buyer-1", params, params.role ?? "received");
     expect(list.items).toEqual([expect.objectContaining({ id: "counter", needsYou: true })]);
+  });
+
+  it("third review finding 10: a counter on a part its seller paused is in no count and no list, and back in all when the part is", async () => {
+    vi.useFakeTimers({ now: NOW });
+    const counter: Row = { ...base, id: "counter", status: "countered", counter_amount_cents: 9000, expires_at: at(5), paused: true };
+    const { client } = fakeClient([counter]);
+    const read = async () => {
+      const list = await loadOffersList(client, "buyer-1", parseOffersParams({ role: "made" }), "made");
+      return { link: await countersLink(client, "buyer-1"), waiting: list.attention, roleTotal: list.roleTotal, total: list.total, rows: list.items.length };
+    };
+    expect(await read()).toEqual({ link: null, waiting: 0, roleTotal: 0, total: 0, rows: 0 });
+    counter.paused = false;
+    expect(await read()).toEqual({ link: "/offers?role=made", waiting: 1, roleTotal: 1, total: 1, rows: 1 });
   });
 });
