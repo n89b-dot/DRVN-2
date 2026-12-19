@@ -4,7 +4,7 @@ import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { getCartIds, MAX_CART_ITEMS, removeCartIds, setCartIds } from "@/lib/cart";
 import { loadOwnCheckoutHolds } from "@/lib/checkout-data";
-import { readGuestOrders } from "@/lib/guest-checkout";
+import { readGuestReceipts } from "@/lib/guest-checkout";
 import { sellersNotTakingPayment } from "@/lib/payments/connect";
 import { PART_NOT_BUYABLE_YET_MESSAGE } from "@/lib/payments/payout-readiness";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -86,7 +86,9 @@ export async function removeFromCart(formData: FormData): Promise<CommerceState>
   // can be removed too. That checkout's basket is released first (its
   // payment cancelled under the expiry rule), so what's left in the cart
   // checks out again straight away rather than reading "held" for 15 minutes.
-  const guestOrderIds = user ? [] : await readGuestOrders();
+  // A guest's receipts only prove whose orders they are: one checkout, the
+  // one holding this part, is released.
+  const guestOrderIds = user ? [] : (await readGuestReceipts()).flat();
   const released = await releaseCheckoutHolding(
     createAdminClient(),
     user ? { listingId: id, buyerId: user.id } : { listingId: id, guestOrderIds }

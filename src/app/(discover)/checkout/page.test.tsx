@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   holds: vi.fn(),
   key: vi.fn(),
   guest: vi.fn(),
+  guestForOrder: vi.fn(),
   steps: vi.fn(),
 }));
 
@@ -39,9 +40,10 @@ vi.mock("@/lib/checkout-data", () => ({
   loadCheckoutResume: mocks.resume,
   loadCheckoutResumeForOrder: mocks.byOrder,
   loadOwnCheckoutHolds: mocks.holds,
+  loadGuestCheckoutForOrder: mocks.guestForOrder,
   isOrderId: (value: unknown) => typeof value === "string" && /^[0-9a-f-]{36}$/.test(value),
 }));
-vi.mock("@/lib/guest-checkout", () => ({ readGuestOrders: mocks.guest }));
+vi.mock("@/lib/guest-checkout", () => ({ readGuestReceipts: mocks.guest }));
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/checkout-key", () => ({ readCheckoutKey: mocks.key }));
 vi.mock("@/lib/payments/customers", () => ({ listSavedCards: async () => [] }));
@@ -57,6 +59,9 @@ vi.mock("./checkout-totals-context", () => ({
   CheckoutHeadline: () => null,
   CheckoutHeadlineLabel: () => null,
   CheckoutHeadlineTotal: () => null,
+  CheckoutLines: () => null,
+  CheckoutPartCount: () => null,
+  CheckoutSellersNote: () => null,
   CheckoutTotalRows: () => null,
   CheckoutTotalsProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
@@ -84,7 +89,7 @@ const hold = (orderId: string, kind: "cart" | "offer" = "cart") => ({
 });
 const live = (orderIds = [ORDER], shipping: Record<string, unknown> = {}) => ({
   state: "live",
-  attempt: { orderIds, resume: { shipping, quoteIds: {} } },
+  attempt: { orderIds, listingIds: ["l0"], resume: { shipping, quoteIds: {} } },
 });
 
 beforeEach(() => {
@@ -114,7 +119,7 @@ it("a checkout this browser can already resume by its key stays as it is", async
   mocks.key.mockResolvedValue("22222222-2222-4222-8222-222222222222");
   mocks.resume.mockResolvedValue(live());
   await expect(render()).resolves.toContain("steps");
-  expect(mocks.inFlight).toHaveBeenCalledWith("buyer-1", [ORDER]);
+  expect(mocks.inFlight).toHaveBeenCalledWith("buyer-1", [ORDER], ["l0"]);
   expect(mocks.holds).not.toHaveBeenCalled();
 });
 
@@ -192,9 +197,54 @@ it("review finding 11: an order that isn't an id gets the recovery page, signed 
   expect(mocks.byOrder).not.toHaveBeenCalled();
 });
 
-it("review finding 10: a guest resumes only the orders this browser's receipt names", async () => {
+// Second review, findings 8 and 9. What a receipt proves is tested with real
+// receipts in src/lib/guest-recovery.test.ts.
+const OTHER = "33333333-3333-4333-8333-333333333333";
+
+it("second review finding 9: a guest's Finish checkout opens that checkout while another part waits in the cart", async () => {
   mocks.user.mockReturnValue(null);
-  mocks.guest.mockResolvedValue([ORDER]);
+  mocks.cart.mockResolvedValue(summary(1));
+  mocks.guestForOrder.mockResolvedValue(live([ORDER], { isCollection: true }));
+
+  await expect(render({ guestOrder: ORDER })).resolves.toContain("steps");
+
+  expect(mocks.cart).not.toHaveBeenCalled();
+  expect(mocks.inFlight).toHaveBeenCalledWith(null, [ORDER], ["l0"]);
+  expect(mocks.steps).toHaveBeenCalledWith(expect.objectContaining({
+    guestOrderId: ORDER, orderIds: [ORDER], linked: true, allowsCollection: true,
+    resume: { shipping: { isCollection: true }, quoteIds: {} },
+  }));
+});
+
+it("second review finding 9: a guest link this browser has no receipt for shows no order and no other checkout", async () => {
+  mocks.user.mockReturnValue(null);
+  mocks.cart.mockResolvedValue(summary(1));
+  mocks.guest.mockResolvedValue([[OTHER]]);
+  mocks.guestForOrder.mockResolvedValue({ state: "missing" });
+
+  const html = await render({ guestOrder: ORDER });
+
+  expect(html).toContain("We couldn&#x27;t reopen this checkout.");
+  expect(html).not.toContain("/orders?view=purchases");
+  expect(mocks.guestForOrder.mock.calls).toEqual([[ORDER]]);
+  expect(mocks.steps).not.toHaveBeenCalled();
+});
+
+it("second review finding 9: a guest link for a checkout already paid for shows that order", async () => {
+  mocks.user.mockReturnValue(null);
+  mocks.guestForOrder.mockResolvedValue({ state: "ended", paid: true });
+  await expect(render({ guestOrder: ORDER })).rejects.toThrow(`redirect:/order-placed?order=${ORDER}`);
+});
+
+it("second review finding 8: with nothing new to buy, a guest's newest live checkout opens with its own details", async () => {
+  mocks.user.mockReturnValue(null);
+  mocks.guest.mockResolvedValue([[OTHER], [ORDER]]);
+  mocks.guestForOrder.mockImplementation(async (id: string) =>
+    id === ORDER ? live([ORDER], { isCollection: true }) : { state: "ended" });
+
   await expect(render()).resolves.toContain("steps");
-  expect(mocks.inFlight).toHaveBeenCalledWith(null, [ORDER]);
+
+  expect(mocks.steps).toHaveBeenCalledWith(expect.objectContaining({
+    guestOrderId: ORDER, resume: expect.objectContaining({ shipping: { isCollection: true } }),
+  }));
 });

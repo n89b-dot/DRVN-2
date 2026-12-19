@@ -7,6 +7,7 @@ import {
   loadOffersNeedingAttention,
   loadUnreadMessages,
   loadUnreadNotificationCount,
+  readOfferAttentionByRole,
   readOffersNeedingAttention,
   readUnreadMessages,
 } from "./shell-counts";
@@ -101,6 +102,14 @@ it("offers needing attention: a failed read is null for a page that says it in w
   expect(await readOffersNeedingAttention(offersClient(failed, ok), "member")).toBeNull();
   expect(await readOffersNeedingAttention(offersClient(ok, failed), "member")).toBeNull();
   expect(await loadOffersNeedingAttention(offersClient(failed, ok), "member")).toBe(0);
+});
+
+it("second review finding 21: each side is counted on its own, and only the side that failed is unknown", async () => {
+  const ok = { count: 2, error: null };
+  const failed = { count: null, error: { message: "down" } };
+  expect(await readOfferAttentionByRole(offersClient(ok, { count: 1, error: null }), "member")).toEqual({ received: 2, made: 1 });
+  expect(await readOfferAttentionByRole(offersClient(failed, ok), "member")).toEqual({ received: null, made: 2 });
+  expect(await readOfferAttentionByRole(offersClient(ok, failed), "member")).toEqual({ received: 2, made: null });
 });
 
 it("expired offers create no attention badge: both counts take only offers with no expiry or one still ahead (review finding 16)", async () => {

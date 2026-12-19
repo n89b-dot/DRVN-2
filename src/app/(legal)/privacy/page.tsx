@@ -226,7 +226,7 @@ export default function PrivacyPage() {
             the parts you&apos;ve added.
           </li>
           <li>
-            <strong>Checkout without an account</strong> (drvn_guest_orders, 6 hours;
+            <strong>Checkout without an account</strong> (drvn_guest_orders_…, one for each checkout, 6 hours;
             drvn_checkout_identity, 24 hours) — lets this browser
             open the orders it just placed and finish an interrupted checkout. Signed, so they
             can&apos;t be forged.

@@ -14,7 +14,10 @@ export type Waiting = { count: string; rest: string; href: string };
 type Read = number | null;
 
 const KINDS = [
-  { key: "offers", one: "offer", rest: "waiting on you", href: "/offers", name: "offers", none: "no offers waiting" },
+  // Second review, finding 21: offers on their parts and counters on offers
+  // they made are answered on different sides of Offers.
+  { key: "offers", one: "offer", rest: "waiting on you", href: "/offers?role=received", name: "offers", none: "no offers waiting" },
+  { key: "counters", one: "counteroffer", rest: "to answer", href: "/offers?role=made", name: "counteroffers", none: "no counteroffers to answer" },
   { key: "questions", one: "question", rest: "to answer", href: "/listings", name: "questions", none: "no questions to answer" },
   {
     key: "toDispatch",
@@ -45,7 +48,7 @@ export type NeedsYou =
   | { state: "waiting"; items: Waiting[]; unchecked: string | null }
   | { state: "unchecked"; unchecked: string; clear: string | null };
 
-export function needsYou(counts: { offers: Read; questions: Read; toDispatch: Read }): NeedsYou {
+export function needsYou(counts: { offers: Read; counters: Read; questions: Read; toDispatch: Read }): NeedsYou {
   const items: Waiting[] = [];
   const failed: string[] = [];
   const clear: string[] = [];
