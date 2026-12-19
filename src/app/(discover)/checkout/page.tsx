@@ -9,14 +9,9 @@ import {
   ButtonLink,
   FieldHint,
   Foot,
-  Note,
-  ObjectRow,
   PageFrame,
   PageHead,
   PaymentModeNotice,
-  RowList,
-  RowMeta,
-  RowTitle,
   SectionLabel,
   SplitView,
   Statement,
@@ -27,12 +22,13 @@ import {
   loadCartSummary,
   loadCheckoutResume,
   loadCheckoutResumeForOrder,
+  loadGuestCheckoutForOrder,
   loadInFlightCheckout,
   loadOwnCheckoutHolds,
   type CartSummary,
   type CheckoutResume,
 } from "@/lib/checkout-data";
-import { readGuestOrders } from "@/lib/guest-checkout";
+import { readGuestReceipts } from "@/lib/guest-checkout";
 import { reportError } from "@/lib/monitoring";
 import { readCheckoutKey } from "@/lib/checkout-key";
 import { listSavedCards } from "@/lib/payments/customers";
@@ -45,6 +41,9 @@ import {
   CheckoutHeadline,
   CheckoutHeadlineLabel,
   CheckoutHeadlineTotal,
+  CheckoutLines,
+  CheckoutPartCount,
+  CheckoutSellersNote,
   CheckoutTotalRows,
   CheckoutTotalsProvider,
 } from "./checkout-totals-context";
@@ -59,9 +58,13 @@ export const metadata = { title: "Checkout - DRVN" };
 export default async function CheckoutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ order?: string | string[]; resume?: string | string[] }>;
+  searchParams: Promise<{
+    order?: string | string[];
+    guestOrder?: string | string[];
+    resume?: string | string[];
+  }>;
 }) {
-  const { order, resume: resumeNote } = await searchParams;
+  const { order, guestOrder, resume: resumeNote } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -69,41 +72,40 @@ export default async function CheckoutPage({
 
   // Review findings 10 and 11: one checkout is chosen, and everything on the
   // page — its parts, totals, delivery details and key — is that checkout's.
-  const selection = await selectCheckout(user?.id ?? null, order);
+  const selection = await selectCheckout(user?.id ?? null, order, guestOrder);
   if (selection.kind === "empty") redirect("/cart");
   if (selection.kind === "recovery-error") {
-    return <RecoveryError retryHref={selection.retry ? checkoutHref(order) : null} />;
+    return <RecoveryError retryHref={selection.retry ? checkoutHref(order, guestOrder) : null} guest={!user} />;
   }
   const { cart, key: idempotencyKey } = selection;
-  const resume = selection.kind === "resume" ? selection.resume : null;
-  const byOrderId = selection.kind === "resume" ? selection.orderId : undefined;
+  const held = selection.kind === "resume" ? selection : null;
+  const resume = held?.resume ?? null;
 
   // Guest checkout remains available outside the controlled-beta rollout.
   const savedCards = user ? await listSavedCards(user.id).catch(() => []) : [];
 
   return (
     <PageFrame width="wide" className="pb-10">
+      <CheckoutTotalsProvider cart={cart} orderIds={held?.orderIds}>
       <PageHead task>
         <SectionLabel>
-          Secure checkout · {cart.lines.length} part{cart.lines.length === 1 ? "" : "s"}
+          Secure checkout · <CheckoutPartCount />
         </SectionLabel>
         <Statement>Nearly yours.</Statement>
       </PageHead>
 
-      {/* A restarted checkout reserved its parts but stopped before payment
-          (e.g. its delivery plan couldn't be finished): this is that
-          checkout, and continuing retries it. A fixed code, never query text. */}
-      {byOrderId && resumeNote === "incomplete" && (
+      {/* A checkout that reserved its parts but stopped before payment (e.g.
+          its delivery plan couldn't be finished, or what it holds couldn't be
+          read back): this is that checkout, and continuing retries it. A
+          fixed code, never query text. */}
+      {held?.linked && resumeNote === "incomplete" && (
         <div className="mb-4">
-          <Alert ico="!" role="alert" title="Your checkout restarted, but didn't reach payment">
+          <Alert ico="!" role="alert" title="Your checkout didn't reach payment">
             Its parts are held for you. Continue with these details to try again. Nothing was charged.
           </Alert>
         </div>
       )}
 
-      <CheckoutTotalsProvider
-        base={{ goodsCents: cart.goodsCents, flatShippingCents: cart.shippingCents, quotedLines: cart.drvnLines.length }}
-      >
       <SplitView
         aside={
             <aside className="max-lg:hidden" aria-label="Order summary">
@@ -111,29 +113,10 @@ export default async function CheckoutPage({
                 {/* The total once, with its parts under it, then the lines. */}
                 <CheckoutHeadline />
                 <div className="mt-4">
-                  <CheckoutTotalRows goodsCents={cart.goodsCents} />
+                  <CheckoutTotalRows />
                 </div>
-                {cart.sellerCount > 1 && (
-                  <Note>
-                    This basket covers {cart.sellerCount} sellers, so it becomes {cart.sellerCount}{" "}
-                    separate orders — one payment.
-                  </Note>
-                )}
-                <RowList className="mt-4">
-                  {cart.lines.map((line) => (
-                    <ObjectRow
-                      key={line.id}
-                      className="cartline"
-                      media={{ src: line.coverUrl ?? undefined, alt: line.title }}
-                      actions={<b>{formatPrice(line.priceCents)}</b>}
-                    >
-                      <span className="min-w-0">
-                        <RowTitle as="span" className="cartline__name">{line.title}</RowTitle>
-                        <RowMeta as="span" className="block">From {line.sellerName}</RowMeta>
-                      </span>
-                    </ObjectRow>
-                  ))}
-                </RowList>
+                <CheckoutSellersNote />
+                <CheckoutLines photos />
                 <PaymentModeNotice live={paymentsAreLive()} />
                 <FieldHint className="mt-3">
                   By placing this order you agree to DRVN&apos;s{" "}
@@ -176,25 +159,11 @@ export default async function CheckoutPage({
                 </span>
               </summary>
               <div className="ordersum__body">
-                <RowList>
-                  {cart.lines.map((line) => (
-                    <ObjectRow key={line.id} actions={<b>{formatPrice(line.priceCents)}</b>}>
-                      <span className="min-w-0">
-                        <RowTitle as="span" className="block truncate">{line.title}</RowTitle>
-                        <RowMeta as="span" className="block">From {line.sellerName}</RowMeta>
-                      </span>
-                    </ObjectRow>
-                  ))}
-                </RowList>
+                <CheckoutLines />
                 <div className="mt-3">
-                  <CheckoutTotalRows goodsCents={cart.goodsCents} />
+                  <CheckoutTotalRows />
                 </div>
-                {cart.sellerCount > 1 && (
-                  <Note>
-                    This basket covers {cart.sellerCount} sellers, so it becomes {cart.sellerCount}{" "}
-                    separate orders — one payment.
-                  </Note>
-                )}
+                <CheckoutSellersNote />
               </div>
             </details>
           </Block>
@@ -202,7 +171,10 @@ export default async function CheckoutPage({
           <CheckoutSteps
             idempotencyKey={idempotencyKey}
             resume={resume}
-            orderId={byOrderId}
+            orderId={held?.orderId}
+            guestOrderId={held?.guestOrderId}
+            orderIds={held?.orderIds}
+            linked={held?.linked}
             needsEmail={!user}
             // A resumed checkout keeps the delivery it was started with; a
             // fresh one offers what its own parts allow (finding 10).
@@ -253,10 +225,20 @@ export default async function CheckoutPage({
 type CheckoutSelection =
   /** The cart's own eligible parts, as a new checkout with a new key. */
   | { kind: "fresh"; cart: CartSummary; key: string }
-  /** A member's live checkout: its own orders and its own details. */
-  | { kind: "resume"; cart: CartSummary; key: string; resume: CheckoutResume; orderId?: string }
-  /** A guest's live checkout, from this browser's signed receipt. */
-  | { kind: "guest-resume"; cart: CartSummary; key: string }
+  /** A live checkout: its own orders, all of them, and its own details. */
+  | {
+      kind: "resume";
+      cart: CartSummary;
+      key: string;
+      resume: CheckoutResume;
+      orderIds: string[];
+      /** A member's, reopened by this order of it. */
+      orderId?: string;
+      /** A guest's, reopened by this order of it and this browser's receipt. */
+      guestOrderId?: string;
+      /** The address names this checkout, so it can't turn into another. */
+      linked?: boolean;
+    }
   | { kind: "recovery-error"; retry: boolean }
   | { kind: "empty" };
 
@@ -264,15 +246,20 @@ type CheckoutSelection =
  * Which checkout this page is (review findings 10 and 11), in this order:
  *  1. `?order=` opens that checkout, verified as the member's and still
  *     live, or says it can't be reopened; signed out, it asks to sign in
- *     and comes back here. It never redirects anywhere else.
+ *     and comes back here. `?guestOrder=` does the same for a guest, by this
+ *     browser's receipt for it. Neither redirects to another checkout.
  *  2. Parts in the cart that can be bought now: a new checkout of exactly
  *     those, with a new key and none of an earlier checkout's details.
  *  3. The member's checkout this browser started (its remembered key).
  *  4. The member's newest held cart checkout, verified before redirecting
  *     to it, so the redirect can't come back here.
- *  5. A guest's checkout named by this browser's signed receipt.
+ *  5. A guest's newest live checkout that this browser has a receipt for.
  */
-async function selectCheckout(userId: string | null, order: string | string[] | undefined): Promise<CheckoutSelection> {
+async function selectCheckout(
+  userId: string | null,
+  order: string | string[] | undefined,
+  guestOrder: string | string[] | undefined
+): Promise<CheckoutSelection> {
   const rememberedKey = await readCheckoutKey();
 
   if (order !== undefined) {
@@ -282,9 +269,17 @@ async function selectCheckout(userId: string | null, order: string | string[] | 
     if (!userId) redirect(`/login?next=${encodeURIComponent(`/checkout?order=${order}`)}`);
     const lookup = await loadCheckoutResumeForOrder(userId, order);
     if (lookup.state !== "live") return { kind: "recovery-error", retry: lookup.state === "error" };
-    const cart = await loadInFlightCheckout(userId, lookup.attempt.orderIds);
+    const { orderIds, listingIds, resume } = lookup.attempt;
+    const cart = await loadInFlightCheckout(userId, orderIds, listingIds);
     if (!cart?.lines.length) return { kind: "recovery-error", retry: true };
-    return { kind: "resume", cart, key: rememberedKey ?? randomUUID(), resume: lookup.attempt.resume, orderId: order };
+    return { kind: "resume", cart, key: rememberedKey ?? randomUUID(), resume, orderIds, orderId: order, linked: true };
+  }
+  if (guestOrder !== undefined) {
+    if (userId || !isOrderId(guestOrder)) return { kind: "recovery-error", retry: false };
+    const selection = await guestCheckout(guestOrder);
+    if (selection.kind === "ended" && selection.paid) redirect(`/order-placed?order=${guestOrder}`);
+    if (selection.kind === "resume") return { ...selection, linked: true };
+    return selection.kind === "recovery-error" ? selection : { kind: "recovery-error", retry: false };
   }
 
   let fresh: CartSummary;
@@ -304,9 +299,10 @@ async function selectCheckout(userId: string | null, order: string | string[] | 
     const remembered = await loadCheckoutResume(userId, rememberedKey);
     if (remembered.state === "error") return { kind: "recovery-error", retry: true };
     if (remembered.state === "live" && rememberedKey) {
-      const cart = await loadInFlightCheckout(userId, remembered.attempt.orderIds);
+      const { orderIds, listingIds, resume } = remembered.attempt;
+      const cart = await loadInFlightCheckout(userId, orderIds, listingIds);
       if (!cart?.lines.length) return { kind: "recovery-error", retry: true };
-      return { kind: "resume", cart, key: rememberedKey, resume: remembered.attempt.resume };
+      return { kind: "resume", cart, key: rememberedKey, resume, orderIds };
     }
     // Walk-through issue 2: back from the payment step, or on another
     // device: carry on with the member's own held cart checkout, by its
@@ -323,17 +319,35 @@ async function selectCheckout(userId: string | null, order: string | string[] | 
     return holds.length ? { kind: "recovery-error", retry: false } : { kind: "empty" };
   }
 
-  const receipt = await readGuestOrders();
-  const cart = receipt.length ? await loadInFlightCheckout(null, receipt) : null;
-  return cart?.lines.length ? { kind: "guest-resume", cart, key: rememberedKey ?? randomUUID() } : { kind: "empty" };
+  // Newest first: the one just started, else an earlier one still held.
+  for (const [orderId] of await readGuestReceipts()) {
+    const selection = await guestCheckout(orderId);
+    if (selection.kind !== "ended") return selection;
+  }
+  return { kind: "empty" };
 }
 
-function checkoutHref(order: string | string[] | undefined): string {
-  return typeof order === "string" && isOrderId(order) ? `/checkout?order=${order}` : "/checkout";
+/** The guest checkout holding `orderId`, whole and still live, or why not. */
+async function guestCheckout(
+  orderId: string
+): Promise<Extract<CheckoutSelection, { kind: "resume" | "recovery-error" }> | { kind: "ended"; paid?: true }> {
+  const lookup = await loadGuestCheckoutForOrder(orderId);
+  if (lookup.state === "error") return { kind: "recovery-error", retry: true };
+  if (lookup.state !== "live") return { kind: "ended", paid: lookup.state === "ended" ? lookup.paid : undefined };
+  const { orderIds, listingIds, resume } = lookup.attempt;
+  const cart = await loadInFlightCheckout(null, orderIds, listingIds);
+  if (!cart?.lines.length) return { kind: "recovery-error", retry: true };
+  return { kind: "resume", cart, key: randomUUID(), resume, orderIds, guestOrderId: orderId };
+}
+
+function checkoutHref(order: string | string[] | undefined, guestOrder: string | string[] | undefined): string {
+  if (typeof order === "string" && isOrderId(order)) return `/checkout?order=${order}`;
+  if (typeof guestOrder === "string" && isOrderId(guestOrder)) return `/checkout?guestOrder=${guestOrder}`;
+  return "/checkout";
 }
 
 /** Review finding 11: said once, never a redirect back to itself. */
-function RecoveryError({ retryHref }: { retryHref: string | null }) {
+function RecoveryError({ retryHref, guest }: { retryHref: string | null; guest: boolean }) {
   return (
     <PageFrame className="pb-10">
       <PageHead task>
@@ -346,21 +360,26 @@ function RecoveryError({ retryHref }: { retryHref: string | null }) {
         title="Nothing new was charged"
         after={
           <div className="mt-3 flex flex-wrap gap-3">
-            <ButtonLink href="/orders?view=purchases" variant="live">
-              Your orders
-            </ButtonLink>
+            {/* A guest has no orders page: their cart shows what is held. */}
+            {!guest && (
+              <ButtonLink href="/orders?view=purchases" variant="live">
+                Your orders
+              </ButtonLink>
+            )}
             {retryHref && (
-              <ButtonLink href={retryHref} variant="ghost">
+              <ButtonLink href={retryHref} variant={guest ? "live" : "ghost"}>
                 Try again
               </ButtonLink>
             )}
-            <ButtonLink href="/cart" variant="ghost">
+            <ButtonLink href="/cart" variant={guest && !retryHref ? "live" : "ghost"}>
               Back to cart
             </ButtonLink>
           </div>
         }
       >
-        Check your orders before trying to pay again.
+        {guest
+          ? "Your cart shows any parts still held for you."
+          : "Check your orders before trying to pay again."}
       </Alert>
     </PageFrame>
   );
