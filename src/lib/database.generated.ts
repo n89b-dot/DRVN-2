@@ -7205,6 +7205,10 @@ export type Database = {
         }
         Returns: string
       }
+      claim_lapsed_holds: {
+        Args: { p_except_buyer?: string; p_listings: string[] }
+        Returns: Json
+      }
       claim_listing_creation: {
         Args: { p_payload_hash: string; p_request: string }
         Returns: Json

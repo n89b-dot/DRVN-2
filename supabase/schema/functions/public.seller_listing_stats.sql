@@ -8,7 +8,8 @@ CREATE OR REPLACE FUNCTION public.seller_listing_stats(p_seller uuid, p_register
 AS $function$
   with base as (
     select
-      l.id, l.title, l.part_number, l.price_cents, l.status, l.view_count,
+      l.id, l.title, l.part_number, l.price_cents,
+      case when l.status = 'reserved' and l.reserved_until < now() then 'active' else l.status end as status, l.view_count,
       l.created_at, l.source_car_id,
       (select li.url from listing_images li
         where li.listing_id = l.id

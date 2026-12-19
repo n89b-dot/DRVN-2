@@ -30,6 +30,7 @@ import { liveViewTotal } from "@/lib/seller-page-reads";
 import { loadAgentNeedsCount, readOfferAttentionByRole } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { reportError } from "@/lib/monitoring";
+import { statusNow } from "@/lib/checkout-hold";
 import { agentTabOpen } from "@/lib/agent/beta";
 import { OpenAgentButton } from "@/features/agent/open-agent-button";
 
@@ -85,7 +86,7 @@ export default async function SellingPage() {
     supabase
       .from("listings")
       .select(
-        "id, title, price_cents, status, shipping_cents, shipping_mode, allows_collection, listing_images(url, position), source_car:cars!listings_source_car_id_fkey(year, make, model)",
+        "id, title, price_cents, status, reserved_until, shipping_cents, shipping_mode, allows_collection, listing_images(url, position), source_car:cars!listings_source_car_id_fkey(year, make, model)",
       )
       .eq("seller_id", user.id)
       .in("status", ["active", "draft", "paused", "reserved"])
@@ -141,7 +142,7 @@ export default async function SellingPage() {
     id: l.id,
     title: l.title,
     price: formatPrice(l.price_cents),
-    status: l.status,
+    status: statusNow(l),
     cover:
       [...(l.listing_images ?? [])].sort((a, b) => a.position - b.position)[0]?.url ?? null,
     delivery: deliveryLabel(l),

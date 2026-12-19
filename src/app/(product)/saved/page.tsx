@@ -176,7 +176,7 @@ export default async function SavedPage({
     pagePartIds.length
       ? supabase
           .from("listings")
-          .select("id, title, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, status, part_number, seller_id, source_car_id")
+          .select("id, title, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, status, reserved_until, part_number, seller_id, source_car_id")
           .in("id", pagePartIds)
       : Promise.resolve({ data: [], error: null }),
     carIds.length
