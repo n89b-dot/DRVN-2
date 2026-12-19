@@ -27,7 +27,7 @@ import {
 import { StatusChip, type StatusTone } from "@/components/commerce";
 import { getCartIds } from "@/lib/cart";
 import { loadOwnCheckoutHolds, type CheckoutHold } from "@/lib/checkout-data";
-import { reservationHoldEndsAt } from "@/lib/checkout-hold";
+import { reservationHoldEndsAt, statusNow } from "@/lib/checkout-hold";
 import { dayTimeIn } from "@/lib/format";
 import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
@@ -110,7 +110,7 @@ export default async function CartPage({
     ? await supabase
         .from("listings")
         .select(
-          "id, title, price_cents, shipping_cents, shipping_mode, allows_collection, currency, status, seller_id"
+          "id, title, price_cents, shipping_cents, shipping_mode, allows_collection, currency, status, reserved_until, seller_id"
         )
         .in("id", ids)
     : { data: [], error: null };
@@ -131,7 +131,7 @@ export default async function CartPage({
   // be bought, so it says so here rather than at the checkout form.
   const unpaidSellers = await sellersNotTakingPayment(
     (listings ?? [])
-      .filter((l) => l.status === "active" && l.seller_id !== user?.id)
+      .filter((l) => statusNow(l) === "active" && l.seller_id !== user?.id)
       .map((l) => l.seller_id)
   );
 
@@ -157,12 +157,14 @@ export default async function CartPage({
       invalid.push({ id, title: listing.title, reason: "This is your own listing" });
       continue;
     }
-    if (listing.status !== "active") {
+    // Held by someone else's checkout past its time: for sale again.
+    const status = statusNow(listing);
+    if (status !== "active") {
       invalid.push({
         id,
         title: listing.title,
-        reason: UNAVAILABLE_REASONS[listing.status] ?? "No longer available",
-        tone: REASON_TONES[listing.status],
+        reason: UNAVAILABLE_REASONS[status] ?? "No longer available",
+        tone: REASON_TONES[status],
       });
       continue;
     }

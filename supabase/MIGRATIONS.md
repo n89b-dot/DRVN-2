@@ -49,6 +49,22 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 28 — a checkout hold past its end is given back to the next buyer at once
+
+`20261228100000_release_lapsed_holds.sql`. Adds `public.claim_lapsed_holds(uuid[], uuid)`, for the server only. Restates `public.seller_register_tally`, `public.seller_listing_stats` and `public.garage_car_stats` with the same signatures, columns, order and grants, and the trigger `listings_touch_updated_at`. Changes no row.
+
+The part a checkout held was given back only by the expiry jobs, up to about 15 minutes after the hold ended. Now the next buyer's own request (a checkout, an offer, or an offer accepted), or the seller's (a save, a status change, a withdrawal or a delete), claims the expiry of the checkouts holding the part past `reserved_until`, with the other orders of the same basket, and finishes each through the unchanged `finish_reservation_expiry`: the old payment is cancelled first, or settled if it went through, and the locks are taken in the same order. It shares the jobs' queue row and lease, so an expiry is never done twice. The jobs stay as the sweep.
+
+Selling's register, its counts and the garage's read such a part as for sale. Giving a part back no longer moves the listing's version, so a seller's form opened once the hold had ended still saves. A checkout reserving the part still moves it, so a form from before that must be reloaded, as before.
+
+`supabase/tests/lapsed_hold_release_guard.sql`.
+
+**Order with the app:** this migration first. The app that calls it is in the same pull request; until the function exists a lapsed part stays held until the sweep, and the buyer is told to try again in a few minutes.
+
+| File | Applied to |
+| --- | --- |
+| `20261228100000_release_lapsed_holds.sql` | not applied |
+
 ## December 27 — a counted view is not a change to the listing
 
 `20261227110000_views_keep_listing_version.sql`. Replaces one trigger, `listings_touch_updated_at`, with the same trigger and a condition: it stays out when the update changes `view_count`. Adds no function and changes no row.

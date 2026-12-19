@@ -25,6 +25,7 @@ import {
   TileHead,
 } from "@/components/ui";
 import type { ModItem, ModOrigin, ModStatus } from "@/lib/database.types";
+import { statusNow } from "@/lib/checkout-hold";
 import { dayIn } from "@/lib/format";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import {
@@ -277,8 +278,8 @@ export function ModsEditor({
   initialRevision: string;
   /** The brand a stock part is listed under. */
   carMake: string | null;
-  /** `linked_listing` is the linked listing's status, embedded by the caller. */
-  initialMods: (ModItem & { linked_listing?: { status: string } | null })[];
+  /** `linked_listing` is the linked listing's status and hold, embedded by the caller. */
+  initialMods: (ModItem & { linked_listing?: { status: string; reserved_until: string | null } | null })[];
   /** An agent's draft (A3c "Update my build", A3d "Paste your build"), from Edit: filled in, unsaved. */
   draft?: BuildDraft | BuildList | null;
 }) {
@@ -294,7 +295,7 @@ export function ModsEditor({
       confidence: m.confidence,
       raw_text: m.raw_text ?? "",
       linked_listing_id: m.linked_listing_id,
-      linked_status: m.linked_listing?.status ?? null,
+      linked_status: m.linked_listing ? statusNow(m.linked_listing) : null,
       status: m.status,
       removed_at: m.removed_at,
       bought: Boolean(m.source_order_item_id),

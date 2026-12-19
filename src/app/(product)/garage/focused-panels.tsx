@@ -1,6 +1,7 @@
 
 import Link from "next/link";
 
+import { statusNow } from "@/lib/checkout-hold";
 import { ListingRow, PartCard, PartGrid } from "@/components/commerce";
 import {
   Block,
@@ -62,7 +63,7 @@ export async function GarageCarOverview({
   const [listingsRead, partsForIt] = await Promise.all([
     supabase
       .from("listings")
-      .select("id, title, price_cents, status")
+      .select("id, title, price_cents, status, reserved_until")
       .eq("source_car_id", sheet.id)
       .in("status", ["active", "reserved"])
       .order("created_at", { ascending: false })
@@ -82,7 +83,7 @@ export async function GarageCarOverview({
   ]);
   // A failed read says so with Try again, never "Nothing listed off this
   // car" (round 9, finding 20).
-  const listings = listingsRead.data;
+  const listings = listingsRead.data?.map((l) => ({ ...l, status: statusNow(l) })) ?? null;
   const listingsUnread = Boolean(listingsRead.error);
   if (listingsUnread) reportError("[garage] this car's parts for sale failed to load", listingsRead.error);
   const listingIds = (listings ?? []).map((l) => l.id);
@@ -254,7 +255,7 @@ export async function GarageCarParts({ sheet }: { sheet: GarageSheet }) {
     // listing was paused, withdrawn or taken down must still be found.
     supabase
       .from("listings")
-      .select("id, title, price_cents, status")
+      .select("id, title, price_cents, status, reserved_until")
       .eq("source_car_id", sheet.id)
       .order("created_at", { ascending: false }),
     supabase
@@ -266,7 +267,7 @@ export async function GarageCarParts({ sheet }: { sheet: GarageSheet }) {
   ]);
   // RR-11: an empty tab says "nothing came off and nothing is listed". A
   // failed read must never say that; it is a failed page with Try again.
-  const listings = requiredRead(listingsResult, "this car's listings");
+  const listings = requiredRead(listingsResult, "this car's listings")?.map((l) => ({ ...l, status: statusNow(l) }));
   const removedMods = requiredRead(removedModsResult, "the parts that came off this car");
 
   // For sale = active + reserved: the same two states the garage counts as

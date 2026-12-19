@@ -2,6 +2,7 @@ import type { ShippingDetails } from "@/features/commerce/action-types";
 import type { Json } from "@/lib/database.types";
 import { getCartIds, MAX_CART_ITEMS } from "@/lib/cart";
 import { cartCheckoutRequestKey } from "@/lib/checkout-key";
+import { holdLapsed, statusNow } from "@/lib/checkout-hold";
 import { readGuestReceiptForOrder, readGuestReceipts } from "@/lib/guest-checkout";
 import { sellersNotTakingPayment } from "@/lib/payments/connect";
 import { platformFeeCents } from "@/lib/payments/fee";
@@ -412,6 +413,10 @@ export async function loadOwnCheckoutHolds(userId: string | null): Promise<Map<s
     for (const item of order.order_items ?? []) {
       if (!item.listing_id || holds.has(item.listing_id)) continue;
       const listing = Array.isArray(item.listings) ? item.listings[0] : item.listings;
+      // An accepted offer's checkout is refused once its hold is past its end
+      // (freeze_accepted_offer_checkout), so it holds nothing for them. A
+      // cart checkout can still be finished until the part is given back.
+      if (kind === "offer" && holdLapsed({ status: "reserved", reserved_until: listing?.reserved_until })) continue;
       holds.set(item.listing_id, {
         kind,
         orderId: order.id,
@@ -426,13 +431,14 @@ export async function loadOwnCheckoutHolds(userId: string | null): Promise<Map<s
 
 /** A listing row as checkout reads it under the buyer's own permissions. */
 const CHECKOUT_LISTING_COLUMNS =
-  "id, title, price_cents, shipping_cents, allows_collection, shipping_mode, currency, status, seller_id, weight_oz, length_in, width_in, height_in" as const;
+  "id, title, price_cents, shipping_cents, allows_collection, shipping_mode, currency, status, reserved_until, seller_id, weight_oz, length_in, width_in, height_in" as const;
 
 /**
  * Review finding 9: the one definition of what a checkout can buy, used by
  * the checkout page's summary, the shipping quotes, the fulfilment plan and
  * the reservation. A part is eligible when the buyer can read it, it is
- * active, it isn't their own, and its seller can take payment. Read with the
+ * active (or held by a checkout past its time, which `releaseLapsedHolds` gives
+ * back before it is reserved), it isn't their own, and its seller can take payment. Read with the
  * visitor's own client (review finding 1). A failed read throws: checkout
  * stops rather than guess (the database checks again when it reserves).
  */
@@ -446,7 +452,11 @@ export async function readCheckoutListings(
   const { data, error } = await reader.from("listings").select(CHECKOUT_LISTING_COLUMNS).in("id", requested);
   if (error) throw new Error("Could not read the checkout's parts");
   const rows = new Map((data ?? []).map((listing) => [listing.id, listing]));
-  const live = (data ?? []).filter((listing) => listing.status === "active" && listing.seller_id !== buyerId);
+  // Their own cart checkout, though past its time, is still finished as itself.
+  const ownHolds = (data ?? []).some((listing) => holdLapsed(listing)) ? await loadOwnCheckoutHolds(buyerId) : null;
+  const live = (data ?? []).filter(
+    (listing) => statusNow(listing) === "active" && listing.seller_id !== buyerId && !ownHolds?.has(listing.id)
+  );
   const unpaid = await sellersNotTakingPayment(live.map((listing) => listing.seller_id), { strict: true });
   const eligible = requested.flatMap((id) => {
     const listing = rows.get(id);
