@@ -51,8 +51,8 @@ export type OrderEmailFacts = {
   buyer: boolean;
   /** True when the "refund" is a card dispute the buyer's bank decided against the sale: the bank returns the money, DRVN does not. */
   chargebackLost: boolean;
-  /** For a payment that arrived after its checkout had ended (orders.refund_cause late_capture): whether it is back with the buyer (`lateCaptureState`). Only the buyer is emailed. */
-  lateCaptureRefund?: "pending" | "refunded" | null;
+  /** True for a payment that arrived after its checkout had ended (orders.refund_cause late_capture). Only the buyer is emailed. */
+  lateCaptureRefund?: boolean;
   /** True when the dispute on the order is a card dispute raised through the buyer's bank, not a problem reported on DRVN. */
   cardDispute: boolean;
   /** Everything refunded on the order so far. */
@@ -74,6 +74,17 @@ export type OrderEmailFacts = {
   /** What the buyer paid for shipping. */
   shippingCents?: number;
 };
+
+/**
+ * Third review, finding 8: an order's recorded cause says why it was
+ * refunded, never that the money is still back: a provider can fail a refund
+ * after it settled, which takes its cents off the order again. So every email
+ * about a whole refund DRVN makes waits for the balance. A card dispute the
+ * bank decided is the bank's money to return, not a refund of ours.
+ */
+export function refundIncomplete(kind: OrderEmailKind, facts: Pick<OrderEmailFacts, "chargebackLost" | "refundedCents" | "totalCents">): boolean {
+  return kind === "order_refunded" && !facts.chargebackLost && facts.refundedCents < facts.totalCents;
+}
 
 export type RenderedEmail = { subject: string; text: string; html: string };
 
@@ -207,11 +218,11 @@ function body(kind: OrderEmailKind, facts: OrderEmailFacts): Body {
         lines: [`DRVN support made a change to order ${ref} (${item}).`, "Open the order to see what changed."],
       };
     case "order_refunded":
+      // No caller can say money is back that isn't.
+      if (refundIncomplete(kind, facts)) throw new Error("The refund is not complete");
       // Review finding 3: a payment that arrived after checkout had ended,
       // returned. There was never a sale to refund.
       if (facts.lateCaptureRefund) {
-        // Second review, finding 11: no caller can say money is back that isn't.
-        if (facts.lateCaptureRefund !== "refunded") throw new Error("The refund is not complete");
         return {
           subject: `Your payment for order ${ref} was refunded`,
           lines: [`Your payment for ${item} arrived after checkout ended.`, "It was returned to the card you used; banks usually show it within 5–10 business days."],

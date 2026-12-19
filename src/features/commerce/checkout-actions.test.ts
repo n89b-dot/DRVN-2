@@ -1192,6 +1192,7 @@ it("guest DRVN checkout resumes after a reload: replays the frozen fulfilment, n
       buyer_id: "guest-buyer-1",
       request_fingerprint: { ids: ["55555555-5555-4555-8555-0000000000a1"], shipping: { "55555555-5555-4555-8555-0000000000a1": 500 } },
       result: { orders: [{ order_id: "order-1", seller_id: "seller-1", currency: "USD", subtotal_cents: 5000, shipping_cents: 500, platform_fee_cents: 550, total_cents: 5500, listing_ids: ["55555555-5555-4555-8555-0000000000a1"] }], skipped: [] },
+      checkout_context: { version: 1, shipping, destinationHash: "destination-hash", quoteIds: { "55555555-5555-4555-8555-0000000000a1": "quote-guest" } },
     },
     error: null,
   });
@@ -1224,28 +1225,108 @@ it("guest DRVN checkout resumes after a reload: replays the frozen fulfilment, n
   expect(mocks.rememberKey).toHaveBeenCalledWith(FORM_KEY);
 });
 
-it("guest resume fails closed, charging nothing, when its frozen DRVN quote can't be recovered", async () => {
+it.each([
+  // A quote at another amount is not the one this attempt reserved at.
+  ["at another amount", { consumed_order_id: "order-1", amount_cents: 900 }],
+  ["another order has used", { consumed_order_id: "order-of-someone-else" }],
+  ["the attempt wasn't started with", { id: "another-quote", consumed_order_id: "order-1" }],
+])("guest resume fails closed, charging nothing, when its DRVN quote is one %s", async (_, differs) => {
   asGuest();
   mocks.attemptRead.mockResolvedValue({
     data: {
       buyer_id: "guest-buyer-1",
       request_fingerprint: { ids: ["55555555-5555-4555-8555-0000000000a1"], shipping: { "55555555-5555-4555-8555-0000000000a1": 500 } },
-      result: { orders: [{ order_id: "order-1" }], skipped: [] },
+      result: { orders: [{ order_id: "order-1", listing_ids: ["55555555-5555-4555-8555-0000000000a1"] }], skipped: [] },
+      checkout_context: { version: 1, quoteIds: { "55555555-5555-4555-8555-0000000000a1": "quote-guest" } },
     },
     error: null,
   });
   mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: "order-1", status: "pending" }], error: null });
-  // A quote consumed at another amount is not this attempt's.
-  mocks.quotesRead.mockResolvedValue({ data: [{ ...buyerlessQuote, consumed_order_id: "order-1", amount_cents: 900 }], error: null });
+  mocks.quotesRead.mockResolvedValue({ data: [{ ...buyerlessQuote, ...differs }], error: null });
   const form = cartCheckoutForm();
   form.set("email", "guest@example.com");
   form.set("age_confirmed", "yes");
 
   const result = await checkoutCart({}, form);
 
-  expect(result.error).toContain("Nothing was charged");
+  expect(result.error).toContain("we couldn't recover its delivery details. Nothing was charged");
   expect(mocks.purchaseBegin).not.toHaveBeenCalled();
   expect(mocks.createPayment).not.toHaveBeenCalled();
+});
+
+/** The attempt purchase_begin keeps for what it was just called with. */
+function savedAttempt(result: unknown) {
+  const begun = mocks.purchaseBegin.mock.calls.at(-1)![0] as Record<string, unknown>;
+  return {
+    data: {
+      buyer_id: begun.p_buyer_id,
+      idempotency_key: begun.p_idempotency_key,
+      checkout_request_key: begun.p_checkout_request_key ?? null,
+      request_fingerprint: { ids: begun.p_listing_ids, shipping: begun.p_shipping_overrides ?? {} },
+      checkout_context: begun.p_checkout_context,
+      result,
+    },
+    error: null,
+  };
+}
+
+// Third review, finding 5: the order is reserved, then a write fails.
+it.each([
+  ["the delivery details weren't written, so its quote is still unused", () => mocks.shipWrite.mockResolvedValueOnce({ error: { message: "write failed" } }), null],
+  ["the delivery plan stopped before its quote was used", () => vi.mocked(freezeOrderShipping).mockRejectedValueOnce(new Error("lost")), null],
+  ["the delivery plan stopped after its quote was used", () => vi.mocked(freezeOrderShipping).mockRejectedValueOnce(new Error("lost")), "order-1"],
+])("third review finding 5: a guest's retry finishes the held order when %s", async (_, fail, consumed) => {
+  asGuest();
+  const quotes = new Map([[PAGE_PARTS[0], buyerlessQuote]]);
+  mocks.plan.mockResolvedValue({ plan: { overrides: { [PAGE_PARTS[0]]: 500 }, quotes } });
+  fail();
+  expect((await checkoutCart({}, guestForm())).error).toContain("Nothing was charged");
+  expect(mocks.createPayment).not.toHaveBeenCalled();
+
+  mocks.attemptRead.mockResolvedValue(savedAttempt((await mocks.purchaseBegin.mock.results[0].value).data));
+  mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: "order-1", status: "pending" }], error: null });
+  const stored = { ...buyerlessQuote, consumed_order_id: consumed };
+  mocks.quotesRead.mockImplementation(async (column: string, ids: string[]) => ({ data: column === "id" && ids.includes(stored.id) ? [stored] : [], error: null }));
+  mocks.shipWrite.mockClear();
+
+  const result = await checkoutCart({}, guestForm());
+
+  expect(result.payment?.clientSecret).toBe("secret");
+  expect(mocks.plan).toHaveBeenCalledTimes(1);
+  expect(mocks.purchaseBegin.mock.calls[1]).toEqual(mocks.purchaseBegin.mock.calls[0].map((args) => ({ ...(args as object), p_checkout_context: undefined })));
+  // Both writes are made again, with the service that was chosen.
+  expect(mocks.shipWrite).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(freezeOrderShipping)).toHaveBeenLastCalledWith(
+    expect.anything(), [expect.objectContaining({ order_id: "order-1" })], new Map([[PAGE_PARTS[0], stored]]),
+  );
+});
+
+// Third review, finding 4: asked for a DRVN-shipped part and a flat-rate one;
+// the first was gone by the time anything was reserved.
+it("third review finding 4: a guest's retry ignores the rated part its checkout skipped, for its quote and for its hold", async () => {
+  asGuest();
+  const [skippedPart, heldPart] = PAGE_PARTS;
+  mocks.cartIds.mockResolvedValue(PAGE_PARTS);
+  mocks.plan.mockResolvedValue({ plan: { overrides: { [skippedPart]: 500 }, quotes: new Map([[skippedPart, buyerlessQuote]]) } });
+  const begun = {
+    orders: [{ order_id: "order-1", seller_id: "seller-1", currency: "USD", subtotal_cents: 5000, shipping_cents: 500, platform_fee_cents: 550, total_cents: 5500, listing_ids: [heldPart] }],
+    skipped: [{ listing_id: skippedPart, reason: "unavailable" }],
+  };
+  mocks.purchaseBegin.mockResolvedValue({ data: begun, error: null });
+  await checkoutCart({}, guestForm());
+  mocks.attemptRead.mockResolvedValue(savedAttempt(begun));
+  mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: "order-1", status: "pending" }], error: null });
+  // Its quote is gone, as it would be once it expires.
+  mocks.quotesRead.mockResolvedValue({ data: [], error: null });
+
+  const result = await checkoutCart({}, guestForm());
+
+  expect(result.payment?.breakdown?.lines.map((line) => line.id)).toEqual([heldPart]);
+  // Another guest may be buying the skipped part by now: it isn't asked for.
+  expect(mocks.guestAdmit.mock.calls[0][0]).toMatchObject({ p_listing_ids: PAGE_PARTS });
+  expect(mocks.guestAdmit.mock.calls[1][0]).toMatchObject({ p_listing_ids: [heldPart] });
+  // purchase_begin still sees the request it recorded, word for word.
+  expect(mocks.purchaseBegin.mock.calls[1][0]).toMatchObject({ p_listing_ids: PAGE_PARTS, p_shipping_overrides: { [skippedPart]: 500 } });
 });
 
 // OS-W17 follow-up (GPT P2): "Finish checkout" on another device. /checkout
@@ -1603,34 +1684,52 @@ it("second review finding 10: an unchanged checkout still resumes beside a full 
 
 // Second review finding 5: the payment step describes what was reserved, or
 // isn't offered at all.
-it("second review finding 5: no payment is offered when the reserved parts can't all be read back", async () => {
-  const two = {
-    data: {
-      orders: ["a1", "a2"].map((end, i) => ({
-        order_id: `order-${i + 1}`, seller_id: `seller-${i + 1}`, currency: "USD", subtotal_cents: 5000, shipping_cents: 500,
-        platform_fee_cents: 550, total_cents: 5500, listing_ids: [`55555555-5555-4555-8555-0000000000${end}`],
-      })),
-      skipped: [],
-    },
-    error: null,
+it("second review finding 5: no payment is offered when the reserved parts can't all be read back, and the link it goes to finishes that checkout", async () => {
+  const orderIds = ["11111111-1111-4111-8111-1111111111a1", "11111111-1111-4111-8111-1111111111a2"];
+  const begun = {
+    orders: orderIds.map((order_id, i) => ({
+      order_id, seller_id: `seller-${i + 1}`, currency: "USD", subtotal_cents: 5000, shipping_cents: 500,
+      platform_fee_cents: 550, total_cents: 5500, listing_ids: [PAGE_PARTS[i]],
+    })),
+    skipped: [],
   };
-  const row = (order: string, part: string, price = 5000) => ({
-    id: `item-${order}`, order_id: order, listing_id: `55555555-5555-4555-8555-0000000000${part}`, title: "Intercooler", price_cents: price, shipping_cents: 500,
+  const row = (i: number, price = 5000) => ({
+    id: `item-${i}`, order_id: orderIds[i], listing_id: PAGE_PARTS[i], title: `Part ${i + 1}`, price_cents: price, shipping_cents: 500,
   });
+  mocks.purchaseBegin.mockResolvedValue({ data: begun, error: null });
+  mocks.bindPayment.mockResolvedValue({ data: { ok: true, mapped: 2 }, error: null });
+  let opened = "";
   for (const items of [
     { data: null, error: { message: "read failed" } },
     // One seller's part is missing, then a part at a price nobody reserved.
-    { data: [row("order-1", "a1")], error: null },
-    { data: [row("order-1", "a1"), row("order-2", "a2", 4000)], error: null },
+    { data: [row(0)], error: null },
+    { data: [row(0), row(1, 4000)], error: null },
   ]) {
     mocks.cartIds.mockResolvedValue(PAGE_PARTS);
-    mocks.purchaseBegin.mockResolvedValue(two);
-    mocks.bindPayment.mockResolvedValue({ data: { ok: true, mapped: 2 }, error: null });
     mocks.itemsRead.mockResolvedValueOnce(items);
-
-    // That same checkout is reopened by its order, to be read again.
-    await expect(checkoutCart({}, cartCheckoutForm())).rejects.toThrow("redirect:/checkout?order=order-1&resume=incomplete");
+    opened = await checkoutCart({}, cartCheckoutForm()).then(() => "no redirect", (error: Error) => error.message);
+    expect(opened).toBe(`redirect:/checkout?order=${orderIds[0]}&resume=incomplete`);
   }
+
+  // That address, opened: the page's own loader finds the same attempt.
+  const order = new URL(opened.replace("redirect:", ""), "https://drvn.test").searchParams.get("order");
+  mocks.attemptRead.mockResolvedValue(savedAttempt(begun));
+  mocks.replayOrdersRead.mockResolvedValue({ data: orderIds.map((id) => ({ id, status: "pending", origin_offer_id: null })), error: null });
+  const { loadCheckoutResumeForOrder } = await vi.importActual<typeof import("@/lib/checkout-data")>("@/lib/checkout-data");
+  expect(await loadCheckoutResumeForOrder("buyer-1", order)).toMatchObject({
+    state: "live", attempt: { orderIds, listingIds: PAGE_PARTS, resume: { shipping: { line1: "10 Main Street" } } },
+  });
+
+  // And its Continue, now the parts can be read: the original payment.
+  mocks.itemsRead.mockResolvedValue({ data: [row(0), row(1)], error: null });
+  const form = cartCheckoutForm();
+  form.set("idempotency_key", OTHER_DEVICE_KEY);
+  form.set("order_id", order!);
+  const result = await checkoutCart({}, form);
+  expect(result.payment?.orderIds).toEqual(orderIds);
+  expect(result.payment?.breakdown?.lines.map((line) => line.title)).toEqual(["Part 1", "Part 2"]);
+  const keys = mocks.createPayment.mock.calls.map(([payment]) => (payment as { idempotencyKey: string }).idempotencyKey);
+  expect(keys.at(-1)).toBe(keys.at(-2));
 });
 
 // Second review findings 8 and 9: a guest's held checkout, by its order.
@@ -1645,7 +1744,7 @@ function guestPickup() {
     attempt: { buyerId: "guest-buyer-1", idempotencyKey: "guest-key", orderIds: [ORDER_ID], listingIds: [PART_A], resume: { shipping: GUEST_SHIPPING, quoteIds: {} } },
   });
   mocks.attemptRead.mockResolvedValue({
-    data: { buyer_id: "guest-buyer-1", request_fingerprint: { ids: [PART_A], shipping: { [PART_A]: 0 } }, result: { orders: [{ order_id: ORDER_ID }] } },
+    data: { buyer_id: "guest-buyer-1", request_fingerprint: { ids: [PART_A], shipping: { [PART_A]: 0 } }, result: { orders: [{ order_id: ORDER_ID, listing_ids: [PART_A] }] } },
     error: null,
   });
   mocks.replayOrdersRead.mockResolvedValue({ data: [{ id: ORDER_ID, status: "pending" }], error: null });

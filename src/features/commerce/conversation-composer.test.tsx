@@ -255,6 +255,24 @@ describe("second review, finding 13: a send whose answer was lost is sent again,
     expect(box().readOnly).toBe(false);
   });
 
+  it.each(["Retry sending", "Discard reply"])("%s still works once the only deal is gone (the seller paused the part)", async (press) => {
+    const enquiry = { key: "listing:l1", label: "Coilovers" };
+    mocks.send.mockResolvedValueOnce({ error: "Couldn't confirm.", unconfirmed: true }).mockResolvedValue({ ok: "Sent." });
+    draw({ deals: [enquiry] });
+    type("Did this arrive?");
+    await click("Send");
+    draw({ deals: [], about: null });
+    expect(box().value).toBe("Did this arrive?");
+    expect(box().readOnly).toBe(true);
+    expect(button("Send")!.disabled).toBe(true);
+    await click(press);
+    expect(mocks.send).toHaveBeenCalledTimes(press === "Retry sending" ? 2 : 1);
+    if (press === "Retry sending") expect(sent(1)).toEqual(sent(0));
+    // Let go of, or sent: there is nothing to write about here any more.
+    expect(host.querySelector("textarea")).toBeNull();
+    expect(host.textContent).toContain("There isn't one open to reply to.");
+  });
+
   it("while one box is sending, the next one can't send it too", async () => {
     let answer!: (state: object) => void;
     mocks.send.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));

@@ -181,6 +181,22 @@ it("a refresh with nothing new leaves a reader in history alone, even when the l
   expect(toLatest).toHaveBeenCalledTimes(1);
 });
 
+// Third review, finding 7.
+it("their own message and a reply arriving in one refresh leave a reader in history where they are, counting the reply", () => {
+  draw(windowTo(30));
+  scrollAway();
+  toLatest.mockClear();
+  const both = [message(31, { sender_id: ME }), message(32)];
+  draw(windowTo(30, 100, both));
+  expect(toLatest).not.toHaveBeenCalled();
+  expect(button()?.textContent).toContain("1 new message");
+
+  // The other way round, their own is the latest: followed, as ever.
+  draw(windowTo(30, 100, [...both, message(33), message(34, { sender_id: ME })]));
+  expect(toLatest).toHaveBeenCalledTimes(1);
+  expect(button()).toBeUndefined();
+});
+
 it("a reader at the latest is taken to a new message, and left alone by a refresh without one", () => {
   draw(windowTo(30));
   toLatest.mockClear();

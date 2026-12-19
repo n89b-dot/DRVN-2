@@ -168,6 +168,25 @@ function attemptOrderIds(result: Json | null): string[] {
     : [];
 }
 
+/** The parts a saved attempt reserved, by its orders: a part it was asked for
+ *  and skipped is in none of them. Null when an order doesn't say. */
+function attemptReservedIds(result: Json | null): string[] | null {
+  if (!result || typeof result !== "object" || Array.isArray(result) || !Array.isArray(result.orders)) return null;
+  const ids: string[] = [];
+  for (const order of result.orders) {
+    const listed = order && typeof order === "object" && !Array.isArray(order) ? order.listing_ids : null;
+    if (!Array.isArray(listed) || !listed.length || !listed.every((id): id is string => typeof id === "string")) return null;
+    ids.push(...listed);
+  }
+  return ids.length ? ids : null;
+}
+
+/** The shipping service an attempt was started with, by part. */
+function attemptQuoteIds(context: Json | null): Record<string, Json | undefined> {
+  const saved = context && typeof context === "object" && !Array.isArray(context) ? context.quoteIds : null;
+  return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+}
+
 /** What purchase_begin fingerprinted an attempt with: its basket and the
  *  shipping overrides it reserved at. Null when malformed. */
 function attemptFingerprint(
@@ -202,8 +221,9 @@ type GuestAttempt =
   /** Its orders are over (lapsed, failed, released), it reserved nothing, or
    *  it belongs to another buyer: start a new attempt under a new key. */
   | { state: "over" }
-  /** Resume it with exactly what it reserved, at what it reserved at. */
-  | { state: "resume"; plan: FulfillmentPlan; listingIds: string[] }
+  /** Resume it with exactly what it was asked for, at what it reserved at.
+   *  `reservedIds` are the parts its orders hold; the rest were skipped. */
+  | { state: "resume"; plan: FulfillmentPlan; listingIds: string[]; reservedIds: string[] }
   | { state: "error"; error: string };
 
 /**
@@ -212,11 +232,12 @@ type GuestAttempt =
  * re-planned for it: its parts are reserved now (by this guest), so planning
  * sees no active line and produces empty shipping overrides, which
  * purchase_begin refuses against the attempt's fingerprint. The attempt's
- * own frozen fulfilment is recovered instead: the overrides it reserved at,
- * and for DRVN-shipped lines the quotes its orders consumed (so a freeze that
- * was interrupted can finish). Guest quotes carry no buyer, so a quote is
- * only reused when one of this attempt's own orders consumed it, at the
- * amount the attempt reserved.
+ * own fulfilment is recovered instead: the overrides it reserved at, and for
+ * the DRVN-shipped parts it reserved, the quotes it was started with (kept
+ * with the attempt, so a delivery write or a freeze that was interrupted can
+ * finish). Guest quotes carry no buyer, so a quote is only reused when it is
+ * the one this attempt was started with, at the amount the attempt reserved,
+ * and no other order has used it.
  */
 async function recoverGuestAttempt(
   admin: ReturnType<typeof createAdminClient>,
@@ -224,7 +245,7 @@ async function recoverGuestAttempt(
 ): Promise<GuestAttempt> {
   const { data: attempt, error } = await admin
     .from("purchase_attempts")
-    .select("buyer_id, request_fingerprint, result")
+    .select("buyer_id, request_fingerprint, result, checkout_context")
     .eq("idempotency_key", input.idempotencyKey)
     .maybeSingle();
   if (error) {
@@ -247,26 +268,32 @@ async function recoverGuestAttempt(
   if (orders.every((order) => TERMINAL_ORDER_STATUSES.has(order.status))) return { state: "over" };
 
   const fingerprint = attemptFingerprint(attempt.request_fingerprint);
-  if (!fingerprint) {
-    reportError("[checkout] guest attempt fingerprint was malformed", { orderIds });
+  const reservedIds = attemptReservedIds(attempt.result);
+  if (!fingerprint || !reservedIds) {
+    reportError("[checkout] guest attempt was malformed", { orderIds });
     return { state: "error", error: GUEST_ATTEMPT_UNREADABLE };
   }
   const quotes = new Map<string, ShippingRateQuote>();
-  // Collected baskets override every line to zero and freeze no quote.
-  const quoted = input.isCollection ? [] : Object.keys(fingerprint.overrides);
+  // Collected baskets override every line to zero and freeze no quote, and a
+  // part the attempt skipped has nothing to ship.
+  const quoted = input.isCollection ? [] : reservedIds.filter((id) => fingerprint.overrides[id] !== undefined);
   if (quoted.length) {
-    const { data: consumed, error: quotesError } = await admin
+    const chosen = attemptQuoteIds(attempt.checkout_context);
+    const { data: saved, error: quotesError } = await admin
       .from("shipping_rate_quotes")
       .select("*")
-      .in("consumed_order_id", orderIds);
-    if (quotesError || !Array.isArray(consumed)) {
+      .in("id", quoted.flatMap((id) => (typeof chosen[id] === "string" ? [chosen[id]] : [])));
+    if (quotesError || !Array.isArray(saved)) {
       reportError("[checkout] guest attempt quotes could not be read", { quotesError });
       return { state: "error", error: GUEST_ATTEMPT_UNREADABLE };
     }
     for (const listingId of quoted) {
-      const quote = consumed.find(
+      const quote = saved.find(
         (candidate) =>
-          candidate.listing_id === listingId && candidate.amount_cents === fingerprint.overrides[listingId]
+          candidate.id === chosen[listingId] &&
+          candidate.listing_id === listingId &&
+          candidate.amount_cents === fingerprint.overrides[listingId] &&
+          (candidate.consumed_order_id === null || orderIds.includes(candidate.consumed_order_id))
       );
       if (!quote) {
         reportError("[checkout] guest attempt quote could not be recovered", { listingId });
@@ -275,7 +302,12 @@ async function recoverGuestAttempt(
       quotes.set(listingId, quote);
     }
   }
-  return { state: "resume", plan: { overrides: fingerprint.overrides, quotes }, listingIds: fingerprint.listingIds };
+  return {
+    state: "resume",
+    plan: { overrides: fingerprint.overrides, quotes },
+    listingIds: fingerprint.listingIds,
+    reservedIds,
+  };
 }
 
 /** OS-W17 (N485): the payment step's breakdown, from what was reserved.
@@ -1127,6 +1159,8 @@ export async function checkoutCart(
     .digest("hex");
   let idempotencyKey = replay?.idempotencyKey ?? guestLive?.idempotencyKey ?? guestKeyFor(effectiveRawKey);
   let guestResume: FulfillmentPlan | undefined;
+  /** The parts a resumed guest attempt holds: the only ones to admit again. */
+  let guestReserved: string[] | undefined;
   if (!user && !replay && buyerId) {
     // OS-W17 (N85): a guest's key now survives a reload too. An attempt that
     // is over (lapsed or failed) would answer with dead orders, so a new
@@ -1146,7 +1180,8 @@ export async function checkoutCart(
     }
     if (guestAttempt.state === "resume") {
       guestResume = guestAttempt.plan;
-      // The attempt's own basket, exactly as it was reserved.
+      guestReserved = guestAttempt.reservedIds;
+      // The attempt's own basket, exactly as it was asked for.
       ids = guestAttempt.listingIds;
     }
   }
@@ -1189,8 +1224,8 @@ export async function checkoutCart(
     plan = { overrides: replay.overrides, quotes: new Map() };
     checkoutContext = replay.context;
   } else if (guestResume) {
-    // The same for a guest: the attempt's own overrides, and the quotes its
-    // orders consumed (the guest freeze replays exactly, never re-rates).
+    // The same for a guest: the attempt's own overrides, and the quotes it
+    // was started with (the guest freeze replays exactly, never re-rates).
     plan = guestResume;
   } else {
     const quoteIds: Record<string, string> = {};
@@ -1234,13 +1269,15 @@ export async function checkoutCart(
   // 2 live per device and per network and 1 per listing (guest_hold_admit,
   // 20261107220800). Nothing is reserved without an admission. Admissions
   // belong to this request (its idempotency key), and purchase_begin binds
-  // them to its orders in the same transaction (20261108130000).
+  // them to its orders in the same transaction (20261108130000). A resumed
+  // attempt asks only for the parts it holds: one it skipped may be another
+  // guest's by now, and is no part of this checkout.
   let guestHolds = false;
   if (guestEmail) {
     const admitted = await admitGuestHolds(createAdminClient(), {
       device: effectiveBrowserIdentity,
       network: subject,
-      listingIds: ids,
+      listingIds: guestReserved ?? ids,
       buyerId,
       request: idempotencyKey,
     });
