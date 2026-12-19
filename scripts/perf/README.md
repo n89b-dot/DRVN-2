@@ -40,7 +40,7 @@ API=http://127.0.0.1:55442 bash scripts/perf/home-read-ahead.sh
 # 8. Which kinds have a part, for Home's bar to dim the rest: the candidate
 #    reads (home-kinds.sql), checked against the plain answer, then timed.
 #    DROP=1 takes the candidates away again.
-API=http://127.0.0.1:55442 bash scripts/perf/home-kinds.sh
+bash scripts/perf/home-kinds.sh
 ```
 
 With a 3 GB Docker VM the 2M seed is killed while it rebuilds its indexes.

@@ -1,6 +1,6 @@
 -- Candidate reads for "which kinds and part types have a part" on Home's
 -- wall, so the bar can dim the empty ones. DISPOSABLE DATABASES ONLY, through
--- scripts/perf/home-kinds.sh, which guards the port and drops all of this
+-- scripts/perf/home-kinds.sh, which checks which database this is and drops all of this
 -- again (DROP=1). Nothing here is a migration: the one that measures well
 -- becomes one.
 --
@@ -101,10 +101,19 @@ create index perf_fit_kinds_idx on public.perf_fit_kinds (make_key, model_key, c
 \timing off
 vacuum analyze public.perf_fit_kinds;
 alter table public.perf_fit_kinds enable row level security;
--- The table's own policy ("vehicle fit follows the part").
-create policy "perf fit kinds" on public.perf_fit_kinds for select to authenticated, anon using (
-  (via = 'stated' or car_public or car_owner_id = (select auth.uid()))
-  and (seller_id = (select auth.uid()) or seller_id not in (select public.suspended_profile_ids())));
+-- The table's own policy, whatever it says in this database today, word for
+-- word: the copy must cost what the real columns would.
+do $$
+declare
+  rule text;
+  ours text;
+begin
+  select pg_get_expr(polqual, polrelid) into strict rule from pg_policy
+   where polrelid = 'public.listing_vehicle_fit'::regclass and polcmd = 'r';
+  execute format('create policy "perf fit kinds" on public.perf_fit_kinds for select to authenticated, anon using (%s)', rule);
+  select pg_get_expr(polqual, polrelid) into strict ours from pg_policy where polrelid = 'public.perf_fit_kinds'::regclass;
+  if ours <> rule then raise exception 'the copy''s policy is not the fit table''s: % / %', ours, rule; end if;
+end $$;
 grant select on public.perf_fit_kinds to authenticated, anon;
 \endif
 select pg_size_pretty(pg_relation_size('public.perf_fit_kinds_idx')) as new_index,
