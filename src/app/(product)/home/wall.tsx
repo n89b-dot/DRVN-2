@@ -115,6 +115,8 @@ type Wall = {
   /** A preview was drawn for `href`: the answer glides from it, never
    *  arriving afresh a second time. */
   calm: (href: string) => void;
+  /** The kinds known to have a part for `state.whose`; null until known. */
+  present: KindsPresent;
 };
 
 /**
@@ -199,9 +201,13 @@ type Leave = { id: number; state: WallState; until: number };
 export function WallProvider({
   state,
   cars = [],
+  kinds = null,
   children,
 }: {
   state: WallState;
+  /** The kinds with a part for `state.whose`, when the server knows: it is
+   *  streamed after the wall, and no tap waits for it. */
+  kinds?: Promise<KindsPresent> | null;
   /** The member's cars, for a preview's words. */
   cars?: readonly { slug: string; year: number | null; make: string | null; model: string | null }[];
   children: ReactNode;
@@ -248,6 +254,22 @@ export function WallProvider({
   }, [still]);
   const [arrival, setArrival] = useState(0);
   const arrive = useCallback(() => setArrival((n) => n + 1), []);
+  // Kept through a tap on another kind of the same whose, and no further: for
+  // another car or All parts, every kind is lit until its own are known.
+  const [known, setKnown] = useState<{ whose: Whose; present: KindsPresent } | null>(null);
+  const whose = state.whose;
+  useEffect(() => {
+    if (!kinds) return;
+    let wanted = true;
+    kinds.then(
+      (present) => wanted && setKnown({ whose, present }),
+      // The page was left before the answer came: the bar stays as it is.
+      () => {},
+    );
+    return () => {
+      wanted = false;
+    };
+  }, [kinds, whose]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const screen = useRef<(() => PreviewSource<WallCard> | null) | null>(null);
   const offer = useCallback((source: () => PreviewSource<WallCard> | null) => {
@@ -350,7 +372,7 @@ export function WallProvider({
   const tapFor = useCallback((href: string) => (tap.current?.href === href ? { far: tap.current.far } : null), []);
   return (
     <WallContext.Provider
-      value={{ state: wanted, drawn: state, pending, go, band, record, tapFor, slide, arrival, arrive, preview, offer, calm }}
+      value={{ state: wanted, drawn: state, pending, go, band, record, tapFor, slide, arrival, arrive, preview, offer, calm, present: known?.whose === wanted.whose ? known.present : null }}
     >
       {children}
     </WallContext.Provider>
@@ -624,18 +646,12 @@ function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
  * holds at the top as the wall scrolls: whose (once the band has gone), the
  * six kinds in one row, and a chosen kind's own row under it. A chosen kind
  * is black with a ×; pressing it again clears it. Each row scrolls sideways
- * when it has to, never wraps.
+ * when it has to, never wraps. A kind or part type known to have no part for
+ * whose is chosen is dimmed and cannot be pressed, as the drawing has it;
+ * until that is known, all are lit.
  */
-export function WallBar({
-  cars,
-  present = null,
-}: {
-  cars: VehicleSummary[];
-  /** The kinds and part types with a part for what is chosen; the rest are
-   *  dimmed and cannot be pressed (the drawing). Null: all are lit. */
-  present?: KindsPresent;
-}) {
-  const { state, go } = useWall();
+export function WallBar({ cars }: { cars: VehicleSummary[] }) {
+  const { state, go, present } = useWall();
   const category = state.cat ? getCategory(state.cat) : null;
   // The kind that opened the row below, for its pills to be dealt from.
   const rows = useRef<HTMLDivElement>(null);

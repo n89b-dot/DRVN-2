@@ -7610,6 +7610,21 @@ export type Database = {
             }
             Returns: string
           }
+      home_car_kinds: {
+        Args: {
+          p_kinds: string[]
+          p_make: number
+          p_model: number
+          p_rows?: number
+          p_year: number
+        }
+        Returns: {
+          complete: boolean
+          kinds: string[]
+        }[]
+      }
+      home_seller_kinds: { Args: { p_sellers: string[] }; Returns: string[] }
+      home_shop_kinds: { Args: { p_kinds: string[] }; Returns: string[] }
       identifier_matches_listing: {
         Args: { p_compact: string; p_id: string }
         Returns: boolean

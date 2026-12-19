@@ -1360,6 +1360,26 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         is_public: false,
       })
       .throwOnError();
+    // One part, older than the thirty, in each other kind the steps press: a
+    // kind with none is dimmed (H-15).
+    await admin
+      .from("listings")
+      .insert(
+        ["exterior-body", "interior-lighting"].map((category) => ({
+          seller_id: seller.id,
+          title: `Back ${category} ${stamp}`,
+          category,
+          condition: "used",
+          price_cents: 10000,
+          shipping_cents: 1500,
+          shipping_mode: "flat",
+          allows_collection: false,
+          location: "Leeds",
+          status: "active",
+          currency: "USD",
+        })),
+      )
+      .throwOnError();
     // Thirty parts, the newest on the site: four fit the car, all in Engine.
     for (let i = 0; i < 30; i += 1) {
       const part = await admin

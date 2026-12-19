@@ -77,6 +77,18 @@ Review finding 5: a listing form saved the listing, then set the seller's agent 
 | --- | --- |
 | `20261226100000_listing_agent_request_outcome.sql` | shared-dev 2026-12-18; staging 2026-12-18 |
 
+## December 28 — which categories have a part, for Home's bar
+
+`20261228090000_home_kinds_present.sql`. Adds three read-only functions: `public.home_shop_kinds` (the whole shop; anyone may ask), `public.home_seller_kinds` (the sellers named) and `public.home_car_kinds` (one car's model and year), the last two for members. Changes no row, table or index.
+
+Home's bar dims a category or part type with no part for whose is chosen (PRD H-15). A car's read walks its model's fit rows, newest first, and stops once every kind asked about has been seen or 2,000 rows have been read; stopped by the cap it says so (`complete` false), and what it did not see stays lit. The cap is on rows read, because a cap on parts that fit read 64,388 rows where few fit the car's year (`docs/performance/query-plans.md`). All three run with the caller's rights and refuse a list longer than they need. `supabase/tests/home_kinds_guard.sql` holds each answer to the parts the wall itself shows.
+
+**Order with the app:** either. Until the functions exist every category stays lit.
+
+| File | Applied to |
+| --- | --- |
+| `20261228090000_home_kinds_present.sql` | not applied |
+
 ## December 26 — a refund's notices come from the refund itself, worded by why DRVN made it
 
 `20261226090000_trusted_refund_notices.sql`. Adds one column, `orders.refund_cause` (members who are a party to the order may read it), restates one function (`public.notify_on_order_status`), drops one trigger and its function (`orders_notify_partial_refund`, `private.notify_on_partial_refund`) and adds one trigger and its function (`refund_operations_record_notice`, `private.record_refund_notice`). Changes no row and no money: `settle_refund_operation`, `purchase_finalize` and the provider ledger are as they were.

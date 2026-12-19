@@ -485,7 +485,8 @@ a.cartbtn:hover {
     transition:
       transform var(--t-press-back) var(--ease-spring),
       background var(--t-fade-out) var(--ease-fade),
-      color var(--t-fade-out) var(--ease-fade);
+      color var(--t-fade-out) var(--ease-fade),
+      opacity var(--t-fade-out) var(--ease-fade);
   }
   .fbtn:hover {
     background: var(--canvas-3);

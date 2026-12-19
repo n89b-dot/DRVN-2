@@ -127,12 +127,14 @@ Home's bar is to dim the categories and part types with nothing in them. `script
 | One car, at most 10,000 | 9 to 135 ms (3) | |
 | One car, any of those caps, asked only about kinds with a part somewhere in the shop | 7 to 9 ms (3) | |
 
-**What to build:** the grouped read for the sellers followed, and the walk for a car with a cap of 2,000. The All parts answer is the same for everyone but for their own parts, so it can be kept and passed to the walk. No new columns.
+**What was built** (`20261228090000_home_kinds_present.sql`): the grouped read for the sellers followed, and the walk for a car with a cap of 2,000 rows read. The All parts answer counts a member's own parts too, so it is the same for everyone: one shared copy, at most a minute old, which the walk is given. No new columns. The wall does not wait for any of it.
 
 - **The All parts answer matters.** On the commonest model the walk alone stops at its cap, and a kind it has not seen is not known to be empty, so all 36 stay lit. Asked only about the 30 with a part somewhere, it finds them all and the other six can be dimmed.
-- **The cap has to count rows read, not parts that fit.** As tried it counts parts that fit. Where few fit the car's year, the walk read 64,388 rows of the commonest model to find 2,001: 594 ms, then 182, then 83 (one query as the member, in psql, not through the script).
+- **The cap counts rows read, not parts that fit.** As tried here it counted parts that fit. Where few fit the car's year, the walk read 64,388 rows of the commonest model to find 2,001: 594 ms, then 182, then 83 (one query as the member, in psql, not through the script).
 
-**Not proven:** how many empty kinds stay lit on real stock (the seed spreads kinds evenly over models); a cold first request; the walk with its cap on rows read, which is not written yet; and a fit table that has been vacuumed. This one had not been, so every index row was also looked up in the table.
+The walk as built has been timed only on a small stand-in, in psql, warm: one model of 160,000 fit rows on a plain Postgres 17. At its cap of 2,000 rows it took 13 to 16 ms (72 the first time) where every part fits the year, and 2 to 3 ms where one in a hundred does or none. `home-kinds.sql` still has the version that was tried.
+
+**Not proven:** the walk as built at two million parts; how many empty kinds stay lit on real stock (the seed spreads kinds evenly over models); a cold first request; and a fit table that has been vacuumed. This one had not been, so every index row was also looked up in the table.
 
 ## Home's read ahead at two million parts (17 December 2026)
 

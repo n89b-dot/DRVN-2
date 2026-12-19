@@ -77,6 +77,7 @@ function wall(over: Partial<WallData> = {}): WallData {
     plan: { car: null, unmatched: false },
     count: null,
     sellers: [],
+    kinds: Promise.resolve(null),
     ...over,
   };
 }

@@ -15,6 +15,7 @@ import { reportError } from "@/lib/monitoring";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requiredRead } from "@/lib/supabase/required-read";
 
+import { readKindsPresent, withKindsOf } from "./kinds";
 import {
   arrangeBySeller,
   carVehicle,
@@ -26,6 +27,7 @@ import {
   mergeNewest,
   byNewest,
   SUGGESTED_SELLER_LIMIT,
+  type KindsPresent,
   type WallCard,
   type WallState,
 } from "./rules";
@@ -718,6 +720,9 @@ export type WallData = WallPage & {
   sellers: HomeSeller[];
   /** What the wall is (`wallIdentity`): a page read on must be for the same one. */
   identity: string;
+  /** The kinds with a part for what is chosen, for the bar. Not waited for
+   *  by the wall, and never rejects (`./kinds`). */
+  kinds: Promise<KindsPresent>;
 };
 
 /** The wall's first screen for what is chosen. */
@@ -725,6 +730,12 @@ export async function readWall(supabase: Client, viewerId: string, readState: (c
   const [{ cars }, followed] = await Promise.all([readHomeCars(supabase, viewerId), readFollowedSellers(supabase, viewerId)]);
   const state = readState(cars);
   const plan = wallPlan(state, cars, followed);
+  const car = plan.car;
+  const kinds = readKindsPresent(supabase, {
+    whose: car ? "car" : state.whose === "following" ? "following" : "all",
+    followed,
+    car: car?.catalog_make_id && car.catalog_model_id ? { make: car.catalog_make_id, model: car.catalog_model_id, year: car.year } : null,
+  });
   const [page, count, sellers] = await Promise.all([
     readTiers(supabase, viewerId, plan, state, cars, followed, null),
     // The Garage's count, narrowed to what is chosen: one way to count a car.
@@ -742,6 +753,7 @@ export async function readWall(supabase: Client, viewerId: string, readState: (c
     count,
     sellers,
     identity: wallIdentity(viewerId, state, cars),
+    kinds: kinds.then((known) => withKindsOf(known, page.cards)),
   };
 }
 

@@ -80,6 +80,7 @@ export const PUBLIC_MAX_AGE = { commerce: 60, content: 300 } as const;
  * cached.
  */
 export const PUBLIC_READ_FUNCTIONS: ReadonlySet<string> = new Set([
+  "home_shop_kinds",
   "listing_engagement_counts",
   "listing_public_offer_floor",
   "listing_watch_counts",

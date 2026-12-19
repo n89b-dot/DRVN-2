@@ -15,7 +15,8 @@ import { expectSettledWithin } from "./helpers";
  * for All parts, each car, Following, every kind, and a car with a kind, at
  * 360, 390, 430, 768 and 1440 wide, the band of cars below stays put while
  * the words fit that height, and slides once, one way, when a long name
- * needs another line. Each tap is recorded every frame: the heading's words,
+ * needs another line. A kind with no part for the car chosen can't be pressed,
+ * so it is chosen on All parts and the car after it. Each tap is recorded every frame: the heading's words,
  * where the band is and how many lines the sentence takes. Every kind and
  * every part type is measured for overflow at the narrowest, and Clear is
  * checked beside the longest names. Runs in all three browser engines.
@@ -80,6 +81,24 @@ test.beforeAll(async () => {
       await admin.from("listing_fitments").insert({ listing_id: part.data.id, make, model, year_start: year - 2, year_end: year + 2 }).throwOnError();
     }
   }
+  // A part of every kind that fits none of the cars: on All parts every kind
+  // can be pressed, and the last part type of each with it.
+  await admin
+    .from("listings")
+    .insert(
+      CATEGORIES.map((category) => ({
+        seller_id: made.seller,
+        title: `Home sentence ${stamp} ${category.slug}`,
+        category: category.slug,
+        subcategory: category.subcategories.at(-1)!.slug,
+        condition: "used",
+        price_cents: 20000,
+        shipping_cents: 1200,
+        status: "active",
+        currency: "USD",
+      }))
+    )
+    .throwOnError();
   // None of the member's cars has a photo: the car with no photo is every one.
   for (const car of longer) {
     await admin.from("cars").insert({ owner_id: made.member, slug: car.slug, make: car.make, model: car.model, year: car.year, is_public: false }).throwOnError();
@@ -230,11 +249,16 @@ for (const width of [360, 390, 430, 768, 1440]) {
         [{ where: "whose", name: short, final: /./ }, new RegExp(`^4 parts for your ${escape(short)}$`)],
         [{ where: "whose", name: long, final: /./ }, new RegExp(`^1 part for your ${escape(long)}$`)],
         // Every kind for the long name: one with a count, the rest with none.
-        ...KINDS.map((kind): [Tap, RegExp] => [{ where: "kind", name: kindName(kind), final: /./ }, forLong(kind)]),
+        // Those are dimmed while the car is chosen, so each is chosen on All
+        // parts and the car after it.
+        [{ where: "kind", name: kindName(engine), final: /./ }, forLong(engine)],
+        ...KINDS.filter((kind) => kind !== engine).flatMap((kind, i): [Tap, RegExp][] => [
+          [{ where: "whose", name: "All parts", final: /./ }, forSale(i === 0 ? engine : KINDS.filter((k) => k !== engine)[i - 1])],
+          [{ where: "kind", name: kindName(kind), final: /./ }, forSale(kind)],
+          [{ where: "whose", name: long, final: /./ }, forLong(kind)],
+        ]),
         [{ where: "whose", name: "Following", final: /./ }, /^You follow no one yet$/],
-        // Every kind for all parts, from Wheels & Tires (still chosen) round.
         [{ where: "whose", name: "All parts", final: /./ }, forSale(KINDS[5])],
-        ...KINDS.slice(0, 5).map((kind): [Tap, RegExp] => [{ where: "kind", name: kindName(kind), final: /./ }, forSale(kind)]),
         [{ where: "clear", name: "Clear", final: /./ }, /^Parts for sale, yours first$/],
       ];
       // The head keeps three lines' height on a phone, two wide.
@@ -260,6 +284,32 @@ for (const width of [360, 390, 430, 768, 1440]) {
     }
   });
 }
+
+test("a kind with no part for the car chosen is dimmed and can't be pressed; on All parts it can (H-15)", async ({ browser }, testInfo) => {
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const { context, page } = await signedIn(browser, baseURL, 390);
+  try {
+    const pill = (kind: (typeof KINDS)[number]) => kinds(page).getByRole("button", { name: kindName(kind) });
+    await band(page).getByRole("button", { name: long, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(new RegExp(`^1 part for your ${escape(long)}$`));
+    for (const kind of KINDS) {
+      if (kind === KINDS[1]) await expect(pill(kind), `${kind.label} has a part`).toBeEnabled();
+      else await expect(pill(kind), `${kind.label} has none`).toBeDisabled();
+    }
+    // The part types under the one that has a part, each by its own parts.
+    await pill(KINDS[1]).click();
+    const types = page.getByRole("group", { name: "Which Engine part" });
+    await expect(types.getByRole("button", { name: "Drivetrain" })).toBeDisabled();
+    await expect(types.getByRole("button", { name: "Internals" })).toBeEnabled();
+    await expect(types.getByRole("button", { name: "All Engine" })).toBeEnabled();
+    // All parts: lit again, and pressed.
+    await band(page).getByRole("button", { name: "All parts", exact: true }).click();
+    await pill(KINDS[5]).click();
+    await expect(page).toHaveURL(/\/home\?cat=wheels-tires$/);
+  } finally {
+    await context.close();
+  }
+});
 
 test("several quick taps end in one change, to the last (round 9)", async ({ browser }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";

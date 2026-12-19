@@ -51,6 +51,16 @@ export const Opens: Example = {
   ),
 };
 
+export const Unavailable: Example = {
+  name: "Nothing behind it: dimmed, and it cannot be pressed",
+  render: () => (
+    <FilterGroup label="Kind">
+      <FilterButton>Engine</FilterButton>
+      <FilterButton disabled>Interior</FilterButton>
+    </FilterGroup>
+  ),
+};
+
 export const Clear: Example = {
   name: "Clear: names what is chosen and ends in a × that lets it go",
   render: () => (
