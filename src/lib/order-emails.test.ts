@@ -234,8 +234,9 @@ describe("the order email drain (OS-W41, report five #116)", () => {
     // A seller cancelled with words that look like the bank's, and like the payout deadline's.
     for (const cancel_reason of ["Card dispute lost (dp_1)", "Order cancelled because the seller's payouts weren't set up within 14 days of the sale."]) {
       send.mockClear();
-      const typed = fakeAdmin([row({ id: "t1", kind: "order_refunded", buyer: true }), row({ id: "t2", kind: "order_refunded", buyer: false })], { cancel_reason, refund_cause: "seller_cancel" });
+      const typed = fakeAdmin([row({ id: "t1", kind: "order_refunded", buyer: true }), row({ id: "t2", kind: "order_refunded", buyer: false })], { cancel_reason, refund_cause: "seller_cancel", refunded_cents: 1000 });
       await processOrderEmails(typed as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+      expect(send).toHaveBeenCalledTimes(2);
       for (const [message] of send.mock.calls) {
         expect(message.text).toContain("A refund was issued");
         expect(message.text).not.toMatch(/card dispute|bank decided|payouts weren't set up/i);
@@ -243,15 +244,70 @@ describe("the order email drain (OS-W41, report five #116)", () => {
     }
     // The real causes, with nothing in the text, still get their own words.
     send.mockClear();
-    const deadline = fakeAdmin([row({ id: "t3", kind: "order_refunded", buyer: true })], { cancel_reason: null, refund_cause: "payout_deadline" });
+    const deadline = fakeAdmin([row({ id: "t3", kind: "order_refunded", buyer: true })], { cancel_reason: null, refund_cause: "payout_deadline", refunded_cents: 1000 });
     await processOrderEmails(deadline as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0].text).toContain("payouts weren't set up within 14 days");
     // Review finding 3: a payment that arrived after checkout ended, returned.
     send.mockClear();
-    const late = fakeAdmin([row({ id: "t4", kind: "order_refunded", buyer: true })], { cancel_reason: null, refund_cause: "late_capture" });
+    const late = fakeAdmin([row({ id: "t4", kind: "order_refunded", buyer: true })], { cancel_reason: null, refund_cause: "late_capture", refunded_cents: 1000 });
     await processOrderEmails(late as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0].subject).toMatch(/^Your payment for order .+ was refunded$/);
     expect(send.mock.calls[0][0].text).toContain("arrived after checkout ended");
+  });
+
+  it("second review finding 11: a compensated late capture waits for the refund balance to recover", async () => {
+    const send = vi.fn<(message: { subject: string; text: string; idempotencyKey: string }) => Promise<{ status: "sent"; providerId: null }>>(async () => ({ status: "sent", providerId: null }));
+    const pass = async (attempt: number, refunded_cents: number) => {
+      // An unrelated email behind it is never held up.
+      const admin = fakeAdmin([row({ id: "w1", attempt, kind: "order_refunded" }), row({ id: `other-${attempt}` })], { refund_cause: "late_capture", refunded_cents });
+      const tally = await processOrderEmails(admin as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+      return { tally, completed: admin.completed };
+    };
+    for (const [attempt, refunded] of [[1, 0], [2, 400]]) {
+      const { tally, completed } = await pass(attempt, refunded);
+      expect(completed[0]).toMatchObject({ p_id: "w1", p_outcome: "retry", p_reason: "not_sent", p_error: "the refund is not complete" });
+      // Not read as email failing.
+      expect(tally).toMatchObject({ waiting: 1, sent: 1, retrying: 0, failed: 0, errors: 0 });
+    }
+    expect(send.mock.calls.map(([message]) => message.idempotencyKey)).toEqual(["order-email/other-1", "order-email/other-2"]);
+
+    send.mockClear();
+    const { completed } = await pass(3, 1000);
+    expect(completed[0]).toMatchObject({ p_id: "w1", p_outcome: "sent" });
+    const refunds = send.mock.calls.map(([message]) => message).filter((message) => message.idempotencyKey === "order-email/w1");
+    expect(refunds).toHaveLength(1);
+    expect(refunds[0].subject).toMatch(/^Your payment for order .+ was refunded$/);
+    expect(alerts.sendAdminAlert).not.toHaveBeenCalled();
+  });
+
+  it("second review finding 11: a refund still incomplete at the last try sends nothing and tells an operator why", async () => {
+    const send = vi.fn(async () => ({ status: "sent" as const, providerId: null }));
+    const admin = fakeAdmin([row({ id: "w2", attempt: 5, kind: "order_refunded" })], { refund_cause: "late_capture", refunded_cents: 999 });
+    expect(await processOrderEmails(admin as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 })).toMatchObject({ failed: 1, waiting: 0 });
+    expect(send).not.toHaveBeenCalled();
+    expect(alerts.sendAdminAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: "order_email_failed", orderId: ORDER, dedupKey: "order-email-failed:w2", detail: expect.stringContaining("has not been fully returned") }));
+  });
+
+  it("second review finding 11: the balance is read after the wait between two emails, not before it", async () => {
+    vi.useFakeTimers();
+    const send = vi.fn(async () => ({ status: "sent" as const, providerId: null }));
+    const order: Record<string, unknown> = { refund_cause: "late_capture", refunded_cents: 1000 };
+    const admin = fakeAdmin([row({ id: "g1" }), row({ id: "g2", kind: "order_refunded" })]);
+    const from = admin.from;
+    admin.from = (table: string) => {
+      const builder = from(table);
+      if (table === "orders") builder.maybeSingle = async () => ({ data: { id: ORDER, seller_id: "s1", total_cents: 1000, currency: "USD", ...order }, error: null });
+      return builder;
+    };
+    const pending = processOrderEmails(admin as never, { transport: { name: "t", send }, origin: "https://d.example", deadline: Date.now() + 60_000 });
+    await vi.advanceTimersByTimeAsync(ORDER_EMAIL_GAP_MS / 2);
+    // The provider takes the refund back while the second email waits its turn.
+    order.refunded_cents = 0;
+    await vi.advanceTimersByTimeAsync(ORDER_EMAIL_GAP_MS);
+    expect(await pending).toMatchObject({ sent: 1, waiting: 1 });
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("review finding 4: a card dispute is the one the bank opened (stripe_dispute_id), not a reason that starts like one", async () => {

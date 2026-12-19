@@ -320,14 +320,15 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     const needsYou = page.locator("main").getByText("Needs you", { exact: true }).first();
     await expect(needsYou).toBeVisible();
     // The count in words is itself the way in (review finding 20): the
-    // phrase links to Offers.
+    // phrase links to the offers they received, the ones it counted.
     const offerRow = page.locator("main").getByRole("link", { name: /^\d+ offers? waiting on you$/i }).first();
     await expect(offerRow).toBeVisible();
-    await expect(offerRow).toHaveAttribute("href", "/offers");
+    await expect(offerRow).toHaveAttribute("href", "/offers?role=received");
     expect((await offerRow.boundingBox())!.y).toBeLessThan(VIEWPORTS.phone.height);
 
-    // …the offers index flags the row…
-    await page.goto("/offers");
+    // …the offers index it opens flags the row…
+    await offerRow.click();
+    await expect(page).toHaveURL(/\/offers\?role=received$/);
     await expect(page.locator("main").getByText(/needs you/i).first()).toBeVisible();
 
     // …and the thread leads with the decision, above the conversation.

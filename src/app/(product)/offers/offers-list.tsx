@@ -4,6 +4,7 @@ import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Narrowing
 import { dayIn, timeLeftSaid } from "@/lib/format";
 import { reportError } from "@/lib/monitoring";
 import { liveAmountCents } from "@/lib/offer-amount";
+import { offerStatusNow, unexpiredFilter } from "@/lib/offer-live";
 import { readOffersNeedingAttention } from "@/lib/shell-counts";
 import { offersWithUnread } from "@/lib/seller-page-reads";
 import type { createClient } from "@/lib/supabase/server";
@@ -94,11 +95,18 @@ export type OffersListData = {
  *  3. covers, names and unread flags (and the scoped listing's title when
  *     no row names it).
  * What waits on the reader comes first, on every page: the same states the
- * rail counts (an open offer received, a counter on one made). Each group is
- * newest first, so an offer waiting on the reader is never left on a later
- * page. With a status chosen there is one group.
+ * rail counts (an open offer received, a counter on one made, neither past
+ * its end). Each group is newest first, so an offer waiting on the reader is
+ * never left on a later page. With a status chosen there is one group.
+ *
+ * Second review, finding 20: an offer whose time is up is an expired one
+ * here, whatever its row still says: in the counts, the pages, the filters
+ * and the chip, all at one moment (`now`).
  */
 export async function loadOffersList(supabase: Supabase, me: string, params: OffersParams, role: OfferRole): Promise<OffersListData> {
+  const now = Date.now();
+  const unexpired = unexpiredFilter(now);
+  const expired = `expires_at.lte.${new Date(now).toISOString()}`;
   const columns = "*, listings!inner(id, title, seller_id, price_cents)";
   const filtered = (count: "rows" | "head") => {
     const options = count === "head" ? ({ count: "exact", head: true } as const) : undefined;
@@ -114,7 +122,9 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
             // rows-bounded: one page, by .range() where it is read below
             .select(columns, options)
             .eq("buyer_id", me);
-    if (params.status) query = query.eq("status", params.status);
+    if (params.status === "expired") query = query.or(`status.eq.expired,and(status.in.(open,countered),${expired})`);
+    else if (params.status) query = query.eq("status", params.status);
+    if (params.status === "open" || params.status === "countered") query = query.or(unexpired);
     // Narrowing to a listing composes with role and status, and can't widen
     // access: `received` is still bounded by the seller's own listings.
     if (params.listing) query = query.eq("listing_id", params.listing);
@@ -129,19 +139,23 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
   const unsplit = Boolean(params.status);
   // A group's rows: the waiting ones (or, with a status chosen, all of them), or the rest.
   const group = (which: "first" | "rest", count: "rows" | "head") =>
-    unsplit ? filtered(count) : which === "first" ? filtered(count).eq("status", waiting) : filtered(count).neq("status", waiting);
+    unsplit
+      ? filtered(count)
+      : which === "first"
+        ? filtered(count).eq("status", waiting).or(unexpired)
+        : filtered(count).or(`status.neq.${waiting},${expired}`);
 
   const [firstCount, restCount, attention, roleTotal] = await Promise.all([
     group("first", "head"),
     unsplit ? Promise.resolve({ count: 0, error: null }) : group("rest", "head"),
-    readOffersNeedingAttention(supabase, me),
+    readOffersNeedingAttention(supabase, me, now),
     roleTotalQuery,
   ]);
   const countError = firstCount.error ?? restCount.error ?? null;
   const ranges = countError ? null : offersPageRanges(params.page, firstCount.count ?? 0, restCount.count ?? 0);
   const read = (which: "first" | "rest", range: [number, number] | null) =>
     range
-      ? group(which, "rows").order("created_at", { ascending: false }).range(range[0], range[1])
+      ? group(which, "rows").order("created_at", { ascending: false }).order("id", { ascending: false }).range(range[0], range[1])
       : Promise.resolve({ data: [], error: null });
   const [first, rest] = ranges ? await Promise.all([read("first", ranges.first), read("rest", ranges.rest)]) : [null, null];
   // The rows are read a moment after the counts: an offer that changed in
@@ -201,7 +215,7 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
     roleTotal: roleTotal.count ?? 0,
     attention,
     scopedTitle: scopedOnPage ?? scoped.data?.title ?? null,
-    items: rows.map((o) => ({
+    items: rows.map((o) => ({ o, status: offerStatusNow(o, now) })).map(({ o, status }) => ({
       id: o.id,
       title: o.listings?.title ?? "Listing",
       cover: cover.get(o.listing_id) ?? null,
@@ -209,13 +223,13 @@ export async function loadOffersList(supabase: Supabase, me: string, params: Off
       name: role === "received" ? nameFor(o.buyer_id) : nameFor(o.listings?.seller_id ?? null),
       amountCents: o.amount_cents,
       counterCents: o.counter_amount_cents,
-      status: o.status,
+      status,
       createdAt: o.created_at,
       expiresAt: o.expires_at,
       unread: (unread ?? new Set<string>()).has(o.id),
       // The same definition the rail badge counts: an open offer you received,
       // or a counter that came back on one you made. Never "an offer exists".
-      needsYou: role === "received" ? o.status === "open" : o.status === "countered",
+      needsYou: status === waiting,
     })),
   };
 }
