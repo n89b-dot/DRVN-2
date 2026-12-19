@@ -81,6 +81,22 @@ describe("a lapsed hold, for the next buyer", () => {
     expect(mocks.clear).not.toHaveBeenCalled();
   });
 
+  it("starts no more once its time is up: the rest stay held, for the sweep", async () => {
+    vi.useFakeTimers();
+    try {
+      state.jobs = ["a", "b", "c", "d"].map((id) => ({ id, lease_id: id, payload: { order_id: "order" } }));
+      state.after = "reserved";
+      // Each takes 3 s to be read: the second starts at 3 s, a third would at 6.
+      mocks.retrieve.mockImplementation(async () => { vi.advanceTimersByTime(3000); return intent("canceled"); });
+      expect(await releaseLapsedHolds(admin(), { listingIds: ["part"], buyerId: "next" })).toEqual({ held: ["part"] });
+      expect(mocks.retrieve).toHaveBeenCalledTimes(2);
+      expect(calls.filter((name) => name === "finish_remediation_job")).toHaveLength(2);
+      expect(mocks.clear).toHaveBeenCalledWith("listings");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("calls a part it couldn't claim or read again held, and throws nothing", async () => {
     state.jobs = null;
     expect(await releaseLapsedHolds(admin(), { listingIds: ["part"] })).toEqual({ held: ["part"] });

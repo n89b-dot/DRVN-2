@@ -25,6 +25,9 @@ export async function resolveExpiryIntent(
 }
 
 type Admin = ReturnType<typeof createAdminClient>;
+/** How long one request goes on starting releases. Each can wait on Stripe
+ *  twice, for up to 3 s a time, so a request waits for this and the one it is in. */
+const RELEASE_BUDGET_MS = 5000;
 type ExpiryJob = { id: string; lease_id: string; payload: { order_id: string } };
 
 export async function processReservationExpiries() {
@@ -51,6 +54,9 @@ export async function processReservationExpiries() {
  * processing keeps the hold. One already being worked on, or waiting to be
  * tried again, is left to that.
  *
+ * Only so many fit in one request (RELEASE_BUDGET_MS): the rest stay held, and
+ * the sweep has them once their claim runs out, two minutes on.
+ *
  * `held` are the parts that are still held, for the caller to refuse. Nothing
  * is thrown: a hold that couldn't be released is a held one.
  */
@@ -73,8 +79,10 @@ export async function releaseLapsedHolds(
     return { held: ids };
   }
   let released = false;
+  const stopAt = Date.now() + RELEASE_BUDGET_MS;
   // One at a time: the orders of one basket share one payment.
   await mapBounded((claimed.data ?? []) as unknown as ExpiryJob[], 1, async (job) => {
+    if (Date.now() >= stopAt) return;
     if (await expireReservation(admin, job)) released = true;
   }).catch((error: unknown) => reportError("[checkout] a lapsed hold's release failed", { error }));
   if (released) clearPublicData("listings");

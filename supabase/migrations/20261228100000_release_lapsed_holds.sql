@@ -12,7 +12,7 @@
 --    queue row, so one expiry is never done by two.
 -- 2. Selling's list and counts, and the garage's, say such a part is for sale.
 -- 3. Giving a part back is not an edit, so it leaves the listing's version
---    alone: a seller's open form still saves.
+--    alone: a seller's form opened once the hold had ended still saves.
 
 create or replace function public.claim_lapsed_holds(p_listings uuid[], p_except_buyer uuid default null)
  returns jsonb

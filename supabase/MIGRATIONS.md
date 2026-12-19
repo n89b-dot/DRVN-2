@@ -55,7 +55,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 The part a checkout held was given back only by the expiry jobs, up to about 15 minutes after the hold ended. Now the next buyer's own request (a checkout, an offer, or an offer accepted), or the seller's (a save, a status change, a withdrawal or a delete), claims the expiry of the checkouts holding the part past `reserved_until`, with the other orders of the same basket, and finishes each through the unchanged `finish_reservation_expiry`: the old payment is cancelled first, or settled if it went through, and the locks are taken in the same order. It shares the jobs' queue row and lease, so an expiry is never done twice. The jobs stay as the sweep.
 
-Selling's register, its counts and the garage's read such a part as for sale. Giving a part back no longer moves the listing's version, so a seller's form opened during the hold still saves.
+Selling's register, its counts and the garage's read such a part as for sale. Giving a part back no longer moves the listing's version, so a seller's form opened once the hold had ended still saves. A checkout reserving the part still moves it, so a form from before that must be reloaded, as before.
 
 `supabase/tests/lapsed_hold_release_guard.sql`.
 

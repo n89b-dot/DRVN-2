@@ -8,9 +8,14 @@
 --   4. a claim is one worker's: a second claim, and the sweep, get nothing
 --   5. finished, every part of the basket is for sale with its version
 --      unmoved, its orders are closed, and the other buyer can reserve it
---   6. a payment that isn't known to be unpaid keeps the hold
+--   6. a payment that isn't known to be unpaid keeps the hold, and an expiry
+--      waiting to be tried again after one is left to wait
 --   7. an accepted offer past its time is over for its own buyer too
---   8. no member may call it
+--   8. no member may call it, and more than 50 listings are refused
+--   9. a seller's form, with the version it loaded: one opened before the
+--      checkout must be reloaded (a checkout reserving the part is a change, as
+--      before), and one opened once the hold had ended saves, though the part
+--      is given back in between
 -- Disposable database only; one transaction, rolled back.
 begin;
 
@@ -38,6 +43,30 @@ begin
   end loop;
 end $$;
 
+-- A seller's save from a form that loaded this version: 'saved', or the code it was refused with.
+create function pg_temp.save(p_seller uuid, p_listing uuid, p_version timestamptz) returns text language plpgsql as $$
+declare said text := 'saved';
+begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_seller, 'role', 'authenticated')::text, true);
+  begin
+    perform public.save_listing_edit(gen_random_uuid(), repeat('a', 64), p_listing, p_version,
+      '{"title": "Saved from the open form", "category": "performance", "price_cents": 5200, "currency": "USD", "shipping_cents": 0, "shipping_mode": "flat", "allows_collection": false}'::jsonb,
+      null, '[]'::jsonb, '[]'::jsonb);
+  exception when serialization_failure or object_not_in_prerequisite_state then said := sqlstate; end;
+  perform set_config('role', 'none', true);
+  perform set_config('request.jwt.claims', '', true);
+  return said;
+end $$;
+
+-- The clock stands still in a transaction, so a time is written past the triggers.
+create function pg_temp.at(p_listing uuid, p_version timestamptz, p_held_until timestamptz) returns void language plpgsql as $$
+begin
+  perform set_config('session_replication_role', 'replica', true);
+  update public.listings set updated_at = p_version, reserved_until = p_held_until where id = p_listing;
+  perform set_config('session_replication_role', 'origin', true);
+end $$;
+
 grant execute on all routines in schema pg_temp to public;
 
 do $$
@@ -45,7 +74,7 @@ declare
   seller uuid := gen_random_uuid(); seller2 uuid := gen_random_uuid();
   first_buyer uuid := gen_random_uuid(); next_buyer uuid := gen_random_uuid();
   car uuid := gen_random_uuid();
-  part uuid := gen_random_uuid(); sibling uuid := gen_random_uuid(); paid_part uuid := gen_random_uuid(); offered uuid := gen_random_uuid();
+  part uuid := gen_random_uuid(); sibling uuid := gen_random_uuid(); paid_part uuid := gen_random_uuid(); offered uuid := gen_random_uuid(); edited uuid := gen_random_uuid();
   offer_id uuid; offer_order uuid; basket uuid[]; opened timestamptz;
   r jsonb; jobs jsonb; said text; fails text[] := '{}';
 begin
@@ -58,7 +87,8 @@ begin
     (part, seller, 'Lapsed part', 'performance', 5000, 0, 'USD', 'active', car),
     (sibling, seller2, 'Same basket, other seller', 'performance', 6000, 0, 'USD', 'active', null),
     (paid_part, seller2, 'Payment not known', 'performance', 7000, 0, 'USD', 'active', null),
-    (offered, seller2, 'Accepted offer part', 'performance', 8000, 0, 'USD', 'active', null);
+    (offered, seller2, 'Accepted offer part', 'performance', 8000, 0, 'USD', 'active', null),
+    (edited, seller2, 'Being edited', 'performance', 5200, 0, 'USD', 'active', null);
 
   -- 1. Still running.
   r := public.purchase_begin(first_buyer, array[part, sibling], 'lapsed:first');
@@ -130,6 +160,11 @@ begin
   if not exists (select 1 from public.listings where id = paid_part and status = 'reserved') then
     fails := fails || 'FAIL 6: the uncertain part left its buyer'::text;
   end if;
+  perform public.finish_remediation_job((jobs->0->>'id')::uuid, (jobs->0->>'lease_id')::uuid, 'Payment outcome unresolved');
+  if public.claim_lapsed_holds(array[paid_part], next_buyer) <> '[]'::jsonb
+     or not exists (select 1 from public.listings where id = paid_part and status = 'reserved') then
+    fails := fails || 'FAIL 6: an expiry waiting to be tried again was not left to wait'::text;
+  end if;
 
   -- 7. An accepted offer.
   alter table public.offers disable trigger user;
@@ -156,8 +191,25 @@ begin
      or has_function_privilege('anon', 'public.claim_lapsed_holds(uuid[],uuid)', 'EXECUTE') then
     fails := fails || 'FAIL 8: a member can end a checkout'::text;
   end if;
+  begin
+    perform public.claim_lapsed_holds((select array_agg(gen_random_uuid()) from generate_series(1, 51)));
+    fails := fails || 'FAIL 8: 51 listings were accepted'::text;
+  exception when invalid_parameter_value then null; end;
 
-  if cardinality(fails) > 0 then raise exception '%', array_to_string(fails, E'\n'); end if;
+  -- 9. Form opened; part reserved; hold ends; second form opened; given back; both saved.
+  perform pg_temp.at(edited, now() - interval '2 days', null);
+  perform public.purchase_begin(first_buyer, array[edited], 'lapsed:edited');
+  if (select updated_at from public.listings where id = edited) = now() - interval '2 days' then raise exception 'SETUP: the checkout did not move the version'; end if;
+  if pg_temp.save(seller2, edited, now() - interval '2 days') <> '55000' then fails := fails || 'FAIL 9: a part in a running checkout was edited'::text; end if;
+  perform pg_temp.at(edited, now() - interval '1 day', now() - interval '1 second');
+  perform pg_temp.finish(public.claim_lapsed_holds(array[edited], next_buyer));
+  if not exists (select 1 from public.listings where id = edited and status = 'active') then raise exception 'SETUP: the part was not given back'; end if;
+  said := pg_temp.save(seller2, edited, now() - interval '2 days');
+  if said <> '40001' then fails := fails || format('FAIL 9: a form from before the checkout was %s, not asked to reload', said); end if;
+  said := pg_temp.save(seller2, edited, now() - interval '1 day');
+  if said <> 'saved' then fails := fails || format('FAIL 9: a form opened after the hold ended was refused (%s)', said); end if;
+
+  if cardinality(fails) > 0 then raise exception 'lapsed hold release (20261228100000): %', array_to_string(fails, E'\n'); end if;
   raise notice 'all lapsed hold release checks passed';
 end $$;
 rollback;
