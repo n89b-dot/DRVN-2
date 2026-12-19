@@ -185,13 +185,32 @@ probe at any volume (2M-part timings in `docs/performance/query-plans.md`).
 | NHTSA vPIC (`src/lib/vehicles/vpic.ts`) | VIN decoding; US make/model cache (`vehicle_makes`/`vehicle_models`, feeding the sell fitment datalists) | US public data, keyless API |
 | [VehiclesDB](https://vehiclesdb.com) (`scripts/import-vehiclesdb.mjs`, pinned release in `scripts/lib/vehicle-catalog.mjs`) | Global make/model breadth (277 car makes / ~4,900 models from 14 countries' registers), aliases ("Rabbit" ↔ Golf), popularity deciles | CC-BY 4.0 — **attribution required**: "Vehicle data by VehiclesDB" with a link, shown in the Add Car dialog foot and here |
 
-Make ranking is model-weighted (how many broadly popular models a make has) —
-computed at import; "best single model decile" made one-hit small-market
-marques outrank Volkswagen.
+Refresh: re-run the import script (pure upserts, safe anytime).
 
-Refresh: re-run the import script (pure upserts, safe anytime). The catalog
-APIs (`/api/vehicles/catalog/makes`, `/catalog/models?make=`) are public,
-ranked, and cached for an hour.
+## The car picker
+
+`CarPicker` (`src/components/commerce/car-picker.tsx`) is the one way to say
+which car ([decision](../decisions/one-car-picker.md)). The Marketplace's
+vehicle and the front door use it; Garage and a listing's fitment still have
+their own fields until they move to it.
+
+It reads three public, cached routes, all answered from one copy of the list
+held in memory (`src/lib/vehicles/catalog.ts`):
+
+| Route | Answers |
+| --- | --- |
+| `/api/vehicles/catalog/makes` | Every make that has a model, A to Z, the popular ones marked |
+| `/api/vehicles/catalog/models?make=` | One make's models, the popular ones marked, with their aliases |
+| `/api/vehicles/catalog/search?q=` | Models across every make that match what was typed, best first, and a year typed with them. Rate limited like autocomplete (`RATE_LIMITS.carSearch`) |
+
+- **What is popular** is data: `picker_order` on `catalog_makes` and
+  `catalog_models`, written by hand in a migration
+  (`20261229090000_car_picker_order.sql`). A make where no model has a place
+  shows its whole list.
+- **What matches** is `src/lib/vehicles/search.ts`, the same rules in the
+  browser and on the server. Spaces, dashes, capitals and accents don't
+  matter; a make answers to its short names ("vw"), a model to its aliases
+  ("rabbit"). Letters inside a word count only when nothing better matches.
 
 ## Add Car (brief §E)
 

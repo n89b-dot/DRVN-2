@@ -156,6 +156,262 @@
     border-top: 1px solid var(--hair);
     padding: 8px 12px;
   }
+  /* CarPicker — which car (car-picker.tsx). The field is a box like any
+     other, holding the chosen make and model as black pills beside the words
+     being typed. The list opens in the page under it (Unfold), never over
+     what is below. Pills and rows keep the touch height; a long name wraps. */
+  .carpick {
+    display: grid;
+    /* The field and its label stop under the top bar when a phone brings
+       them to the top. */
+    scroll-margin-top: 128px;
+  }
+  .carpick__box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-height: 48px;
+    padding: 4px;
+    border-radius: var(--radius-field);
+    background: var(--canvas-2);
+    cursor: text;
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      box-shadow var(--t-fade-out) var(--ease-fade);
+  }
+  .tile--deep .carpick__box,
+  .door__pick .carpick__box {
+    background: var(--raised);
+  }
+  .carpick__box:hover:not(:focus-within) {
+    background: var(--canvas-3);
+  }
+  .carpick__box:has(.carpick__input:focus) {
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .carpick__box:has([aria-invalid="true"]) {
+    box-shadow: inset 0 0 0 1.5px var(--danger);
+  }
+  .carpick__box > .fbtn {
+    min-width: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .carpick__input {
+    flex: 1 1 96px;
+    min-width: 0;
+    min-height: var(--touch);
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    color: var(--ink);
+    text-overflow: ellipsis;
+  }
+  .carpick__input::placeholder {
+    color: var(--ink-3);
+    opacity: 1;
+  }
+  .carpick__box:hover:not(:focus-within) .carpick__input::placeholder {
+    color: var(--ink-2);
+  }
+  /* Both chosen: the words' room gives way to the pills, and one press in
+     it still changes the car. */
+  .carpick__box:has(> .fbtn + .fbtn) .carpick__input {
+    flex-basis: 24px;
+  }
+  .carpick__clear {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--touch);
+    height: var(--touch);
+    margin-left: auto;
+    border-radius: var(--radius-pill);
+    color: var(--ink);
+    cursor: pointer;
+    animation: mark-on var(--t-appear) var(--ease-spring) 140ms backwards;
+    transition: transform var(--t-press-back) var(--ease-spring);
+  }
+  .carpick__clear:hover {
+    background: var(--canvas-3);
+  }
+  .carpick__clear:active {
+    transform: scale(var(--press-scale-icon));
+    transition-duration: var(--t-press);
+  }
+  .carpick__panel {
+    display: grid;
+    margin-top: 8px;
+    /* Room under it when the page moves to show it. */
+    scroll-margin-bottom: 16px;
+    border-radius: var(--radius-photo);
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--hair);
+    overflow: hidden;
+    animation: unfold-down var(--t-unfold) var(--ease-settle);
+  }
+  /* As tall as the room the keyboard leaves under the field, at most 400. */
+  .carpick__list {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+    max-height: clamp(176px, calc(var(--carpick-view, 100dvh) - 232px), 400px);
+    padding: 16px 12px 12px;
+    overflow-y: auto;
+    animation: unfold-down var(--t-unfold) var(--ease-settle);
+  }
+  .carpick__list.is-empty {
+    display: none;
+  }
+  .carpick__head {
+    padding: 0 8px 8px;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    color: var(--ink-3);
+  }
+  .carpick__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 4px;
+  }
+  .carpick__pills > .fbtn.is-active {
+    background: var(--canvas-3);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .carpick__pills > .fbtn[aria-selected="true"] {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .carpick__row {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch-control);
+    padding: 8px 12px;
+    border-radius: var(--radius-field);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition: transform var(--t-press-back) var(--ease-spring);
+  }
+  .carpick__row:hover,
+  .carpick__row.is-active {
+    background: var(--canvas-2);
+  }
+  .carpick__row.is-active {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .carpick__row:active {
+    transform: scale(var(--press-scale-row));
+    transition-duration: var(--t-press);
+  }
+  .carpick__row.is-now,
+  .carpick__row.is-every {
+    font-weight: 600;
+  }
+  .carpick__note {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    padding: 16px 20px;
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    color: var(--ink-3);
+    overflow-wrap: anywhere;
+  }
+  /* The way out, always under the list and never scrolled away. */
+  .carpick__out {
+    min-height: 48px;
+    padding: 12px 20px;
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    font-weight: 600;
+    text-align: left;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .carpick__out:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .carpick__panel > .carpick__out {
+    border-top: 1px solid var(--hair);
+  }
+  .carpick--typed {
+    gap: 8px;
+  }
+  .carpick--typed > .carpick__out {
+    justify-self: start;
+    padding-inline: 0;
+  }
+  .carpick__pair {
+    display: grid;
+    gap: 12px;
+  }
+  @media (min-width: 640px) {
+    .carpick__pair {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* CarPicker with what goes beside the car: its year, or a first and last
+     year, and Remove. In a form the year stands to the right of the car from
+     640 up and under it on a phone. */
+  .carpick-set {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+  }
+  @media (min-width: 640px) {
+    .carpick-set {
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-columns: 120px;
+      grid-auto-flow: column;
+      align-items: start;
+      gap: 12px;
+    }
+  }
+  /* A row: one of several cars in a longer form. Two lines on a phone (the
+     car, then its years and Remove), one line from 640 up. */
+  .carpick-set--row {
+    grid-template-columns: 80px auto 80px minmax(0, 1fr);
+    grid-auto-flow: row;
+    align-items: start;
+    gap: 8px;
+  }
+  .carpick-set--row > :first-child {
+    grid-column: 1 / -1;
+  }
+  .carpick-set--row .field__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .carpick-set--row > .btn {
+    justify-self: end;
+    min-height: 48px;
+  }
+  .carpick-set__dash {
+    line-height: 48px;
+    color: var(--ink-3);
+  }
+  @media (min-width: 640px) {
+    .carpick-set--row {
+      grid-template-columns: minmax(0, 1fr) 80px auto 80px auto;
+    }
+    .carpick-set--row > :first-child {
+      grid-column: auto;
+    }
+  }
   /* FilterPopover: a chip that opens a small floating menu of one filter's
      fields, with Apply at its foot. */
   .fpop {

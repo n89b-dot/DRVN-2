@@ -49,6 +49,18 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 29 — what the car picker shows first
+
+`20261229090000_car_picker_order.sql`. Adds one nullable column, `picker_order`, to `catalog_makes` and to `catalog_models`, each with a check that a place is a positive number, and fills them by name: 16 makes, and a short list of models for each of 84 makes. Adds no row, renames nothing, and nothing that matches a car to a part reads it.
+
+The catalogue holds about 4,900 models, and a make's whole list is too long to read. The car picker shows the makes and models that have a place, in that order, with the rest behind one line. The order is written by hand because `popularity_decile` counts road cars worldwide. It is data, so it can change by a migration without a release. On a new database, where the catalogue is empty until `scripts/import-vehiclesdb.mjs` runs, it fills nothing; the import runs the same statements again at its end. `supabase/tests/car_picker_order_guard.sql` checks it.
+
+**Order with the app:** migration first. The picker's three routes read `picker_order`; before the migration they fail, and the picker says the list of cars couldn't be loaded.
+
+| File | Applied to |
+| --- | --- |
+| `20261229090000_car_picker_order.sql` | not applied |
+
 ## December 28 — a profile no longer has a bio
 
 `20261228120000_drop_profile_bio.sql`. **Destructive:** drops `public.profiles.bio` and whatever was in it. Every existing account is a test account, and nothing is carried anywhere. Its column grants go with it. `profiles_text_bounds` is put back for the display name and the location, and `scrub_deleted_account` is restated without it.

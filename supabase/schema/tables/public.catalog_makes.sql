@@ -10,12 +10,17 @@ create table public.catalog_makes (
   source text default 'vpic'::text not null,
   source_version text,
   created_at timestamp with time zone default now() not null,
-  updated_at timestamp with time zone default now() not null
+  updated_at timestamp with time zone default now() not null,
+  picker_order smallint
 );
 
 alter table public.catalog_makes enable row level security;
 
+-- Comments
+comment on column public.catalog_makes.picker_order is 'Place among the makes the car picker shows first; null is shown with the rest.';
+
 -- Constraints
+alter table public.catalog_makes add constraint catalog_makes_picker_order_check CHECK (picker_order > 0);
 alter table public.catalog_makes add constraint catalog_makes_pkey PRIMARY KEY (id);
 alter table public.catalog_makes add constraint catalog_makes_popularity_decile_check CHECK (popularity_decile >= 1 AND popularity_decile <= 10);
 
