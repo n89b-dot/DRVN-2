@@ -158,6 +158,83 @@ describe("Home's sentence (round 9)", () => {
     expect(animate).not.toHaveBeenCalled();
   });
 
+  describe("only the navigation that earned it moves what is below (second review, 23)", () => {
+    const ENGINE = { whose: "all", cat: "engine", sub: null } as WallState;
+    const WHEELS = { whose: "all", cat: "wheels", sub: null } as WallState;
+    const PARTS: SaidPiece[] = [{ text: "Parts for sale, ", strong: true }, { text: "yours first" }];
+    const LONG: SaidPiece[] = [{ text: "Engine parts for your 2003 BMW M3 Coupe", strong: true }];
+    const back = () => act(() => void window.dispatchEvent(new PopStateEvent("popstate")));
+    const cancel = vi.fn();
+    let clock: number;
+    beforeEach(() => {
+      clock = 10_000;
+      vi.spyOn(performance, "now").mockImplementation(() => clock);
+      cancel.mockClear();
+      animate.mockImplementation(() => ({ cancel }));
+    });
+    afterEach(() => animate.mockReset());
+    /** Narrowed to Engine, whose longer words moved what is below. */
+    async function narrowed() {
+      await draw(PARTS);
+      await draw(LONG, ENGINE);
+      height = 120;
+      act(() => resized());
+      expect(animate).toHaveBeenCalledTimes(3);
+      animate.mockClear();
+      clock += 100;
+    }
+
+    it.each([["narrow", false], ["wide", true]])("Back during the preceding glide never slides the heading's siblings: %s", async (_name, wide) => {
+      window.matchMedia = ((query: string) => ({ matches: wide && query.includes("min-width"), addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+      await narrowed();
+      back();
+      // The slide still running is not Back's: it ends at once.
+      expect(cancel).toHaveBeenCalledTimes(3);
+      await draw(PARTS, ALL_PARTS, { tap: false });
+      height = 80;
+      act(() => resized());
+      expect(animate).not.toHaveBeenCalled();
+    });
+
+    it("nor does a Back to the very wall a choice still out had asked for", async () => {
+      await narrowed();
+      await act(async () => goer.go!(ALL_PARTS));
+      back();
+      await draw(PARTS, ALL_PARTS, { tap: false });
+      await act(async () => navigation.finish());
+      height = 80;
+      act(() => resized());
+      expect(animate).not.toHaveBeenCalled();
+      expect(host.querySelector(".wallhead__leaving")).toBeNull();
+    });
+
+    it("nor a refresh of the wall just answered, nor the next choice before its own answer", async () => {
+      await narrowed();
+      await draw([{ text: "Engine parts", strong: true }], { ...ENGINE });
+      height = 80;
+      act(() => resized());
+      expect(animate).not.toHaveBeenCalled();
+
+      await draw(LONG, WHEELS);
+      await act(async () => goer.go!(ENGINE));
+      height = 120;
+      act(() => resized());
+      expect(animate).not.toHaveBeenCalled();
+    });
+
+    it("a height that changes after a still Back is measured from where it then was", async () => {
+      await narrowed();
+      back();
+      await draw(PARTS, ALL_PARTS, { tap: false });
+      height = 80;
+      act(() => resized());
+      await draw(LONG, ENGINE);
+      height = 100;
+      act(() => resized());
+      expect(animate.mock.calls[0][0]).toEqual([{ translate: "0 -20px" }, { translate: "0 0" }]);
+    });
+  });
+
   it("the same height moves nothing, and with reduce motion nothing moves", async () => {
     await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
     act(() => resized());

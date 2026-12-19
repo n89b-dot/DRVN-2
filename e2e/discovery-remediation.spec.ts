@@ -1676,6 +1676,42 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       }
     });
 
+    await test.step("a kind chosen answers at once with the parts on screen, before the server does (plan: narrows in place)", async () => {
+      await page.goto("/home");
+      const wall = page.getByRole("list", { name: "Parts for sale" });
+      await expect(wall.getByRole("listitem")).toHaveCount(24);
+      // The server's answer is held back until the preview has been seen.
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const asked = (url: URL) => url.pathname === "/home" && url.searchParams.get("cat") === "engine";
+      await page.route(asked, async (route) => {
+        await held;
+        await route.continue();
+      });
+      try {
+        await page
+          .getByRole("group", { name: "What kind of part" })
+          .getByRole("button", { name: "Engine", exact: true })
+          .click();
+        const preview = page.locator("[data-preview]");
+        await expect(preview, "the parts Home has show before the server answers").toBeVisible();
+        await expect(preview.getByRole("listitem").first()).toBeVisible();
+        await expect(preview.getByText(new RegExp(`Back part \\d+ ${stamp}`)).first()).toBeVisible();
+        // Not dimmed, and never an ending or a count of its own.
+        await expect(page.locator("[data-pending]")).toHaveCount(0);
+        await expect(page.getByText(/That is every/)).toHaveCount(0);
+        await expect(page.getByRole("button", { name: "Show more" })).toHaveCount(0);
+        // Its words, which have no figure, are known at the tap.
+        await expect(page.locator("header h1")).toHaveText(/Engine parts/);
+      } finally {
+        release();
+      }
+      await expect(page).toHaveURL(/\/home\?cat=engine$/);
+      await expect(page.locator("[data-preview]"), "the server's wall takes over").toHaveCount(0);
+      await expect(wall.getByRole("listitem").first()).toBeVisible();
+      await page.unroute(asked);
+    });
+
     await test.step("a sideways choice before the first is drawn keeps All parts in Back; once drawn, the next sideways choice replaces it (H-18, finding 8)", async () => {
       const settled = () =>
         expect

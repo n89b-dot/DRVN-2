@@ -241,21 +241,19 @@ describe("Home's wall, Back and Forward (5.2b)", () => {
     expect(shownIds()).toHaveLength(24);
   });
 
-  it("the fresh first page wins, and the rest have their Save and Like read again", async () => {
+  it("the first page leads, and every part has its Save and Like read again, the first page's too", async () => {
     draw();
     await loadSecondPage();
     expect(savedOf(30)).toBe("no");
     act(() => root.render(<p>a part, saved on its own page</p>));
     keptCards.mockImplementation(async (_p: unknown, _i: string, ids: string[]) => ({
       ok: true,
-      cards: ids.map((id) => now(id, { viewer_saved: id === card(30).id })),
+      cards: ids.map((id) => now(id, { viewer_saved: id === card(30).id || id === card(0).id })),
       gone: [],
     }));
-    await act(async () =>
-      draw("member-1", [card(0, true), ...page(1).slice(0, 23)]),
-    );
+    await act(async () => draw());
     expect(savedOf(0)).toBe("yes");
-    expect(keptCards).toHaveBeenCalledWith({ whose: "all", cat: undefined, sub: undefined }, WALL_ID, page(24).map((c) => c.id));
+    expect(keptCards).toHaveBeenCalledWith({ whose: "all", cat: undefined, sub: undefined }, WALL_ID, [...page(0), ...page(24)].map((c) => c.id));
     expect(savedOf(30)).toBe("yes");
   });
 
@@ -518,6 +516,37 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 900, behavior: "instant" });
   });
 
+  /** From 1630 down All parts: a kind chosen, then cleared before its wall
+   *  comes. The choice settles on the wall that is already there. */
+  async function chooseAndClear() {
+    draw();
+    await loadSecondPage();
+    await scrollTo(1630);
+    const there = tile(30);
+    await choose();
+    await scrollTo(0);
+    await choose(ALL_PARTS);
+    await act(async () => navigation.finish());
+    expect(tile(30)).toBe(there);
+  }
+
+  it("clearing a pending filter resumes recording on the same wall (second review, 19)", async () => {
+    await chooseAndClear();
+    await scrollTo(900);
+    await choose();
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 900, behavior: "instant" });
+  });
+
+  it("and a part tapped there before the next frame is left from where it was tapped (second review, 19)", async () => {
+    await chooseAndClear();
+    Object.defineProperty(window, "scrollY", { value: 900, configurable: true });
+    await act(async () => window.dispatchEvent(new Event("scroll")));
+    act(() => tile(30).querySelector("a")!.click());
+    backToTheWall();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 900, behavior: "instant" });
+  });
+
   it("while a choice is out the wall is inert, and a click or a scroll on it can't move the place (finding 10)", async () => {
     draw();
     await loadSecondPage();
@@ -692,7 +721,7 @@ describe("Back to the wall after parts were listed (round 9, finding 16)", () =>
     }));
     await act(async () => draw());
     expect(keptCards).toHaveBeenCalledTimes(2);
-    expect(keptCards.mock.calls.flatMap((call) => call[2] as string[])).toEqual(many.map((c) => c.id));
+    expect(keptCards.mock.calls.flatMap((call) => call[2] as string[])).toEqual([...page(0), ...many].map((c) => c.id));
     expect(savedOf(310)).toBe("yes");
   });
 
@@ -702,10 +731,9 @@ describe("Back to the wall after parts were listed (round 9, finding 16)", () =>
     await act(async () => draw());
     const alert = host.querySelector('[role="alert"]');
     expect(alert?.textContent).toContain("Parts from your last visit couldn't be checked, so some may have sold since.");
-    keptCards.mockResolvedValueOnce({ ok: true, cards: page(24), gone: [] });
     const again = Array.from(alert!.querySelectorAll("button")).find((b) => b.textContent === "Try again")!;
     await act(async () => again.click());
-    expect(keptIds(-1)).toEqual(page(24).map((c) => c.id));
+    expect(keptIds(-1)).toEqual([...page(0), ...page(24)].map((c) => c.id));
     expect(host.querySelector('[role="alert"]')).toBeNull();
   });
 
@@ -740,9 +768,8 @@ describe("Back to the wall after parts were listed (round 9, finding 16)", () =>
     await act(async () => draw());
     const uncheckedOf = (n: number) => host.querySelector<HTMLElement>(`[data-id="${card(n).id}"]`)?.dataset.unchecked;
     expect(uncheckedOf(30)).toBe("yes");
-    // The fresh first page was read just now.
-    expect(uncheckedOf(3)).toBe("no");
-    keptCards.mockResolvedValueOnce({ ok: true, cards: page(24), gone: [] });
+    // The first page is as old as the rest on a Back.
+    expect(uncheckedOf(3)).toBe("yes");
     const again = Array.from(host.querySelector('[role="alert"]')!.querySelectorAll("button")).find((b) => b.textContent === "Try again")!;
     await act(async () => again.click());
     expect(uncheckedOf(30)).toBe("no");
@@ -812,6 +839,117 @@ describe("Home's wall says no more fit than is true now (night review, 6 and 7)"
     await act(async () => draw());
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(fitOf(30)).toBe("no");
+    // Dropped for good: the same entry drawn once more has none of them.
+    act(() => root.render(<p>a part</p>));
+    await act(async () => draw());
+    expect(shownIds()).toEqual(page(0).map((c) => c.id));
+  });
+
+  it("nor does a wall found changed as it reads on leave its parts behind for a Back", async () => {
+    await keepFittedPages();
+    await act(async () => draw());
+    expect(shownIds()).toHaveLength(48);
+    loadMoreWall.mockResolvedValueOnce({ ok: true, reset: true });
+    const more = Array.from(host.querySelectorAll("button")).find((b) => b.textContent?.includes("Show more"))!;
+    await act(async () => more.click());
+    act(() => root.render(<p>a part</p>));
+    await act(async () => draw());
+    expect(shownIds()).toHaveLength(24);
+  });
+
+  // The first page as Next's history cache has it: as it was, fit and all.
+  const FIRST = () => [fitted(0), ...page(1).slice(0, 23)];
+  const back = () => window.dispatchEvent(new PopStateEvent("popstate"));
+  async function leaveFittedWall() {
+    draw("member-1", FIRST());
+    loadMoreWall.mockResolvedValueOnce({ ok: true, cards: Array.from({ length: 24 }, (_, i) => fitted(24 + i)), cursor: "next-2", incomplete: false });
+    const more = Array.from(host.querySelectorAll("button")).find((b) => b.textContent?.includes("Show more"))!;
+    await act(async () => more.click());
+    expect([fitOf(0), fitOf(30)]).toEqual(["yes", "yes"]);
+    expect(keptCards).not.toHaveBeenCalled();
+    act(() => root.render(<p>a part</p>));
+    back();
+  }
+
+  it("Back rechecks a fitted first-page card before it can speak again (second review, 18)", async () => {
+    await leaveFittedWall();
+    let answer!: (value: unknown) => void;
+    keptCards.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    await act(async () => draw("member-1", FIRST()));
+    expect(keptIds(-1)).toEqual([...page(0), ...page(24)].map((c) => c.id));
+    expect([fitOf(0), fitOf(30)]).toEqual(["no", "no"]);
+    // The line's room is kept, so nothing moves while it is read.
+    expect([heldOf(0), heldOf(30)]).toEqual(["yes", "yes"]);
+    // The seller has since taken the years off the first; the second still fits.
+    await act(async () => answer({ ok: true, cards: [...page(0), ...page(24).map((c) => (c.id === card(30).id ? fitted(30) : c))], gone: [] }));
+    expect([fitOf(0), fitOf(30)]).toEqual(["no", "yes"]);
+    expect([heldOf(0), heldOf(30)]).toEqual(["no", "no"]);
+    expect(shownIds()).toHaveLength(48);
+  });
+
+  it("a first-page recheck that fails never brings the old fit back, and can be tried again (second review, 18)", async () => {
+    await leaveFittedWall();
+    keptCards.mockResolvedValueOnce({ ok: false });
+    await act(async () => draw("member-1", FIRST()));
+    expect(fitOf(0)).toBe("no");
+    expect(host.querySelector<HTMLElement>(`[data-id="${card(0).id}"]`)!.dataset.unchecked).toBe("yes");
+    const again = Array.from(host.querySelector('[role="alert"]')!.querySelectorAll("button")).find((b) => b.textContent === "Try again")!;
+    await act(async () => again.click());
+    expect(keptIds(-1)).toContain(card(0).id);
+    expect(fitOf(0)).toBe("no");
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("Back rechecks the first page though nothing was kept for the entry (second review, 18)", async () => {
+    await leaveFittedWall();
+    forgetWalls();
+    keptCards.mockResolvedValueOnce({ ok: true, cards: page(0), gone: [] });
+    await act(async () => draw("member-1", FIRST()));
+    expect(keptIds(-1)).toEqual(page(0).map((c) => c.id));
+    expect(fitOf(0)).toBe("no");
+  });
+
+  it("a recheck that finds another wall says nothing about fit on the first page either (second review, 18)", async () => {
+    await leaveFittedWall();
+    keptCards.mockResolvedValueOnce({ ok: true, reset: true });
+    await act(async () => draw("member-1", FIRST()));
+    expect(keptIds(-1)).toContain(card(0).id);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect([fitOf(0), fitOf(30)]).toEqual(["no", "no"]);
+  });
+
+  it("a recheck answered after the wall has gone neither draws the page again nor drops what was kept (second review, 18)", async () => {
+    await leaveFittedWall();
+    let answer!: (value: unknown) => void;
+    keptCards.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    await act(async () => draw("member-1", FIRST()));
+    act(() => root.render(<p>another part</p>));
+    await act(async () => answer({ ok: true, reset: true }));
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it("Try again after a part of the wall failed draws parts read just now: none is left held or unchecked", async () => {
+    const wall = (first: ListingCardData[]) =>
+      root.render(
+        <WallProvider state={ALL_PARTS}>
+          <WallParts key="wall" viewer="member-1" identity={WALL_ID} initialCards={first} initialCursor={null} initialIncomplete end={END} />
+        </WallProvider>,
+      );
+    back();
+    keptCards.mockResolvedValueOnce({ ok: false });
+    await act(async () => wall(FIRST()));
+    expect(heldOf(0)).toBe("yes");
+    const alert = Array.from(host.querySelectorAll('[role="alert"]')).find((el) => el.textContent?.includes("Some parts didn't load"))!;
+    await act(async () => alert.querySelector("button")!.click());
+    await act(async () => wall(FIRST()));
+    expect([fitOf(0), heldOf(0)]).toEqual(["yes", "no"]);
+    expect(host.textContent).not.toContain("Parts from your last visit couldn't be checked");
+  });
+
+  it("a fresh visit's first page is not read twice", async () => {
+    await act(async () => draw("member-1", FIRST()));
+    expect(fitOf(0)).toBe("yes");
+    expect(keptCards).not.toHaveBeenCalled();
   });
 
   it("a wall drawn as another (a car replaced since) shows nothing kept for the old one", async () => {

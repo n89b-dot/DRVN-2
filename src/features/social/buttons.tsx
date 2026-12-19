@@ -25,6 +25,21 @@ function toggleClass(active: boolean) {
   return buttonClass(active ? "live" : "ghost");
 }
 
+/** Tells `report` of each change to `value` after it was first drawn, the
+ *  member's own or a failed one put back. Never of the value it was drawn with. */
+function useReport(value: boolean, drawn: boolean, report: ((value: boolean) => void) | undefined) {
+  const last = useRef(drawn);
+  const told = useRef(report);
+  useEffect(() => {
+    told.current = report;
+  });
+  useEffect(() => {
+    if (value === last.current) return;
+    last.current = value;
+    told.current?.(value);
+  }, [value]);
+}
+
 export function SaveButton({
   targetType,
   targetId,
@@ -35,6 +50,7 @@ export function SaveButton({
   itemLabel,
   variant = "button",
   removeOnly = false,
+  onSaved,
 }: {
   /** `icon` — a bookmark square beside a card's cart square (the same glyph
    *  the engagement strip uses), for places where a worded button would be
@@ -52,8 +68,12 @@ export function SaveButton({
    *  be saved, but an existing save can still be removed. The button only
    *  removes, never saves, and is gone once the save is. */
   removeOnly?: boolean;
+  /** Told whenever what the button shows changes from what it was drawn
+   *  with, so a page that draws the part again (Home's preview) draws it so. */
+  onSaved?: (saved: boolean) => void;
 }) {
   const [saved, setSaved] = useState(initialSaved);
+  useReport(saved, initialSaved, onSaved);
   // Give (DESIGN.md): the mark springs in when the member turns it on, never
   // when a page draws it already on.
   const [turned, setTurned] = useState(false);
@@ -164,6 +184,7 @@ export function LikeButton({
   itemLabel,
   resumeLike = false,
   variant = "card",
+  onLiked,
 }: {
   /** What is liked: a part (the default) or a car (W-9). A member is
    *  followed, never liked. */
@@ -181,8 +202,11 @@ export function LikeButton({
   /** `card` — a line heart on the card's text edge; `round` — the heart in a
    *  grey circle, beside Save on the part page's price. */
   variant?: "card" | "round";
+  /** Told whenever what the button shows changes from what it was drawn with. */
+  onLiked?: (liked: boolean) => void;
 }) {
   const [liked, setLiked] = useState(initialLiked);
+  useReport(liked, initialLiked, onLiked);
   // The heart springs in when the member likes, never when it is drawn liked.
   const [turned, setTurned] = useState(false);
   const [pending, startTransition] = useTransition();
