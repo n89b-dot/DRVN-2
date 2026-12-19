@@ -20,6 +20,12 @@ function capped(tables: Record<string, Row[]>, { failAfter = Infinity }: { failA
         select: () => builder,
         eq: (column: string, value: unknown) => { filters.push((row) => row[column] === value); return builder; },
         in: (column: string, values: unknown[]) => { filters.push((row) => values.includes(row[column])); return builder; },
+        // The one `or` these reads make: for sale, or held past its time.
+        or: (asked: string) => {
+          const past = /^status\.eq\.active,and\(status\.eq\.reserved,reserved_until\.lt\.(.+)\)$/.exec(asked)![1];
+          filters.push((row) => row.status === "active" || (row.status === "reserved" && String(row.reserved_until) < past));
+          return builder;
+        },
         is: (column: string, value: unknown) => { filters.push((row) => (row[column] ?? null) === value); return builder; },
         gt: (column: string, value: string) => { filters.push((row) => String(row[column]) > value); return builder; },
         order: (column: string) => { orderBy = column; return builder; },
@@ -44,9 +50,11 @@ describe("N718: the seller's pages read past 1,000 rows (work review #155)", () 
       ...Array.from({ length: 1001 }, (_, i) => ({ id: id(i), seller_id: "me", status: "active", view_count: 2 })),
       { id: id(5000), seller_id: "me", status: "active", view_count: null },
       { id: id(5001), seller_id: "me", status: "sold", view_count: 500 },
+      { id: id(5003), seller_id: "me", status: "reserved", reserved_until: "2020-01-01T00:00:00.000Z", view_count: 3 },
+      { id: id(5004), seller_id: "me", status: "reserved", reserved_until: "2999-01-01T00:00:00.000Z", view_count: 500 },
       { id: id(5002), seller_id: "someone-else", status: "active", view_count: 500 },
     ];
-    expect(await liveViewTotal(capped({ listings }).client, "me")).toBe(2002);
+    expect(await liveViewTotal(capped({ listings }).client, "me")).toBe(2005);
   });
 
   it("N718: the view total is unknown, not a part of it, when a page fails", async () => {

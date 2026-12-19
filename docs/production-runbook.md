@@ -341,7 +341,7 @@ judges each job against its budget:
 
 | Job | Schedule | Runs |
 |---|---|---|
-| `drvn-release-reservations` | `*/5 * * * *` | `release_expired_reservations()` (SQL) — lapsed checkout holds and offers |
+| `drvn-release-reservations` | `*/5 * * * *` | `release_expired_reservations()` (SQL) — lapsed checkout holds and offers. The sweep: another buyer, or the seller, reaching the part first releases it there and then (`claim_lapsed_holds`) |
 | `drvn-prune-rate-limits` | `15 3 * * *` | `prune_rate_limits()` (SQL) — counters older than a day |
 | `drvn-transfer-worker` | `*/10 * * * *` | `mark_due_transfer_intents()` then `invoke_transfer_worker()` → `POST /api/jobs/transfers` (the whole money pass) |
 | `drvn-dispute-sla` | `5 8 * * *` | `escalate_stale_disputes()` (SQL) |

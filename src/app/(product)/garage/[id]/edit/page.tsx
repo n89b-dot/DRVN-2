@@ -64,7 +64,7 @@ export default async function CarEditPage({
       supabase.from("car_images").select("*").eq("car_id", id).order("position"),
       supabase
         .from("mod_items")
-        .select("*, linked_listing:listings!mod_items_linked_listing_id_fkey(status)")
+        .select("*, linked_listing:listings!mod_items_linked_listing_id_fkey(status, reserved_until)")
         .eq("car_id", id)
         .order("position"),
       supabase.from("profiles").select("main_car_id").eq("id", user.id).maybeSingle(),

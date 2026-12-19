@@ -109,3 +109,11 @@ it("review finding 12: a cart checkout's hold is released whatever the form says
   expect(mocks.release).toHaveBeenCalledWith({}, { listingId: "part", buyerId: "buyer" });
   expect(result.ok).toBe("Checkout cancelled. The hold was released.");
 });
+
+it("a part held past its time can be added to the cart; one still held can't", async () => {
+  const part = { id: "part", seller_id: "seller", status: "reserved" };
+  mocks.listing.mockResolvedValue({ data: { ...part, reserved_until: "2020-01-01T00:00:00Z" } });
+  expect((await addToCart(form())).ok).toBeTruthy();
+  mocks.listing.mockResolvedValue({ data: { ...part, reserved_until: "2999-01-01T00:00:00Z" } });
+  expect((await addToCart(form())).error).toBeTruthy();
+});
