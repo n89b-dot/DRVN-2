@@ -8,14 +8,14 @@ describe("Selling says each count in words, with its plural right (Tuner 6.3a)",
       state: "waiting",
       unchecked: null,
       items: [
-        { count: "1 offer", rest: "waiting on you", href: "/offers", go: "Open Offers" },
-        { count: "1 question", rest: "to answer", href: "/listings", go: "Open your listings" },
-        { count: "1 order", rest: "to dispatch", href: "/orders?view=sales&status=paid", go: "Open your sales" },
+        { count: "1 offer", rest: "waiting on you", href: "/offers" },
+        { count: "1 question", rest: "to answer", href: "/listings" },
+        { count: "1 order", rest: "to dispatch", href: "/orders?view=sales&status=paid" },
       ],
     });
   });
 
-  it("two of each is plural, and the link's words still say what waits", () => {
+  it("two of each is plural, and each link's words say what waits", () => {
     const needs = needsYou({ offers: 2, questions: 2, toDispatch: 2 });
     expect(needs.state === "waiting" && needs.items.map((item) => `${item.count} ${item.rest}`)).toEqual([
       "2 offers waiting on you",
@@ -46,13 +46,33 @@ describe("Selling says each count in words, with its plural right (Tuner 6.3a)",
   });
 });
 
+describe("review finding 20: every waiting task keeps its own destination", () => {
+  it("offers, questions and dispatch each link where they are answered, in a fixed order", () => {
+    const needs = needsYou({ offers: 3, questions: 2, toDispatch: 1 });
+    expect(needs.state === "waiting" && needs.items.map((item) => item.href)).toEqual([
+      "/offers",
+      "/listings",
+      "/orders?view=sales&status=paid",
+    ]);
+  });
+
+  it("with one read failed, the others still link to their own places", () => {
+    const needs = needsYou({ offers: null, questions: 2, toDispatch: 4 });
+    expect(needs.state === "waiting" && needs.items.map((item) => item.href)).toEqual([
+      "/listings",
+      "/orders?view=sales&status=paid",
+    ]);
+    expect(needs.state === "waiting" && needs.unchecked).toBe("offers");
+  });
+});
+
 describe("a read that failed is never said as an empty shop (Tuner 6.3a, R2-05)", () => {
   it("one failed read with others waiting: what loaded is shown, and the failed one is named", () => {
     const needs = needsYou({ offers: 2, questions: null, toDispatch: 0 });
     expect(needs).toEqual({
       state: "waiting",
       unchecked: "questions",
-      items: [{ count: "2 offers", rest: "waiting on you", href: "/offers", go: "Open Offers" }],
+      items: [{ count: "2 offers", rest: "waiting on you", href: "/offers" }],
     });
   });
 

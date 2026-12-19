@@ -206,18 +206,26 @@ export default async function SavedPage({
   // Every part here is saved; the read also says which are liked.
   const savedCards = failed
     ? []
-    : await withViewerMarks(
-        supabase,
-        user.id,
-        await hydrateListingCards(
+    : (
+        await withViewerMarks(
           supabase,
-          pagePartIds.flatMap((id) => {
-            const listing = listingById.get(id);
-            return listing ? [listing] : [];
-          })
-        ),
-        "saved"
-      );
+          user.id,
+          await hydrateListingCards(
+            supabase,
+            pagePartIds.flatMap((id) => {
+              const listing = listingById.get(id);
+              return listing ? [listing] : [];
+            })
+          ),
+          "saved"
+        )
+      ).map((card) => ({
+        ...card,
+        // Every card here is one of the member's saves (the rows are the
+        // saves), so its bookmark is on even if the marks read failed:
+        // a sold part's save can then always be removed (finding 21).
+        viewer_saved: true,
+      }));
 
   const carById = new Map<string, CarRowData>((cars ?? []).map((c) => [c.id, c]));
   const savedCars = builds.ids.map((id) => carById.get(id)).filter((c): c is CarRowData => Boolean(c));

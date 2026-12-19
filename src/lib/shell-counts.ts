@@ -155,17 +155,22 @@ export async function readOffersNeedingAttention(
   supabase: SupabaseClient<Database>,
   userId: string
 ): Promise<number | null> {
+  // An offer past its expiry waits on no one, even before the sweep closes
+  // it (review finding 16): live means no expiry, or one still ahead.
+  const stillLive = `expires_at.is.null,expires_at.gt.${new Date().toISOString()}`;
   const [received, made] = await Promise.all([
     supabase
       .from("offers")
       .select("id, listings!inner(id)", { count: "exact", head: true })
       .eq("listings.seller_id", userId)
-      .eq("status", "open"),
+      .eq("status", "open")
+      .or(stillLive),
     supabase
       .from("offers")
       .select("id", { count: "exact", head: true })
       .eq("buyer_id", userId)
-      .eq("status", "countered"),
+      .eq("status", "countered")
+      .or(stillLive),
   ]);
 
   if (received.error) reportError("[shell] offers count: received failed", received.error);

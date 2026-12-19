@@ -1,16 +1,21 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useEffect, useLayoutEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ALL_PARTS, type SaidPiece, type WallState } from "@/lib/home/rules";
+import { ALL_PARTS, wallHref, type SaidPiece, type WallState } from "@/lib/home/rules";
+
+import { navigation, Navigating, resetNavigation } from "./navigation.test-helper";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("./actions", () => ({ loadMoreWall: vi.fn(), wallMarks: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("./actions", () => ({ loadMoreWall: vi.fn(), keptCards: vi.fn() }));
+vi.mock("next/navigation", async () => {
+  const { router } = await import("./navigation.test-helper");
+  return { useRouter: () => router };
+});
 
-const { WallBar, WallProvider, WallSentence } = await import("./wall");
+const { WallBar, WallProvider, WallSentence, useWall } = await import("./wall");
 
 /** The sentence in one flow with Clear after it, and what is below sliding
  *  when its height changes after all (round 9). */
@@ -24,6 +29,8 @@ const motion = (reduce: boolean) =>
   (window.matchMedia = (() => ({ matches: reduce, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia);
 
 beforeEach(() => {
+  drawnState = null;
+  resetNavigation();
   height = 80;
   animate.mockClear();
   motion(false);
@@ -64,10 +71,31 @@ function ended(el: Element, animationName: string) {
   });
 }
 
-function draw(said: SaidPiece[], state = ALL_PARTS) {
-  act(() =>
+/** The member's choice, as the band or the bar makes it. */
+const goer: { go: ((next: WallState) => void) | null } = { go: null };
+function Goer() {
+  const { go } = useWall();
+  useEffect(() => {
+    goer.go = go;
+  });
+  return null;
+}
+let drawnState: WallState | null = null;
+
+/** The sentence for `state`: a tap's answer when the state changes (the
+ *  member chose it, then the server drew it), unless `tap` is false (a Back,
+ *  a Forward or a refresh drew it). */
+async function draw(said: SaidPiece[], state = ALL_PARTS, { tap = true } = {}) {
+  const tapped = tap && drawnState && wallHref(drawnState) !== wallHref(state);
+  // Chosen: the navigation is out (awaited, so the transition holds).
+  if (tapped) await act(async () => goer.go!(state));
+  drawnState = state;
+  // Drawn: the server's answer, as the navigation ends.
+  await act(async () => {
     root.render(
       <WallProvider state={state}>
+        <Navigating />
+        <Goer />
         <header>
           <WallSentence said={said} />
           <div data-below="band">band</div>
@@ -75,13 +103,14 @@ function draw(said: SaidPiece[], state = ALL_PARTS) {
         <div data-below="bar">bar</div>
         <div data-below="wall">wall</div>
       </WallProvider>
-    )
-  );
+    );
+    if (tapped) navigation.finish();
+  });
 }
 
 describe("Home's sentence (round 9)", () => {
-  it("is one sentence that wraps as it needs to: the heading's words are the sentence, black where chosen, and Clear follows its last word outside it", () => {
-    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+  it("is one sentence that wraps as it needs to: the heading's words are the sentence, black where chosen, and Clear follows its last word outside it", async () => {
+    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
     const h1 = host.querySelector("h1")!;
     expect(h1.textContent).toBe("Parts for sale, yours first");
     expect([...h1.querySelectorAll("strong")].map((b) => b.textContent)).toEqual(["Parts for sale, "]);
@@ -91,28 +120,29 @@ describe("Home's sentence (round 9)", () => {
     expect(h1.nextElementSibling?.textContent).toBe("Clear");
   });
 
-  it("sets the opening sentence on two lines, as its drawing has it: a break after the piece that asks for one, and the words still read as one sentence", () => {
-    draw([{ text: "Parts for sale, ", strong: true, breakAfter: true }, { text: "yours first" }]);
+  it("sets the opening sentence on two lines, as its drawing has it: a break after the piece that asks for one, and the words still read as one sentence", async () => {
+    await draw([{ text: "Parts for sale, ", strong: true, breakAfter: true }, { text: "yours first" }]);
     const h1 = host.querySelector("h1")!;
     expect([...h1.children].map((el) => el.tagName)).toEqual(["STRONG", "BR", "SPAN"]);
     expect(h1.textContent).toBe("Parts for sale, yours first");
   });
 
-  it("where the words have no space at the break, a screen reader still hears one", () => {
-    draw([{ text: "Parts for sale", strong: true }, { text: ", newest first" }]);
+  it("where the words have no space at the break, a screen reader still hears one", async () => {
+    await draw([{ text: "Parts for sale", strong: true }, { text: ", newest first" }]);
     expect(host.querySelector("h1")!.textContent).toBe("Parts for sale, newest first");
   });
 
-  it("keeps Clear's room with nothing chosen: there, hidden and out of reach", () => {
-    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+  it("keeps Clear's room with nothing chosen: there, hidden and out of reach", async () => {
+    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
     const clear = [...host.querySelectorAll("button")].find((b) => b.textContent === "Clear")!;
     expect(clear.getAttribute("aria-hidden")).toBe("true");
     expect(clear.tabIndex).toBe(-1);
     expect(clear.hasAttribute("inert")).toBe(true);
   });
 
-  it("when its height changes after all, what is below slides from where it was", () => {
-    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+  it("when a tap's answer changes its height after all, what is below slides from where it was", async () => {
+    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "Engine parts for your 2003 BMW M3 Coupe", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
     height = 120;
     act(() => resized());
     const moved = animate.mock.contexts.map((el) => (el as HTMLElement).dataset.below);
@@ -120,8 +150,93 @@ describe("Home's sentence (round 9)", () => {
     expect(animate.mock.calls[0][0]).toEqual([{ translate: "0 -40px" }, { translate: "0 0" }]);
   });
 
-  it("the same height moves nothing, and with reduce motion nothing moves", () => {
-    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+  it("a Back, a Forward or a refresh that changes its height moves nothing below (finding 12)", async () => {
+    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    height = 120;
+    await draw([{ text: "Engine parts for your 2003 BMW M3 Coupe", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState, { tap: false });
+    act(() => resized());
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  describe("only the navigation that earned it moves what is below (second review, 23)", () => {
+    const ENGINE = { whose: "all", cat: "engine", sub: null } as WallState;
+    const WHEELS = { whose: "all", cat: "wheels", sub: null } as WallState;
+    const PARTS: SaidPiece[] = [{ text: "Parts for sale, ", strong: true }, { text: "yours first" }];
+    const LONG: SaidPiece[] = [{ text: "Engine parts for your 2003 BMW M3 Coupe", strong: true }];
+    const back = () => act(() => void window.dispatchEvent(new PopStateEvent("popstate")));
+    const cancel = vi.fn();
+    let clock: number;
+    beforeEach(() => {
+      clock = 10_000;
+      vi.spyOn(performance, "now").mockImplementation(() => clock);
+      cancel.mockClear();
+      animate.mockImplementation(() => ({ cancel }));
+    });
+    afterEach(() => animate.mockReset());
+    /** Narrowed to Engine, whose longer words moved what is below. */
+    async function narrowed() {
+      await draw(PARTS);
+      await draw(LONG, ENGINE);
+      height = 120;
+      act(() => resized());
+      expect(animate).toHaveBeenCalledTimes(3);
+      animate.mockClear();
+      clock += 100;
+    }
+
+    it.each([["narrow", false], ["wide", true]])("Back during the preceding glide never slides the heading's siblings: %s", async (_name, wide) => {
+      window.matchMedia = ((query: string) => ({ matches: wide && query.includes("min-width"), addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+      await narrowed();
+      back();
+      // The slide still running is not Back's: it ends at once.
+      expect(cancel).toHaveBeenCalledTimes(3);
+      await draw(PARTS, ALL_PARTS, { tap: false });
+      height = 80;
+      act(() => resized());
+      expect(animate).not.toHaveBeenCalled();
+    });
+
+    it("nor does a Back to the very wall a choice still out had asked for", async () => {
+      await narrowed();
+      await act(async () => goer.go!(ALL_PARTS));
+      back();
+      await draw(PARTS, ALL_PARTS, { tap: false });
+      await act(async () => navigation.finish());
+      height = 80;
+      act(() => resized());
+      expect(animate).not.toHaveBeenCalled();
+      expect(host.querySelector(".wallhead__leaving")).toBeNull();
+    });
+
+    it("nor a refresh of the wall just answered, nor the next choice before its own answer", async () => {
+      await narrowed();
+      await draw([{ text: "Engine parts", strong: true }], { ...ENGINE });
+      height = 80;
+      act(() => resized());
+      expect(animate).not.toHaveBeenCalled();
+
+      await draw(LONG, WHEELS);
+      await act(async () => goer.go!(ENGINE));
+      height = 120;
+      act(() => resized());
+      expect(animate).not.toHaveBeenCalled();
+    });
+
+    it("a height that changes after a still Back is measured from where it then was", async () => {
+      await narrowed();
+      back();
+      await draw(PARTS, ALL_PARTS, { tap: false });
+      height = 80;
+      act(() => resized());
+      await draw(LONG, ENGINE);
+      height = 100;
+      act(() => resized());
+      expect(animate.mock.calls[0][0]).toEqual([{ translate: "0 -20px" }, { translate: "0 0" }]);
+    });
+  });
+
+  it("the same height moves nothing, and with reduce motion nothing moves", async () => {
+    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
     act(() => resized());
     expect(animate).not.toHaveBeenCalled();
     motion(true);
@@ -130,10 +245,10 @@ describe("Home's sentence (round 9)", () => {
     expect(animate).not.toHaveBeenCalled();
   });
 
-  it("a tap's new words arrive once, over the old as they fade, and the heading is only the new", () => {
-    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+  it("a tap's new words arrive once, over the old as they fade, and the heading is only the new", async () => {
+    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
     expect(host.querySelector(".wallhead__leaving")).toBeNull();
-    draw([{ text: "4 Engine parts", strong: true }, { text: " for your " }, { text: "2003 BMW M3", strong: true }], { whose: "car:m3", cat: "engine", sub: null } as WallState);
+    await draw([{ text: "4 Engine parts", strong: true }, { text: " for your " }, { text: "2003 BMW M3", strong: true }], { whose: "car:m3", cat: "engine", sub: null } as WallState);
     expect(host.querySelector("h1")!.textContent).toBe("4 Engine parts for your 2003 BMW M3");
     expect(host.querySelectorAll("h1")).toHaveLength(1);
     const leaving = host.querySelector(".wallhead__leaving")!;
@@ -155,9 +270,9 @@ describe("Home's sentence (round 9)", () => {
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
   });
 
-  it("the old words leaving never cuts the new words' rise short (Astra 7)", () => {
-    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
-    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+  it("the old words leaving never cuts the new words' rise short (Astra 7)", async () => {
+    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
     const leaving = host.querySelector(".wallhead__leaving")!;
     // A leave's end on the heading, or an arrive's end on the old copy, is not theirs.
     ended(host.querySelector("h1")!, "wallhead-leave");
@@ -166,33 +281,33 @@ describe("Home's sentence (round 9)", () => {
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
   });
 
-  it("reduce motion never keeps an outgoing sentence, and never rises", () => {
+  it("reduce motion never keeps an outgoing sentence, and never rises", async () => {
     motion(true);
-    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
-    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
     expect(host.querySelector(".wallhead__leaving")).toBeNull();
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
     expect(host.querySelector("h1")!.textContent).toBe("4 Engine parts");
   });
 
-  it("asking for less movement mid-change cuts it", () => {
-    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
-    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+  it("asking for less movement mid-change cuts it", async () => {
+    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
     expect(host.querySelector(".wallhead__leaving")).not.toBeNull();
     motion(true);
-    draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
+    await draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
     expect(host.querySelector(".wallhead__leaving")).toBeNull();
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
   });
 
-  it("the same words drawn again change nothing", () => {
-    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
-    draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+  it("the same words drawn again change nothing", async () => {
+    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
     expect(host.querySelector(".wallhead__leaving")).toBeNull();
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
   });
 
-  it("Clear stands in the head, the one Clear on Home, ready once something is chosen; the bar has none", () => {
+  it("Clear stands in the head, the one Clear on Home, ready once something is chosen; the bar has none", async () => {
     act(() =>
       root.render(
         <WallProvider state={{ whose: "all", cat: "engine", sub: null } as WallState}>
@@ -210,6 +325,93 @@ describe("Home's sentence (round 9)", () => {
     expect(clears[0].closest(".wallhead__said")).not.toBeNull();
     expect(clears[0].hasAttribute("inert")).toBe(false);
     expect(clears[0].getAttribute("aria-hidden")).toBeNull();
+  });
+});
+
+/** The count rolls (the drawing's T.figure; 18 Dec 2026). */
+describe("Home's sentence, its count", () => {
+  const car = (n: number, name: string): SaidPiece[] => [{ text: String(n), strong: true, figure: n }, { text: " parts for your " }, { text: name, strong: true }];
+  const m3 = { whose: "car:m3", cat: null, sub: null } as WallState;
+  const digits = () => [...host.querySelectorAll<HTMLElement>("h1 .rollfig__d")].map((d) => [d.style.getPropertyValue("--from"), d.style.getPropertyValue("--d")]);
+
+  it("from one count to another the figure rolls from the old, units first, and the words do not fade", async () => {
+    await draw(car(4, "2003 BMW M3"), m3);
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(false);
+    await draw(car(12, "2019 Toyota Supra"), { whose: "car:supra", cat: null, sub: null } as WallState);
+    const h1 = host.querySelector("h1")!;
+    // Its text is the sentence exactly: the strip is the stylesheet's.
+    expect(h1.textContent).toBe("12 parts for your 2019 Toyota Supra");
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(true);
+    expect(digits()).toEqual([["0", "1"], ["4", "2"]]);
+    expect([...host.querySelectorAll<HTMLElement>("h1 .rollfig__d")].map((d) => d.style.getPropertyValue("--i"))).toEqual(["1", "0"]);
+    expect(h1.classList.contains("is-arriving")).toBe(false);
+    expect(host.querySelector(".wallhead__leaving")).toBeNull();
+  });
+
+  it("a count that first appears rolls up from 0 as its words fade up", async () => {
+    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw(car(9, "2003 BMW M3"), m3);
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
+    expect(host.querySelector(".wallhead__leaving")).not.toBeNull();
+    expect(digits()).toEqual([["0", "9"]]);
+  });
+
+  /** The page arriving, as WallParts says it: not a Back, not a tap. */
+  function Arriving() {
+    const { arrive } = useWall();
+    useLayoutEffect(() => arrive(), [arrive]);
+    return null;
+  }
+  const open = (said: SaidPiece[], state: WallState, arriving: boolean) =>
+    act(() =>
+      root.render(
+        <WallProvider state={state}>
+          <WallSentence said={said} />
+          {arriving && <Arriving />}
+        </WallProvider>
+      )
+    );
+
+  it("as Home opens, the count rolls up from 0 (Neil, 18 Dec: as the drawing)", async () => {
+    open(car(12, "2019 Toyota Supra"), m3, true);
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(true);
+    expect(digits()).toEqual([["0", "1"], ["0", "2"]]);
+    expect(host.querySelector("h1")!.textContent).toBe("12 parts for your 2019 Toyota Supra");
+  });
+
+  it("after a Back, or with reduce motion, the count is drawn still as Home opens", async () => {
+    open(car(12, "2019 Toyota Supra"), m3, false);
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(false);
+    act(() => root.unmount());
+    root = createRoot(host);
+    motion(true);
+    open(car(12, "2019 Toyota Supra"), m3, true);
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(false);
+  });
+
+  it("Back and Forward draw the sentence still: no roll, no fade, from a count or from none (finding 12)", async () => {
+    await draw(car(4, "2003 BMW M3"), m3);
+    // Back to a wall of 12: still.
+    await draw(car(12, "2019 Toyota Supra"), { whose: "car:supra", cat: null, sub: null } as WallState, { tap: false });
+    expect(host.querySelector("h1")!.textContent).toBe("12 parts for your 2019 Toyota Supra");
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(false);
+    expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
+    expect(host.querySelector(".wallhead__leaving")).toBeNull();
+    // From a wall with no count, Forward to one with a count: still too.
+    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }], ALL_PARTS, { tap: false });
+    await draw(car(9, "2003 BMW M3"), m3, { tap: false });
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(false);
+    expect(host.querySelector(".wallhead__leaving")).toBeNull();
+    // A tap still rolls.
+    await draw(car(12, "2019 Toyota Supra"), { whose: "car:supra", cat: null, sub: null } as WallState);
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(true);
+  });
+
+  it("with reduce motion on, the new count is a cut", async () => {
+    motion(true);
+    await draw(car(4, "2003 BMW M3"), m3);
+    await draw(car(12, "2019 Toyota Supra"), { whose: "car:supra", cat: null, sub: null } as WallState);
+    expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(false);
   });
 });
 

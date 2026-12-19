@@ -25,6 +25,8 @@ export function creationPayloadHash(save: {
   images: GalleryImageInput[];
   modItemId: string;
   importId: string;
+  /** The agent choice the form sent (review finding 5), or null when it drew none. */
+  agent: unknown;
 }): string {
   return sha256({
     asDraft: save.asDraft,
@@ -34,6 +36,7 @@ export function creationPayloadHash(save: {
     images: photosForHash(save.images),
     modItemId: save.modItemId,
     importId: save.importId,
+    agent: save.agent,
   });
 }
 
@@ -45,6 +48,10 @@ export function editPayloadHash(save: {
   images: GalleryImageInput[] | null;
   fitments: unknown;
   altNumbers: unknown;
+  /** The agent choice the form sent (review finding 5), or null when it drew none. */
+  agent: unknown;
+  /** Whether this save also publishes the draft. */
+  publish: boolean;
 }): string {
   return sha256({
     listing: save.listing,
@@ -53,5 +60,7 @@ export function editPayloadHash(save: {
     images: photosForHash(save.images),
     fitments: save.fitments,
     altNumbers: save.altNumbers,
+    agent: save.agent,
+    publish: save.publish,
   });
 }

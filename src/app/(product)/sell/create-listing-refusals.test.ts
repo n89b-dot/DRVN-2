@@ -37,7 +37,7 @@ vi.mock("@/lib/media-url", () => ({
   keepValidGalleryImages: (values: unknown) => (Array.isArray(values) ? values : []),
 }));
 vi.mock("@/lib/listing-import/consume", () => ({ consumeListingImport: vi.fn() }));
-vi.mock("@/features/agent/actions", () => ({ saveListingAgent: vi.fn() }));
+vi.mock("@/features/agent/actions", () => ({ saveListingAgentForRequest: vi.fn() }));
 vi.mock("@/features/commerce/fulfillment", () => ({ fulfillmentProfileReady: () => true, loadFulfillmentProfile: vi.fn() }));
 vi.mock("@/lib/shipping/provider", () => ({ integratedShippingEnabled: () => false }));
 vi.mock("@/lib/supabase/server", () => ({

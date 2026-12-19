@@ -86,16 +86,9 @@ export const ORDER_EMAIL_PREF: Record<OrderEmailKind, NotificationPrefKey | null
   dispatch_reminder: "order_updates",
 };
 
-/** The cancel reason the day-14 refund writes (src/lib/payments/payout-deadline.ts). */
-const PAYOUT_DEADLINE_REASON = /payouts weren't set up within 14 days/i;
-
 /** The reasons DRVN itself writes when it cancels an unpaid order (0007, 0012). A person's reason is never read into an email. */
 const CHECKOUT_TIMEOUT_REASON = /^checkout not completed in time$/i;
 const CHECKOUT_ABANDONED_REASON = /^checkout abandoned$/i;
-/** The reason a lost card dispute writes (src/lib/payments/settlement.ts, recordExternalRefund). */
-const CHARGEBACK_LOST_REASON = /^Card dispute lost \(/;
-/** The dispute reason a card dispute writes (apply_stripe_dispute_event, hold_stripe_dispute). */
-const CARD_DISPUTE_REASON = /^Card dispute /;
 
 /**
  * `retrying` counts rows that will be tried again, a row held for a provider
@@ -123,7 +116,7 @@ type Claimed = {
 async function facts(admin: Admin, row: Pick<Claimed, "order_id" | "recipient_id" | "kind" | "buyer">): Promise<OrderEmailFacts | null> {
   const orderId = row.order_id;
   const [{ data: order, error }, { data: items, error: itemsError }, reminder, payout] = await Promise.all([
-    admin.from("orders").select("id, seller_id, total_cents, refunded_cents, currency, dispatch_by, available_by, is_collection, shipping_cents, carrier, tracking_number, cancel_reason, dispute_reason").eq("id", orderId).maybeSingle(),
+    admin.from("orders").select("id, seller_id, total_cents, refunded_cents, currency, dispatch_by, available_by, is_collection, shipping_cents, carrier, tracking_number, cancel_reason, refund_cause, stripe_dispute_id").eq("id", orderId).maybeSingle(),
     admin.from("order_items").select("title, price_cents, quantity").eq("order_id", orderId).order("id").limit(MAX_CART_ITEMS),
     row.kind === "payout_setup_reminder"
       ? admin
@@ -159,10 +152,15 @@ async function facts(admin: Admin, row: Pick<Claimed, "order_id" | "recipient_id
     dispatchBy: order.dispatch_by,
     carrier: order.carrier,
     trackingNumber: order.tracking_number,
-    payoutDeadlineRefund: PAYOUT_DEADLINE_REASON.test(order.cancel_reason ?? ""),
+    // Review finding 4: why it was refunded, as DRVN recorded it (orders.
+    // refund_cause, 20261226090000), and whether the bank opened a card
+    // dispute (stripe_dispute_id). Never a reason anyone typed: a seller's
+    // cancel reason could otherwise announce a bank dispute.
+    payoutDeadlineRefund: order.refund_cause === "payout_deadline",
     buyer: row.buyer,
-    chargebackLost: CHARGEBACK_LOST_REASON.test(order.cancel_reason ?? ""),
-    cardDispute: CARD_DISPUTE_REASON.test(order.dispute_reason ?? ""),
+    chargebackLost: order.refund_cause === "card_dispute_lost",
+    lateCaptureRefund: order.refund_cause === "late_capture",
+    cardDispute: Boolean(order.stripe_dispute_id),
     refundedCents: order.refunded_cents ?? 0,
     cancelledBecause: CHECKOUT_TIMEOUT_REASON.test(order.cancel_reason ?? "") ? "timeout" : CHECKOUT_ABANDONED_REASON.test(order.cancel_reason ?? "") ? "abandoned" : null,
     isCollection: order.is_collection === true,

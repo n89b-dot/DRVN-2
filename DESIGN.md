@@ -179,7 +179,7 @@ The moon icon is the only theme control for members: in the top bar on a wide sc
 ## Layout
 
 - Content is at most 1240px wide, 720px for reading. The side menu is 232px, or 72px folded. The top bar is 64px.
-- Cards sit 20px apart sideways and 24px down on a wide screen, 8px apart on a phone.
+- Cards sit 20px apart sideways and 24px down on a wide screen, 8px apart on a phone. Home's wall is 12px apart on a phone, as its drawing has it.
 - The phone is judged first, at 390px. Then 1440px, as its own arrangement and not a stretched phone.
 - Rows may scroll sideways on a phone where that suits what is in them. Show part of the next item so it is plain there is more.
 - The phone's bottom bar is icons only, with a dot under the current one.
@@ -210,9 +210,9 @@ DRVN should feel good to use, so things move when you touch them. Movement answe
 |---|---|
 | You press something | It gives to about 96% and springs back. A row gives to 98.5% |
 | You choose something | The black piece slides to it. The needle swings to its place |
-| A list is narrowed | It answers the choice at once. When matching parts are already there, the list narrows in place; otherwise it dims while the answer arrives. Parts that go leave first, parts that stay glide, and new parts rise. The server confirms the result ([decision](docs/decisions/home-narrows-in-place.md); built so far: the dim while the answer arrives, leaving first, the glide in a wave and the rise; narrowing in place before the server answers is planned) |
+| A list is narrowed | It answers the choice at once. When matching parts are already there, the list narrows in place; otherwise it dims while the answer arrives. Parts that go leave first, parts that stay glide, and new parts rise. The server confirms the result ([decision](docs/decisions/home-narrows-in-place.md); built: the dim while the answer arrives, leaving first, the glide in a wave, the rise and, on Home, the eased height, the rolling count and narrowing in place: the parts on screen that belong to the new wall show at the tap (for fifteen minutes after they reached the page), under that wall's words with no count or ending, and the server's wall glides from them. A car's heading changes twice, the words at the tap and then the count; with nothing to show, the old words stay over the dimmed wall). Chosen from down Home's wall, the page goes back to its top: a smooth scroll within a screen and a half, otherwise a cut, and the wall arrives there afresh |
 | A status or a count changes | Its new words fade up as the old ones fade |
-| A figure changes | Its digits roll. A figure never rolls up from zero as a page opens |
+| A figure changes | Its digits roll. A figure never rolls up from zero as a page opens, except Home's count, which rolls up from 0 as Home opens, as its drawing does (never after a Back) |
 | Something is done | A tick draws itself where you pressed, in place of a message that floats up |
 | You send a message | It lifts into its place in the thread |
 | You open a part | Its photo grows into the part page's photo, and goes back the same way |
@@ -232,15 +232,15 @@ Each movement above is one of these, so the same thing moves the same way on eve
 | **Appear beside** | A small control that comes with a choice (Clear) springs in from 70%, after what it belongs to | 420ms spring, 140ms after | Yes, Home |
 | **Say** | Words change once, when the answer is in: the new words fade up from 8px below as the old fade | new 360ms settle; old 200ms fade | Home's statement; `Said` for status words and changing lines: StatusChip, DealChip, the Marketplace's results line, Offers' and Orders' waiting counts |
 | **Swing** | The needle swings to the chosen word | chosen 520ms spring; on arrival 640ms settle | Yes |
-| **Narrow** | <ul><li>While the new list loads, the old one dims to 40%.</li><li>Parts that go shrink to 94% and fade, first.</li><li>Parts that stay glide to their places, in a wave down the screen.</li><li>New parts rise after them, one after another: 24px for cards, 12px for rows, at most six steps.</li></ul> | leave 180ms; glide 580ms settle, waved up to 70ms; rise from 90ms, 30ms apart | The Marketplace (PartGrid `narrows`) and `Narrowing` around every list a row of filters narrows: Saved, My listings, Offers, Orders, Notifications, the staff queues. A new page of the list, a Back or a refresh is still. The height is not eased. Narrowing in place before the server answers is planned, with the drawing's glide (460 to 560ms), rise from 26px and eased height (`docs/plans/2026-12-home-narrows-in-place.md`) |
-| **Roll** | A figure's digits roll to the new figure, units first. Only when it changes: a price, a total or an offer is drawn still as its page opens | 2.2's roll, digits apart by `--t-roll-step` | Readout: the cart and checkout totals, the offer |
+| **Narrow** | <ul><li>While the new list loads, the old one dims to 40% (Home's wall, 50%).</li><li>Parts that go shrink to 94% and fade, first.</li><li>Parts that stay glide to their places, in a wave down the screen.</li><li>New parts rise after them, one after another: 24px for cards, 12px for rows, at most six steps.</li><li>Home's wall moves as the drawing: the wave follows how far down the screen each part stands, the new parts in view rise top row first then left to right, at most twelve steps, and the wall's height eases, so its end slides up.</li></ul> | leave 180ms; glide 580ms settle, waved up to 70ms; rise from 90ms, 30ms apart. Home's wall: glide and height `--t-wall` 460ms settle (`--t-wall-wide` 560ms from 901px); rise 24px from 90ms, 30ms apart, fading in over `--t-rise-fade` 300ms | The Marketplace (PartGrid `narrows`) and `Narrowing` around every list a row of filters narrows: Saved, My listings, Offers, Orders, Notifications, the staff queues; Home's wall (ColumnWall `glide`). A new page of the list, a Back or a refresh is still. Only Home's height is eased. Home's wall narrows in place at the tap where it has the parts, and dims only where it has none (`docs/plans/2026-12-home-narrows-in-place.md`). The drawing rises 26px; the app rises 24, on the grid |
+| **Roll** | A figure's digits roll to the new figure, units first. A price, a total or an offer rolls only when it changes, and is drawn still as its page opens. Home's count rolls up from 0 as Home opens (as the drawing does; never after a Back), from the old count when the sentence had one (its words then change with no fade), and up from 0 as its words fade up when it had none | 2.2's roll, digits apart by `--t-roll-step` | Readout: the cart and checkout totals, the offer. RollingFigure: the count in Home's sentence |
 | **Tick** | Something done says so where it was pressed: a tick draws itself along its stroke before the words. A step done while watched draws its tick over its numeral | 300ms settle | Button `done`, ActionFooter's done status, the worded Save and Follow, the cart square, Save search, Stepper |
 | **Send** | The member's own message, just sent, lifts into its place from 8px below and 96% | 360ms spring | The Messages thread. A thread opened is still |
 | **Arrive** | Coming to a section from another one (a link, not Back, a refresh, a tab or a filter), the first screen rises 8px into place, top first. Home has its own: its rows come in in reading order, a band's words from 18px to the right, a row of pills from 10px below | 520ms settle, 40ms apart, at most six steps; Home's 520 to 560ms settle, 34 to 50ms apart | Every page (PageFade), but the staff console, signing in, the legal pages and a part opened from its card. Home its own way |
 | **Close** | An ending's marks (Home's six category shapes) rise 16px and turn from -24° into place as it comes into view | 720ms spring, 50ms apart (970ms for all six) | Yes: CategoryShapeRow `reveal`, on Home's end |
 
 - The first answer comes at once. Nothing a person waits on takes longer than about 700ms. An ending's marks may run longer, because nothing waits on them.
-- Things that arrive together come one after another, 28 to 50ms apart, in reading order, never more than six steps.
+- Things that arrive together come one after another, 28 to 50ms apart, in reading order, never more than six steps. Home's wall takes twelve, as the drawing does.
 - Rises are on the grid: 8px for words and rows, 12px for a row of a list, 16px for a band, 24px for a card.
 - The staff console moves only to press, choose, narrow, say and tick.
 - Small things spring. Large things settle without bouncing.
@@ -257,7 +257,7 @@ The curves and times live in `src/lib/motion` and the CSS values, and are shared
 | **Statement** | The two-tone sentence | The top of a page |
 | **Panel** | Black, with fine vertical lines. White in dark | At most one to a page: what the page leads with or ends on |
 | **Ruler** | A row of ticks with the red needle | Under a row of choices, marking the chosen one |
-| **Readout** | A very large figure whose digits roll | A price, an offer, "2 days". Never a number of parts |
+| **Readout** | A very large figure whose digits roll | A price, an offer, "2 days". Never a number of parts: a count is a word in a sentence (RollingFigure) |
 | **Band** | Your cars as a line of large words with their photos | Home |
 | **Part card** | Photo first, then price and title | Anywhere a part is for sale |
 

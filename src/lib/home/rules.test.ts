@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   kindLit,
+  previewSentence,
+  previewFrom,
+  arrangePreview,
+  narrowsWithin,
+  PREVIEW_FRESH_MS,
+  PREVIEW_MOST,
+  type WallCard,
   arrangeBySeller,
   byNewest,
   ALL_PARTS,
@@ -304,13 +311,21 @@ describe("Home: the sentence says what is showing (H-17)", () => {
 describe("Home: the end of the wall (H-20)", () => {
   it("one car: that is everything in what is chosen for it, then every car, then everything for it", () => {
     const end = wallEnd(state({ whose: "car:m3", cat: "engine", sub: "turbo" }), { what: "Turbos & Superchargers", car: "2003 BMW M3" });
-    expect(said(end.said)).toBe("[That is everything] in Turbos & Superchargers listed for your 2003 BMW M3.");
+    expect(said(end.said)).toBe("[That is everything] in Turbos & Superchargers shown for your 2003 BMW M3.");
     expect(end.wider.map((w) => w.label)).toEqual(["See Turbos & Superchargers for every car", "Everything for this car"]);
     expect(end.wider[0].state).toEqual({ whose: "all", cat: "engine", sub: "turbo" });
     expect(end.wider[1].state).toEqual({ whose: "car:m3", cat: null, sub: null });
     const whole = wallEnd(state({ whose: "car:m3" }), { what: null, car: "2003 BMW M3" });
-    expect(said(whole.said)).toBe("[That is everything] listed for your 2003 BMW M3.");
+    expect(said(whole.said)).toBe("[That is everything] shown for your 2003 BMW M3.");
     expect(whole.wider.map((w) => w.label)).toEqual(["See all parts"]);
+  });
+
+  it("a car's end claims no fit: its wall holds parts off the same model too, which may not fit (night review, finding 8)", () => {
+    for (const what of [null, "Turbos & Superchargers"]) {
+      const words = said(wallEnd(state({ whose: "car:m3", cat: what ? "engine" : null }), { what, car: "2003 BMW M3" }).said);
+      expect(words).not.toMatch(/listed for|fits?\b/i);
+      expect(words).toMatch(/shown for your 2003 BMW M3\.$/);
+    }
   });
 
   it("sellers you follow: everything from them, then from everyone", () => {
@@ -340,6 +355,104 @@ describe("Home: a kind in the sentence is the bar's word (round 9)", () => {
   it("one word, said naturally", () => {
     expect(CATEGORIES.map((c) => kindWord(c.slug, c.label))).toEqual(["Performance", "Engine", "Exterior", "Interior", "Brake", "Wheel"]);
     expect(CATEGORIES.map((c) => KIND_SHORT[c.slug])).toEqual(["Performance", "Engine", "Exterior", "Interior", "Brakes", "Wheels"]);
+  });
+});
+
+describe("Home: a preview at the tap, from the cards on screen (plan: narrows in place, design C)", () => {
+  const all = { whose: "all", cat: null, sub: null } as const;
+  const engine = { whose: "all", cat: "engine", sub: null } as const;
+  const turbo = { whose: "all", cat: "engine", sub: "turbo" } as const;
+  const car = { whose: "car:golf", cat: null, sub: null } as const;
+  const NOW = 1_000_000;
+  const card = (id: string, category: string | null, subcategory: string | null = null, status_flag: string | null = null, extra: Partial<WallCard> = {}): WallCard =>
+    ({ id, category, subcategory, status_flag, tier: "newest", seller_run: false, read_at: 42, seen_at: NOW - 1000, seller_id: "s", ...extra }) as WallCard;
+  const whole = (state: WallState, cards: WallCard[]) => ({ state, cards, complete: true });
+  const ids = (cards: WallCard[] | null) => cards?.map((c) => c.id) ?? null;
+  const at = { now: NOW };
+
+  it("a kind within the same whose, or a type within the kind, narrows; wider or another whose does not", () => {
+    expect(narrowsWithin(all, engine)).toBe(true);
+    expect(narrowsWithin(engine, turbo)).toBe(true);
+    expect(narrowsWithin(all, turbo)).toBe(true);
+    expect(narrowsWithin(engine, engine)).toBe(true);
+    expect(narrowsWithin(engine, all)).toBe(false);
+    expect(narrowsWithin(turbo, engine)).toBe(false);
+    expect(narrowsWithin(engine, { ...engine, cat: "wheels" })).toBe(false);
+    expect(narrowsWithin(all, car)).toBe(false);
+    expect(narrowsWithin(car, all)).toBe(false);
+  });
+
+  it("filters the cards on screen by kind, in their order, leaving out a part no longer for sale", () => {
+    const cards = [card("a", "engine", "turbo"), card("b", "wheels"), card("c", "engine", "intake"), card("d", "engine", null, "sold"), card("e", "engine", "turbo")];
+    expect(ids(previewFrom(engine, whole(all, cards), at))).toEqual(["a", "c", "e"]);
+    expect(ids(previewFrom(turbo, whole(engine, cards), at))).toEqual(["a", "e"]);
+  });
+
+  it("a card whose kind was not read is never shown for a kind", () => {
+    expect(previewFrom(engine, whole(all, [card("a", null)]), at)).toBeNull();
+  });
+
+  it("only from the wall on screen, and only what narrows within it: another whose never is", () => {
+    const screen = whole(car, [card("s", "engine")]);
+    expect(ids(previewFrom({ ...car, cat: "engine" }, screen, at))).toEqual(["s"]);
+    expect(previewFrom(engine, screen, at)).toBeNull();
+    expect(previewFrom({ whose: "following", cat: null, sub: null }, screen, at)).toBeNull();
+    expect(previewFrom(all, whole(engine, [card("x", "engine")]), at)).toBeNull();
+    expect(previewFrom(engine, null, at)).toBeNull();
+  });
+
+  it("an incomplete wall cannot supply a preview (finding 22)", () => {
+    expect(previewFrom(engine, { state: all, cards: [card("a", "engine")], complete: false }, at)).toBeNull();
+  });
+
+  it("a part sold, reserved, unavailable or being checked is never in a preview (finding 5)", () => {
+    const cards = ["sold", "reserved", "unavailable"].map((flag) => card(flag, "engine", null, flag));
+    expect(previewFrom(engine, whole(all, cards), at)).toBeNull();
+    expect(previewFrom(engine, whole(all, [card("kept", "engine")]), { ...at, exclude: new Set(["kept"]) })).toBeNull();
+  });
+
+  it("a card is shown for fifteen minutes after it reached this browser, on its own clock, whatever the server's says (finding 6, ruled 18 December)", () => {
+    expect(PREVIEW_FRESH_MS).toBe(15 * 60_000);
+    const aged = (ms: number) => card(`${ms}`, "engine", null, null, { seen_at: NOW - ms });
+    expect(ids(previewFrom(engine, whole(all, [aged(PREVIEW_FRESH_MS - 1)]), at))).toEqual([`${PREVIEW_FRESH_MS - 1}`]);
+    expect(previewFrom(engine, whole(all, [aged(PREVIEW_FRESH_MS)]), at)).toBeNull();
+    expect(previewFrom(engine, whole(all, [aged(-5)]), at)).toBeNull();
+    expect(previewFrom(engine, whole(all, [card("never", "engine", null, null, { seen_at: undefined })]), at)).toBeNull();
+    // A server's clock an hour ahead of this one changes nothing.
+    expect(ids(previewFrom(engine, whole(all, [card("ahead", "engine", null, null, { read_at: NOW + 3_600_000 })]), at))).toEqual(["ahead"]);
+  });
+
+  it("B-1: filtering out the seller between runs the seller limit again, within the tier only (finding 14)", () => {
+    const listed = (n: number) => new Date(Date.UTC(2026, 11, 1) - n * 60_000).toISOString();
+    const near = (id: string, seller: string, n: number, category = "engine") =>
+      card(id, category, null, null, { tier: "near", seller_run: true, seller_id: seller, listed_at: listed(n) });
+    // A A A B A C: B is not Engine, so A would have four in a row.
+    const cards = [near("a1", "A", 1), near("a2", "A", 2), near("a3", "A", 3), near("b1", "B", 4, "wheels"), near("a4", "A", 5), near("c1", "C", 6)];
+    expect(ids(previewFrom(engine, whole(all, cards), at))).toEqual(["a1", "a2", "a3", "c1", "a4"]);
+    // A tier where B-1 does not hold is left in its order, and no card crosses a tier.
+    const stated = ["x1", "x2", "x3", "x4"].map((id) => card(id, "engine", null, null, { tier: "stated", seller_id: "A" }));
+    expect(ids(arrangePreview([...stated, near("n1", "B", 1)]))).toEqual(["x1", "x2", "x3", "x4", "n1"]);
+  });
+
+  it("a preview is at most a page", () => {
+    const cards = Array.from({ length: 60 }, (_, i) => card(String(i), "engine"));
+    expect(previewFrom(engine, whole(all, cards), at)).toHaveLength(PREVIEW_MOST);
+  });
+
+  it("H-17: a prepared preview names its car, with no figure; a car the member does not have has none (finding 3)", () => {
+    const words = (said: { text: string }[] | null) => said?.map((part) => part.text).join("") ?? null;
+    const cars = [{ slug: "golf", year: 2019, make: "Volkswagen", model: "Golf R" }];
+    const named = previewSentence({ whose: "car:golf", cat: "engine", sub: null }, cars);
+    expect(words(named)).toBe(
+      words(wallSentence({ state: { whose: "car:golf", cat: "engine", sub: null }, car: "2019 Volkswagen Golf R", categoryLabel: "Engine", subLabel: null, count: null, empty: false, hasCars: true }))
+    );
+    expect(words(named)).toMatch(/2019 Volkswagen Golf R/);
+    expect(named?.some((part) => "figure" in part && part.figure !== undefined)).toBe(false);
+    expect(words(previewSentence({ whose: "car:golf", cat: null, sub: null }, cars))).toMatch(/2019 Volkswagen Golf R/);
+    expect(previewSentence({ whose: "car:gone", cat: null, sub: null }, cars)).toBeNull();
+    const kind = previewSentence(engine, cars);
+    expect(words(kind)).toBe(words(wallSentence({ state: engine, car: null, categoryLabel: "Engine", subLabel: null, count: null, empty: false, hasCars: true })));
+    expect(words(previewSentence({ whose: "following", cat: null, sub: null }, []))).toMatch(/sellers you follow/);
   });
 });
 

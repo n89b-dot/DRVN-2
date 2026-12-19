@@ -166,16 +166,18 @@ export default async function EditListingPage({
   const agentBeta = await agentStepOpen("seller");
   const agentMode = agentBeta ? await loadAgentMode(user.id) : "act";
   const agentRefusal = agentModeAllowsMandates(agentMode) ? null : agentModeRefusal(agentMode);
-  const { data: mandate } = agentBeta
-    ? await supabase
-        .from("agent_mandates")
-        .select("target_cents, style, binding_acknowledged_at")
-        .eq("owner_id", user.id)
-        .eq("listing_id", listing.id)
-        .eq("scope", "seller")
-        .in("status", ["active", "paused"])
-        .maybeSingle()
-    : { data: null };
+  // Read with the stamp the save sends back (review finding 5): the agent is
+  // changed only if it is still as this form found it. An unreadable agent is
+  // never taken to be off; the form says so and leaves it alone.
+  const snapshot = agentBeta ? await supabase.rpc("listing_agent_snapshot", { p_listing: listing.id }) : null;
+  if (snapshot?.error) reportError("[sell] listing agent unread", { listingId: listing.id, code: snapshot.error.code });
+  const agentRead = snapshot && !snapshot.error
+    ? (snapshot.data as unknown as {
+        stamp: string;
+        mandate: { target_cents: number | null; style: string; binding_acknowledged_at: string | null } | null;
+      } | null)
+    : null;
+  const mandate = agentRead?.mandate ?? null;
 
   const [carsResult, imagesResult, fitmentsResult, altNumbersResult, floorResult, makes] =
     await Promise.all([
@@ -264,6 +266,12 @@ export default async function EditListingPage({
         </Alert>
       )}
 
+      {agentParam === "check" && (
+        <Alert title="Check your agent" className="mb-6">
+          The listing saved, but we couldn&apos;t confirm your agent&apos;s settings. Check them under Price, and save again if they&apos;re not right.
+        </Alert>
+      )}
+
       {agentParam === "failed" && (
         <Alert title="Your agent isn't on yet" className="mb-6">
           The listing saved, but its agent limits didn&apos;t. Check the minimum and target under Price, then save again.
@@ -273,6 +281,7 @@ export default async function EditListingPage({
         <SellForm
           agentBeta={agentBeta}
           agentRefusal={agentRefusal}
+          agentStamp={agentBeta ? agentRead?.stamp ?? null : undefined}
           listingAgent={
             mandate
               ? {

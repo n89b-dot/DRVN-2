@@ -33,7 +33,7 @@ import { createClient } from "@/lib/supabase/server";
 import { reportError } from "@/lib/monitoring";
 
 import { readerTimeZone } from "@/lib/viewer-timezone-server";
-import { holdLeft, reservationHoldEndsAt } from "./hold";
+import { holdLeft, reservationHoldEndsAt } from "@/lib/checkout-hold";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -145,8 +145,8 @@ export default async function CompleteOrderPage({
   // `new Date()`, the purity lint's house pattern.
   const left = holdLeft(expiresSoon, new Date().getTime());
   // Past its end the database refuses the order (freeze_accepted_offer_checkout),
-  // and within five minutes release_expired_reservations cancels it and puts
-  // the part back on sale: say so, and offer no form.
+  // and within five minutes release_expired_reservations cancels it and
+  // releases the hold: say so, and offer no form.
   const ended = Boolean(expiresSoon && !left);
   const zone = await readerTimeZone();
   const ref = id.slice(0, 8).toUpperCase();
@@ -206,7 +206,7 @@ export default async function CompleteOrderPage({
           {/* Only what's known: the expiry worker may still find a payment
               that succeeded or is processing, and then the sale goes ahead. */}
           <strong>We&apos;re checking whether a payment went through.</strong> If none did, this order is cancelled and
-          the part goes back on sale, at its price or for a new offer
+          the hold is released
         </OrderNext>
 
         {partBlock}

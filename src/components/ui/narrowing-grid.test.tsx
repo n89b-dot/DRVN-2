@@ -3,6 +3,7 @@ import { act, type FormEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stillAsked } from "./narrow";
 import { NarrowingGrid } from "./narrowing-grid";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -104,6 +105,21 @@ describe("NarrowingGrid (round 9, 26)", () => {
     expect(animate.mock.calls[0][1]).toMatchObject({ duration: 180 });
     expect(animate.mock.calls[1][0][0]).toEqual({ translate: "300px 0px" });
     expect(animate.mock.calls[2][1]).toMatchObject({ delay: 90 });
+  });
+
+  it("an answer with no list lets go of what it was asked from, on its own, in time (night review, finding 22)", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      draw(["a", "b", "c"]);
+      press("Engine");
+      expect(stillAsked("/marketplace")).toBe(true);
+      // No parts: the page draws no list to take it.
+      act(() => root.render(<p>No parts</p>));
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(stillAsked("/marketplace")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("the dim goes when the new list is the same parts in the same order", () => {

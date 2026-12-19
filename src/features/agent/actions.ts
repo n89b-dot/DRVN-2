@@ -6,7 +6,7 @@ import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
 import { memberContext } from "@/lib/agent/context";
 import { loadAgentMode } from "@/lib/agent/member-mode";
 import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
-import { setAgentLimits } from "@/lib/capabilities/negotiation";
+import { applyListingAgentRequest, setAgentLimits, type ListingAgentRequestResult } from "@/lib/capabilities/negotiation";
 import { CapabilityError, invokeCapability } from "@/lib/capabilities/types";
 import { capture } from "@/lib/analytics";
 import { reportError } from "@/lib/monitoring";
@@ -103,75 +103,93 @@ async function mandateRefusal(userId: string): Promise<string | null> {
 }
 
 /**
- * "Let DRVN handle offers" on one listing: set the seller agent's limits, or
- * turn it off. The minimum here can only make the listing's floor stricter
+ * "Let DRVN handle offers" on one listing, as part of the listing save that
+ * carried the choice (review finding 5). The database records what this
+ * save's request did to the agent, so the same request again answers from the
+ * record and changes nothing; and it changes nothing if the agent or the
+ * listing moved on since the form opened (`expectedStamp`, `listingVersion`).
+ * The minimum here can only make the listing's floor stricter
  * (agent_mandate_set enforces it); the binding acknowledgement is required.
  */
-export async function saveListingAgent(input: {
+export type ListingAgentForRequest = {
+  requestId: string;
   listingId: string;
+  payloadHash: string;
+  creation: boolean;
+  listingVersion: string;
+  expectedStamp: string;
   on: boolean;
   minimumCents: number | null;
   targetCents: number | null;
   style: "firm" | "balanced" | "flexible";
   acknowledgeBinding: boolean;
-}): Promise<AgentState> {
+};
+
+export type ListingAgentOutcome = AgentState & {
+  /** The settings moved on since the form opened: nothing was changed. */
+  stale?: boolean;
+  /** No answer from the database, twice: whether it changed is unknown. */
+  unknown?: boolean;
+};
+
+const LISTING_AGENT_STALE = "Your agent settings changed. Open the listing to check them.";
+const LISTING_AGENT_UNKNOWN = "We couldn't confirm your agent's settings. Open the listing to check them.";
+
+/** A SQLSTATE or PostgREST code: the database (or its gateway) answered. */
+const DATABASE_ANSWERED = /^([0-9A-Z]{5}|PGRST\d+)$/;
+
+export async function saveListingAgentForRequest(input: ListingAgentForRequest): Promise<ListingAgentOutcome> {
   const { supabase, user } = await requireUser();
   if (!(await agentStepOpen("seller"))) return {};
-
-  const { data: live } = await supabase
-    .from("agent_mandates")
-    .select("id, status")
-    .eq("owner_id", user.id)
-    .eq("listing_id", input.listingId)
-    .eq("scope", "seller")
-    .in("status", ["active", "paused"])
-    .maybeSingle();
-
-  if (!input.on) {
-    if (!live) return {};
-    const { error } = await supabase.rpc("agent_mandate_set_status", { p_mandate: live.id, p_status: "revoked" });
-    if (error) return { error: agentError(error.code, "Couldn't turn your agent off. Try again.") };
-    capture(user.id, { event: "agent_offers_disabled" });
-    return { ok: "Your agent stopped handling offers on this listing." };
+  if (input.on) {
+    const refused = await mandateRefusal(user.id);
+    if (refused) return { error: refused };
+    if (!input.acknowledgeBinding) return { error: "Confirm that your agent's counters are binding offers to sell." };
   }
-
-  const refused = await mandateRefusal(user.id);
-  if (refused) return { error: refused };
-  if (!input.acknowledgeBinding) return { error: "Confirm that your agent's counters are binding offers to sell." };
-  let result: { ok: boolean; code: string | null };
+  const run = { context: memberContext(user.id, "seller"), supabase };
+  let answer: { result: ListingAgentRequestResult | null; code: string | null };
   try {
-    result = await invokeCapability(setAgentLimits, { context: memberContext(user.id, "seller"), supabase }, {
-      scope: "seller",
-      listingId: input.listingId,
-      minimumCents: input.minimumCents ?? undefined,
-      targetCents: input.targetCents ?? undefined,
-      style: input.style,
-      acknowledgeBinding: true,
-    });
+    answer = await invokeCapability(applyListingAgentRequest, run, input);
+    // No answer at all: the first attempt may have committed. The same
+    // request and the same choice again either answers from its record or
+    // does the work once; it never does it twice.
+    if (!answer.result && !(answer.code && DATABASE_ANSWERED.test(answer.code))) {
+      answer = await invokeCapability(applyListingAgentRequest, run, input);
+    }
   } catch (error) {
     if (error instanceof CapabilityError) return { error: "Check the minimum and target: both are whole dollar amounts above zero." };
     throw error;
   }
-  if (!result.ok) {
-    reportError("[agent] mandate set failed", { listingId: input.listingId, code: result.code });
-    return { error: agentError(result.code ?? undefined, "Couldn't save your agent's limits. Check the minimum and target.") };
-  }
-  if (live?.status === "paused") {
-    // Readiness 71: resuming is its own write, and the database can refuse it
-    // (a suspended account, a mandate that ended meanwhile). The limits are
-    // saved either way; the agent handles offers only once it says 'active'.
-    const { data: status, error } = await supabase.rpc("agent_mandate_set_status", { p_mandate: live.id, p_status: "active" });
-    if (error || status !== "active") {
-      reportError("[agent] resume refused", { listingId: input.listingId, mandateId: live.id, code: error?.code ?? null, status: status ?? null });
-      revalidatePath("/agent");
-      return {
-        error: `Your agent's limits are saved, but it is still paused and isn't handling offers. ${agentError(error?.code, "Couldn't resume it. Try again.")}`,
-        stillPaused: true,
-      };
-    }
+  const { result, code } = answer;
+  if (!result) {
+    reportError("[agent] listing agent request failed", { listingId: input.listingId, code });
+    if (!(code && DATABASE_ANSWERED.test(code))) return { error: LISTING_AGENT_UNKNOWN, unknown: true };
+    return { error: agentError(code, "Couldn't save your agent's limits. Check the minimum and target.") };
   }
   revalidatePath("/agent");
-  capture(user.id, { event: "agent_offers_enabled", props: { style: input.style, has_target: input.targetCents != null } });
+  if (result.code === "stale") return { error: LISTING_AGENT_STALE, stale: true };
+  if (result.code === "closed") return {};
+  if (!result.ok && result.status === "paused") {
+    // Readiness 71: the limits are saved, but the database refused to resume
+    // it (a suspended account, a mandate that ended meanwhile); the agent
+    // handles offers only once it says 'active'.
+    reportError("[agent] resume refused", { listingId: input.listingId, code: result.resume_code ?? null });
+    return {
+      error: `Your agent's limits are saved, but it is still paused and isn't handling offers. ${agentError(result.resume_code ?? undefined, "Couldn't resume it. Try again.")}`,
+      stillPaused: true,
+    };
+  }
+  if (!result.ok) {
+    reportError("[agent] listing agent refused", { listingId: input.listingId, code: result.code ?? null });
+    return { error: agentError(result.code, "Couldn't save your agent's limits. Check the minimum and target.") };
+  }
+  // Counted once: a replayed request did nothing new.
+  if (!result.replayed && result.changed) {
+    capture(user.id, input.on
+      ? { event: "agent_offers_enabled", props: { style: input.style, has_target: input.targetCents != null } }
+      : { event: "agent_offers_disabled" });
+  }
+  if (!input.on) return result.changed ? { ok: "Your agent stopped handling offers on this listing." } : {};
   return { ok: "Your agent is handling offers on this listing." };
 }
 

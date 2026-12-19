@@ -137,7 +137,7 @@ export default async function SellerListingsPage({
   let stats: SellerListingStat[] = statsRes.data ?? [];
   let failed = Boolean(statsRes.error);
   let total = stats[0]?.total_count ?? tally(register);
-  const clampedPage = Math.min(page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
+  let clampedPage = Math.min(page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
   if (clampedPage !== page && total > 0 && !failed) {
     // A stale page number past the end of the filtered set: the real last page.
     const retry = await fetchStats(clampedPage);
@@ -145,6 +145,16 @@ export default async function SellerListingsPage({
     failed = Boolean(retry.error);
     stats = retry.data ?? [];
     total = stats[0]?.total_count ?? total;
+  }
+  if (!stats.length && clampedPage > 1 && !failed) {
+    // Still nothing past page one: the tally and the rows were read apart, and
+    // an offer can end between the two (review finding 16). Page one, once.
+    const first = await fetchStats(1);
+    if (first.error) reportError("[listings] seller_listing_stats failed", first.error);
+    failed = Boolean(first.error);
+    stats = first.data ?? [];
+    total = stats[0]?.total_count ?? 0;
+    clampedPage = 1;
   }
 
   const listingIds = stats.map((s) => s.id);

@@ -883,9 +883,10 @@ a.cartbtn:hover {
     display: grid;
     grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
     align-items: start;
-    /* DESIGN.md, Layout: 8px apart on a phone, 20 across and 24 down wider.
-       The wall's script reads these two gaps, so they are said once. */
-    gap: 8px;
+    /* DESIGN.md, Layout: Home's wall is 12px apart on a phone (its
+       drawing's), 20 across and 24 down wider. The wall's script reads these
+       two gaps, so they are said once. */
+    gap: 12px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -920,6 +921,9 @@ a.cartbtn:hover {
     left: 0;
     width: var(--tw);
     transform: translate3d(var(--x, 0px), var(--y, 0px), 0);
+    /* A tile gliding passes over one leaving (drawn after the list,
+       ./narrow.ts), so two parts' words never show through each other. */
+    z-index: 1;
     /* A tile goes to its place at once. With reduce motion every element
        gets a 0.01ms transition (10-unlayered-motion.css) on all properties,
        so a new --y started one, and Back measured the part at its start,
@@ -1172,6 +1176,10 @@ a.cartbtn:hover {
   .fitline.is-stated {
     color: var(--ink);
     font-weight: 600;
+  }
+  /* A line being read again: its room, nothing seen (FitLine `held`). */
+  .fitline.is-held {
+    visibility: hidden;
   }
   /* A second fact after the fit, grey whatever the fit's tone. */
   .fitline__more {
@@ -1690,6 +1698,9 @@ a.cartbtn:hover {
   }
   @media (max-width: 900px) {
     .wallbar__top {
+      /* The drawing has 38px from the row of cars to the bar on a phone:
+         the band's 32 and the head's 8 make 40, with nothing more here. */
+      margin-top: 0;
       scroll-margin-top: 56px;
     }
   }

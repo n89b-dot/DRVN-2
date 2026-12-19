@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { ColumnWall, placeColumns, planGlide } from "./column-wall";
+import { ColumnWall, placeColumns } from "./column-wall";
+import { planNarrow } from "./narrow";
 
 describe("ColumnWall (Tuner 5.2c)", () => {
   it("each tile goes into the shortest column so far, the first of equals", () => {
@@ -45,11 +46,11 @@ describe("ColumnWall (Tuner 5.2c)", () => {
 });
 
 describe("ColumnWall, narrowed (Tuner 5.2c)", () => {
-  const at = (entries: Array<[string, number, number]>) => new Map(entries.map(([key, x, y]) => [key, { x, y }]));
+  const at = (entries: Array<[string, number, number]>) => new Map(entries.map(([key, x, y]) => [key, { x, y, w: 100, h: 100 }]));
 
-  it("parts that stay glide from their old places, new ones rise, and one that has not moved stays still", () => {
+  it("parts that stay glide from their old places, new ones rise, gone ones leave, and one that has not moved stays still", () => {
     const before = at([["a", 0, 0], ["b", 300, 0], ["c", 600, 0]]);
     const after = at([["b", 0, 0], ["c", 600, 0.5], ["d", 300, 0]]);
-    expect(planGlide(before, after)).toEqual({ glide: [{ key: "b", dx: 300, dy: 0 }], rise: ["d"] });
+    expect(planNarrow(before, after)).toEqual({ glide: [{ key: "b", dx: 300, dy: 0 }], rise: ["d"], gone: ["a"] });
   });
 });

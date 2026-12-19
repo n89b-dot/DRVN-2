@@ -132,6 +132,7 @@ import * as Radio from "./radio.examples";
 import * as RatingStars from "./rating-stars.examples";
 import * as Readout from "./readout.examples";
 import * as ResultNote from "./result-note.examples";
+import * as RollingFigure from "./rolling-figure.examples";
 import * as RowList from "./row-list.examples";
 import * as RowMeta from "./row-meta.examples";
 import * as RowTitle from "./row-title.examples";
@@ -311,6 +312,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   RatingStars,
   Readout,
   ResultNote,
+  RollingFigure,
   RowList,
   RowMeta,
   RowTitle,

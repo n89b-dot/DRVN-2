@@ -45,7 +45,7 @@ vi.mock("@/features/commerce/actions", () => ({ completeReservedOrder: vi.fn() }
 vi.mock("@/app/(discover)/checkout/checkout-steps", () => ({ CheckoutSteps: () => <div data-form="checkout" /> }));
 
 const { default: CompleteOrderPage } = await import("./page");
-const { holdLeft, reservationHoldEndsAt } = await import("./hold");
+const { holdLeft, reservationHoldEndsAt } = await import("@/lib/checkout-hold");
 
 const ORDER = {
   id: "aaaaaaaa-1111-4111-8111-111111111111",
@@ -115,6 +115,10 @@ describe("an accepted offer whose hold has ended (7.1e)", () => {
     // "Nothing was charged" (review of the Tuner build, item 3).
     expect(html).toContain("checking whether a payment went through.");
     expect(html).toContain("If none did, this order is cancelled and");
+    // Review finding 14: what the expiry does, never that the part is back on
+    // sale (a suspended seller's is not).
+    expect(html).toContain("the hold is released");
+    expect(html).not.toContain("on sale");
     expect(html).not.toContain("Nothing was charged");
     expect(html).not.toContain("nothing was charged");
     expect(html).toContain('href="/listings/listing-1"');

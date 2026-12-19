@@ -8,7 +8,13 @@ import { describe, expect, it, vi } from "vitest";
  * after it (which could belong to changes the seller never saw).
  */
 
-const shown = vi.hoisted(() => ({ more: [] as { id: string; version: string | null }[] }));
+const shown = vi.hoisted(() => ({
+  more: [] as { id: string; version: string | null }[],
+  statsCalls: [] as { register: string; offset: number }[],
+  // Review finding 16: what the register's two reads say, by offset.
+  statsAt: null as ((offset: number) => unknown[]) | null,
+  tally: null as Record<string, number> | null,
+}));
 
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
@@ -45,9 +51,12 @@ const STATS = {
 vi.mock("@/lib/supabase/page-context", () => ({
   getViewer: async () => ({ id: "seller" }),
   getPageClient: async () => ({
-    rpc: async (name: string) => {
-      if (name === "seller_listing_stats") return { data: [STATS], error: null };
-      if (name === "seller_register_tally") return { data: [{ all_count: 1, draft_count: 1 }], error: null };
+    rpc: async (name: string, args: { p_register?: string; p_offset?: number }) => {
+      if (name === "seller_listing_stats") {
+        shown.statsCalls.push({ register: args.p_register ?? "", offset: args.p_offset ?? 0 });
+        return { data: shown.statsAt ? shown.statsAt(args.p_offset ?? 0) : [STATS], error: null };
+      }
+      if (name === "seller_register_tally") return { data: [shown.tally ?? { all_count: 1, draft_count: 1 }], error: null };
       return { data: 0, error: null };
     },
     from: (table: string) => {
@@ -68,5 +77,34 @@ describe("My listings (round 9, finding 8)", () => {
     const html = renderToStaticMarkup(await ListingsPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain("Old title the seller sees");
     expect(shown.more).toEqual([{ id: "l1", version: "2026-12-17T09:00:00+00:00" }]);
+  });
+});
+
+describe("Under offer, with an offer that ended before the sweep (review finding 16)", () => {
+  it("expired offer clamps empty page two to page one", async () => {
+    // The tally was read when 51 listings were under offer; by the time the
+    // rows were read one offer had ended, so they come to 50 and page two is
+    // empty. The page shows page one instead of an empty page.
+    shown.tally = { all_count: 51, offer_count: 51 };
+    shown.statsAt = (offset) => (offset === 0 ? [{ ...STATS, status: "active", top_offer_cents: 9000, total_count: 50 }] : []);
+    shown.statsCalls.length = 0;
+    const html = renderToStaticMarkup(await ListingsPage({ searchParams: Promise.resolve({ register: "offer", page: "2" }) }));
+    expect(shown.statsCalls).toEqual([
+      { register: "offer", offset: 50 },
+      { register: "offer", offset: 0 },
+    ]);
+    expect(html).toContain("Old title the seller sees");
+    shown.tally = null;
+    shown.statsAt = null;
+  });
+
+  it("asks for page one only once when it is empty too", async () => {
+    shown.tally = { all_count: 51, offer_count: 51 };
+    shown.statsAt = () => [];
+    shown.statsCalls.length = 0;
+    await ListingsPage({ searchParams: Promise.resolve({ register: "offer", page: "2" }) });
+    expect(shown.statsCalls).toHaveLength(2);
+    shown.tally = null;
+    shown.statsAt = null;
   });
 });

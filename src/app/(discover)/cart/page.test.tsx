@@ -39,11 +39,19 @@ vi.mock("@/lib/checkout-data", () => ({ loadOwnCheckoutHolds: mocks.holds }));
 vi.mock("@/lib/payments/provider", () => ({ paymentsAreLive: () => false }));
 vi.mock("@/lib/payments/connect", () => ({ sellersNotTakingPayment: mocks.unpaid }));
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
+vi.mock("@/lib/viewer-timezone-server", () => ({ readerTimeZone: async () => "UTC" }));
 vi.mock("@/features/commerce/cart-remove-button", () => ({
   CartRemoveButton: ({ label }: { label?: string }) => <button>{label ?? "Remove"}</button>,
 }));
 
 const { default: CartPage } = await import("./page");
+
+/** A typed hold (review finding 12), as loadOwnCheckoutHolds gives one. */
+function hold(href: string, extra: Record<string, unknown> = {}) {
+  const offer = href.startsWith("/orders/");
+  const orderId = offer ? href.split("/")[2] : (href.split("order=")[1] ?? "guest-order");
+  return { kind: offer ? "offer" : "cart", orderId, href, title: null, reservedUntil: null, ...extra };
+}
 
 const listing = (status: string) => ({
   id: "listing-1",
@@ -81,7 +89,7 @@ it("N482: shows nothing extra without an error", async () => {
 
 it("N85: the buyer's own held part says their checkout holds it, with the way to finish", async () => {
   mocks.listings.mockReturnValue({ data: [listing("reserved")], error: null });
-  mocks.holds.mockResolvedValue(new Map([["listing-1", "/checkout"]]));
+  mocks.holds.mockResolvedValue(new Map([["listing-1", hold("/checkout")]]));
 
   const html = await render();
 
@@ -93,7 +101,7 @@ it("N85: the buyer's own held part says their checkout holds it, with the way to
 
 it("Edit cart: a held part has Let it go beside Finish checkout, so the basket can change", async () => {
   mocks.listings.mockReturnValue({ data: [listing("reserved")], error: null });
-  mocks.holds.mockResolvedValue(new Map([["listing-1", "/checkout?order=11111111-1111-4111-8111-111111111111"]]));
+  mocks.holds.mockResolvedValue(new Map([["listing-1", hold("/checkout?order=11111111-1111-4111-8111-111111111111")]]));
 
   const html = await render();
 
@@ -164,7 +172,7 @@ it("walk-through issue 1: a part whose seller can't be paid yet says so, and isn
 it("walk-through issue 2: a part the buyer's own checkout holds shows in the cart even when the cart lost it", async () => {
   mocks.cartIds.mockResolvedValue([]);
   mocks.listings.mockReturnValue({ data: [listing("reserved")], error: null });
-  mocks.holds.mockResolvedValue(new Map([["listing-1", "/checkout?order=11111111-1111-4111-8111-111111111111"]]));
+  mocks.holds.mockResolvedValue(new Map([["listing-1", hold("/checkout?order=11111111-1111-4111-8111-111111111111")]]));
 
   const html = await render();
 
@@ -175,7 +183,7 @@ it("walk-through issue 2: a part the buyer's own checkout holds shows in the car
 
 it("an accepted offer's held order isn't added to the cart", async () => {
   mocks.cartIds.mockResolvedValue([]);
-  mocks.holds.mockResolvedValue(new Map([["listing-1", "/orders/11111111-1111-4111-8111-111111111111/checkout"]]));
+  mocks.holds.mockResolvedValue(new Map([["listing-1", hold("/orders/11111111-1111-4111-8111-111111111111/checkout")]]));
   const html = await render();
   expect(html).toContain("Your cart is empty");
 });
@@ -189,7 +197,7 @@ it("walk-through issue 2: held parts and new parts are two things: the checkout 
     data: [listing("reserved"), { ...listing("active"), id: "listing-2", title: "Turbo manifold" }],
     error: null,
   });
-  mocks.holds.mockResolvedValue(new Map([["listing-1", `/checkout?order=${ORDER_A}`]]));
+  mocks.holds.mockResolvedValue(new Map([["listing-1", hold(`/checkout?order=${ORDER_A}`)]]));
 
   const html = await render();
 
@@ -209,8 +217,8 @@ it("walk-through issue 2: each live checkout is listed with its own Finish check
     error: null,
   });
   mocks.holds.mockResolvedValue(new Map([
-    ["listing-1", `/checkout?order=${ORDER_A}`],
-    ["listing-2", `/checkout?order=${ORDER_B}`],
+    ["listing-1", hold(`/checkout?order=${ORDER_A}`)],
+    ["listing-2", hold(`/checkout?order=${ORDER_B}`)],
   ]));
 
   const html = await render();
@@ -218,4 +226,52 @@ it("walk-through issue 2: each live checkout is listed with its own Finish check
   expect(html).toContain(`href="/checkout?order=${ORDER_A}"`);
   expect(html).toContain(`href="/checkout?order=${ORDER_B}"`);
   expect(html.match(/<button>Let it go<\/button>/g)?.length).toBe(2);
+});
+
+// Review finding 12: an accepted offer is its own agreement.
+it("review finding 12: an accepted cart offer has Finish checkout and Remove from cart, never Let it go", async () => {
+  mocks.listings.mockReturnValue({ data: [listing("reserved")], error: null });
+  mocks.holds.mockResolvedValue(new Map([["listing-1", hold(`/orders/${ORDER_A}/checkout`)]]));
+
+  const html = await render();
+
+  expect(html).toContain("Your offer was accepted");
+  expect(html).toContain(`href="/orders/${ORDER_A}/checkout"`);
+  expect(html).toContain("<button>Remove from cart</button>");
+  expect(html).toContain("Removing it from your cart keeps your accepted offer.");
+  expect(html).not.toContain("Let it go");
+  expect(html).not.toContain("Your checkout is holding this");
+});
+
+// Review finding 13: each hold says its own stored end.
+it("review finding 13: a cart hold and an accepted offer each show their own stored end", async () => {
+  mocks.cartIds.mockResolvedValue(["listing-1", "listing-2"]);
+  mocks.listings.mockReturnValue({
+    data: [listing("reserved"), { ...listing("reserved"), id: "listing-2", title: "Turbo manifold" }],
+    error: null,
+  });
+  const cartEnds = new Date(Date.now() + 15 * 60_000).toISOString();
+  const offerEnds = new Date(Date.now() + 24 * 3_600_000).toISOString();
+  mocks.holds.mockResolvedValue(new Map([
+    ["listing-1", hold(`/checkout?order=${ORDER_A}`, { reservedUntil: cartEnds })],
+    ["listing-2", hold(`/orders/${ORDER_B}/checkout`, { reservedUntil: offerEnds })],
+  ]));
+
+  const html = await render();
+
+  expect(html.match(/Held until/g)?.length).toBe(2);
+  expect(html).toContain(`dateTime="${cartEnds}"`);
+  expect(html).toContain(`dateTime="${offerEnds}"`);
+  expect(html).not.toContain("half an hour");
+});
+
+it("review finding 13: no stored end, no time promised; a passed one says the payment is being checked", async () => {
+  mocks.listings.mockReturnValue({ data: [listing("reserved")], error: null });
+  mocks.holds.mockResolvedValue(new Map([["listing-1", hold(`/checkout?order=${ORDER_A}`)]]));
+  expect(await render()).not.toContain("Held until");
+
+  mocks.holds.mockResolvedValue(new Map([
+    ["listing-1", hold(`/checkout?order=${ORDER_A}`, { reservedUntil: new Date(Date.now() - 60_000).toISOString() })],
+  ]));
+  expect(await render()).toContain("We&#x27;re checking this payment.");
 });

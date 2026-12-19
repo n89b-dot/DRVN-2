@@ -3619,6 +3619,7 @@ export type Database = {
           platform_fee_cents: number
           platform_fee_refunded_cents: number
           pre_dispute_status: string | null
+          refund_cause: string | null
           refund_offer_cents: number | null
           refund_offer_expires_at: string | null
           refund_offered_at: string | null
@@ -3682,6 +3683,7 @@ export type Database = {
           platform_fee_cents?: number
           platform_fee_refunded_cents?: number
           pre_dispute_status?: string | null
+          refund_cause?: string | null
           refund_offer_cents?: number | null
           refund_offer_expires_at?: string | null
           refund_offered_at?: string | null
@@ -3745,6 +3747,7 @@ export type Database = {
           platform_fee_cents?: number
           platform_fee_refunded_cents?: number
           pre_dispute_status?: string | null
+          refund_cause?: string | null
           refund_offer_cents?: number | null
           refund_offer_expires_at?: string | null
           refund_offered_at?: string | null
@@ -7039,6 +7042,22 @@ export type Database = {
         Args: { p_body: string; p_href: string; p_key: string; p_title: string }
         Returns: number
       }
+      apply_listing_agent_request: {
+        Args: {
+          p_acknowledge_binding: boolean
+          p_creation: boolean
+          p_expected_stamp: string
+          p_listing: string
+          p_listing_version: string
+          p_minimum_cents: number
+          p_on: boolean
+          p_payload_hash: string
+          p_request: string
+          p_style: string
+          p_target_cents: number
+        }
+        Returns: Json
+      }
       apply_stripe_dispute_event: {
         Args: {
           p_amount: number
@@ -7620,6 +7639,7 @@ export type Database = {
           unread_count: number
         }[]
       }
+      listing_agent_snapshot: { Args: { p_listing: string }; Returns: Json }
       listing_commercial_snapshot: {
         Args: {
           p_listing_id: string
@@ -7675,6 +7695,31 @@ export type Database = {
           listing_id: string
           watchers: number
         }[]
+      }
+      live_listing_offers: {
+        Args: { p_listing: string }
+        Returns: {
+          amount_cents: number
+          buyer_id: string
+          counter_amount_cents: number | null
+          countered_at: string | null
+          created_at: string
+          ended_reason: string | null
+          expires_at: string | null
+          id: string
+          last_round_id: string | null
+          listing_id: string
+          responded_at: string | null
+          round_count: number
+          status: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "offers"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       mark_due_transfer_intents: { Args: never; Returns: number }
       mark_media_deletion_uncertain: {

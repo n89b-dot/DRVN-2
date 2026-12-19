@@ -60,6 +60,12 @@ begin
  if exists(select 1 from public.orders where id=late_order and status not in ('cancelled','payment_failed')) then raise exception 'Refund revived fulfillment'; end if;
  if exists(select 1 from public.transfer_intents where order_id=late_order) then raise exception 'Late capture created payout'; end if;
  if not exists(select 1 from public.listings where id=listing and status='sold') or not exists(select 1 from public.orders where id=replacement_order and buyer_id=other_buyer and status='paid') then raise exception 'Late capture disturbed replacement buyer'; end if;
+ -- 20261226090000 (review finding 3): the order says why, and only the buyer is told, once.
+ if (select refund_cause from public.orders where id=late_order) is distinct from 'late_capture' then raise exception 'Late capture cause not recorded'; end if;
+ if (select count(*) from public.notifications where href='/orders/'||late_order and user_id=buyer and kind='order_refunded')<>1
+    or exists(select 1 from public.notifications where href='/orders/'||late_order and user_id=seller and kind in ('order_refunded','order_partially_refunded')) then
+  raise exception 'Late capture refund notices wrong';
+ end if;
  insert into auth.users(id,email) values(seller2,'remediation-second-seller@example.test');
  insert into public.listings(seller_id,title,category,price_cents,shipping_cents,status,currency) values(seller,'Basket one','engine',5000,0,'active','USD') returning id into l2;
  insert into public.listings(seller_id,title,category,price_cents,shipping_cents,status,currency) values(seller2,'Basket two','engine',5000,0,'active','USD') returning id into l3;

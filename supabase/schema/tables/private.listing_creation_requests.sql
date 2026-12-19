@@ -6,10 +6,14 @@ create table private.listing_creation_requests (
   payload_hash text not null,
   listing_id uuid default gen_random_uuid() not null,
   completed_at timestamp with time zone,
-  created_at timestamp with time zone default now() not null
+  created_at timestamp with time zone default now() not null,
+  agent_result jsonb
 );
 
 alter table private.listing_creation_requests enable row level security;
+
+-- Comments
+comment on column private.listing_creation_requests.agent_result is 'What this creation request did to the listing''s seller agent, with the choice it was made for (apply_listing_agent_request). Null until the agent step ran.';
 
 -- Constraints
 alter table private.listing_creation_requests add constraint listing_creation_requests_listing_id_key UNIQUE (listing_id);

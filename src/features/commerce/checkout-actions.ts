@@ -7,7 +7,7 @@ import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { abuseIdentity } from "@/lib/abuse-identity";
-import { getCartIds, removeCartIds, setCartIds } from "@/lib/cart";
+import { getCartIds, MAX_CART_ITEMS, removeCartIds, setCartIds } from "@/lib/cart";
 import { guestCheckoutIdentity, isPlausibleEmail, setGuestOrders } from "@/lib/guest-checkout";
 import { resolveGuestBuyer, sendOrderAccessLink } from "./guest-buyer";
 import { AGE_CONFIRMATION_REQUIRED, ageConfirmedIn } from "@/lib/age-confirmation";
@@ -26,9 +26,18 @@ import { createClient } from "@/lib/supabase/server";
 import type { Json, OrderStatus, PurchaseBeginResult, ShippingRateQuote } from "@/lib/database.types";
 import { reportError } from "@/lib/monitoring";
 import { cartCheckoutRequestKey, forgetCheckoutKey, rememberCheckoutKey } from "@/lib/checkout-key";
-import { CART_ATTEMPT_COLUMNS, findOwnCartAttemptForOrder, isOrderId, loadOwnCheckoutHolds } from "@/lib/checkout-data";
+import {
+  CART_ATTEMPT_COLUMNS,
+  findOwnCartAttemptForOrder,
+  isOrderId,
+  loadCheckoutResumeForOrder,
+  loadOwnCheckoutHolds,
+  readCheckoutListings,
+  type CheckoutListing,
+} from "@/lib/checkout-data";
 import type { CheckoutBreakdown, CommerceState, CheckoutOutcome, ShippingDetails } from "./action-types";
 import { releaseCartCheckout } from "./checkout-release";
+import { describeParts, readableListingTitles, type VisitorReader } from "./listing-titles";
 
 const PAYMENT_SETTLED_ORDER_STATUSES = new Set([
   "paid",
@@ -44,33 +53,48 @@ const TERMINAL_ORDER_STATUSES = new Set(["payment_failed", "cancelled"]);
 
 /** purchase_begin's refusal text for the per-buyer cap (5 unfinished). */
 const UNRESOLVED_CHECKOUT_CAP_ERROR = "Too many unresolved checkouts";
+/** Review finding 13: the database refuses at five or more orders waiting
+ *  for payment (accepted offers included), not five checkouts, and an
+ *  accepted offer's hold lasts far longer than a cart's. So no count and no
+ *  time is promised. */
 const UNRESOLVED_CHECKOUT_CAP_MESSAGE =
-  "You have 5 checkouts waiting for payment. Finish one from your orders, or wait for an unpaid one to lapse (a hold ends within half an hour), then try again. Nothing was charged.";
+  "You have too many orders waiting for payment. Finish an order or wait for a hold to end, then try again. Nothing new was charged.";
 const OWN_HOLD_MESSAGE =
-  "Your checkout is already holding these parts. Finish paying in the checkout you started, or check your orders. If you don't, the hold ends within half an hour. Nothing new was charged.";
+  "These parts are already held for you. Finish paying from your cart or orders. Nothing new was charged.";
+/** Review finding 11: an explicit checkout that can't be reopened never
+ *  turns into a new one. */
+const CHECKOUT_NOT_REOPENED_MESSAGE =
+  "We couldn't reopen this checkout. Check your orders before trying to pay again. Nothing new was charged.";
+/** Review finding 10: what was shown is not what can be bought now. */
+const BASKET_CHANGED_MESSAGE =
+  "Your basket changed since this page loaded. Review your cart, then check out again. Nothing was charged.";
+const BASKET_UNREADABLE_MESSAGE =
+  "We couldn't check the parts in your basket. Nothing was charged. Try again.";
 const RELEASE_UNRESOLVED_MESSAGE =
   "Your earlier payment for these parts is still being confirmed, so they stay held for now. Check your orders in a few minutes before trying again. Nothing new was charged.";
 
 /** The listings among `listingIds` that the buyer's own unfinished
- *  checkouts are holding. A failed read holds nothing (the caller falls back
- *  to its general message). */
+ *  checkouts are holding, each with the title its order item froze (the
+ *  buyer's own record, never the listing's current title: review finding 1).
+ *  A failed read holds nothing (the caller falls back to its general
+ *  message). */
 async function ownHeldListingIds(
   admin: ReturnType<typeof createAdminClient>,
   buyerId: string,
   /** Omitted: every listing the buyer's unfinished checkouts hold. */
   listingIds?: string[]
-): Promise<Set<string>> {
+): Promise<Map<string, string | null>> {
   const { data, error } = await admin
     .from("orders")
-    .select("id, order_items(listing_id)")
+    .select("id, order_items(listing_id, title)")
     .eq("buyer_id", buyerId)
     .in("status", LIVE_ORDER_STATUSES);
-  if (error || !Array.isArray(data)) return new Set();
+  if (error || !Array.isArray(data)) return new Map();
   const wanted = listingIds ? new Set(listingIds) : null;
-  const held = new Set<string>();
+  const held = new Map<string, string | null>();
   for (const order of data) {
     for (const item of order.order_items ?? []) {
-      if (item.listing_id && (!wanted || wanted.has(item.listing_id))) held.add(item.listing_id);
+      if (item.listing_id && (!wanted || wanted.has(item.listing_id))) held.set(item.listing_id, item.title ?? null);
     }
   }
   return held;
@@ -78,13 +102,43 @@ async function ownHeldListingIds(
 
 /** Walk-through issue 2: where the buyer's own held cart checkout carries
  *  on — the newest one, or the one holding `listingIds` when given (every
- *  one of them). Resumed by its order, so it works whatever this browser
- *  holds. Null when no cart checkout of theirs holds them. */
+ *  one of them, in one checkout). Resumed by its order, so it works whatever
+ *  this browser holds. Review finding 11: only a checkout verified as one
+ *  that can be reopened is returned, so a redirect to it never comes back
+ *  here. Null when there is none. */
 async function ownHeldCheckoutHref(buyerId: string, listingIds?: string[]): Promise<string | null> {
   const holds = await loadOwnCheckoutHolds(buyerId);
-  const hrefs = listingIds ? listingIds.map((id) => holds.get(id)) : [...holds.values()];
-  if (hrefs.some((href) => !href)) return null;
-  return hrefs.find((href): href is string => Boolean(href?.startsWith("/checkout?order="))) ?? null;
+  if (listingIds) {
+    const wanted = listingIds.map((id) => holds.get(id));
+    const first = wanted[0];
+    if (!first || wanted.some((hold) => hold?.kind !== "cart")) return null;
+    const lookup = await loadCheckoutResumeForOrder(buyerId, first.orderId);
+    if (lookup.state !== "live") return null;
+    const orders = new Set(lookup.attempt.orderIds);
+    return wanted.every((hold) => hold && orders.has(hold.orderId)) ? first.href : null;
+  }
+  // Newest first: the first cart checkout that can be reopened.
+  const tried = new Set<string>();
+  for (const hold of holds.values()) {
+    if (hold.kind !== "cart" || tried.has(hold.orderId)) continue;
+    tried.add(hold.orderId);
+    const lookup = await loadCheckoutResumeForOrder(buyerId, hold.orderId);
+    if (lookup.state === "live") return hold.href;
+    if (lookup.state === "error") return null;
+  }
+  return null;
+}
+
+/** Review finding 10: the parts the checkout page showed, as the form
+ *  carries them. Null when the form carries none (an older page). */
+function submittedBasket(formData: FormData): { ids: string[] | null; error?: string } {
+  const raw = formData.getAll("basket_id");
+  if (!raw.length) return { ids: null };
+  const ids = raw.map(String);
+  if (ids.length > MAX_CART_ITEMS || new Set(ids).size !== ids.length || !ids.every(isOrderId)) {
+    return { ids: null, error: BASKET_CHANGED_MESSAGE };
+  }
+  return { ids };
 }
 
 /** The order ids a saved attempt reserved. */
@@ -124,7 +178,7 @@ function attemptFingerprint(
 const GUEST_ATTEMPT_UNREADABLE =
   "We couldn't check the checkout you started. Nothing new was charged. Try again.";
 const GUEST_DELIVERY_UNRECOVERABLE =
-  "Your checkout is holding these parts, but we couldn't recover its delivery plan. Nothing was charged. The hold ends within half an hour; check out again then.";
+  "Your checkout is holding these parts, but we couldn't recover its delivery details. Nothing was charged. Try again when the hold ends.";
 
 type GuestAttempt =
   /** No attempt under this key: plan and reserve afresh. */
@@ -132,8 +186,8 @@ type GuestAttempt =
   /** Its orders are over (lapsed, failed, released), it reserved nothing, or
    *  it belongs to another buyer: start a new attempt under a new key. */
   | { state: "over" }
-  /** Resume it with exactly what it reserved at. */
-  | { state: "resume"; plan: FulfillmentPlan }
+  /** Resume it with exactly what it reserved, at what it reserved at. */
+  | { state: "resume"; plan: FulfillmentPlan; listingIds: string[] }
   | { state: "error"; error: string };
 
 /**
@@ -205,7 +259,7 @@ async function recoverGuestAttempt(
       quotes.set(listingId, quote);
     }
   }
-  return { state: "resume", plan: { overrides: fingerprint.overrides, quotes } };
+  return { state: "resume", plan: { overrides: fingerprint.overrides, quotes }, listingIds: fingerprint.listingIds };
 }
 
 /** OS-W17 (N485): the payment step's breakdown, from what was reserved. */
@@ -218,7 +272,7 @@ async function admittedBreakdown(
   const breakdown: CheckoutBreakdown = {
     goodsCents: result.orders.reduce((sum, order) => sum + order.subtotal_cents, 0),
     shippingCents: result.orders.reduce((sum, order) => sum + order.shipping_cents, 0),
-    skipped: skipped.length ? skipped.map((s) => s.title) : undefined,
+    skipped: skipped.length ? [describeParts(skipped.map((s) => s.title))] : undefined,
   };
   const { data: items, error } = await admin
     .from("order_items")
@@ -254,6 +308,9 @@ async function optionalUser() {
 async function purchaseListings(
   buyerId: string,
   listingIds: string[],
+  /** The visitor's own client (anonymous for a guest): every title the
+   *  buyer is shown is read through it (review finding 1). */
+  reader: VisitorReader,
   options: {
     idempotencyKey?: string;
     checkoutRequestKey?: string;
@@ -263,6 +320,9 @@ async function purchaseListings(
     /** Server-validated fulfillment plan (0053): quoted DRVN-Shipping amounts
      *  (or zeros for pickup) + the quotes to freeze onto the orders. */
     fulfillment?: FulfillmentPlan;
+    /** Parts the buyer was shown that can no longer be bought (review
+     *  finding 9): not reserved, and named as left out before payment. */
+    excluded?: string[];
   } = {}
 ): Promise<CheckoutOutcome> {
   const admin = createAdminClient();
@@ -270,13 +330,17 @@ async function purchaseListings(
 
   if (!listingIds.length) return { ...empty, error: "Nothing to buy." };
 
-  // Titles for the receipt/skip messages — read before the claim mutates state.
-  const { data: requested } = await admin
-    .from("listings")
-    .select("id, title, seller_id")
-    .in("id", listingIds);
-  const titleFor = (id: string) =>
-    requested?.find((l) => l.id === id)?.title ?? "That part";
+  // Titles for the receipt/skip messages — read before the claim mutates
+  // state, under the buyer's own permissions (review finding 1): a part they
+  // can't read (paused, or a suspended seller's) is never named, whatever
+  // its title is now. Null is "an unavailable part" when shown.
+  const [titles, { data: requested }] = await Promise.all([
+    readableListingTitles(reader, [...listingIds, ...(options.excluded ?? [])]),
+    // Which seller a part belongs to only picks the refusal message; it is
+    // never shown, so it is read with the admin client.
+    admin.from("listings").select("id, seller_id").in("id", listingIds),
+  ]);
+  const titleFor = (id: string): string | null => titles.get(id) ?? null;
 
   // The saved Stripe customer is read before anything is reserved: a failed
   // read throws (it must not pass for "no customer"), and failing here leaves
@@ -316,11 +380,14 @@ async function purchaseListings(
   }
 
   const result = data as PurchaseBeginResult;
-  const skipped = (result.skipped ?? []).map((s) => ({
-    listingId: s.listing_id,
-    title: titleFor(s.listing_id),
-    reason: s.reason,
-  }));
+  const skipped = [
+    ...(options.excluded ?? []).map((id) => ({ listingId: id, title: titleFor(id), reason: "unavailable" })),
+    ...(result.skipped ?? []).map((s) => ({
+      listingId: s.listing_id,
+      title: titleFor(s.listing_id),
+      reason: s.reason,
+    })),
+  ];
 
   if (!result.orders?.length) {
     // OS-W17 (N85): "sold or are your own" was wrong when the buyer's own
@@ -705,10 +772,12 @@ export async function checkoutCart(
   _prev: CommerceState,
   formData: FormData
 ): Promise<CommerceState> {
-  const { user } = await optionalUser();
+  const { supabase: reader, user } = await optionalUser();
 
   const { shipping, error: shippingError } = readShipping(formData);
   if (shippingError) return { error: shippingError };
+  const basket = submittedBasket(formData);
+  if (basket.error) return { error: basket.error };
 
   // The rendered form owns this UUID for its whole lifetime. Keep a separate,
   // buyer-scoped digest for finding the durable purchase attempt after a
@@ -778,6 +847,9 @@ export async function checkoutCart(
       });
       return { error: "We couldn't check the existing checkout. Nothing new was charged. Try again." };
     }
+    // Review finding 11: "Finish checkout" on an order reopens that checkout
+    // or nothing. It never becomes a fresh checkout of this device's cart.
+    if (resumeOrderId && !attempt) return { error: CHECKOUT_NOT_REOPENED_MESSAGE };
 
     if (attempt) {
       const fingerprint = attempt.request_fingerprint;
@@ -859,6 +931,8 @@ export async function checkoutCart(
       }
 
       if (!orders.some((order) => LIVE_ORDER_STATUSES.includes(order.status))) {
+        // Reopening an order that has ended is not a new checkout (finding 11).
+        if (resumingByOrder) return { error: CHECKOUT_NOT_REOPENED_MESSAGE };
         // The attempt behind this key is over — lapsed, failed or released —
         // so its parts are back on sale. Replaying it would answer with the
         // dead orders; a new attempt reserves the cart afresh.
@@ -885,9 +959,11 @@ export async function checkoutCart(
         // is left exactly as it is, finished from the cart. (Removing one of
         // its parts from the cart releases it there.)
         const ownHeld = resumingByOrder ? new Set<string>() : await ownHeldListingIds(admin, user.id);
+        // Review finding 10: only parts the page showed. A part added to the
+        // cart since (in another tab) is never bought unseen.
         const newParts = resumingByOrder
           ? []
-          : cartIds.filter((id) => !requested.has(id) && !ownHeld.has(id));
+          : cartIds.filter((id) => !requested.has(id) && !ownHeld.has(id) && (!basket.ids || basket.ids.includes(id)));
 
         if (newParts.length) {
           heldOut = cartIds.filter((id) => !newParts.includes(id));
@@ -915,11 +991,13 @@ export async function checkoutCart(
           for (const id of listingIds) revalidatePath(`/listings/${id}`);
           if (resumingByOrder) {
             // Restarting from another device: the restarted checkout buys the
-            // released attempt's basket and nothing else. Its parts are also
+            // released attempt's basket and nothing else — what it reserved,
+            // never a part it skipped (review finding 10). Its parts are also
             // kept in this device's cart (so a restart that needs fresh rates
             // isn't lost); the cart's other lines are left exactly as they are.
-            restartBasket = listingIds;
-            await setCartIds([...new Set([...listingIds, ...cartIds])]);
+            const admitted = [...new Set(purchaseResult.orders.flatMap((order) => order.listing_ids ?? []))];
+            restartBasket = admitted;
+            await setCartIds([...new Set([...admitted, ...cartIds])]);
           }
           startNewAttempt();
         } else {
@@ -949,7 +1027,7 @@ export async function checkoutCart(
         const href = await ownHeldCheckoutHref(user.id, ids);
         if (href) redirect(href);
       }
-      heldOut = [...held];
+      heldOut = [...held.keys()];
       ids = fresh;
     }
   }
@@ -999,8 +1077,11 @@ export async function checkoutCart(
   // result instead of creating a second set of orders.
   const effectiveBrowserIdentity = browserIdentity ?? await guestCheckoutIdentity();
   let effectiveRawKey = rawKey || randomUUID();
-  const guestKeyFor = (key: string) => createHash("sha256")
-    .update(JSON.stringify([effectiveBrowserIdentity, key, shipping, [...ids].sort()]))
+  // A guest's key digests the cart as it stands, so a retry after its parts
+  // were reserved (no longer eligible to anyone) still finds its attempt.
+  const cartKeyIds = ids;
+  const guestKeyFor = (key: string, keyIds: string[] = cartKeyIds) => createHash("sha256")
+    .update(JSON.stringify([effectiveBrowserIdentity, key, shipping, [...keyIds].sort()]))
     .digest("hex");
   let idempotencyKey = replay?.idempotencyKey ?? guestKeyFor(effectiveRawKey);
   let guestResume: FulfillmentPlan | undefined;
@@ -1019,7 +1100,38 @@ export async function checkoutCart(
       effectiveRawKey = randomUUID();
       idempotencyKey = guestKeyFor(effectiveRawKey);
     }
-    if (guestAttempt.state === "resume") guestResume = guestAttempt.plan;
+    if (guestAttempt.state === "resume") {
+      guestResume = guestAttempt.plan;
+      // The attempt's own basket, exactly as it was reserved.
+      ids = guestAttempt.listingIds;
+    }
+  }
+
+  // Review finding 9: a fresh checkout buys the basket's eligible parts —
+  // the same set the page's summary showed and the shipping quotes rated —
+  // and only those the page showed (finding 10). A displayed part that has
+  // since stopped qualifying is named as left out before payment.
+  let excluded: string[] = [];
+  let eligibleRows: CheckoutListing[] = [];
+  if (!replay && !guestResume) {
+    let eligible: CheckoutListing[];
+    try {
+      ({ eligible } = await readCheckoutListings(reader, ids, buyerId));
+    } catch (eligibilityError) {
+      reportError("[checkout] basket eligibility unreadable", { eligibilityError });
+      return { error: BASKET_UNREADABLE_MESSAGE };
+    }
+    const shown = basket.ids ? new Set(basket.ids) : null;
+    eligibleRows = eligible.filter((listing) => !shown || shown.has(listing.id));
+    const buying = new Set(eligibleRows.map((listing) => listing.id));
+    excluded = ids.filter((id) => !buying.has(id) && (!shown || shown.has(id)));
+    if (!eligibleRows.length) {
+      return { error: shown ? BASKET_CHANGED_MESSAGE : "Nothing in your cart can be bought right now. Check your cart." };
+    }
+    ids = eligibleRows.map((listing) => listing.id);
+    // A member's key digests the basket reserved (the restart check compares
+    // it with the attempt's own fingerprint).
+    if (user) idempotencyKey = guestKeyFor(effectiveRawKey, ids);
   }
 
   // Fulfillment plan (0053, §14/§15): pickup eligibility and DRVN-Shipping
@@ -1052,7 +1164,7 @@ export async function checkoutCart(
         })
       : "";
     const { plan: planned, error: planError } = await planCartFulfillment(createAdminClient(), {
-      listingIds: ids,
+      listings: eligibleRows,
       isCollection: shipping?.isCollection ?? false,
       quoteIds,
       buyerId,
@@ -1090,13 +1202,16 @@ export async function checkoutCart(
     guestHolds = true;
   }
 
-  const outcome = await purchaseListings(buyerId, ids, {
+  // The visitor's own client, read before any guest account was resolved: a
+  // guest stays anonymous for every title they are shown.
+  const outcome = await purchaseListings(buyerId, ids, reader, {
     useSavedCustomer: Boolean(user),
     idempotencyKey,
     checkoutRequestKey: checkoutRequestKey ?? undefined,
     checkoutContext,
     shipping: replay ? undefined : shipping,
     fulfillment: plan,
+    excluded,
   });
 
   // Nothing reserved: give back this request's own unbound admissions (a
@@ -1142,10 +1257,16 @@ export async function checkoutCart(
     // keeps resuming it by order), so nothing is remembered for it. (A
     // restarted one was handled above.)
     if (!resumingByOrder) await rememberCheckoutKey(effectiveRawKey);
-    if (heldOut.length && outcome.payment.breakdown) {
-      const { data: heldListings } = await createAdminClient().from("listings").select("id, title").in("id", heldOut);
-      const titles = (heldListings ?? []).map((listing) => listing.title);
-      if (titles.length) return { payment: { ...outcome.payment, breakdown: { ...outcome.payment.breakdown, held: titles } } };
+    if (user && heldOut.length && outcome.payment.breakdown) {
+      // Review finding 1: only parts the buyer's own live checkout really
+      // holds are named, by the title their order item froze. A cart line
+      // the earlier checkout skipped (paused since, say) is in no order and
+      // is not described as held; a live listing title is never read here.
+      const held = await ownHeldListingIds(createAdminClient(), user.id, heldOut);
+      const titles = heldOut.filter((id) => held.has(id)).map((id) => held.get(id) ?? null);
+      if (titles.length) {
+        return { payment: { ...outcome.payment, breakdown: { ...outcome.payment.breakdown, held: [describeParts(titles)] } } };
+      }
     }
     return { payment: outcome.payment };
   }
@@ -1170,7 +1291,7 @@ export async function checkoutCart(
   if (outcome.skipped.length) {
     params.set(
       "skipped",
-      outcome.skipped.map((s) => s.title).join(", ").slice(0, 300)
+      describeParts(outcome.skipped.map((s) => s.title)).slice(0, 300)
     );
   }
 
@@ -1219,12 +1340,13 @@ export async function completeReservedOrder(
   if (order.status !== "pending") {
     return {
       // A lapsed 24-hour hold ends as payment_failed (finish_reservation_expiry),
-      // not cancelled; both mean the part went back on sale.
+      // not cancelled. Review finding 14: either way its hold ended; whether
+      // the part is on sale again is not this offer's to say.
       error:
         order.status === "cancelled"
-          ? "This offer lapsed and the part went back on sale."
+          ? "This offer lapsed and its hold ended."
           : order.status === "payment_failed"
-            ? "This offer's checkout ended without payment, and the part went back on sale."
+            ? "This offer's checkout ended without payment, and its hold ended."
             : "This order has already been settled.",
     };
   }

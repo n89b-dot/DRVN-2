@@ -61,7 +61,8 @@ create table public.orders (
   delivery_estimate_source text,
   dispute_respond_by timestamp with time zone,
   dispute_escalate_until timestamp with time zone,
-  refund_offer_expires_at timestamp with time zone
+  refund_offer_expires_at timestamp with time zone,
+  refund_cause text
 );
 
 alter table public.orders enable row level security;
@@ -78,6 +79,7 @@ comment on column public.orders.available_by is 'Collection orders: when the ite
 comment on column public.orders.dispute_respond_by is 'Seller response deadline: 3 business days after the report. Escalation opens here.';
 comment on column public.orders.dispute_escalate_until is 'Last moment either party can escalate: 21 business days after the report.';
 comment on column public.orders.refund_offer_expires_at is 'refund_offered_at + 48 hours, always (orders_freeze_deadlines). An expired offer cannot be accepted and does not block escalation.';
+comment on column public.orders.refund_cause is 'Why the order was refunded in full, from the refund operation DRVN recorded (never from free text). late_capture is set when that refund is reserved; the others when a full refund settles. Money is read from the amounts, never from this (20261226090000).';
 
 -- Constraints
 alter table public.orders add constraint account_deletion_hold_watch TRIGGER DEFERRABLE INITIALLY DEFERRED;
@@ -90,6 +92,7 @@ alter table public.orders add constraint orders_dispute_outcome_check CHECK (dis
 alter table public.orders add constraint orders_disputed_by_fkey FOREIGN KEY (disputed_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
 alter table public.orders add constraint orders_origin_offer_id_fkey FOREIGN KEY (origin_offer_id) REFERENCES public.offers(id) ON DELETE SET NULL;
 alter table public.orders add constraint orders_pkey PRIMARY KEY (id);
+alter table public.orders add constraint orders_refund_cause_check CHECK (refund_cause IS NULL OR (refund_cause = ANY (ARRAY['late_capture'::text, 'card_dispute_lost'::text, 'payout_deadline'::text, 'seller_cancel'::text, 'return'::text, 'other'::text])));
 alter table public.orders add constraint orders_refund_offer_cents_check CHECK (refund_offer_cents IS NULL OR refund_offer_cents > 0 AND refund_offer_cents <= total_cents);
 alter table public.orders add constraint orders_refunded_cents_check CHECK (refunded_cents >= 0 AND refunded_cents <= total_cents AND platform_fee_refunded_cents >= 0 AND platform_fee_refunded_cents <= platform_fee_cents);
 alter table public.orders add constraint orders_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES public.profiles(id) ON DELETE SET NULL;
@@ -113,5 +116,5 @@ CREATE INDEX orders_status_idx ON public.orders USING btree (status);
 grant delete, insert, update on table public.orders to anon;
 grant delete, insert, update on table public.orders to authenticated;
 grant all on table public.orders to service_role;
-grant select (id, buyer_id, seller_id, status, subtotal_cents, platform_fee_cents, total_cents, currency, created_at, updated_at, shipping_cents, is_collection, carrier, tracking_number, shipped_at, delivered_at, completed_at, cancelled_at, cancel_reason, buyer_label, seller_label, dispute_category, dispute_reason, disputed_at, disputed_by, dispute_resolved_at, pre_dispute_status, refund_offer_cents, refund_offered_at, transfer_reference, transferred_at, refunded_cents, platform_fee_refunded_cents, refunded_at, dispute_escalated_at, dispute_sla_alerted_at, dispute_escalated_by, dispute_outcome, origin_offer_id, correlation_id, shipping_quote, pickup_ready_at, analytics_consent_version, stripe_dispute_id, seller_cancellation_relisted_at, dispatch_by, deliver_by, available_by, delivery_estimate_source, dispute_respond_by, dispute_escalate_until, refund_offer_expires_at) on table public.orders to anon;
-grant select (id, buyer_id, seller_id, status, subtotal_cents, platform_fee_cents, total_cents, currency, created_at, updated_at, shipping_cents, is_collection, carrier, tracking_number, shipped_at, delivered_at, completed_at, cancelled_at, cancel_reason, buyer_label, seller_label, dispute_category, dispute_reason, disputed_at, disputed_by, dispute_resolved_at, pre_dispute_status, refund_offer_cents, refund_offered_at, transfer_reference, transferred_at, refunded_cents, platform_fee_refunded_cents, refunded_at, dispute_escalated_at, dispute_sla_alerted_at, dispute_escalated_by, dispute_outcome, origin_offer_id, correlation_id, shipping_quote, pickup_ready_at, analytics_consent_version, stripe_dispute_id, seller_cancellation_relisted_at, dispatch_by, deliver_by, available_by, delivery_estimate_source, dispute_respond_by, dispute_escalate_until, refund_offer_expires_at) on table public.orders to authenticated;
+grant select (id, buyer_id, seller_id, status, subtotal_cents, platform_fee_cents, total_cents, currency, created_at, updated_at, shipping_cents, is_collection, carrier, tracking_number, shipped_at, delivered_at, completed_at, cancelled_at, cancel_reason, buyer_label, seller_label, dispute_category, dispute_reason, disputed_at, disputed_by, dispute_resolved_at, pre_dispute_status, refund_offer_cents, refund_offered_at, transfer_reference, transferred_at, refunded_cents, platform_fee_refunded_cents, refunded_at, dispute_escalated_at, dispute_sla_alerted_at, dispute_escalated_by, dispute_outcome, origin_offer_id, correlation_id, shipping_quote, pickup_ready_at, analytics_consent_version, stripe_dispute_id, seller_cancellation_relisted_at, dispatch_by, deliver_by, available_by, delivery_estimate_source, dispute_respond_by, dispute_escalate_until, refund_offer_expires_at, refund_cause) on table public.orders to anon;
+grant select (id, buyer_id, seller_id, status, subtotal_cents, platform_fee_cents, total_cents, currency, created_at, updated_at, shipping_cents, is_collection, carrier, tracking_number, shipped_at, delivered_at, completed_at, cancelled_at, cancel_reason, buyer_label, seller_label, dispute_category, dispute_reason, disputed_at, disputed_by, dispute_resolved_at, pre_dispute_status, refund_offer_cents, refund_offered_at, transfer_reference, transferred_at, refunded_cents, platform_fee_refunded_cents, refunded_at, dispute_escalated_at, dispute_sla_alerted_at, dispute_escalated_by, dispute_outcome, origin_offer_id, correlation_id, shipping_quote, pickup_ready_at, analytics_consent_version, stripe_dispute_id, seller_cancellation_relisted_at, dispatch_by, deliver_by, available_by, delivery_estimate_source, dispute_respond_by, dispute_escalate_until, refund_offer_expires_at, refund_cause) on table public.orders to authenticated;

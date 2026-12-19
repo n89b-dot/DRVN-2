@@ -928,6 +928,11 @@ export async function recordExternalRefund(
     resolveDispute?: boolean;
     /** Stripe refund id (re_…) when the caller has the exact object. */
     refundReference?: string;
+    /** Review finding 4: only a lost card dispute says so, through who asked
+     *  for the refund (`stripe:dispute_lost`). The order's notice and email
+     *  read that, never the reason text. Anything else from Stripe (a
+     *  dashboard refund) stays `stripe:external`. */
+    cause?: "card_dispute_lost" | "external";
   }
 ): Promise<{ applied: boolean; recoveryId?: string }> {
   const { data: payment, error: paymentError } = await admin
@@ -941,7 +946,7 @@ export async function recordExternalRefund(
     p_order_id: input.orderId,
     p_amount_cents: input.amountCents,
     p_reason: input.reason,
-    p_requested_by: "stripe:external",
+    p_requested_by: input.cause === "card_dispute_lost" ? initiatorLabel({ kind: "card_dispute_lost" }) : "stripe:external",
     p_actor_role: "system",
     p_resolve_dispute: input.resolveDispute ?? true,
     // External refunds reach us from Stripe — a dashboard refund or a lost

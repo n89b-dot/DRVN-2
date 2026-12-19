@@ -184,6 +184,7 @@ export function SellForm({
   defaultOfferFloorPct,
   agentBeta = false,
   agentRefusal = null,
+  agentStamp = "none",
   listingAgent,
   keep,
   notice,
@@ -219,6 +220,11 @@ export function SellForm({
   agentBeta?: boolean;
   /** AG-7: why the agent can't be turned on right now ("Agent is off in Settings."), or null when it can. */
   agentRefusal?: string | null;
+  /** The listing's seller agent as this form found it (listing_agent_snapshot),
+   *  sent back with the save so the agent is changed only if it still is
+   *  (review finding 5). "none" on a new listing; null when it couldn't be
+   *  read, and then the form leaves the agent alone. */
+  agentStamp?: string | null;
   /** This listing's live seller-agent limits, when there are some. */
   listingAgent?: ListingAgentLimits | null;
   /** Keeping unfinished work (6.3e), on a new listing only: `onWork` is
@@ -1324,9 +1330,15 @@ export function SellForm({
                 />
             </div>
           )}
-          {agentBeta && (
+          {agentBeta && agentStamp === null && (
+            // An agent that couldn't be read is never taken to be off: no
+            // switch, so this save leaves it exactly as it is.
+            <FieldHint>We couldn&apos;t read your agent&apos;s settings, so this save leaves them as they are. Reload the page to change them.</FieldHint>
+          )}
+          {agentBeta && agentStamp !== null && (
             <div className="agentblock">
               <HiddenField name="agent_present" value="1" />
+              <HiddenField name="agent_stamp" value={agentStamp} />
               <div className="flex flex-wrap items-center gap-3">
                 <Checkbox
                   id="sell-agent_on"
