@@ -116,6 +116,8 @@ export const RATE_LIMITS = {
    *  to the vehicle registry and a write. Keyed like autocomplete. */
   vehicleModels: { action: "vehicle-models", limit: 60, windowSeconds: 60 },
   vehicleModelsUnattributed: { action: "vehicle-models-shared", limit: 600, windowSeconds: 60 },
+  /** Fill in the car from its VIN: each one asks the vehicle registry. */
+  readVin: { action: "read-vin", limit: 20, windowSeconds: 60 * 60 },
   /** "Download my data" (/api/account/export): each request queues a job
    *  that reads everything the member has. */
   accountExport: { action: "account-export", limit: 3, windowSeconds: 60 * 60 },

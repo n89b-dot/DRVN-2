@@ -70,7 +70,6 @@ export {
   fieldDescribedBy,
 } from "./form";
 export { PasswordField } from "./password-field";
-export { ComboField, type ComboOption } from "./combo-field";
 export { SortableGrid, SortableItem } from "./sortable-grid";
 export { ActionFooter } from "./action-footer";
 export { MobileActionBar } from "./mobile-action-bar";

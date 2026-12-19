@@ -106,10 +106,9 @@ export async function addCar(page: Page, carTitle: string) {
   await page.goto("/garage");
   await page.getByRole("button", { name: /add a car|add car/i }).first().click();
   const dialog = page.getByRole("dialog");
-  // The picker is the primary flow (0041); tests need a car they can tell
-  // apart, so take the manual fallback — always visible at the dialog's foot.
-  await dialog.getByRole("button", { name: /enter it manually/i }).last().click();
-  await dialog.getByPlaceholder("Make").fill(carTitle);
+  // Tests need a car they can tell apart, so it is one that isn't listed.
+  await dialog.getByRole("button", { name: "My car isn’t listed" }).click();
+  await dialog.getByLabel("Make", { exact: true }).fill(carTitle);
   await dialog.getByRole("button", { name: /add to garage/i }).click();
   await expect(page).toHaveURL(/\/garage\/[\w-]+\/edit/);
 }

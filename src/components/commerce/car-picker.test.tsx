@@ -210,6 +210,13 @@ describe("choosing a car", () => {
     expect(field().getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("keeps the focus where it is when the list or its last line is pressed, as Safari focuses no button", async () => {
+    await draw({ unlisted: { action: "My car isn’t listed" } });
+    await act(async () => field().focus());
+    const moved = button("My car isn’t listed").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    expect(moved).toBe(false);
+  });
+
   it("types a car that isn't listed, with no ids, and goes back to the list", async () => {
     await draw({ unlisted: { action: "My car isn’t listed", hint: "Type it." } });
     await type("vw corrado");

@@ -5,8 +5,8 @@ import { expect, test } from "@playwright/test";
 import { cleanupE2eUsers, makeUser, signUp } from "./helpers";
 
 /**
- * Canonical Add Car (brief §E): picker primary, VIN secondary, manual always
- * available. The picker creates its own catalog fixture, so all paths must work on
+ * Add a car: the car picker, the VIN that fills it in, and a car that isn't
+ * listed. The picker creates its own catalog fixture, so all paths must work on
  * an empty disposable project.
  */
 
@@ -26,56 +26,60 @@ test.describe("Add Car", () => {
     if (makeId) { const result = await fixtureAdmin().from("catalog_makes").delete().eq("id", makeId); if (result.error) throw result.error; }
   });
 
-  test("manual fallback creates a car called by its year, make and model", async ({ page }) => {
+  test("a car that isn't listed is typed by hand and saved as its words", async ({ page }) => {
     const user = makeUser("addcar-manual", Date.now());
     await signUp(page, user);
     await page.goto("/garage");
     await page.getByRole("button", { name: /add a car/i }).first().click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: /enter it manually/i }).last().click();
-    await dialog.getByPlaceholder("Year").fill("1987");
-    await dialog.getByPlaceholder("Make").fill("Lada");
-    await dialog.getByPlaceholder("Model").fill("Niva");
+    await dialog.getByRole("button", { name: "My car isn’t listed" }).click();
+    await dialog.getByLabel("Make", { exact: true }).fill("Zzlada");
+    await dialog.getByLabel("Model", { exact: true }).fill("Niva");
+    await dialog.getByLabel(/^Year/).fill("1987");
     await dialog.getByRole("button", { name: /add to garage/i }).click();
     await expect(page).toHaveURL(/\/garage\/[\w-]+\/edit/);
-    await expect(page.getByLabel(/^make/i).first()).toHaveValue("Lada");
-    await expect(page.getByLabel(/^model/i).first()).toHaveValue("Niva");
-    await expect(page.getByText("1987 Lada Niva").first()).toBeVisible();
+    await expect(page.getByLabel("Make", { exact: true })).toHaveValue("Zzlada");
+    await expect(page.getByLabel("Model", { exact: true })).toHaveValue("Niva");
+    await expect(page.getByText("1987 Zzlada Niva").first()).toBeVisible();
+    const { data } = await fixtureAdmin().from("cars").select("catalog_make_id, catalog_model_id, identity_source").eq("id", page.url().split("/").at(-2)!).single().throwOnError();
+    expect(data).toEqual({ catalog_make_id: null, catalog_model_id: null, identity_source: "manual" });
+
+    // Changed to a listed car on its Manage page, it takes that car's ids.
+    await page.getByRole("button", { name: "Choose from the list instead" }).click();
+    await page.getByRole("combobox", { name: "Car" }).fill(`${makeName} Test Coupe`);
+    await page.getByRole("option", { name: `${makeName} Test Coupe` }).click();
+    await page.getByRole("button", { name: "Save changes" }).first().click();
+    await expect(page.getByText("Saved.").first()).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Test Coupe, change the model" })).toBeVisible();
   });
 
-  test("a VIN that will not decode explains itself and offers the way out", async ({ page }) => {
+  test("a VIN that will not read explains itself, with the picker still there", async ({ page }) => {
     const user = makeUser("addcar-vin", Date.now());
     await signUp(page, user);
     await page.goto("/garage");
     await page.getByRole("button", { name: /add a car/i }).first().click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: /enter vin instead/i }).click();
-    await dialog.getByLabel(/vin/i).fill("XXXXXXXXXXX");
-    await dialog.getByRole("button", { name: /add to garage/i }).click();
-    await expect(dialog.getByRole("alert")).toContainText(/didn't decode|doesn't look right/i);
-    // The picker and manual paths stay one click away.
-    await expect(dialog.getByRole("button", { name: /choose the vehicle instead/i })).toBeVisible();
-    await expect(dialog.getByRole("button", { name: /enter it manually/i }).last()).toBeVisible();
+    await dialog.getByRole("button", { name: "Use the VIN instead" }).click();
+    await dialog.getByLabel(/^VIN/).fill("XXXXXXXXXXX");
+    await dialog.getByRole("button", { name: "Fill in the car" }).click();
+    await expect(dialog.getByRole("alert")).toContainText(/Nothing was found for that VIN|can't be looked up/);
+    await expect(dialog.getByRole("combobox", { name: "Car" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /add to garage/i })).toBeDisabled();
   });
 
-  test("picker selects its catalog vehicle", async ({ page }) => {
+  test("the picker adds its listed car", async ({ page }) => {
     const user = makeUser("addcar-picker", Date.now());
     await signUp(page, user);
     await page.goto("/garage");
     await page.getByRole("button", { name: /add a car/i }).first().click();
     const dialog = page.getByRole("dialog");
-    const firstMake = makeName;
-    await dialog.getByRole("combobox", { name: "Make" }).fill(firstMake);
-    await page.getByRole("option", { name: firstMake }).first().click();
-    // Model list follows the make; take the first offered option.
-    await dialog.getByRole("combobox", { name: "Model" }).click();
-    const option = page.getByRole("listbox").getByRole("option").first();
-    await expect(option).toBeVisible();
-    const modelName = await option.textContent();
-    await option.click();
+    await dialog.getByRole("combobox", { name: "Car" }).fill(makeName);
+    await dialog.getByRole("option", { name: makeName, exact: true }).click();
+    await dialog.getByRole("option", { name: "Test Coupe" }).click();
     await dialog.getByRole("button", { name: /add to garage/i }).click();
     await expect(page).toHaveURL(/\/garage\/[\w-]+\/edit/);
-    await expect(page.getByLabel(/^make/i).first()).toHaveValue(new RegExp(firstMake, "i"));
-    expect(modelName).toBeTruthy();
+    await expect(page.getByRole("button", { name: `${makeName}, change the make` })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Test Coupe, change the model" })).toBeVisible();
   });
 });

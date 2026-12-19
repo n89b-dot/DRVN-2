@@ -1315,7 +1315,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
       "The `.search` plate with grouped autocomplete (ARIA combobox over a `.combo` popover): parts, then sellers, then cars — two per group on phones — and a pinned “Search for …” row. Progressive enhancement on a GET search form: debounced fetch from a suggest endpoint, stale requests aborted, Enter without a selection submits. One focus ring, on the pill. Its own cross clears the text while there is some; `clear=\"search\"` also sends the form, where the field shows the search in use.",
     use: "A search field whose short queries should surface direct destinations — the bar's search, on every page.",
     avoid:
-      "Plain filter search where results are the page anyway (SearchField), and picking one option from a bounded list (ComboField).",
+      "Plain filter search where results are the page anyway (SearchField).",
     states: ["open/closed", "loading (silent)", "empty (closed)"],
     cssRecipe: ".search / .combo",
   },
@@ -1478,20 +1478,6 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     use: "Every password input — never a bare TextField type=password.",
     states: ["revealed", "error (is-invalid)", "ok", "disabled"],
     cssRecipe: ".field / .ctl",
-  },
-  {
-    name: "ComboField",
-    importPath: UI,
-    file: "src/components/ui/combo-field.tsx",
-    layer: "primitive",
-    category: "form",
-    status: "active",
-    description:
-      "Searchable single-select (ARIA combobox) in the field contract: ranked options, keyword matching (aliases), optional footer escape hatch.",
-    use: "Choosing one option from a ranked list too long for Select — vehicle makes/models.",
-    avoid: "Short fixed lists (Select) and free-text with suggestions (TextField + datalist).",
-    states: ["open/closed", "loading", "empty", "error (is-invalid)", "disabled"],
-    cssRecipe: ".field / .ctl / .combo",
   },
   {
     name: "TextArea",
@@ -2101,7 +2087,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     description:
       "The one way to say which car: a field over DRVN's list of cars. Nothing typed, it offers the popular makes as pills, with the rest behind \"Show every make\"; typing finds makes and models together, whatever the spaces, dashes or capitals, and takes a year typed with them. The make chosen stands in the field as a black pill and the list becomes its popular models, the rest behind one line.",
     use: "Anywhere a car is named: Garage, a listing's fitment, the Marketplace's vehicle, the front door. The caller keeps the choice. `year` draws one year or a first and last beside it, filled when a year is typed with the car; `layout=\"row\"` is one of several cars in a longer form, with `onRemove`. `unlisted` offers typing a car the list doesn't have; `anyModel` takes a make alone; `startOpen` has the list open on the page.",
-    avoid: "Choosing among the member's own cars (ChoiceGroup rows, CarBand). Any other long list (ComboField).",
+    avoid: "Choosing among the member's own cars (ChoiceGroup rows, CarBand).",
     states: ["nothing typed", "every make or model shown", "typing", "a make chosen", "a car chosen", "changing it", "not listed, typed by hand", "nothing matches", "the list couldn't be loaded", "with a year", "as one of several rows"],
     a11y: "An ARIA combobox with one grouped list: arrows move, Enter chooses, Escape closes and keeps the car it was, Backspace in an empty field steps back to the make. The chosen make and model are buttons that change them. What was found is announced.",
     responsive: "The list opens in the page under the field, never over it, and is as tall as the room a phone's keyboard leaves. On a phone the field goes to the top of the screen as it opens. A long name wraps inside its pill.",
@@ -2480,9 +2466,9 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "feature",
     category: "card",
     status: "active",
-    description: "One of the member's cars on the Garage (G-7, `.gcard`): the photo with nothing on it, the name (the link to Manage), a FactLine (mods · for sale · sold), how many parts are listed for it in words with Shop them (G-6), then List a part and Manage. A car the catalogue doesn't know says so and links to its details. Stacked from 640px, sideways with a 120px photo on a phone.",
+    description: "One of the member's cars on the Garage (G-7, `.gcard`): the photo with nothing on it, the name (the link to Manage), a FactLine (mods · for sale · sold), how many parts are listed for it in words with Shop them (G-6), then List a part and Manage. A car that isn't listed says so and links to its details. Stacked from 640px, sideways with a 120px photo on a phone.",
     use: "Garage only. The public vehicle row is VehicleCard.",
-    avoid: "A large figure or a panel (G-7), words on the photo, and a count for a car the catalogue doesn't know.",
+    avoid: "A large figure or a panel (G-7), words on the photo, and a count for a car that isn't listed.",
   },
   {
     name: "ProfileBody",

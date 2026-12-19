@@ -2097,8 +2097,8 @@
     background: var(--raised);
   }
   /* In this frame a field runs the frame's width, the same as the buttons
-     under it: `.ctl` and a combo cap themselves at 320px elsewhere. */
-  .authframe__form :is(.ctl, .combo) {
+     under it: `.ctl` caps itself at 320px elsewhere. */
+  .authframe__form .ctl {
     max-width: none;
   }
   .authframe__side {

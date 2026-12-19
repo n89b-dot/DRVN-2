@@ -77,3 +77,7 @@ The hard cases, and what happens:
 | Makes with no models are left out | Choosing one led nowhere |
 | The Marketplace's vehicle and the front door don't offer typing a car | A car that isn't listed has nothing to match parts with |
 | A year typed with the car ("2013 genesis coupe") is kept | People say the car that way |
+| Changing a car's make or model in the Garage either picks a listed car or makes it not listed | The old form kept the list's car when the typed words roughly matched, so "M3 Competition" could stay tied to the M3 after being retyped as something else. A fit nobody chose is a claim nobody made |
+| A car typed by hand is not tied to the list even when its words match a row exactly | The picker offered that row first. Staff see it in the queue and can tie it |
+| The VIN fills the picker in and the member checks it, before anything is saved | A wrong model was saved unseen before. Where the VIN names a model another way (328i for a 3 Series), the make is filled in and the model is asked for |
+| A car that isn't listed can be the main car, and Home says no part is matched to it | The member still owns it, and the line says what to do |

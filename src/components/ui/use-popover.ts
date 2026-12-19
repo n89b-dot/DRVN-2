@@ -77,7 +77,7 @@ export function usePopover({
       setOpen(false);
     };
     // Capture phase: the containment check must read the DOM before React's
-    // own pointerdown handlers run — a nested control (e.g. a ComboField
+    // own pointerdown handlers run — a nested control (e.g. a CarPicker
     // option) can unmount its target during the same event, and a bubble-
     // phase check would then see "outside" and wrongly close the panel.
     document.addEventListener("pointerdown", onDown, true);

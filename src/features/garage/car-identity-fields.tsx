@@ -1,172 +1,152 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState, useTransition, type ReactNode } from "react";
 
-import {
-  ComboField,
-  type ComboOption,
-  FieldRow,
-  HiddenField,
-  PlainInput,
-  Select,
-  TextField,
-} from "@/components/ui";
+import { readVin } from "@/app/(product)/garage/actions";
+import { CarPicker, type CarChoice } from "@/components/commerce";
+import { Button, FormField, HiddenField, PlainInput, TextLink, fieldDescribedBy } from "@/components/ui";
+
+/** A car's own words and ids, as it is stored. */
+export type StoredCar = { make: string; model: string | null; year: number | null; catalog_make_id: number | null; catalog_model_id: number | null };
+
+const choiceOf = (car: StoredCar): CarChoice =>
+  car.catalog_make_id && car.catalog_model_id
+    ? { listed: true, makeId: car.catalog_make_id, make: car.make, modelId: car.catalog_model_id, model: car.model }
+    : { listed: false, make: car.make, model: car.model ?? "" };
+
+/** Enough to save: a listed make and model, or at least a typed make. */
+const enough = (car: CarChoice | null) => (car?.listed ? car.modelId !== null : Boolean(car?.make.trim()));
 
 /**
- * Which car this is, the three ways the garage's `createCar` reads it
- * (brief §E): choose it from the DRVN catalogue (year, then a searchable
- * make, then its model), decode a VIN, or type it in. Shared by Add a car
- * (the garage's dialog) and onboarding's car step (7.2). The caller owns
- * the form, its submit button and where it says to switch way: said once,
- * under the form, not again in the make and model menus (walk-through 7).
+ * Which car this is, for a car in the Garage: the car picker with its year,
+ * and the VIN as a shortcut that fills it in. Shared by Add a car, sign-up's
+ * car step and a car's Manage page, which all post the same fields
+ * (`readCarIdentity`). The form, its button and its errors are the caller's.
  */
-export type CarIdentityMode = "picker" | "vin" | "manual";
-
-const THIS_YEAR = new Date().getFullYear();
-const YEARS = Array.from({ length: THIS_YEAR + 2 - 1930 }, (_, index) => THIS_YEAR + 1 - index);
-
-type MakeOption = { id: number; name: string };
-type ModelOption = { id: number; name: string; aliases?: string[] };
-
 export function CarIdentityFields({
-  mode,
-  load = true,
-  onCanSubmit,
+  car: stored,
+  vin: storedVin,
+  startOpen = false,
+  vinNote,
+  onChange,
+  onReady,
 }: {
-  mode: CarIdentityMode;
-  /** Fetch the makes now (a closed dialog waits until it opens). */
-  load?: boolean;
-  /** Whether what's chosen is enough to submit (a make and a model). */
-  onCanSubmit?: (can: boolean) => void;
+  /** The car as it is stored, when one is being changed. */
+  car?: StoredCar;
+  /** The stored VIN. Given (null too), its field is on the page from the start; left out, behind "Use the VIN". */
+  vin?: string | null;
+  startOpen?: boolean;
+  /** What the stored VIN was read as. */
+  vinNote?: ReactNode;
+  /** Something here changed. */
+  onChange?: () => void;
+  /** Whether what is chosen is enough to save. */
+  onReady?: (ready: boolean) => void;
 }) {
-  const idBase = useId();
-  const [makes, setMakes] = useState<MakeOption[] | null>(null);
-  const [models, setModels] = useState<ModelOption[] | null>(null);
-  const [makeId, setMakeId] = useState<number | null>(null);
-  const [modelId, setModelId] = useState<number | null>(null);
-  const modelsFor = useRef<number | null>(null);
+  const id = useId();
+  const [car, setCar] = useState<CarChoice | null>(stored ? choiceOf(stored) : null);
+  const [year, setYear] = useState<number | null>(stored?.year ?? null);
+  const [vin, setVin] = useState(storedVin ?? "");
+  const [vinOpen, setVinOpen] = useState(storedVin !== undefined);
+  const [said, setSaid] = useState<{ error?: string; ok?: string } | null>(null);
+  const [reading, startReading] = useTransition();
 
-  // Makes load once, when first needed: not on page load.
-  useEffect(() => {
-    if (!load || makes !== null) return;
-    let cancelled = false;
-    fetch("/api/vehicles/catalog/makes")
-      .then((res) => (res.ok ? res.json() : { makes: [] }))
-      .then((data) => {
-        if (!cancelled) setMakes(data.makes ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setMakes([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [load, makes]);
+  function choose(next: CarChoice | null) {
+    setCar(next);
+    onChange?.();
+    onReady?.(enough(next));
+  }
 
-  // Models follow the chosen make.
-  useEffect(() => {
-    if (makeId === null || modelsFor.current === makeId) return;
-    modelsFor.current = makeId;
-    setModels(null);
-    let cancelled = false;
-    fetch(`/api/vehicles/catalog/models?make=${makeId}`)
-      .then((res) => (res.ok ? res.json() : { models: [] }))
-      .then((data) => {
-        if (!cancelled && modelsFor.current === makeId) setModels(data.models ?? []);
-      })
-      .catch(() => {
-        if (!cancelled && modelsFor.current === makeId) setModels([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [makeId]);
+  function fill() {
+    if (reading || !vin.trim()) return;
+    setSaid(null);
+    startReading(async () => {
+      let answer: Awaited<ReturnType<typeof readVin>>;
+      try {
+        answer = await readVin(vin);
+      } catch {
+        answer = { error: "The VIN couldn't be read just now. Choose the car instead." };
+      }
+      if ("error" in answer) return setSaid({ error: answer.error });
+      choose(answer.car);
+      if (answer.year) setYear(answer.year);
+      setSaid({ ok: answer.said });
+    });
+  }
 
-  const canSubmit = mode !== "picker" || (makeId !== null && modelId !== null);
-  useEffect(() => {
-    onCanSubmit?.(canSubmit);
-  }, [canSubmit, onCanSubmit]);
-
-  const makeOptions: ComboOption[] = (makes ?? []).map((make) => ({ id: make.id, label: make.name }));
-  const modelOptions: ComboOption[] = (models ?? []).map((model) => ({
-    id: model.id,
-    label: model.name,
-    keywords: model.aliases,
-  }));
+  const vinId = `${id}-vin`;
+  const vinSays = {
+    hint: "On the windshield or door jamb. Never shown to anyone. Looked up in the US NHTSA database.",
+    error: said?.error,
+    status: said?.ok ?? vinNote ?? "",
+  };
 
   return (
-    <>
-      <HiddenField name="mode" value={mode} />
-
-      {mode === "picker" && (
-        <>
-          <HiddenField name="catalog_make_id" value={makeId ?? ""} />
-          <HiddenField name="catalog_model_id" value={modelId ?? ""} />
-          <Select id={`${idBase}-year`} label="Year" name="year" defaultValue="">
-            <option value="">Year — optional</option>
-            {YEARS.map((year) => (
-              <option key={year} value={year}>
-                {year}
-              </option>
-            ))}
-          </Select>
-          <ComboField
-            id={`${idBase}-make`}
-            label="Make"
-            options={makeOptions}
-            value={makeId}
-            loading={load && makes === null}
-            placeholder="Search makes…"
-            onChange={(option) => {
-              setMakeId(option ? Number(option.id) : null);
-              setModelId(null);
-            }}
-          />
-          <ComboField
-            id={`${idBase}-model`}
-            label="Model"
-            options={modelOptions}
-            value={modelId}
-            disabled={makeId === null}
-            loading={makeId !== null && models === null}
-            placeholder={makeId === null ? "Pick a make first" : "Search models…"}
-            onChange={(option) => setModelId(option ? Number(option.id) : null)}
-          />
-        </>
-      )}
-
-      {mode === "vin" && (
-        <TextField
-          id={`${idBase}-vin`}
+    // The picker says what changed; words typed to search it are not a change.
+    <div className="grid gap-4" onChange={(event) => event.stopPropagation()}>
+      <HiddenField name="catalog_make_id" value={car?.listed ? car.makeId : ""} />
+      <HiddenField name="catalog_model_id" value={car?.listed ? (car.modelId ?? "") : ""} />
+      <HiddenField name="make" value={car?.make ?? ""} />
+      <HiddenField name="model" value={car?.model ?? ""} />
+      <CarPicker
+        id={`${id}-car`}
+        value={car}
+        onChange={choose}
+        startOpen={startOpen}
+        unlisted={{ action: "My car isn’t listed", hint: "DRVN looks at every car typed here and may add it. Until then no part is matched to it." }}
+        year={{
+          kind: "one",
+          name: "year",
+          value: year,
+          onChange: (next) => {
+            setYear(next);
+            onChange?.();
+          },
+        }}
+      />
+      {vinOpen ? (
+        <FormField
+          id={vinId}
           label="VIN"
-          name="vin"
-          required
-          minLength={11}
-          maxLength={17}
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="17 characters on modern cars"
-          className="max-w-none uppercase"
-          hint="Never shown publicly — decoded via the NHTSA register."
-        />
+          optional
+          className="!mb-0"
+          {...vinSays}
+        >
+          <div className="flex items-start gap-2">
+            <PlainInput
+              id={vinId}
+              name="vin"
+              value={vin}
+              maxLength={17}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              placeholder="17 characters"
+              aria-describedby={fieldDescribedBy(vinId, vinSays)}
+              aria-invalid={said?.error ? true : undefined}
+              className="w-full max-w-none min-w-0 flex-1 uppercase placeholder:normal-case"
+              onChange={(event) => {
+                setVin(event.target.value);
+                setSaid(null);
+                onChange?.();
+              }}
+              onKeyDown={(event) => {
+                // Enter reads the VIN; it doesn't save a form still missing its car.
+                if (event.key !== "Enter") return;
+                event.preventDefault();
+                fill();
+              }}
+            />
+            <Button type="button" variant="ghost" loading={reading} pendingLabel="Reading…" disabled={!vin.trim()} onClick={fill}>
+              Fill in the car
+            </Button>
+          </div>
+        </FormField>
+      ) : (
+        <p className="text-small">
+          <TextLink onClick={() => setVinOpen(true)}>Use the VIN instead</TextLink>
+        </p>
       )}
-
-      {mode === "manual" && (
-        <FieldRow className="mb-4 !grid-cols-3">
-          <label htmlFor={`${idBase}-year-m`} className="sr-only">
-            Year
-          </label>
-          <PlainInput id={`${idBase}-year-m`} name="year" placeholder="Year" inputMode="numeric" />
-          <label htmlFor={`${idBase}-make-m`} className="sr-only">
-            Make
-          </label>
-          <PlainInput id={`${idBase}-make-m`} name="make" placeholder="Make" required maxLength={120} />
-          <label htmlFor={`${idBase}-model-m`} className="sr-only">
-            Model
-          </label>
-          <PlainInput id={`${idBase}-model-m`} name="model" placeholder="Model" />
-        </FieldRow>
-      )}
-    </>
+    </div>
   );
 }

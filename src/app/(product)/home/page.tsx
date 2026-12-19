@@ -77,8 +77,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         {/* At a tap, the parts Home already has for the new wall, until the server answers. */}
         <WallAnswer>
         {wall.plan.unmatched && car ? (
-          // A car the catalogue does not know: nothing is claimed for it.
-          <Alert title="This car isn't in the catalogue.">
+          // A car that isn't listed: nothing is claimed for it.
+          <Alert title="This car isn't in DRVN's list of cars.">
             {/* The Garage opens a car by its id. */}
             <Link href={`/garage?car=${encodeURIComponent(car.id)}`}>Fix it in the Garage</Link>
           </Alert>

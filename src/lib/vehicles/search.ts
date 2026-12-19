@@ -171,3 +171,22 @@ export function splitTyped(makes: readonly SearchMake[], query: string): { make:
   }
   return { make: parts[0] ?? "", model: parts.slice(1).join(" "), year };
 }
+
+/**
+ * The listed car a make and model name, when both name it exactly (spaces,
+ * dashes, capitals and other names aside). The make alone when only it does.
+ */
+export function namedCar<T extends SearchModel>(
+  makes: ReadonlyMap<number, string>,
+  models: readonly T[],
+  make: string,
+  model: string | null,
+): { makeId: number; make: string; modelId: number | null; model: string | null } | null {
+  const front = compact(make);
+  const found = [...makes].find(([, name]) => compact(name) === front) ?? [...makes].find(([, name]) => makeNames(name).includes(front));
+  if (!front || !found) return null;
+  const typed = compact(model ?? "");
+  const own = typed ? models.filter((each) => each.make_id === found[0]) : [];
+  const match = own.find((each) => compact(each.name) === typed) ?? own.find((each) => each.aliases?.some((alias) => compact(alias) === typed));
+  return { makeId: found[0], make: found[1], modelId: match?.id ?? null, model: match?.name ?? null };
+}

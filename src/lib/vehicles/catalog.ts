@@ -5,7 +5,7 @@ import type { CatalogMake } from "@/lib/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
 
-import { searchCars, type CarMatch, type SearchModel } from "./search";
+import { namedCar, searchCars, type CarMatch, type SearchModel } from "./search";
 
 // Catalog names are public reference data, with no cookies or user-specific
 // visibility. Revalidate every five minutes; purchasing still checks live data.
@@ -118,10 +118,15 @@ export async function findCatalogCars(query: string): Promise<{ cars: CarMatch[]
   return searchCars(makes, models, query);
 }
 
+/** The listed car a make and model name exactly, or the make alone (what a VIN says). */
+export async function findNamedCar(make: string, model: string | null) {
+  const { makes, models } = await getCarIndex();
+  return namedCar(makes, models, make, model);
+}
+
 /**
- * Case-insensitive catalog match for typed words (VIN decodes, manual entry) —
- * quiet automation: when the strings name a catalog vehicle, the references
- * come along free; when they don't, nulls are the right answer.
+ * Case-insensitive catalog match for a listing importer's words: when they
+ * name a catalog vehicle, its ids; when they don't, nulls.
  */
 export async function matchCatalogByName(
   make: string,

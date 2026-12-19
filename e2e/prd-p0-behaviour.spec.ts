@@ -80,10 +80,10 @@ test("G-7 — the Garage opens on a card per car, main car first, each with List
     await expect(card.getByRole("heading").getByRole("link")).toHaveAttribute("href", `/garage?car=${carId}`);
     await expect(card.getByRole("link", { name: "List a part", exact: true })).toHaveAttribute("href", `/sell?car=${carId}`);
     await expect(card.getByRole("link", { name: "Manage →", exact: true })).toHaveAttribute("href", `/garage?car=${carId}`);
-    // Typed by hand, these cars aren't in the catalogue: no count, and the
+    // Typed by hand, these cars aren't listed: no count, and the
     // line says what to fix.
     await expect(card.getByText(/listed for it/)).toHaveCount(0);
-    await expect(card.getByRole("link", { name: "Check its make and model →" })).toHaveAttribute("href", `/garage/${carId}/edit`);
+    await expect(card.getByRole("link", { name: "Check the car →" })).toHaveAttribute("href", `/garage/${carId}/edit`);
   }
   // No panel and no large figure: the page's one statement is its h1.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your cars, and the parts for them.");
