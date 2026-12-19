@@ -1,9 +1,8 @@
 "use server";
 
-import type { ListingCardData } from "@/components/ui";
 import { readKeptCards, readWallNow, readWallPage, type WallPage } from "@/lib/home/reads";
 import { reportError } from "@/lib/monitoring";
-import { parseWallState, WALL_IDENTITY } from "@/lib/home/rules";
+import { parseWallState, WALL_IDENTITY, type WallCard } from "@/lib/home/rules";
 import { CATEGORIES } from "@/lib/marketplace/taxonomy";
 import { createClient } from "@/lib/supabase/server";
 
@@ -76,8 +75,9 @@ export type KeptCards =
   | {
       ok: true;
       reset?: false;
-      /** Each part read afresh: price, state, Save and Like, and its line for this wall. */
-      cards: ListingCardData[];
+      /** Each part read afresh: price, state, Save and Like, its line for this
+       *  wall, and the tier it stands in now (none: no longer this wall's). */
+      cards: WallCard[];
       /** Parts no longer readable: unavailable, with nothing said about fit. */
       gone: string[];
     }
@@ -108,7 +108,7 @@ export async function keptCards(
   const viewerId = typeof verified?.claims.sub === "string" && verified.claims.sub ? verified.claims.sub : null;
   if (!viewerId) return { ok: false };
   const readState = (cars: { slug: string }[]) => parseWallState(raw, { carSlugs: cars.map((car) => car.slug), categories: CATEGORIES });
-  const cards: ListingCardData[] = [];
+  const cards: WallCard[] = [];
   const gone: string[] = [];
   try {
     // Their cars and follows once: is this still their wall?

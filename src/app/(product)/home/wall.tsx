@@ -738,7 +738,7 @@ type KeptRead = {
   /** The wall is no longer the one the member has: it is drawn again. */
   reset: boolean;
   /** Each part read afresh, for this wall. */
-  now: Map<string, ListingCardData>;
+  now: Map<string, WallCard>;
   /** Parts no longer readable. */
   gone: Set<string>;
   /** Parts that couldn't be read. */
@@ -1038,7 +1038,9 @@ export function WallParts({
       })),
     [offer, drawn, cards, uncheckedIds, holding, incomplete, redrawing, marks],
   );
-  const retrying = useRef(false);
+  // The server's next first page replaces what is on screen (Try again, or a
+  // wall started over).
+  const renewing = useRef(false);
 
   // The key this wall is kept under, read once the page has drawn and the
   // history entry is this one; and, after a Back, the member's place.
@@ -1103,11 +1105,18 @@ export function WallParts({
   // Which check is the wall's own: a later one, a wall started over or a wall
   // that has gone leaves an earlier one's answer unheard.
   const turn = useRef(0);
+  // Which wall is on screen: one started over, or tried again, leaves a page
+  // the last one was still reading on for unheard.
+  const era = useRef(0);
   // A car removed or matched afresh since: this wall is not the member's now.
   // It is drawn again, with nothing kept, and it keeps nothing more: what is
-  // still on screen is never written down for a Back.
+  // still on screen is never written down for a Back. The wall that comes is
+  // drawn as another, or, if the car is as it was again by then, is this very
+  // one: its first page is then taken here, as after Try again.
   const startOver = useCallback(() => {
     turn.current += 1;
+    era.current += 1;
+    renewing.current = true;
     forgetWall(memory.current);
     memory.current = null;
     setCursor(null);
@@ -1123,8 +1132,18 @@ export function WallParts({
           const now = read.now.get(card.id);
           // Read again: its price, state, marks and fit are now's; where it
           // stands on the wall, and when it reached the page, are the read's
-          // it came in (a preview narrows it in that place).
-          if (now) return { ...now, tier: card.tier, seller_run: card.seller_run, listed_at: card.listed_at, read_at: card.read_at, seen_at: card.seen_at };
+          // it came in (a preview narrows it in that place). One that stands
+          // there no longer stays where it is, and is in no preview.
+          if (now)
+            return {
+              ...now,
+              tier: card.tier,
+              seller_run: card.seller_run,
+              listed_at: card.listed_at,
+              read_at: card.read_at,
+              seen_at: card.seen_at,
+              strayed: now.tier !== card.tier,
+            };
           // No longer readable: unavailable, in place, saying nothing about fit.
           if (read.gone.has(card.id)) return { ...withoutFit(card), status_flag: "unavailable" };
           return card;
@@ -1246,25 +1265,32 @@ export function WallParts({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [record]);
 
-  // Try again after a tier failed: the server's new first screen replaces this one.
+  // Try again after a tier failed, or a wall started over that is the same
+  // one after all: the server's new first screen replaces this one, and the
+  // wall claims, reads on and keeps its place again.
   useEffect(() => {
-    if (!retrying.current) return;
-    retrying.current = false;
+    if (!renewing.current) return;
+    renewing.current = false;
     // Read just now, every one of them: nothing is left to check.
     turn.current += 1;
+    era.current += 1;
+    memory.current = wallMemoryKey(viewer, identity, wallHref(drawn), true);
+    setRedrawing(false);
+    setFailed(false);
     setUnchecked([]);
     setHolding(new Set());
     shown.current = new Set(firstCards.map((card) => card.id));
     setCards(firstCards);
     setCursor(initialCursor);
     setIncomplete(initialIncomplete);
-  }, [firstCards, initialCursor, initialIncomplete]);
+  }, [firstCards, initialCursor, initialIncomplete, viewer, identity, drawn]);
 
   const more = useCallback(() => {
     // The dimmed wall reads no further: it is being replaced.
     if (inFlight.current || !cursor || pending) return;
     inFlight.current = true;
     setFailed(false);
+    const mine = era.current;
     startLoading(async () => {
       try {
         let from: string | null = cursor;
@@ -1278,6 +1304,7 @@ export function WallParts({
             from,
             identity,
           );
+          if (mine !== era.current) return;
           if (!page.ok) {
             setFailed(true);
             return;
@@ -1299,7 +1326,7 @@ export function WallParts({
           }
         }
       } catch {
-        setFailed(true);
+        if (mine === era.current) setFailed(true);
       } finally {
         inFlight.current = false;
       }
@@ -1307,7 +1334,7 @@ export function WallParts({
   }, [cursor, drawn, identity, pending, startOver]);
 
   const again = () => {
-    retrying.current = true;
+    renewing.current = true;
     startLoading(() => router.refresh());
   };
 
@@ -1407,7 +1434,8 @@ export function WallParts({
           </Button>
         </Alert>
       )}
-      {!cursor && !incomplete && cards.length > 0 && (
+      {/* Never over a wall being drawn again: that is not its end. */}
+      {!cursor && !incomplete && !redrawing && cards.length > 0 && (
         <Panel className="wallend">
           <div className="wallend__say">
             <Statement as="h2">
