@@ -209,14 +209,15 @@ const wholeOf = (state: WallState): WallState => ({ whose: state.whose, cat: nul
  * has parts to show at once (POST /api/home/wall). Once the wall drawn is
  * usable, while the page is idle; again after each answer and when the tab
  * comes back, if what was read is over a minute old. A tap gives up a read
- * still out, so it never waits behind one. The wall the member leaves is
+ * still out, and none starts until it is over (`pending`), so it never waits
+ * behind one. The wall the member leaves is
  * kept beside them, for the way back. All of it is in this tab's memory, for
  * one member and the cars the page was drawn with (`garage`), and is let go
  * on a Back or Forward: a wall restored checks every card again, and an
  * older read must not say what it may no longer (second review, 18).
  * Off (`garage` null), nothing is asked for or kept.
  */
-function useReadAhead(garage: string | null, drawn: WallState) {
+function useReadAhead(garage: string | null, drawn: WallState, pending: boolean) {
   const walls = useRef(new Map<string, PreviewSource<WallCard>>());
   const readAt = useRef(Number.NEGATIVE_INFINITY);
   const reading = useRef<AbortController | null>(null);
@@ -231,7 +232,7 @@ function useReadAhead(garage: string | null, drawn: WallState) {
   }, [cancel]);
   const drawnWhose = drawn.cat ? undefined : drawn.whose;
   const read = useCallback(() => {
-    if (!garage || reading.current || document.visibilityState === "hidden" || sparing()) return;
+    if (!garage || pending || reading.current || document.visibilityState === "hidden" || sparing()) return;
     if (Date.now() - readAt.current < AHEAD_FRESH_MS) return;
     const control = new AbortController();
     reading.current = control;
@@ -259,7 +260,7 @@ function useReadAhead(garage: string | null, drawn: WallState) {
         if (reading.current === control) reading.current = null;
       }
     })();
-  }, [garage, drawnWhose]);
+  }, [garage, drawnWhose, pending]);
   // Other cars, or another member: nothing read for the last is kept.
   useEffect(() => forget, [forget, garage]);
   useEffect(() => whenIdle(read), [read, drawn]);
@@ -346,7 +347,7 @@ export function WallProvider({
     sliding.current?.stop();
     sliding.current = null;
   }, []);
-  const { leaving, wall: wallAhead, forget: dropAhead } = useReadAhead(ahead?.garage ?? null, state);
+  const { leaving, wall: wallAhead, forget: dropAhead } = useReadAhead(ahead?.garage ?? null, state, pending);
   // A Back or a Forward draws still, whatever was tapped just before it, and
   // lets go of what was read ahead before it.
   useEffect(() => {

@@ -464,6 +464,7 @@ describe("Home reads ahead the walls its band offers (plan: home narrows in plac
     clock += 1_000;
     await choose(CAR);
     expect(preview()).toBeNull();
+    await act(async () => navigation.finish());
     await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
     expect(request).toHaveBeenCalledTimes(2);
   });
@@ -478,6 +479,17 @@ describe("Home reads ahead the walls its band offers (plan: home narrows in plac
     await act(async () => late({ ok: true, json: async () => answer }));
     await choose(CAR);
     expect(shown()).not.toContain("g1");
+  });
+
+  it("nothing is read ahead while a tap waits for its answer, however the read was asked for; it is once the tap is over", async () => {
+    draw(ALL_PARTS, ALL_SAID, HERE, ON);
+    await choose(CAR);
+    await whenIdle();
+    await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(request).not.toHaveBeenCalled();
+    await act(async () => navigation.finish());
+    await whenIdle();
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
   it("an answer for another member or other cars is not used, and what was read goes when the cars change", async () => {
