@@ -393,7 +393,13 @@ describe("Home reads ahead the walls its band offers (plan: home narrows in plac
     });
   const back = () => act(async () => void window.dispatchEvent(new PopStateEvent("popstate")));
 
+  /** Who this browser is signed in as, as the cookie the session is kept in. */
+  const signIn = (session: string | null) => {
+    document.cookie = `sb-test-auth-token.0=${session ?? ""}; path=/${session === null ? "; max-age=0" : ""}`;
+  };
+
   beforeEach(() => {
+    signIn("anna");
     answer = walls();
     idle = [];
     clock = NOW;
@@ -404,6 +410,7 @@ describe("Home reads ahead the walls its band offers (plan: home narrows in plac
     vi.stubGlobal("cancelIdleCallback", (id: number) => void idle.splice(id - 1, 1, () => {}));
   });
   afterEach(() => {
+    signIn(null);
     vi.restoreAllMocks();
     Reflect.deleteProperty(navigator, "connection");
     Reflect.deleteProperty(document, "visibilityState");
@@ -415,6 +422,80 @@ describe("Home reads ahead the walls its band offers (plan: home narrows in plac
     expect(request).not.toHaveBeenCalled();
     await choose(CAR);
     expect(preview()).toBeNull();
+  });
+
+  it("off, the page waits for nothing more and listens to nothing more than it did", async () => {
+    const listening = vi.spyOn(document, "addEventListener");
+    draw(ALL_PARTS, ALL_SAID);
+    expect(idle).toHaveLength(0);
+    expect(listening.mock.calls.filter(([type]) => type === "visibilitychange")).toHaveLength(0);
+    act(() => root.render(<p>a part</p>));
+    draw(ALL_PARTS, ALL_SAID, HERE, ON);
+    expect(idle).toHaveLength(1);
+    expect(listening.mock.calls.filter(([type]) => type === "visibilitychange")).toHaveLength(1);
+  });
+
+  describe("another member signs in here, in another tab or window (review of round two, 6)", () => {
+    it("a tap shows them nothing read for the last, at once and from then on", async () => {
+      draw(ALL_PARTS, ALL_SAID, HERE, ON);
+      await whenIdle();
+      signIn("ben");
+      await choose(CAR);
+      expect(preview()).toBeNull();
+      await act(async () => navigation.finish());
+      // Not brought back if the first member signs in again: it is gone.
+      signIn("anna");
+      await choose(CAR);
+      expect(preview()).toBeNull();
+    });
+
+    it("signing out counts, and so does an answer still on its way", async () => {
+      draw(ALL_PARTS, ALL_SAID, HERE, ON);
+      await whenIdle();
+      signIn(null);
+      await choose(CAR);
+      expect(preview()).toBeNull();
+      await act(async () => navigation.finish());
+      signIn("anna");
+      let late!: (value: unknown) => void;
+      request.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)));
+      await whenIdle();
+      expect(request).toHaveBeenCalledTimes(2);
+      signIn("ben");
+      await act(async () => late({ ok: true, json: async () => answer }));
+      signIn("anna");
+      await choose(CAR);
+      expect(preview()).toBeNull();
+    });
+
+    it("the wall they leave is not kept for them either", async () => {
+      draw(ALL_PARTS, ALL_SAID, HERE, ON);
+      await whenIdle();
+      signIn("ben");
+      await choose(CAR);
+      await act(async () => {
+        draw(CAR, [{ text: "3 parts", strong: true }], AHEAD, ON);
+        navigation.finish();
+      });
+      await choose(ALL_PARTS);
+      expect(preview()).toBeNull();
+    });
+
+    it("what was read goes as soon as the tab is shown again, before any tap", async () => {
+      draw(ALL_PARTS, ALL_SAID, HERE, ON);
+      await whenIdle();
+      signIn("ben");
+      await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+      // Read again for whoever is here now; the server answers with their cars.
+      expect(request).toHaveBeenCalledTimes(2);
+    });
+
+    it("a browser that shows no session is read nothing ahead", async () => {
+      signIn(null);
+      draw(ALL_PARTS, ALL_SAID, HERE, ON);
+      await whenIdle();
+      expect(request).not.toHaveBeenCalled();
+    });
   });
 
   it("once the page is idle it asks once, naming only the wall drawn; a tap on a car then shows its cards at once, under its words", async () => {

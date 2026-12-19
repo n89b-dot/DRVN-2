@@ -182,7 +182,7 @@ The design has to hold with millions of catalogue models and a separate car for 
 - Step 1's 21-read benchmark stays, labelled as a database comparison.
   - It checks every HTTP status and the shape of every answer, parallel calls included.
   - One failed request fails the run.
-- A second benchmark, `scripts/perf/home-page.mjs`, measures the real, signed-in Home page and the read-ahead route, for a member with six popular cars who follows sellers and one with one car. It ran at two million parts on 19 December 2026 ([`../performance/query-plans.md`](../performance/query-plans.md)). Reading ahead stays off: it still needs to forget on a change of account, and a limit on all members' reads together. What it is for:
+- A second benchmark, `scripts/perf/home-page.mjs`, measures the real, signed-in Home page and the read-ahead route, for a member with six popular cars who follows sellers and one with one car. It ran at two million parts on 19 December 2026 ([`../performance/query-plans.md`](../performance/query-plans.md)). Reading ahead stays off: it still needs a limit on all members' reads together, which the limit per member does not give. What it is for:
 
 | Measure | What it includes |
 |---|---|

@@ -65,6 +65,7 @@ import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
 import { durations, wallGlideMs } from "@/lib/motion";
 import { lessMovement } from "@/lib/motion/less-movement";
 import { createMovement, playLoose, type Movement } from "@/lib/motion/movement";
+import { sessionMark } from "@/lib/supabase/session-mark";
 import { carTitle } from "@/lib/vehicles/label";
 
 import { keptCards, loadMoreWall, type KeptCards } from "./actions";
@@ -214,13 +215,19 @@ const wholeOf = (state: WallState): WallState => ({ whose: state.whose, cat: nul
  * kept beside them, for the way back. All of it is in this tab's memory, for
  * one member and the cars the page was drawn with (`garage`), and is let go
  * on a Back or Forward: a wall restored checks every card again, and an
- * older read must not say what it may no longer (second review, 18).
- * Off (`garage` null), nothing is asked for or kept.
+ * older read must not say what it may no longer (second review, 18). It is
+ * the member's who was signed in here when it was read, too: should this
+ * browser's session change, in this tab or another, none of it is shown
+ * again (`theirs`, asked at each tap and as the tab is shown), and an answer
+ * still out is not taken. Off (`garage` null), nothing is asked for, kept,
+ * waited for or listened to.
  */
 function useReadAhead(garage: string | null, drawn: WallState, pending: boolean) {
   const walls = useRef(new Map<string, PreviewSource<WallCard>>());
   const readAt = useRef(Number.NEGATIVE_INFINITY);
   const reading = useRef<AbortController | null>(null);
+  // The session what is kept was read in.
+  const session = useRef<string | null>(null);
   const cancel = useCallback(() => {
     reading.current?.abort();
     reading.current = null;
@@ -229,11 +236,20 @@ function useReadAhead(garage: string | null, drawn: WallState, pending: boolean)
     cancel();
     walls.current.clear();
     readAt.current = Number.NEGATIVE_INFINITY;
+    session.current = null;
   }, [cancel]);
+  /** What is kept is still this browser's member's; if not, it goes. */
+  const theirs = useCallback(() => {
+    if (session.current !== null && session.current === sessionMark()) return true;
+    forget();
+    return false;
+  }, [forget]);
   const drawnWhose = drawn.cat ? undefined : drawn.whose;
   const read = useCallback(() => {
     if (!garage || pending || reading.current || document.visibilityState === "hidden" || sparing()) return;
-    if (Date.now() - readAt.current < AHEAD_FRESH_MS) return;
+    if (theirs() && Date.now() - readAt.current < AHEAD_FRESH_MS) return;
+    const asking = sessionMark();
+    if (!asking) return;
     const control = new AbortController();
     reading.current = control;
     void (async () => {
@@ -247,6 +263,9 @@ function useReadAhead(garage: string | null, drawn: WallState, pending: boolean)
         });
         const answer = (response.ok ? await response.json() : null) as { garage?: string; walls?: { href: string; cards: WallCard[]; complete: boolean }[] } | null;
         if (control.signal.aborted || answer?.garage !== garage || !Array.isArray(answer.walls)) return;
+        // `garage` names the member: the answer was theirs, and they are still here.
+        if (asking !== sessionMark()) return;
+        session.current = asking;
         readAt.current = Date.now();
         for (const wall of answer.walls) {
           const params = new URLSearchParams(String(wall.href).split("?")[1] ?? "");
@@ -260,21 +279,22 @@ function useReadAhead(garage: string | null, drawn: WallState, pending: boolean)
         if (reading.current === control) reading.current = null;
       }
     })();
-  }, [garage, drawnWhose, pending]);
+  }, [garage, drawnWhose, pending, theirs]);
   // Other cars, or another member: nothing read for the last is kept.
   useEffect(() => forget, [forget, garage]);
-  useEffect(() => whenIdle(read), [read, drawn]);
+  useEffect(() => (garage ? whenIdle(read) : undefined), [garage, read, drawn]);
   useEffect(() => {
+    if (!garage) return;
     const shown = () => read();
     document.addEventListener("visibilitychange", shown);
     return () => document.removeEventListener("visibilitychange", shown);
-  }, [read]);
+  }, [garage, read]);
   /** At a tap, what the wall on screen knows now: its Save and Like, the
    *  parts it can't vouch for, and itself, if it is all of its whose. */
   const leaving = useCallback(
     (source: PreviewSource<WallCard> | null) => {
       cancel();
-      if (!garage || !source) return;
+      if (!garage || !theirs() || !source) return;
       const now = new Map(source.cards.map((card) => [card.id, card]));
       const out = (card: WallCard) => source.doubted?.has(card.id) || Boolean(now.get(card.id)?.status_flag);
       for (const [href, wall] of walls.current) {
@@ -288,9 +308,9 @@ function useReadAhead(garage: string | null, drawn: WallState, pending: boolean)
       }
       if (source.complete && !source.state.cat) walls.current.set(wallHref(source.state), source);
     },
-    [garage, cancel],
+    [garage, cancel, theirs],
   );
-  const wall = useCallback((state: WallState) => walls.current.get(wallHref(wholeOf(state))) ?? null, []);
+  const wall = useCallback((state: WallState) => (garage && theirs() ? (walls.current.get(wallHref(wholeOf(state))) ?? null) : null), [garage, theirs]);
   return useMemo(() => ({ leaving, wall, forget }), [leaving, wall, forget]);
 }
 
@@ -403,7 +423,7 @@ export function WallProvider({
       const source = screen.current?.() ?? null;
       leaving(source);
       const now = Date.now();
-      const cards = drawnNow ? null : (previewFrom(next, source, { now }) ?? previewFrom(next, wallAhead(next), { now, fresh: AHEAD_FRESH_MS }));
+      const cards = previewFrom(next, source, { now }) ?? (drawnNow ? null : previewFrom(next, wallAhead(next), { now, fresh: AHEAD_FRESH_MS }));
       const said = cards ? previewSentence(next, cars) : null;
       if (cards && said) leave.current = { id, state: committed.current, until: performance.now() + wallGlideMs() + 100 };
       setPreview((current) =>

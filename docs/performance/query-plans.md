@@ -208,9 +208,10 @@ Readers divided by the time each takes gives about ten six-car read aheads a sec
 
 **Before reading ahead is turned on:**
 
-1. A change of account in another tab must drop what was read ahead.
-2. It needs a limit on all members' reads together. The limit it has is per member.
-3. The same measurement on a production-sized database, with its network.
+1. It needs a limit on all members' reads together. The limit it has is per member.
+2. The same measurement on a production-sized database, with its network.
+
+**Not proven:** a cold first request; production's network; Storage's real signing; what a browser takes to draw it; and a fit table that has been vacuumed, which this one had not been.
 
 ## The car-and-parts graph at two million parts (B1, October 18, 2026)
 
