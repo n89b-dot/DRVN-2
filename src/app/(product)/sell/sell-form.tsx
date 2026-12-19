@@ -1689,10 +1689,10 @@ function SellFormFields({
             onReload
               ? "Not saved"
               : isEdit
-              ? editSaid(listing?.status)
-              : publishBlocked
-                ? "Payouts needed to publish"
-                : "Draft, not public yet"
+                ? editSaid(listing?.status)
+                : publishBlocked
+                  ? "Payouts needed to publish"
+                  : "Draft, not public yet"
           }
           auxLine={
             isEdit ? undefined : publishBlocked ? (
@@ -1710,19 +1710,19 @@ function SellFormFields({
             onReload
               ? { kind: "error", message: LISTING_MOVED }
               : state.error
-              ? {
-                  kind: "error",
-                  message: state.needsOnboarding ? (
-                    <>
-                      {state.error} <TextLink href="/payouts">Set up payouts →</TextLink>
-                    </>
-                  ) : (
-                    state.error
-                  ),
-                }
-              : state.ok
-                ? { kind: "ok", message: state.ok }
-                : null
+                ? {
+                    kind: "error",
+                    message: state.needsOnboarding ? (
+                      <>
+                        {state.error} <TextLink href="/payouts">Set up payouts →</TextLink>
+                      </>
+                    ) : (
+                      state.error
+                    ),
+                  }
+                : state.ok
+                  ? { kind: "ok", message: state.ok }
+                  : null
           }
           className={showChecklist ? "min-[901px]:mr-[calc(clamp(300px,31%,380px)+12px)]" : undefined}
         >
