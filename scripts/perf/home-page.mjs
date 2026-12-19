@@ -7,7 +7,7 @@
  *
  *   node scripts/perf/home-page.mjs build     # first, with the database stopped: both need the memory
  *   PARTS=2000000 bash scripts/perf/fresh-db.sh
- *   node scripts/perf/home-page.mjs           # API=http://127.0.0.1:55442
+ *   node scripts/perf/home-page.mjs           # PGPORT=55441, its PostgREST on the port after
  *   RUNS=15 CARS="1 6" FOLLOWS=150 LOAD=5 SIGN_MS=60 ...
  *   ONLY=load LOAD="5 20" node scripts/perf/home-page.mjs   # the last section alone
  *
@@ -21,20 +21,30 @@
  *    signing call answers after SIGN_MS. So the number of signing calls and
  *    everything round them is real; how long Storage takes is SIGN_MS, said
  *    and not measured;
- *  - the limiter's key is given the run's number, so the limit's own read is
- *    made and never reached.
+ *  - every limiter call is given a key of its own, so the limit's own read is
+ *    made and never reached, by this run or the next. The readers of the last
+ *    section are one member many times over: their limits are apart, their
+ *    rows are the same.
  *
  * None of these are production times. The app, the gateway and the database
  * share one machine, so no read pays for a network; in production each call
  * in a chain adds a round trip. So the calls, and the longest chain of them
  * that did not overlap (the most that can have waited on one another), say
- * more than the milliseconds. And all but the lines marked so are warm.
+ * more than the milliseconds. It times the server's answer: no browser drawing
+ * and no photo downloads. None of it is cold: the lines marked "first HTTP
+ * sample" are the first of their kind, in one process and one database that
+ * the calls before them have already warmed.
+ *
+ * It writes only to a database that is this machine's, is the throwaway one
+ * (the image's own shim and the seed's first member are in it, looked for
+ * before the first write) and is the one its PostgREST reads. Nothing in the
+ * shell's environment reaches psql or the app but the path to programs.
  *
  * The members are made here and stay: homepage-<n>, with n cars of the n
  * commonest models; the one with six follows the FOLLOWS sellers with the
  * most parts for sale. Any answer from the database that is not a success,
- * any page without parts, and any read ahead that is missing a wall or read
- * one in part, fails the run.
+ * any page without parts, and any read ahead that is refused, is missing a
+ * wall or read one in part, stops the run there: it is never timed.
  */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHmac, generateKeyPairSync, randomUUID, sign } from "node:crypto";
@@ -44,10 +54,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const API = process.env.API ?? "http://127.0.0.1:55442";
-if (!/^http:\/\/(127\.0\.0\.1|localhost):5544[0-9]$/.test(API)) throw new Error("Throwaway PostgREST only");
 const PGPORT = process.env.PGPORT ?? "55441";
-if (!["55441", "55443", "55445"].includes(PGPORT)) throw new Error("Throwaway database only");
+if (!["55441", "55443"].includes(PGPORT)) throw new Error("Throwaway database only: 55441 or 55443");
+// fresh-db.sh puts a database's PostgREST on the port after its own.
+const API = `http://127.0.0.1:${Number(PGPORT) + 1}`;
+if (process.env.API && process.env.API !== API) throw new Error(`The database on ${PGPORT} has its PostgREST at ${API}, not ${process.env.API}`);
+const CLEAN_ENV = Object.fromEntries(["PATH", "HOME", "TMPDIR", "LANG"].filter((name) => process.env[name]).map((name) => [name, process.env[name]]));
 const RUNS = Number(process.env.RUNS ?? 15);
 const CARS = (process.env.CARS ?? "1 6").split(/\s+/).map(Number);
 const FOLLOWS = Number(process.env.FOLLOWS ?? 150);
@@ -64,7 +76,7 @@ const SERVICE = "sb_secret_throwaway";
 const ANON = "sb_publishable_throwaway";
 
 const APP_ENV = {
-  ...process.env,
+  ...CLEAN_ENV,
   NODE_ENV: "production",
   DRVN_NEXT_DIST_DIR: DIST,
   NEXT_PUBLIC_SUPABASE_URL: GATE,
@@ -81,24 +93,49 @@ for (const name of [".env", ".env.local", ".env.production", ".env.production.lo
   if (existsSync(path.join(ROOT, name))) throw new Error(`${name} is here: Next would read it. Run this in a worktree without one.`);
 
 if (process.argv[2] === "build") {
-  // Next adds the build folder to tsconfig.json: put back as it was.
+  // Next adds the build folder to tsconfig.json. It is put back only if that
+  // is all that changed: an edit made meanwhile is not lost.
   const config = path.join(ROOT, "tsconfig.json");
   const before = readFileSync(config);
   const built = spawnSync("npx", ["next", "build"], { cwd: ROOT, env: APP_ENV, stdio: "inherit" });
-  writeFileSync(config, before);
+  const plain = (text) => {
+    const json = JSON.parse(text);
+    return JSON.stringify({ ...json, include: json.include?.filter((entry) => !entry.startsWith(`${DIST}/`)) });
+  };
+  const after = readFileSync(config);
+  if (!after.equals(before)) {
+    let same = false;
+    try {
+      same = plain(after) === plain(before);
+    } catch {
+      // Not plain JSON any more: someone's edit.
+    }
+    if (same) writeFileSync(config, before);
+    else console.error("tsconfig.json was edited while this built: left as it is, with the build folder's lines in it.");
+  }
   process.exit(built.status ?? 1);
 }
 if (!existsSync(path.join(ROOT, DIST, "BUILD_ID"))) throw new Error("Build first: node scripts/perf/home-page.mjs build");
 
 const problems = [];
 const fail = (what) => void (problems.includes(what) || problems.push(what));
+/** The run stops at the first failure: what failed is never among the times. */
+class Stopped extends Error {}
+const stopIfFailed = () => {
+  if (problems.length) throw new Stopped();
+};
 
 // ── The members ────────────────────────────────────────────────────────────
 const psql = (sql) =>
-  execFileSync("psql", ["-v", "ON_ERROR_STOP=1", "-Atqc", sql], {
+  execFileSync("psql", ["-X", "-h", "127.0.0.1", "-p", PGPORT, "-U", "supabase_admin", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-Atqc", sql], {
     encoding: "utf8",
-    env: { ...process.env, PGPASSWORD: "postgres", PGHOST: "127.0.0.1", PGPORT, PGUSER: "supabase_admin", PGDATABASE: "postgres" },
+    env: { ...CLEAN_ENV, PGPASSWORD: "postgres" },
   }).trim();
+// A real project's sign-in factors are enums; only this repo's shim for the
+// bare image (supabase/tests/ci_shim.sql) has them as text. And the seed.
+const marked = psql(`select (select atttypid::regtype::text from pg_attribute where attrelid = to_regclass('auth.mfa_factors') and attname = 'factor_type') = 'text'
+  and exists (select 1 from public.profiles where username = 'perf_user_1' and avatar_url = 'https://example.test/a/1.jpg')`);
+if (marked !== "t") throw new Error("This is not a database scripts/perf/fresh-db.sh made: nothing was written.");
 const members = CARS.map((n) => {
   if (!(n >= 1 && n <= 6)) throw new Error("CARS: between 1 and 6, what the band offers");
   const id = psql(`select md5('homepage:${n}')::uuid`);
@@ -123,15 +160,26 @@ const members = CARS.map((n) => {
   return { n, id, slugs, follows, label: `${n} car${n > 1 ? "s" : ""}${follows ? `, follows ${follows}` : ""}`, cars: psql(`select string_agg(year || ' ' || make || ' ' || model, ', ' order by created_at desc) from public.cars where owner_id = '${id}'`) };
 });
 
-// ── The gateway ────────────────────────────────────────────────────────────
 const b64 = (value) => Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url");
-const keys = generateKeyPairSync("ec", { namedCurve: "P-256" });
-const jwk = { ...keys.publicKey.export({ format: "jwk" }), kid: "throwaway", alg: "ES256", use: "sig", key_ops: ["verify"] };
 const exp = Math.floor(Date.now() / 1000) + 86_400;
 const restToken = (claims) => {
   const body = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ exp, ...claims })}`;
   return `${body}.${createHmac("sha256", REST_SECRET).update(body).digest("base64url")}`;
 };
+// A word just written through psql must be there through PostgREST: one
+// database behind both.
+{
+  const word = `perf ${randomUUID()}`;
+  psql(`update public.profiles set display_name = '${word}' where id = '${members[0].id}'`);
+  const token = restToken({ role: "service_role" });
+  const got = await fetch(`${API}/profiles?select=display_name&id=eq.${members[0].id}`, { headers: { authorization: `Bearer ${token}` } });
+  const rows = got.ok ? await got.json() : [];
+  if (rows[0]?.display_name !== word) throw new Error(`The PostgREST at ${API} does not read the database on ${PGPORT}`);
+}
+
+// ── The gateway ────────────────────────────────────────────────────────────
+const keys = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const jwk = { ...keys.publicKey.export({ format: "jwk" }), kid: "throwaway", alg: "ES256", use: "sig", key_ops: ["verify"] };
 const swaps = new Map([[SERVICE, restToken({ role: "service_role" })]]);
 for (const member of members) {
   const claims = { sub: member.id, role: "authenticated", aud: "authenticated", exp, iat: exp - 86_400, iss: `${GATE}/auth/v1`, session_id: randomUUID(), aal: "aal1" };
@@ -184,7 +232,6 @@ const nameOf = (url) => {
 };
 
 let log = [];
-let run = 0;
 const upstream = new http.Agent({ keepAlive: true, maxSockets: 100 });
 const gateway = http.createServer((req, res) => {
   const entry = { name: nameOf(req.url), start: performance.now(), end: null, status: 0, bytes: 0 };
@@ -214,7 +261,7 @@ const gateway = http.createServer((req, res) => {
     const headers = { ...req.headers, host: new URL(API).host };
     for (const name of ["apikey", "accept-encoding", "content-length", "connection", "authorization", "transfer-encoding"]) delete headers[name];
     if (swaps.has(bearer)) headers.authorization = `Bearer ${swaps.get(bearer)}`;
-    const sent = entry.name === "rpc/consume_rate_limit" ? JSON.stringify({ ...JSON.parse(body), p_key: `${JSON.parse(body).p_key}:perf-${run}` }) : body;
+    const sent = entry.name === "rpc/consume_rate_limit" ? JSON.stringify({ ...JSON.parse(body), p_key: `${JSON.parse(body).p_key}:perf-${randomUUID()}` }) : body;
     if (sent) headers["content-length"] = String(Buffer.byteLength(sent));
     const asked = http.request(`${API}${req.url.slice("/rest/v1".length)}`, { method: req.method, headers, agent: upstream }, (got) => {
       const back = [];
@@ -267,7 +314,10 @@ async function page(member, where, headers) {
 }
 async function ahead(member, { signal, headers } = {}) {
   const got = await ask(member, "POST", "/api/home/wall", { signal, body: JSON.stringify({ mode: "ahead", drawn: "all" }), headers: { "content-type": "application/json", origin: APP, ...headers } });
-  if (headers?.["accept-encoding"]) return got;
+  if (headers?.["accept-encoding"]) {
+    if (got.status !== 200) fail(`read ahead as ${member.label}, compressed, answered ${got.status}`);
+    return got;
+  }
   const walls = got.status === 200 ? JSON.parse(got.text).walls : null;
   const want = member.n + (member.follows ? 1 : 0);
   if (walls?.length !== want) fail(`read ahead as ${member.label} answered ${got.status} with ${walls?.length ?? "no"} walls, not ${want}`);
@@ -325,10 +375,10 @@ async function alone(times, work) {
   const results = [];
   for (let i = 0; i < times; i += 1) {
     await quiet();
-    run += 1;
     log = [];
     const got = await work(i);
     await quiet();
+    stopIfFailed();
     results.push({ ...got, reads: log });
   }
   return results;
@@ -354,13 +404,13 @@ try {
   }
   console.log(`Home's real page. ${RUNS} runs each: the middle one (least to most). Storage's signing stands in at ${SIGN_MS} ms.`);
   console.log(`Parts for sale: ${psql("select reltuples::bigint from pg_class where oid = 'public.listings'::regclass")} listings, about.`);
-  console.log("One machine, no network between app and database; warm unless a line says otherwise.");
-  // The very first of each, before anything is warm: one sample, no more.
-  for (const member of members) {
+  console.log("One machine, no network between app and database, warm throughout; the server's answer only, nothing drawn.");
+  // The first of each, one sample. Not cold: each warms the next.
+  for (const member of ONLY_LOAD ? [] : members) {
     const [open] = await alone(1, () => page(member, "/home"));
-    line(`unwarmed, one sample: first wall, ${member.label}`, `${open.parts.toFixed(0).padStart(6)} ms   ${SIGNED}`);
+    line(`first HTTP sample: first wall, ${member.label}`, `${open.parts.toFixed(0).padStart(6)} ms   ${SIGNED}`);
     const [read] = await alone(1, () => ahead(member));
-    line(`unwarmed, one sample: read ahead, ${member.label}`, `${read.all.toFixed(0).padStart(6)} ms   ${SIGNED}`);
+    line(`first HTTP sample: read ahead, ${member.label}`, `${read.all.toFixed(0).padStart(6)} ms   ${SIGNED}`);
   }
   // Nothing else is measured until everything has run once.
   for (const member of members) {
@@ -371,6 +421,7 @@ try {
     await quiet();
     for (const entry of log) if (part(entry.name) === "the page's frame") HYDRATE.add(entry.name);
   }
+  stopIfFailed();
 
   for (const member of ONLY_LOAD ? [] : members) {
     const other = members.find((m) => m !== member) ?? member;
@@ -438,31 +489,38 @@ try {
     let going = true;
     const times = [];
     const loops = Array.from({ length: load }, async () => {
-      while (going) times.push((await ahead(busiest)).all);
+      while (going && !problems.length) {
+        const { all } = await ahead(busiest);
+        if (!problems.length) times.push(all);
+      }
     });
     const opened = [];
     const tapped = [];
     try {
       for (let i = 0; i < RUNS; i += 1) {
-        run += 1;
         opened.push((await page(members[0], "/home")).parts);
         tapped.push((await page(members[0], `/home?whose=car:${members[0].slugs[0]}`, RSC)).all);
+        stopIfFailed();
       }
     } finally {
       going = false;
       await Promise.allSettled(loops);
     }
+    stopIfFailed();
     line(`first wall (${members[0].label})`, ms(opened));
     line(`tap on a car (${members[0].label})`, ms(tapped));
     line(`each read ahead (${times.length} of them)`, ms(times));
   }
+} catch (error) {
+  if (!(error instanceof Stopped)) fail(String(error?.stack ?? error));
 } finally {
   over = true;
   app.kill();
   gateway.close();
   upstream.destroy();
-  // The stand-in links this run left in the shared memo.
+  // The stand-in links and the limiter's counts this run left.
   psql("delete from private.photo_signatures where path like '%/perf-%'");
+  psql("delete from public.rate_limits where key like '%:perf-%'");
 }
 if (/\[home\]|\[photos\]|⨯|Error:/.test(said)) fail(`the app reported an error:\n${said.slice(-1500)}`);
 if (problems.length) {
