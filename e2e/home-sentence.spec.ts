@@ -303,7 +303,6 @@ const EARLY = [
   { what: "a category", from: "/home", tap: (page: Page) => kinds(page).getByRole("link", { name: kindName(KINDS[1]) }), to: "/home?cat=engine", says: "Engine" },
   { what: "Clear", from: "/home?cat=engine", tap: (page: Page) => page.getByRole("link", { name: "Clear", exact: true }), to: "/home", says: "" },
 ];
-const at = (address: string) => (url: URL) => url.pathname + url.search === address;
 const scripts = (url: URL) => url.pathname.startsWith("/_next/static/") && url.pathname.endsWith(".js");
 
 /** Holds what `which` matches until `release`. */
@@ -325,7 +324,7 @@ for (const early of EARLY) {
     const { context, page } = await signedIn(browser, baseURL, 390, false, false);
     try {
       const taken = async (how: string) => {
-        await expect(page, `${how}: the tap is taken`).toHaveURL(at(early.to));
+        await expect(page, `${how}: the tap is taken`).toHaveURL(early.to);
         const heading = page.getByRole("heading", { level: 1 });
         if (early.says) await expect(heading, how).toContainText(early.says);
         else await expect(heading, how).not.toContainText("Engine");
@@ -344,36 +343,78 @@ for (const early of EARLY) {
       script.release();
       await live(page);
       await page.goBack();
-      await expect(page, "one Back undoes it").toHaveURL(at(early.from));
+      await expect(page, "one Back undoes it").toHaveURL(early.from);
     } finally {
       await context.close();
     }
   });
 }
 
+/**
+ * The gap between the two: the page's scripts are down but have not run. A
+ * tap then opens its page, and the script still comes alive under it. (With
+ * a script still on its way, WebKit and Firefox drop it at the tap, so the
+ * page never comes alive and the next tap is a link too.) The bundler's
+ * runtime, without which no other script runs, comes last, and makes the
+ * first tap as it starts. What the page asks for later, as it comes alive, is
+ * down first too, as in a browser that has been here before: WebKit drops a
+ * piece still on its way at the tap, and that page then has no second tap to
+ * take. The taps are made from inside the page: Chromium
+ * holds up what is asked from outside while another page is on its way.
+ */
 test("an early tap still loading its page gives way to the next tap: the last one wins", async ({ browser }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
   const { context, page } = await signedIn(browser, baseURL, 390, false, false);
   try {
-    await page.goto("/cart");
-    const script = await hold(page, scripts);
-    // The first tap's page is held until the second tap is made.
-    const first = await hold(page, at(`/home?whose=car%3Agenesis-${stamp}`));
-    await page.goto("/home", { waitUntil: "commit" });
-    await band(page).getByRole("link", { name: long, exact: true }).click({ noWaitAfter: true });
-    await expect.poll(first.asked, "the early tap's page is asked for").toBe(1);
-    // The script comes alive under it, and the member taps again.
-    script.release();
     await live(page);
-    await kinds(page)
-      .getByRole("link", { name: kindName(KINDS[1]) })
-      .evaluate((link: HTMLElement) => void setTimeout(() => link.click()));
-    await expect(page).toHaveURL(at("/home?cat=engine"));
+    const known = await page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => /\/_next\/static\/.*\.js$/.test(name)));
+    await page.goto("/cart");
+    const car = `/home?whose=car%3Agenesis-${stamp}`;
+    // The first tap's page is held until the second tap is made.
+    const first = await hold(page, (url) => url.pathname + url.search === car);
+    let start: () => void = () => {};
+    const others = new Promise<void>((done) => (start = done));
+    const runtime = (url: URL) => scripts(url) && url.pathname.includes("turbopack");
+    const taps = (address: string) => {
+      const choice = (group: string, href: string) => document.querySelector<HTMLElement>(`[aria-label="${group}"] a[href="${href}"]`)!;
+      choice("Whose parts to show", address).click();
+      const [one, two] = document.querySelectorAll<HTMLElement>('[aria-label="Whose parts to show"] a');
+      const again = setInterval(() => {
+        // As live() asks: the band's arrow keys answer once its taps do.
+        one.focus();
+        one.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        if (document.activeElement !== two) return;
+        clearInterval(again);
+        choice("What kind of part", "/home?cat=engine").click();
+      }, 50);
+    };
+    await page.route(runtime, async (route) => {
+      await others;
+      const response = await route.fetch();
+      await route.fulfill({ response, body: `(${taps})(${JSON.stringify(car)});\n${await response.text()}` });
+    }, { times: 1 });
+    await page.goto("/home", { waitUntil: "commit" });
+    await expect(kinds(page).getByRole("link", { name: kindName(KINDS[1]) })).toBeVisible();
+    await page.evaluate((sources) => {
+      const { nonce } = document.querySelector("script[nonce]") as HTMLScriptElement;
+      const drawn = new Set([...document.querySelectorAll<HTMLScriptElement>("script[src]")].map((script) => script.src));
+      for (const src of sources.filter((source) => !drawn.has(source))) document.head.append(Object.assign(document.createElement("script"), { src, nonce }));
+    }, known);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const here = new Set(performance.getEntriesByType("resource").map((entry) => entry.name));
+          return [...document.querySelectorAll<HTMLScriptElement>("script[src]")].filter((script) => !script.noModule && !here.has(script.src)).map((script) => script.src.includes("turbopack"));
+        }), "every script but the runtime is down")
+      .toEqual([true]);
+    start();
+    await expect.poll(first.asked, "the early tap's page is asked for").toBe(1);
+    await expect(page, "the second tap is taken").toHaveURL("/home?cat=engine");
     first.release();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Engine");
     // Long enough for the first page to land over it, were it still coming.
     await page.waitForTimeout(1_500);
-    await expect(page, "the first tap's page never lands").toHaveURL(at("/home?cat=engine"));
+    await expect(page, "the first tap's page never lands").toHaveURL("/home?cat=engine");
     await expect(kinds(page).getByRole("link", { name: kindName(KINDS[1]) })).toHaveAttribute("aria-current", "true");
   } finally {
     await context.close();
@@ -393,7 +434,7 @@ test("no choice is read ahead: not in view, under the pointer, focused or touche
       await link.scrollIntoViewIfNeeded();
       await link.hover();
       await link.focus();
-      await link.dispatchEvent("touchstart");
+      await link.evaluate((el) => void el.dispatchEvent(new Event("touchstart", { bubbles: true })));
     }
     // A read ahead is sent within a frame or two of any of these.
     await page.waitForTimeout(500);

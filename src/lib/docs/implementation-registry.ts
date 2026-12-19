@@ -890,7 +890,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     surfaces: ["/home", "src/lib/home/", "src/app/(product)/home/"],
     benefit: "The first thing a member sees is parts they could buy for the cars they own, and narrowing it is one tap.",
     approach:
-      "Fixed rules over the member's cars, follows and listing dates (src/lib/home/rules.ts); no model and no learned ranking. Every part is read the way the Marketplace reads parts (marketplace_page), so the wall, its count and the Marketplace agree. What is chosen is in the address, so Back, a reload and a shared link work.",
+      "Fixed rules over the member's cars, follows and listing dates (src/lib/home/rules.ts); no model and no learned ranking. Every part is read the way the Marketplace reads parts (marketplace_page), so the wall, its count and the Marketplace agree. What is chosen is in the address, so Back, a reload and a shared link work. Each choice is a link to its address: the page answers a plain tap in place, and before its script is ready the link opens. After such an early tap the next choice is opened as a page too, so the last tap wins (src/app/(product)/home/early-tap.ts). No choice is read ahead.",
     uxRules: [
       "A card says why it is there in one line: the fit wording, or You follow {name}. Never more fit than the listing's own fitment shows.",
       "A figure only when narrowed to one of the member's own cars, 99+ past the cap.",
