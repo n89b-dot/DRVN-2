@@ -170,15 +170,20 @@ test.describe("reading a conversation", () => {
       await thread(page).evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
       await expect.poll(historyTop).toBe(0);
 
-      // Past one 20-second refresh of this page, before anything is sent.
-      const refreshed = await page.waitForResponse(
-        (response) => {
-          const headers = response.request().headers();
-          return Boolean(headers["rsc"]) && !headers["next-router-prefetch"] && new URL(response.url()).pathname.startsWith("/messages/");
-        },
-        { timeout: 35_000 },
-      );
-      await refreshed.finished();
+      // Past one 20-second refresh of this page, before anything is sent. The
+      // second one asking means the first has been read and drawn; its own end
+      // can't be waited for, as the router may leave the stream unfinished.
+      const refresh = () =>
+        page.waitForResponse(
+          (response) => {
+            const headers = response.request().headers();
+            return Boolean(headers["rsc"]) && !headers["next-router-prefetch"] && new URL(response.url()).pathname.startsWith("/messages/");
+          },
+          { timeout: 35_000 },
+        );
+      await refresh();
+      await refresh();
+      expect(await historyTop()).toBeLessThan(50);
 
       const sent = await fixture.admin.from("messages").insert({
         offer_id: fixture.offerId,
