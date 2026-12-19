@@ -15,7 +15,7 @@ AS $function$
   select
     count(*) as all_count,
     count(*) filter (where status = 'active' and not under_offer) as live_count,
-    count(*) filter (where under_offer) as offer_count,
+    count(*) filter (where status = 'active' and under_offer) as offer_count,
     count(*) filter (where status = 'draft') as draft_count,
     count(*) filter (where status = 'paused') as paused_count,
     count(*) filter (where status = 'reserved') as reserved_count,

@@ -49,6 +49,20 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 27 — a part a buyer is paying for is Reserved, not also Under offer
+
+`20261227100000_selling_counts_active_stock.sql`. Restates `public.seller_listing_stats` and `public.seller_register_tally` with the same signatures, columns, order and grants. Changes no row.
+
+Second review, finding 22: a part with a live offer stayed under offer while another buyer's checkout held it, so Selling counted it as for sale and My listings showed it in two registers. Now `offer_count` and the Under offer register need an active listing, and `live_count + offer_count` is the seller's active stock. The offer stays open, and the part is under offer again if the checkout ends unpaid.
+
+`supabase/tests/seller_live_offer_counts_guard.sql` gains offered listings in every other state, and one part reserved, released and sold through the real checkout functions.
+
+**Order with the app:** any. No app code changes with it.
+
+| File | Applied to |
+| --- | --- |
+| `20261227100000_selling_counts_active_stock.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
+
 ## December 26 — the seller's counts read live offers by one rule
 
 `20261226110000_seller_live_offer_counts.sql`. Adds one function, `public.live_listing_offers` (caller's rights, signed-in members and the server), and restates `public.seller_listing_stats` and `public.seller_register_tally` to read it. Changes no row.
