@@ -278,7 +278,7 @@ Menus, tabs, filters, steps and pages of results.
 ### CarBand
 
 - **Job:** Your cars as a line of large words with their photos, on a Ruler (DESIGN.md, "Band"): All parts, each car by its full name, then Following. The chosen one is ink with its photo in colour; the rest are grey. A car with no photo has the grey block with the garage mark.
-- **Use it for:** Home's first step, whose parts the wall shows (PRD H-15). The caller keeps the choice (`all`, `car:<slug>`, `following`) and reads the wall.
+- **Use it for:** Home's first step, whose parts the wall shows (PRD H-15). Each choice is a link: the caller gives its address (`hrefFor`) and answers a plain press in place (`onChoose`), keeps the choice (`all`, `car:<slug>`, `following`) and reads the wall.
 - **Not for:** Filters or categories (FilterGroup), tabs between pages, or anywhere but Home. Never a count of parts.
 - **Built from:** [Media](#media), [Ruler](#ruler)
 - **Used by:** pages `/home`
@@ -324,10 +324,10 @@ Menus, tabs, filters, steps and pages of results.
 
 ### FilterButton
 
-- **Job:** Filter as a button. `pressed` for a toggle; `selected` for a chip that opens something (a sheet of categories) and shows whether its filter is set; with `clear` that chip names what is chosen (after an `icon`, held to one line) and ends in a × (a link back without it). `unavailable` dims a choice known to have nothing behind it: it can be reached, and does nothing.
+- **Job:** Filter as a button. `pressed` for a toggle; `selected` for a chip that opens something (a sheet of categories) and shows whether its filter is set; with `clear` that chip names what is chosen (after an `icon`, held to one line) and ends in a × (a link back without it).
 - **Use it for:** Client-side filters, and the chip that opens a filter sheet.
 - **Built from:** [Icon](#icon)
-- **Used by:** pages `/home`, `/listings/[id]`, `/marketplace`; also `src/features/agent/agent-chat.tsx`, `src/features/marketplace/vehicle-control.tsx`
+- **Used by:** pages `/listings/[id]`, `/marketplace`; also `src/features/agent/agent-chat.tsx`, `src/features/marketplace/vehicle-control.tsx`
 - **Import:** `@/components/ui` (Moving around)
 
 ### FilterCount
@@ -358,10 +358,10 @@ Menus, tabs, filters, steps and pages of results.
 
 ### FilterLink
 
-- **Job:** GET filter as a link. `tile` is a category tile: the category's shape (CategoryShape) over its name in a raised rounded square, black when chosen, for a FilterGroup `tiles`.
-- **Use it for:** Stateless filters; the six category tiles (Marketplace, its category sheet).
+- **Job:** GET filter as a link. `tile` is a category tile: the category's shape (CategoryShape) over its name in a raised rounded square, black when chosen, for a FilterGroup `tiles`. `unavailable` dims a choice known to have nothing behind it: it can be reached, and does nothing.
+- **Use it for:** Stateless filters; the six category tiles (Marketplace, its category sheet); Home's categories, where the page answers a plain press itself and the address works before its script is ready.
 - **Built from:** no other shared component
-- **Used by:** pages `/`, `/admin`, `/admin/audit`, `/admin/cases`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/products`, `/admin/reports`, `/admin/users`, `/garage`, `/listings`, `/marketplace`, `/messages`, `/notifications`, `/offers`, `/orders`, `/saved`; also `src/features/store/store-panel.tsx`
+- **Used by:** pages `/`, `/admin`, `/admin/audit`, `/admin/cases`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/products`, `/admin/reports`, `/admin/users`, `/garage`, `/home`, `/listings`, `/marketplace`, `/messages`, `/notifications`, `/offers`, `/orders`, `/saved`; also `src/features/store/store-panel.tsx`
 - **Import:** `@/components/ui` (Moving around)
 
 ### Finder

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { buttonClass } from "./button";
 import { FieldError, FieldHint, FieldSuccess, FormStatus } from "./field-message";
-import { FilterButton, FilterCount, FilterGroup } from "./filters";
+import { FilterButton, FilterCount, FilterGroup, FilterLink } from "./filters";
 import { Checkbox, FieldGroup, FieldRow } from "./form";
 import { PhotoAction, photoActionClass } from "./photo-actions";
 import { PhotoGrid, PhotoTag, PhotoTile, photoGridClass, photoTileClass } from "./photo-grid";
@@ -113,5 +113,15 @@ describe("photo grid", () => {
     expect(html(<PhotoTile href="/p.jpg">x</PhotoTile>)).toBe('<a href="/p.jpg" target="_blank" rel="noreferrer" class="thumb">x</a>');
     expect(html(<PhotoTile as="span">x</PhotoTile>)).toBe('<span class="thumb">x</span>');
     expect(html(<PhotoTag aria-hidden="true">Cover</PhotoTag>)).toBe('<span aria-hidden="true" class="thumb__tag">Cover</span>');
+  });
+});
+
+describe("a filter link with nothing behind it", () => {
+  it("is dimmed and says so, and is still a link that can be reached", () => {
+    const off = html(<FilterLink href="/home?cat=engine" unavailable>Engine</FilterLink>);
+    expect(off).toMatch(/^<a[^>]*aria-disabled="true"/);
+    expect(off).toContain('href="/home?cat=engine"');
+    expect(off).not.toContain("tabindex");
+    expect(html(<FilterLink href="/home?cat=engine">Engine</FilterLink>)).not.toContain("aria-disabled");
   });
 });

@@ -32,7 +32,7 @@ describe("a car cover's saved framing", () => {
   });
 
   it("Home's band, the profile lead and a car row all keep it", () => {
-    expect(renderToStaticMarkup(<CarBand cars={[car]} chosen="all" onChoose={() => {}} />)).toContain(kept);
+    expect(renderToStaticMarkup(<CarBand cars={[car]} chosen="all" hrefFor={() => "/home"} onChoose={() => {}} />)).toContain(kept);
     expect(renderToStaticMarkup(<ProfileHeader name="Kaito" carPhotoUrl={car.cover_image_url} carPhotoFocal={focal} />)).toContain(kept);
     expect(renderToStaticMarkup(<VehicleCard vehicle={car} />)).toContain(kept);
   });

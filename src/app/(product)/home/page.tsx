@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -10,6 +11,7 @@ import { CATEGORIES } from "@/lib/marketplace/taxonomy";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { carTitle } from "@/lib/vehicles/label";
 
+import { EARLY_TAP_SCRIPT } from "./early-tap";
 import { WallAnswer, WallBand, WallBar, WallParts, WallProvider, WallSentence } from "./wall";
 
 export const metadata = { title: "Home - DRVN" };
@@ -52,6 +54,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <PageFrame>
+      {/* Runs as it is read, long before the page's own script. The nonce is
+          as the root layout has it: hidden from the DOM once it has run. */}
+      <script nonce={(await headers()).get("x-nonce") ?? undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: EARLY_TAP_SCRIPT }} />
       <WallProvider state={state} cars={wall.cars} kinds={wall.kinds}>
         <header className="wallhead">
           <WallSentence
