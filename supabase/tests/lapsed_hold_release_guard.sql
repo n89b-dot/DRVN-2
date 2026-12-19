@@ -38,6 +38,8 @@ begin
   end loop;
 end $$;
 
+grant execute on all routines in schema pg_temp to public;
+
 do $$
 declare
   seller uuid := gen_random_uuid(); seller2 uuid := gen_random_uuid();
