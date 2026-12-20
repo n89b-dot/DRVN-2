@@ -41,4 +41,6 @@ begin
   if to_regclass('public.catalog_makes') is null or to_regclass('public.catalog_models') is null then
     raise exception 'FAIL 4: the list of cars is missing';
   end if;
+
+  raise notice 'all dropped vehicle list checks passed';
 end $$;
