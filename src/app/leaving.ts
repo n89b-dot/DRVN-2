@@ -17,6 +17,9 @@
  * answered a tap itself is read when a script is dropped, not at the tap,
  * when it is not yet known.
  *
+ * The script is asked for by its address exactly as the loader wrote it: that
+ * is how the loader knows it when it arrives.
+ *
  * It runs in the root layout, before anything it could be too late for.
  */
 export const LEAVING_FOR_MS = 30_000;
@@ -33,6 +36,6 @@ if(!s||s.tagName!=="SCRIPT"||s.src.indexOf(location.origin+"/_next/static/")!==0
 var asked=first.get(s)||s;
 if(!gone.some(function(g){return recent(g)&&!g.defaultPrevented})){if(asked!==s)asked.dispatchEvent(new Event("error"));return}
 e.stopImmediatePropagation();
-setTimeout(function(){var n=document.createElement("script");n.src=s.src;first.set(n,asked);s.remove();document.head.appendChild(n)},${AGAIN_MS});
+setTimeout(function(){var n=document.createElement("script");n.setAttribute("src",s.getAttribute("src"));first.set(n,asked);s.remove();document.head.appendChild(n)},${AGAIN_MS});
 },true);
 })();`;
