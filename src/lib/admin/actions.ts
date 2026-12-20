@@ -30,6 +30,7 @@ import {
   reporterNotice,
   type ReporterOutcome,
 } from "./report-outcome";
+import { carListChanged } from "@/lib/vehicles/catalog";
 import { carTitle } from "@/lib/vehicles/label";
 
 /**
@@ -877,10 +878,10 @@ export async function adminResolveUnlistedCar(
   }
   revalidatePath("/admin", "layout");
   if (decision === "leave") return { ok: "Left as typed." };
-  // The picker's list is kept by the CDN for up to a day (api/vehicles/catalog).
+  carListChanged();
   const result = data as { make: string; model: string; modelAdded: boolean };
   const name = `${result.make} ${result.model}`;
-  return { ok: result.modelAdded ? `${name} is in the list. It shows in the picker within a day.` : `Tied to ${name}.` };
+  return { ok: result.modelAdded ? `${name} is in the list. It shows in everyone's picker within a minute.` : `Tied to ${name}.` };
 }
 
 /**

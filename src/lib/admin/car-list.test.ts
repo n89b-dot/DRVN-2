@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Cars the list doesn't have: the console's read, and staff's decision. */
 
-const mocks = vi.hoisted(() => ({ context: vi.fn(), sessionRpc: vi.fn(), readRpc: vi.fn(), find: vi.fn(), revalidate: vi.fn() }));
+const mocks = vi.hoisted(() => ({ context: vi.fn(), sessionRpc: vi.fn(), readRpc: vi.fn(), find: vi.fn(), revalidate: vi.fn(), listChanged: vi.fn() }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("./guard", () => ({ getAdminContext: mocks.context, adminReadClient: async () => ({ rpc: mocks.readRpc }) }));
@@ -15,7 +15,7 @@ vi.mock("@/lib/payments/settlement", () => ({ markWebhookEventProcessed: vi.fn()
 vi.mock("@/lib/payments/late-refund-recovery", () => ({ verifyLateRefundRecovery: vi.fn() }));
 vi.mock("./replay-webhook", () => ({ dispatchRecordedWebhookEvent: vi.fn() }));
 vi.mock("./alerts", () => ({ sendAdminAlert: vi.fn() }));
-vi.mock("@/lib/vehicles/catalog", () => ({ findCatalogCars: mocks.find }));
+vi.mock("@/lib/vehicles/catalog", () => ({ findCatalogCars: mocks.find, carListChanged: mocks.listChanged }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: mocks.sessionRpc }) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 
@@ -53,13 +53,15 @@ describe("staff's decision", () => {
   it("says when a car was added, and when it will show", async () => {
     mocks.sessionRpc.mockResolvedValue({ data: { make: "Zastava", model: "Florida", modelAdded: true }, error: null });
     const result = await adminResolveUnlistedCar(null, form({ ...typed, decision: "list", list_make: "Zastava", list_model: "Florida" }));
-    expect(result).toEqual({ ok: "Zastava Florida is in the list. It shows in the picker within a day." });
+    expect(result).toEqual({ ok: "Zastava Florida is in the list. It shows in everyone's picker within a minute." });
+    expect(mocks.listChanged).toHaveBeenCalledOnce();
   });
 
   it("leaves a car without naming one", async () => {
     const result = await adminResolveUnlistedCar(null, form({ ...typed, decision: "leave" }));
     expect(mocks.sessionRpc).toHaveBeenCalledWith("resolve_unlisted_car", { p_make: "Genisis ", p_model: "Copue", p_decision: "leave", p_reason: "A typing slip" });
     expect(result).toEqual({ ok: "Left as typed." });
+    expect(mocks.listChanged).not.toHaveBeenCalled();
   });
 
   it("asks nothing of the database without a car chosen, a note, or from a view-only login", async () => {
