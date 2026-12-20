@@ -6,6 +6,7 @@ import { ReaderTimeZone } from "@/lib/reader-time-zone";
 import { SITE_DESCRIPTION } from "@/lib/share-copy";
 import { siteUrl } from "@/lib/site";
 import { interTightFaces } from "@/lib/fonts/inter-tight";
+import { LEAVING_SCRIPT } from "./leaving";
 import "./globals.css";
 
 // Runs before paint; a request nonce authorizes the theme bootstrap.
@@ -56,6 +57,7 @@ export default async function RootLayout({
             client always sees "" — expected, not a mismatch worth a warning
             on every page load (it buried real hydration errors). */}
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: LEAVING_SCRIPT }} />
       </head>
       <body className="min-h-full">
         <MotionPolicy>{children}</MotionPolicy>

@@ -351,6 +351,98 @@ for (const early of EARLY) {
 }
 
 /**
+ * A link tapped as the page's script starts, anywhere in the site (Home to
+ * the Marketplace here). Safari and Firefox drop the scripts a page is still
+ * fetching once another page is asked for. Safari dropped the loader's second
+ * try too, and the page being left, with nothing wrong with it, said "This
+ * page didn't load" until the next one came (src/app/leaving.ts).
+ */
+const FAILED = /didn.t load/;
+
+/** Taps the bar's link to the Marketplace as Home adds its first late script,
+ *  and notes whether the page ever says it failed. The browser's own word
+ *  that a page is being left is kept from it: not every phone gives it. */
+async function tapAsItStarts(page: Page) {
+  await page.addInitScript(() => {
+    if (location.pathname !== "/home") return;
+    addEventListener("beforeunload", (event) => event.stopImmediatePropagation(), true);
+    const note = (key: string) => sessionStorage.setItem(key, "yes");
+    const add = Node.prototype.appendChild;
+    Node.prototype.appendChild = function <T extends Node>(node: T): T {
+      const added = add.call(this, node) as T;
+      if (node instanceof HTMLScriptElement && node.src) {
+        Node.prototype.appendChild = add;
+        note("e2e-tapped");
+        document.querySelector<HTMLAnchorElement>('a[href="/marketplace"]')!.click();
+      }
+      return added;
+    };
+    new MutationObserver(() => {
+      if (/didn.t load/.test(document.body?.innerText ?? "")) note("e2e-failed");
+    }).observe(document, { childList: true, subtree: true });
+  });
+}
+const noted = (page: Page) => page.evaluate(() => ({ tapped: sessionStorage.getItem("e2e-tapped"), failed: sessionStorage.getItem("e2e-failed") }));
+
+test("a link tapped as the page's script starts never shows a failed page on the way", async ({ browser }, testInfo) => {
+  const { context, page } = await signedIn(browser, testInfo.project.use.baseURL ?? "http://localhost:3000", 390);
+  try {
+    await page.goto("/cart");
+    await tapAsItStarts(page);
+    // The next page takes its time, as on a phone's connection: longer than
+    // the loader takes to give up on a script (two tries, 0.6s apart).
+    await page.route("**/marketplace", async (route) => {
+      if (route.request().isNavigationRequest()) await new Promise((resolve) => setTimeout(resolve, 2_500));
+      await route.continue();
+    });
+    await page.goto("/home", { waitUntil: "commit" });
+    await expect(page).toHaveURL(/\/marketplace$/, { timeout: 20_000 });
+    expect(await noted(page), "the link was tapped, and the page never said it failed").toEqual({ tapped: "yes", failed: null });
+  } finally {
+    await context.close();
+  }
+});
+
+test("a link tapped as the page's script starts, whose page never comes, leaves this one working", async ({ browser }, testInfo) => {
+  const { context, page } = await signedIn(browser, testInfo.project.use.baseURL ?? "http://localhost:3000", 390);
+  try {
+    await page.goto("/cart");
+    await tapAsItStarts(page);
+    // An answer with no page in it: the browser stays where it is.
+    await page.route("**/marketplace", (route) => (route.request().isNavigationRequest() ? route.fulfill({ status: 204 }) : route.continue()));
+    await page.goto("/home", { waitUntil: "commit" });
+    await expect.poll(async () => (await noted(page)).tapped, "the link was tapped").toBe("yes");
+    await live(page);
+    expect((await noted(page)).failed, "the page never said it failed").toBe(null);
+  } finally {
+    await context.close();
+  }
+});
+
+test("a script that fails with no one leaving still shows the failed page", async ({ browser }, testInfo) => {
+  const { context, page } = await signedIn(browser, testInfo.project.use.baseURL ?? "http://localhost:3000", 390);
+  try {
+    // The first script Home adds for itself never arrives.
+    await page.addInitScript(() => {
+      if (location.pathname !== "/home") return;
+      let first = "";
+      const add = Node.prototype.appendChild;
+      Node.prototype.appendChild = function <T extends Node>(node: T): T {
+        if (node instanceof HTMLScriptElement && node.src && (!first || node.src === first)) {
+          first = node.src;
+          node.src = `${location.origin}/_next/static/chunks/never.js`;
+        }
+        return add.call(this, node) as T;
+      };
+    });
+    await page.goto("/home", { waitUntil: "commit" });
+    await expect(page.getByRole("heading", { level: 1, name: FAILED })).toBeVisible({ timeout: 15_000 });
+  } finally {
+    await context.close();
+  }
+});
+
+/**
  * The gap between the two: the page's scripts are down but have not run. A
  * tap then opens its page, and the script still comes alive under it. (With
  * a script still on its way, WebKit and Firefox drop it at the tap, so the
