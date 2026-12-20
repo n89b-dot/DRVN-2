@@ -7,6 +7,8 @@ import { mapListingCategoryToMod } from "@/lib/mods/category-map";
 import { createClient } from "@/lib/supabase/server";
 import { carTitle } from "@/lib/vehicles/label";
 
+import { cameBack, ITEM_RETURNS_SELECT } from "./came-back";
+
 export type AddToCarState = { error?: string; ok?: string };
 
 type CommercialSnapshot = {
@@ -50,7 +52,7 @@ export async function addPurchaseToCar(
   const [{ data: item }, { data: car }] = await Promise.all([
     supabase
       .from("order_items")
-      .select("id, order_id, commercial_snapshot, orders!inner(id, buyer_id, status)")
+      .select(`id, order_id, quantity, commercial_snapshot, orders!inner(id, buyer_id, status), ${ITEM_RETURNS_SELECT}`)
       .eq("id", orderItemId)
       .maybeSingle(),
     supabase.from("cars").select("id, slug, owner_id").eq("id", carId).maybeSingle(),
@@ -67,6 +69,7 @@ export async function addPurchaseToCar(
   if (!["delivered", "completed"].includes(order.status)) {
     return { error: "You can add this once the order has arrived." };
   }
+  if (cameBack(item)) return { error: "You sent this part back, so it can't go on a car." };
 
   const snapshot = (item.commercial_snapshot ?? {}) as CommercialSnapshot;
   const title = snapshot.listing?.title?.trim();
