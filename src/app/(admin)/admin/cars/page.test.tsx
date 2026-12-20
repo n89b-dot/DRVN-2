@@ -13,7 +13,14 @@ vi.mock("@/lib/admin/car-list", () => ({
   UNLISTED_CARS_PAGE_SIZE: 25,
   getUnlistedCars: (scope: "open" | "left", opts: unknown) => mocks[scope](opts),
 }));
-vi.mock("../_components/action-dialog", () => ({ ActionDialog: ({ trigger }: { trigger: string }) => <button>{trigger}</button> }));
+vi.mock("../_components/action-dialog", () => ({ 
+  ActionDialog: ({ trigger, confirmNote }: { trigger: string; confirmNote: string }) => (
+    <div>
+      <button>{trigger}</button>
+      <p>{confirmNote}</p>
+    </div>
+  ),
+ }));
 
 const { default: AdminCarsPage } = await import("./page");
 
@@ -38,6 +45,13 @@ describe("cars the list doesn't have", () => {
     expect(text).toMatch(/1 car · 2 parts · 1988–1991 · first typed/);
     expect(text).toContain("Near it in the list: Fiat Florida");
     for (const action of ["Choose from the list", "Add to the list", "Leave it"]) expect(text).toContain(action);
+  });
+
+  it("tells staff not to tie a narrower car to a wider one, which would claim more fit than the seller wrote", async () => {
+    mocks.open.mockResolvedValue({ ...none, rows: [{ ...car, make: "Honda", model: "Civic EG hatch" }], total: 1 });
+    expect(await render()).toMatch(
+      /Choose from the list Only choose the same car under another spelling\. If this one is narrower than anything in the list, add it or leave it instead: every car and part that says “Honda Civic EG hatch”/,
+    );
   });
 
   it("a car left as typed says why, and can still be chosen or added", async () => {

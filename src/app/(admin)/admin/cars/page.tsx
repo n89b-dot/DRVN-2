@@ -55,7 +55,8 @@ function UnlistedCarRow({ car, id }: { car: UnlistedCar; id: string }) {
           title={`Which car is ${name}?`}
           trigger="Choose from the list"
           hidden={{ ...typed, decision: "list" }}
-          confirmNote={`Every car and part that says “${name}” will say the car you choose, and be matched by it.`}
+          // A wider car would make a seller's part claim more fit than they wrote.
+          confirmNote={`Only choose the same car under another spelling. If this one is narrower than anything in the list, add it or leave it instead: every car and part that says “${name}” will say the car you choose, and be matched by it.`}
           fields={[{ kind: "reason", label: NOTE, placeholder: "A spelling of a car the list has" }]}
           submitLabel="Use this car"
         >
