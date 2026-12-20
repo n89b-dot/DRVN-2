@@ -663,20 +663,6 @@ export type DisputeEvidence = {
 
 // ---------- Fitment (migration 0025) ----------
 
-export type VehicleMake = {
-  id: number;
-  name: string;
-  models_fetched_at: string | null;
-  created_at: string;
-};
-
-export type VehicleModel = {
-  id: number;
-  make_id: number;
-  name: string;
-  created_at: string;
-};
-
 /** The seller's structured fitment claim. Always presented as seller-stated. */
 export type ListingFitment = {
   id: string;
@@ -1206,8 +1192,6 @@ type DomainRows = {
   admin_alert_outbox: AdminAlertOutboxRow;
   job_config: JobConfig;
   dispute_evidence: DisputeEvidence;
-  vehicle_makes: VehicleMake;
-  vehicle_models: VehicleModel;
   catalog_makes: CatalogMake;
   catalog_models: CatalogModel;
   listing_fitments: ListingFitment;

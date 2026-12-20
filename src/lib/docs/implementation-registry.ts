@@ -346,7 +346,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     status: "validated",
     brief: "F",
     existsToday:
-      "vPIC make/model caching exists (`vehicle_makes`/`vehicle_models`, 0025) feeding the sell fitment picker; cars store free-text make/model/year plus decoded VIN columns.",
+      "A US make/model list was kept for the sell form's fitment boxes, beside free-text make/model/year on cars plus decoded VIN columns.",
     changing:
       "A canonical catalog layer (make/model, optional generation/variant, source + version) behind DRVN-owned IDs, with display snapshots preserved on cars so history never mutates when an upstream catalog updates.",
     surfaces: ["supabase/migrations/", "src/lib/vehicles/", "/api/vehicles/*"],
@@ -355,7 +355,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     approach:
       "Extend the existing vPIC cache into a catalog with stable IDs; evaluate VehiclesDB (CC-BY) for global make/model breadth with license/attribution documented; cars gain nullable catalog references alongside the existing display fields.",
     decisions: [
-      "0041: catalog_makes/catalog_models with DRVN identity ids — vPIC ids and VehiclesDB ids are references, never primary keys; the vPIC cache tables stay untouched as the fitment-datalist source.",
+      "0041: catalog_makes/catalog_models with DRVN identity ids — vPIC ids and VehiclesDB ids are references, never primary keys; the sell form moved to this list in December 2026 and the older list was dropped (20261229130000).",
       "VehiclesDB verified live (v2026.08.2, CC-BY 4.0, github.com/vehiclesdb/vehiclesdb): 277 car makes / 4,895 models imported via scripts/import-vehiclesdb.mjs with aliases and popularity; catalog now 392 makes / 4,908 models.",
       "Make ranking is model-weighted (how many broadly-popular models a make has) — 'best single model decile' put one-hit small-market marques above Volkswagen.",
       "Ranked, cached public APIs: /api/vehicles/catalog/makes and /catalog/models?make=.",

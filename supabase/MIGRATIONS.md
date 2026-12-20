@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 29 — the second list of cars is dropped
+
+`20261229130000_drop_old_vehicle_list.sql`. **Destructive:** drops `public.vehicle_makes` and `public.vehicle_models`, with their policies, triggers and sequence. They held a copy of a US government list of makes and models for the sell form's old boxes. Nothing a member made is in them, and nothing refers to them. Without `cascade`, so it stops if anything still does.
+
+**Order with the app: app first.** The app that still served `/api/vehicles/models` reads and writes both tables, so apply this only where an app without that route is running.
+
+| File | Applied to |
+| --- | --- |
+| `20261229130000_drop_old_vehicle_list.sql` | not applied |
+
 ## December 29 — cars the list doesn't have, for staff to decide
 
 `20261229120000_unlisted_cars_queue.sql`. The console's Cars page reads `unlisted_cars()`: every garage car and fitment row with no `catalog_model_id`, gathered by its words. `resolve_unlisted_car()` names one, adding the make or model the list lacks and tying every row that says it, or leaves it as typed in a new internal table, `unlisted_cars_left`. Staff with a fresh step-up only; each decision is in the audit log under a new subject type, `car_list`. Two partial indexes hold only the rows that aren't listed. No row changes when it is applied.

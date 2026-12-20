@@ -35,7 +35,3 @@ create sequence public.vehicle_generations_id_seq as bigint start 1 increment 1 
 grant select, update, usage on sequence public.vehicle_generations_id_seq to anon;
 grant select, update, usage on sequence public.vehicle_generations_id_seq to authenticated;
 grant select, update, usage on sequence public.vehicle_generations_id_seq to service_role;
-create sequence public.vehicle_models_id_seq as bigint start 1 increment 1 minvalue 1 maxvalue 9223372036854776000 cache 1 owned by public.vehicle_models.id;
-grant select, update, usage on sequence public.vehicle_models_id_seq to anon;
-grant select, update, usage on sequence public.vehicle_models_id_seq to authenticated;
-grant select, update, usage on sequence public.vehicle_models_id_seq to service_role;
