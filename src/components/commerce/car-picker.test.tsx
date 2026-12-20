@@ -188,6 +188,17 @@ describe("choosing a car", () => {
     expect(button("Golf, change the model")).toBeTruthy();
   });
 
+  it("shows a saved car the list no longer offers as chosen, and lets it be changed", async () => {
+    await draw({ initial: { listed: true, makeId: 4, make: "Volkswagen", modelId: 99, model: "Golf III" } });
+    expect(button("Golf III, change the model")).toBeTruthy();
+    expect(changes).not.toHaveBeenCalled();
+    await press(button("Golf III, change the model"));
+    expect(said()).not.toContain("Golf III");
+    expect(said()).toContain("Golf");
+    await press(options()[said().indexOf("Golf")]);
+    expect(changes).toHaveBeenLastCalledWith(expect.objectContaining({ modelId: 12 }), null);
+  });
+
   it("Backspace in an empty field steps back, and the cross clears", async () => {
     await draw({ initial: GOLF });
     await act(async () => field().focus());
