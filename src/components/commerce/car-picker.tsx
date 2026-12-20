@@ -399,7 +399,10 @@ export function CarPicker({
       // what this Enter means.
       if (offer && !(offer.kind === "car" && !answered)) choose(offer);
     } else if (event.key === "Escape") {
-      if (!pressed && !words) return;
+      // Only a press that changes something here is the picker's. A list that
+      // is always open has nothing to close, so Escape is the sheet's at once.
+      const stays = startOpen && !back && step !== "done";
+      if (!words && (stays ? every === null : !pressed)) return;
       event.preventDefault();
       event.stopPropagation();
       close();
