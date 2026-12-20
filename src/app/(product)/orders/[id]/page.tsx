@@ -79,6 +79,7 @@ import { CancelOrder } from "@/features/commerce/cancel-order";
 import { DispatchForm, ReceivedButton } from "./fulfilment";
 import { BuyLabelPanel, LabelReadyPanel } from "./shipping-controls";
 import { AddToCar } from "@/features/commerce/add-to-car";
+import { cameBack, ITEM_RETURNS_SELECT } from "@/features/commerce/came-back";
 import { orderCars } from "@/lib/cars/order";
 import {
   PickupPassPanel,
@@ -197,7 +198,7 @@ export default async function OrderDetailPage({
     delivery,
     returnRule,
   ] = await Promise.all([
-    supabase.from("order_items").select("*").eq("order_id", id),
+    supabase.from("order_items").select(`*, ${ITEM_RETURNS_SELECT}`).eq("order_id", id),
     counterpartyId
       ? supabase
           .from("profiles")
@@ -966,8 +967,10 @@ export default async function OrderDetailPage({
                     /* C-1. Offered once the part has actually arrived, per
                        item — an order can hold several parts and they may
                        not all be going on the same car. Built from the
-                       frozen purchase record, not the live listing. */
-                    canAddToCar ? (
+                       frozen purchase record, not the live listing. A part
+                       sent back is not offered; one already on a car still
+                       names it. */
+                    canAddToCar && (addedTo.has(item.id) || !cameBack(item)) ? (
                       <AddToCar
                         orderItemId={item.id}
                         title={item.title ?? "this part"}
