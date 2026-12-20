@@ -134,7 +134,7 @@ describe("Home's sentence (round 9)", () => {
 
   it("keeps Clear's room with nothing chosen: there, hidden and out of reach", async () => {
     await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
-    const clear = [...host.querySelectorAll("button")].find((b) => b.textContent === "Clear")!;
+    const clear = [...host.querySelectorAll("a")].find((b) => b.textContent === "Clear")!;
     expect(clear.getAttribute("aria-hidden")).toBe("true");
     expect(clear.tabIndex).toBe(-1);
     expect(clear.hasAttribute("inert")).toBe(true);
@@ -318,7 +318,7 @@ describe("Home's sentence (round 9)", () => {
         </WallProvider>
       )
     );
-    const clears = [...host.querySelectorAll("button")].filter((b) => b.textContent === "Clear");
+    const clears = [...host.querySelectorAll("a")].filter((b) => b.textContent === "Clear");
     expect(clears).toHaveLength(1);
     // Beside the heading, not in it: the page's title is only its words.
     expect(clears[0].closest("h1")).toBeNull();
@@ -428,10 +428,10 @@ describe("Home's bar: a kind with nothing for what is chosen is dimmed (Neil, 18
       )
     );
   const bar = (state: WallState, present: Known) => draw(state, Promise.resolve(present));
-  const kind = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('[aria-label="What kind of part"] button')].find((b) => b.textContent?.includes(name))!;
-  const type = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Which Engine part"] button')].find((b) => b.textContent?.includes(name))!;
-  const off = (button: HTMLButtonElement) => button.getAttribute("aria-disabled") === "true";
-  const dimmed = () => host.querySelectorAll('button[aria-disabled="true"]').length;
+  const kind = (name: string) => [...host.querySelectorAll<HTMLAnchorElement>('[aria-label="What kind of part"] a')].find((b) => b.textContent?.includes(name))!;
+  const type = (name: string) => [...host.querySelectorAll<HTMLAnchorElement>('[aria-label="Which Engine part"] a')].find((b) => b.textContent?.includes(name))!;
+  const off = (link: HTMLAnchorElement) => link.getAttribute("aria-disabled") === "true";
+  const dimmed = () => host.querySelectorAll('a[aria-disabled="true"]').length;
   const goer: { go: ((next: WallState) => void) | null } = { go: null };
   function Goer() {
     const { go } = useWall();
@@ -461,7 +461,7 @@ describe("Home's bar: a kind with nothing for what is chosen is dimmed (Neil, 18
     expect(document.activeElement).toBe(kind("Wheels"));
     await act(async () => kind("Wheels").click());
     expect(navigation.calls).toHaveLength(before);
-    expect(kind("Wheels").getAttribute("aria-pressed")).toBe("false");
+    expect(kind("Wheels").getAttribute("aria-current")).toBeNull();
     await act(async () => kind("Engine").click());
     expect(navigation.calls).toHaveLength(before + 1);
   });

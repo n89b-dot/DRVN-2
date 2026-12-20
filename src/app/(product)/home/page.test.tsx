@@ -21,6 +21,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
   unstable_rethrow: () => {},
 }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-nonce": "nonce-of-this-request" }) }));
 vi.mock("@/lib/supabase/page-context", () => ({
   getPageClient: async () => ({}),
   getViewer: async () => state.viewer,
@@ -117,32 +118,50 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     expect(html).toContain("You follow Kaito");
   });
 
-  it("offers the six kinds, none pressed while none is chosen, and Clear only keeps its room (H-15)", async () => {
+  it("offers the six kinds, none current while none is chosen, and Clear only keeps its room (H-15)", async () => {
     const html = await render();
     for (const category of CATEGORIES) expect(html, category.slug).toContain(category.label.replace(/&/g, "&amp;"));
     expect(html).not.toContain("All kinds");
     const kinds = html.slice(html.indexOf('aria-label="What kind of part"'));
-    expect(kinds.slice(0, kinds.indexOf("</div>"))).not.toContain('aria-pressed="true"');
+    expect(kinds.slice(0, kinds.indexOf("</div>"))).not.toContain('aria-current="true"');
     // Clear keeps its room, so the sentence never changes height, but it is
     // not there to use: hidden, out of the tab order and inert (round 9).
-    const clear = /<button([^>]*)>\s*Clear\s*<\/button>/.exec(html)?.[1] ?? "";
+    const clear = /<a([^>]*)>\s*Clear\s*<\/a>/.exec(html)?.[1] ?? "";
     expect(clear).toMatch(/aria-hidden="true"/);
     expect(clear).toMatch(/tabindex="-1"/i);
     expect(clear).toMatch(/\binert\b/);
     expect(clear).toMatch(/is-off/);
   });
 
-  it("a kind chosen is pressed, and the one Clear follows the sentence's last word", async () => {
+  it("a kind chosen is the current one, and the one Clear follows the sentence's last word", async () => {
     state.params = { cat: CATEGORIES[1].slug };
     const html = await render();
-    expect(html).toMatch(new RegExp(`aria-pressed="true"[^>]*>.*?${CATEGORIES[1].label}`));
+    expect(html).toMatch(new RegExp(`aria-current="true"[^>]*>.*?${CATEGORIES[1].label}`));
     // Clear is beside the heading, not in it: the page's title is only its words.
     const heading = html.slice(html.indexOf("<h1"), html.indexOf("</h1>") + 5);
     expect(text(heading)).toBe(`${CATEGORIES[1].label} parts for sale`);
     // After the sentence's last word, in the same flow.
-    expect(html.slice(html.indexOf("</h1>"))).toMatch(/^<\/h1>(?:\s|<!-- -->)*<button[^>]*>\s*Clear\s*<\/button>/);
+    expect(html.slice(html.indexOf("</h1>"))).toMatch(/^<\/h1>(?:\s|<!-- -->)*<a[^>]*>\s*Clear\s*<\/a>/);
     // The only Clear on Home: none in the bar.
-    expect(html.match(/>\s*Clear\s*<\/button>/g)).toHaveLength(1);
+    expect(html.match(/>\s*Clear\s*<\/a>/g)).toHaveLength(1);
+  });
+
+  it("every choice is a link the server draws with its own address, so a tap before the script is ready still lands", async () => {
+    state.params = { whose: "car:m3", cat: "engine" };
+    state.wall = wall({ plan: { car: m3, unmatched: false }, count: 7 });
+    const html = (await render()).replace(/&amp;/g, "&");
+    const address = (name: string) => new RegExp(`<a[^>]*href="([^"]+)"[^>]*>(?:(?!</a>).)*${name}`).exec(html)?.[1];
+    expect(address("All parts")).toBe("/home?cat=engine");
+    expect(address("2003 BMW M3")).toBe("/home?whose=car%3Am3&cat=engine");
+    expect(address("Following")).toBe("/home?whose=following&cat=engine");
+    expect(address("Performance")).toBe("/home?whose=car%3Am3&cat=performance");
+    expect(address("Internals")).toBe("/home?whose=car%3Am3&cat=engine&sub=internals");
+    expect(address("Clear")).toBe("/home");
+  });
+
+  it("notes an early tap from its own page, in a script that carries the request's nonce", async () => {
+    const html = await render();
+    expect(html).toMatch(/<script nonce="nonce-of-this-request">[^<]*drvnEarlyTap/);
   });
 
   it("the sentence calls a kind by the bar's word, said naturally (round 9)", async () => {
@@ -160,12 +179,12 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     expect(text(html)).toContain(`${category.label} parts for sale`);
   });
 
-  it("one car chosen: its count and its name, pressed in the band", async () => {
+  it("one car chosen: its count and its name, the current one in the band", async () => {
     state.params = { whose: "car:m3" };
     state.wall = wall({ plan: { car: m3, unmatched: false }, count: 7 });
     const html = await render();
     expect(text(html)).toContain("7 parts for your 2003 BMW M3");
-    expect(html).toMatch(/aria-pressed="true"[^>]*>(?:(?!<\/button>).)*2003 BMW M3/);
+    expect(html).toMatch(/aria-current="true"[^>]*>(?:(?!<\/a>).)*2003 BMW M3/);
   });
 
   it("at the end it says that is everything and offers to widen, never while more is coming (H-20)", async () => {

@@ -332,3 +332,22 @@ export async function expectSettledWithin(page: Page, width: number, what: strin
   }, width);
   expect(last, `${what} is ${last}px wide at ${width}px; what sticks out: ${wide.join("; ") || "no element: a moved or animated one left the page wide"}`).toBeLessThanOrEqual(width);
 }
+
+/**
+ * Waits until Home's page answers a tap itself, in place. Before that its
+ * choices are links and nothing more, and a tap opens the address as a page
+ * (the tests of that, in home-sentence.spec.ts, do not call this). It is for
+ * tests of what only the page's own answer does: the preview, the movements,
+ * the words that change in place, what Back undoes.
+ *
+ * The band's arrow keys work from the same moment, and change nothing.
+ */
+export async function live(page: Page) {
+  const choices = page.getByRole("group", { name: "Whose parts to show" }).getByRole("link");
+  await expect(async () => {
+    await choices.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(choices.nth(1)).toBeFocused({ timeout: 250 });
+  }, "the band answers").toPass({ timeout: 20_000 });
+  await choices.nth(1).blur();
+}

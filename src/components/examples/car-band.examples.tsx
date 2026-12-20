@@ -12,7 +12,7 @@ export default { title: "Moving around/CarBand", component: CarBand } satisfies 
 
 function Band({ cars, start }: { cars: VehicleSummary[]; start: CarBandChoice }) {
   const [chosen, setChosen] = useState<CarBandChoice>(start);
-  return <CarBand cars={cars} chosen={chosen} onChoose={setChosen} />;
+  return <CarBand cars={cars} chosen={chosen} hrefFor={(choice) => `#${choice}`} onChoose={setChosen} />;
 }
 
 export const Default: Example = {

@@ -614,6 +614,8 @@ describe("Home's wall: the place a tap leaves from wins (5.2b)", () => {
     expect(leavesTheWall({ ...plain, target: link({ href: "/listings/1", download: "" }) })).toBe(false);
     expect(leavesTheWall({ ...plain, target: link({ href: "https://elsewhere.example/part" }) })).toBe(false);
     expect(leavesTheWall({ ...plain, target: document.createElement("button") })).toBe(false);
+    // One of Home's own choices (a way to widen, at the wall's end) is answered in place.
+    expect(leavesTheWall({ ...plain, target: link({ href: `${window.location.pathname}?cat=engine` }) })).toBe(false);
   });
 });
 
@@ -978,7 +980,7 @@ describe("a part on the wall lights its kind, whichever page it came on (H-15)",
       ),
     );
   const off = (name: string) =>
-    [...host.querySelectorAll('[aria-label^="Wh"] button')].find((b) => b.textContent?.includes(name))!.getAttribute("aria-disabled") === "true";
+    [...host.querySelectorAll('[aria-label^="Wh"] a')].find((b) => b.textContent?.includes(name))!.getAttribute("aria-disabled") === "true";
   const readOn = async (cards: ListingCardData[]) => {
     loadMoreWall.mockResolvedValueOnce({ ok: true, cards, cursor: "next-2", incomplete: false });
     await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Show more"))!.click());
