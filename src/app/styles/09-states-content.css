@@ -2592,7 +2592,7 @@
   .carband__who:active {
     scale: 0.97;
   }
-  .carband__who[aria-pressed="true"] {
+  .carband__who[aria-current="true"] {
     color: var(--ink);
   }
   .carband__name {
@@ -2612,7 +2612,7 @@
       filter var(--t-fade) var(--ease-fade),
       opacity var(--t-fade) var(--ease-fade);
   }
-  .carband__who[aria-pressed="true"] .carband__img img {
+  .carband__who[aria-current="true"] .carband__img img {
     filter: none;
     opacity: 1;
   }
