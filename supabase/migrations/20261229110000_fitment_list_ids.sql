@@ -28,7 +28,7 @@ begin
   return new;
 end;
 $$;
-revoke all on function public.tie_fitment_to_list() from public, anon, authenticated;
+revoke all on function public.tie_fitment_to_list() from public, anon, authenticated, service_role;
 
 create trigger listing_fitments_tie_to_list
   before insert or update of make, model, catalog_make_id, catalog_model_id on public.listing_fitments
@@ -45,5 +45,7 @@ join public.catalog_models mo on mo.make_id = m.id
 where lower(m.name) = lower(f.make) and lower(mo.name) = lower(f.model);
 alter table public.listing_fitments enable trigger user;
 
--- For the foreign keys, and for reads that go by the ids later.
+-- For the model's foreign key, and for reads that go by the ids later. The
+-- make's has none: the list is never deleted from, and no read goes by a make
+-- alone (foreign_key_index_guard.sql).
 create index listing_fitments_catalog_model_idx on public.listing_fitments (catalog_model_id);
