@@ -11,6 +11,7 @@ import {
   cleanupE2eUsers,
   enableSellerPayouts,
   expectPressReaches,
+  live,
   makeUser,
   publishListing,
   signIn,
@@ -268,7 +269,7 @@ test.describe.serial("discovery + marketplace remediation", () => {
 
       // H-15: a kind is one tap, and the address keeps it.
       const kinds = page.getByRole("group", { name: "What kind of part" });
-      await kinds.getByRole("button").nth(1).click();
+      await kinds.getByRole("link").nth(1).click();
       await expect(page).toHaveURL(/\/home\?cat=[a-z0-9-]+$/);
       // H-18: Back undoes the step before it leaves the page.
       await page.goBack();
@@ -915,7 +916,7 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
             if (width < 768 && !shot.scrolled) {
               const start = await page
                 .getByRole("group", { name: "What kind of part" })
-                .getByRole("button")
+                .getByRole("link")
                 .first()
                 .evaluate((el) => el.getBoundingClientRect().left);
               expect(
@@ -1189,6 +1190,7 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
           const wall = page.getByRole("list", { name: "Parts for sale" });
           await expect(wall.getByRole("listitem").first()).toBeVisible();
           await page.waitForLoadState("load");
+          await live(page);
           await expectWallInPlace(page, `before the tap at ${width}`);
           const keys = () =>
             wall.evaluate((list) =>
@@ -1202,7 +1204,7 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
           await kinds.evaluate((group) => {
             (group as unknown as { __before: boolean }).__before = true;
           });
-          await kinds.getByRole("button", { name: /Performance/ }).click();
+          await kinds.getByRole("link", { name: /Performance/ }).click();
           // The new wall is drawn: hold every movement on it where it is.
           const moving = await page.waitForFunction(
             (was) => {
@@ -1427,6 +1429,7 @@ test("home wall: taps build on each other, and Back from a part keeps your place
 
     await test.step("a second tap builds on the first while the first is still loading", async () => {
       await page.goto("/home");
+      await live(page);
       const carName = `2018 Backmake ${stamp} Backmodel ${stamp}`;
       // Hold the server's answer to the first tap until the second is made.
       let release: () => void = () => {};
@@ -1441,25 +1444,25 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         await route.continue().catch(() => {});
       });
       const band = page.getByRole("group", { name: "Whose parts to show" });
-      await band.getByRole("button", { name: carName }).click();
+      await band.getByRole("link", { name: carName }).click();
       await expect(
-        band.getByRole("button", { name: carName }),
+        band.getByRole("link", { name: carName }),
         "the car is chosen at once",
-      ).toHaveAttribute("aria-pressed", "true");
+      ).toHaveAttribute("aria-current", "true");
       // The heading keeps its words until the server has answered the last
       // tap: it changes once, never to the wanted words first (round 9).
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(
         "Parts for sale, yours first",
       );
       const kinds = page.getByRole("group", { name: "What kind of part" });
-      await kinds.getByRole("button", { name: "Engine" }).click();
+      await kinds.getByRole("link", { name: "Engine" }).click();
       await expect(
-        kinds.getByRole("button", { name: "Engine" }),
-      ).toHaveAttribute("aria-pressed", "true");
+        kinds.getByRole("link", { name: "Engine" }),
+      ).toHaveAttribute("aria-current", "true");
       await expect(
-        band.getByRole("button", { name: carName }),
+        band.getByRole("link", { name: carName }),
         "the car stays chosen",
-      ).toHaveAttribute("aria-pressed", "true");
+      ).toHaveAttribute("aria-current", "true");
       release();
       await expect(page).toHaveURL(
         (url) =>
@@ -1478,11 +1481,12 @@ test("home wall: taps build on each other, and Back from a part keeps your place
     await test.step("with reduced movement, a tap draws the new wall without moving anything (5.2c)", async () => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/home");
+      await live(page);
       const wall = page.getByRole("list", { name: "Parts for sale" });
       await expect(wall.getByRole("listitem").first()).toBeVisible();
       await page
         .getByRole("group", { name: "What kind of part" })
-        .getByRole("button", { name: "Engine" })
+        .getByRole("link", { name: "Engine" })
         .click();
       await expect(page).toHaveURL(/cat=engine/);
       await expect(page.getByRole("heading", { level: 1 })).toContainText(
@@ -1680,7 +1684,7 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         expect(left > viewport * 1.5, far ? "far down the wall" : "near Home's top").toBe(far);
         await page
           .getByRole("group", { name: "What kind of part" })
-          .getByRole("button")
+          .getByRole("link")
           .nth(1)
           .click();
         await expect(page).toHaveURL(/\/home\?cat=[a-z0-9-]+$/);
@@ -1698,6 +1702,7 @@ test("home wall: taps build on each other, and Back from a part keeps your place
 
     await test.step("a kind chosen answers at once with the parts on screen, before the server does (plan: narrows in place)", async () => {
       await page.goto("/home");
+      await live(page);
       const wall = page.getByRole("list", { name: "Parts for sale" });
       await expect(wall.getByRole("listitem")).toHaveCount(24);
       // The server's answer is held back until the preview has been seen.
@@ -1711,7 +1716,7 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       try {
         await page
           .getByRole("group", { name: "What kind of part" })
-          .getByRole("button", { name: "Engine", exact: true })
+          .getByRole("link", { name: "Engine", exact: true })
           .click();
         const preview = page.locator("[data-preview]");
         await expect(preview, "the parts Home has show before the server answers").toBeVisible();
@@ -1742,12 +1747,13 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       await page.goto("/home");
       const wall = page.getByRole("list", { name: "Parts for sale" });
       await expect(wall.getByRole("listitem")).toHaveCount(24);
+      await live(page);
       const target = wall.getByRole("listitem").nth(6);
       const title = ((await target.getByRole("heading").textContent()) ?? "").trim();
       await target.scrollIntoViewIfNeeded();
       await settled();
       const top = await target.evaluate((el) => Math.round(el.getBoundingClientRect().top));
-      const kinds = page.getByRole("group", { name: "What kind of part" }).getByRole("button");
+      const kinds = page.getByRole("group", { name: "What kind of part" }).getByRole("link");
       // Hold the server's answer to the first kind until after the second is made.
       let release: () => void = () => {};
       const held = new Promise<void>((done) => (release = done));
@@ -1936,7 +1942,7 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       await expect(
         page
           .getByRole("group", { name: "Whose parts to show" })
-          .getByRole("button"),
+          .getByRole("link"),
       ).toHaveCount(8);
       await page.mouse.wheel(0, 700);
       const whose = page.getByRole("button", { name: /whose parts/i });

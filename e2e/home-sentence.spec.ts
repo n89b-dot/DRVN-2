@@ -5,7 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import { CATEGORIES } from "../src/lib/marketplace/taxonomy";
 import { assertIsolatedTestTarget } from "../tests/support/test-target";
-import { expectSettledWithin } from "./helpers";
+import { expectSettledWithin, live } from "./helpers";
 
 /**
  * Home's sentence (round 9). A tap changes it once, when the server has
@@ -129,7 +129,7 @@ test.afterAll(async () => {
  *  minutes from one address, and this file's tests in three engines would
  *  ask for more. */
 let session: Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
-async function signedIn(browser: Browser, baseURL: string, width: number, motion = false) {
+async function signedIn(browser: Browser, baseURL: string, width: number, motion = false, wait = true) {
   if (!session) {
     const login = await browser.newContext({ baseURL });
     try {
@@ -147,35 +147,12 @@ async function signedIn(browser: Browser, baseURL: string, width: number, motion
   const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, storageState: session, ...(motion ? { reducedMotion: "no-preference" as const } : {}) });
   const page = await context.newPage();
   await page.goto("/home");
-  // Hides the gap in which a tap is lost: see live().
-  await live(page);
+  // These tests are of what a tap does once the page answers it in place.
+  if (wait) await live(page);
   return { context, page };
 }
 
 const band = (page: Page) => page.getByRole("group", { name: "Whose parts to show" });
-
-/**
- * Waits until the wall takes a tap. This hides a real limit of the page, so
- * nothing in this file shows that the limit is gone: Home is drawn, words and
- * all, before its buttons work, and a tap in that gap is lost, not kept for
- * later. Measured 19 December 2026 on a production build on a fast Mac: the
- * buttons work 264 to 410ms after the load event, and every real click at the
- * load event was lost (WebKit 15 of 15, Chromium 10 of 10, Firefox 10 of 10).
- * A phone was not measured. It waits because these tests are about what a tap
- * does once it is taken; without it they fail now and then on a slow machine.
- *
- * The band's arrow keys work from the same moment its buttons do, and change
- * nothing.
- */
-async function live(page: Page) {
-  const choices = band(page).getByRole("button");
-  await expect(async () => {
-    await choices.first().focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(choices.nth(1)).toBeFocused({ timeout: 250 });
-  }, "the band answers").toPass({ timeout: 20_000 });
-  await choices.nth(1).blur();
-}
 
 /** Where the band sits on the page, as laid out: a slide in progress (a
  *  transform) does not count, only where it has been put. */
@@ -247,8 +224,8 @@ type Tap = { where: "whose" | "kind" | "clear"; name: string | RegExp; final: Re
  *  nothing in the head is moving. */
 async function tap(page: Page, { where, name }: Tap, final: RegExp) {
   await record(page);
-  if (where === "clear") await page.getByRole("button", { name: "Clear", exact: true }).click();
-  else await (where === "whose" ? band(page) : kinds(page)).getByRole("button", { name, exact: typeof name === "string" }).click();
+  if (where === "clear") await page.getByRole("link", { name: "Clear", exact: true }).click();
+  else await (where === "whose" ? band(page) : kinds(page)).getByRole("link", { name, exact: typeof name === "string" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(final);
   await settled(page);
   // A few frames more, so a late second change would be seen.
@@ -315,6 +292,158 @@ for (const width of [360, 390, 430, 768, 1440]) {
   });
 }
 
+/**
+ * Home is drawn, words and all, before its script is ready. Its choices are
+ * links, so a tap in that gap opens the address as a page. (While they were
+ * buttons it was lost: every real click at the load event, in all three
+ * engines, 19 December 2026.) None of these waits for the page to be live.
+ */
+const EARLY = [
+  { what: "a car", from: "/home", tap: (page: Page) => band(page).getByRole("link", { name: long, exact: true }), to: `/home?whose=car%3Agenesis-${stamp}`, says: long },
+  { what: "a category", from: "/home", tap: (page: Page) => kinds(page).getByRole("link", { name: kindName(KINDS[1]) }), to: "/home?cat=engine", says: "Engine" },
+  { what: "Clear", from: "/home?cat=engine", tap: (page: Page) => page.getByRole("link", { name: "Clear", exact: true }), to: "/home", says: "" },
+];
+const scripts = (url: URL) => url.pathname.startsWith("/_next/static/") && url.pathname.endsWith(".js");
+
+/** Holds what `which` matches until `release`. */
+async function hold(page: Page, which: (url: URL) => boolean) {
+  let release: () => void = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  let asked = 0;
+  await page.route(which, async (route) => {
+    asked += 1;
+    await held;
+    await route.continue().catch(() => {});
+  });
+  return { release, asked: () => asked };
+}
+
+for (const early of EARLY) {
+  test(`${early.what} tapped as the page loads is taken, and Back undoes it`, async ({ browser }, testInfo) => {
+    const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+    const { context, page } = await signedIn(browser, baseURL, 390, false, false);
+    try {
+      const taken = async (how: string) => {
+        await expect(page, `${how}: the tap is taken`).toHaveURL(early.to);
+        const heading = page.getByRole("heading", { level: 1 });
+        if (early.says) await expect(heading, how).toContainText(early.says);
+        else await expect(heading, how).not.toContainText("Engine");
+      };
+      // At the load event, whichever answers it.
+      await page.goto(early.from, { waitUntil: "load" });
+      await early.tap(page).click();
+      await taken("at the load event");
+
+      // With the page's scripts held back, so only the link can answer.
+      await page.goto("/cart");
+      const script = await hold(page, scripts);
+      await page.goto(early.from, { waitUntil: "commit" });
+      await early.tap(page).click({ noWaitAfter: true });
+      await taken("with no script yet");
+      script.release();
+      await live(page);
+      await page.goBack();
+      await expect(page, "one Back undoes it").toHaveURL(early.from);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+/**
+ * The gap between the two: the page's scripts are down but have not run. A
+ * tap then opens its page, and the script still comes alive under it. (With
+ * a script still on its way, WebKit and Firefox drop it at the tap, so the
+ * page never comes alive and the next tap is a link too.) The bundler's
+ * runtime, without which no other script runs, comes last, and makes the
+ * first tap as it starts. What the page asks for later, as it comes alive, is
+ * down first too, as in a browser that has been here before: WebKit drops a
+ * piece still on its way at the tap, and that page then has no second tap to
+ * take. The taps are made from inside the page: Chromium
+ * holds up what is asked from outside while another page is on its way.
+ */
+test("an early tap still loading its page gives way to the next tap: the last one wins", async ({ browser }, testInfo) => {
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const { context, page } = await signedIn(browser, baseURL, 390, false, false);
+  try {
+    await live(page);
+    const known = await page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => /\/_next\/static\/.*\.js$/.test(name)));
+    await page.goto("/cart");
+    const car = `/home?whose=car%3Agenesis-${stamp}`;
+    // The first tap's page is held until the second tap is made.
+    const first = await hold(page, (url) => url.pathname + url.search === car);
+    let start: () => void = () => {};
+    const others = new Promise<void>((done) => (start = done));
+    const runtime = (url: URL) => scripts(url) && url.pathname.includes("turbopack");
+    const taps = (address: string) => {
+      const choice = (group: string, href: string) => document.querySelector<HTMLElement>(`[aria-label="${group}"] a[href="${href}"]`)!;
+      choice("Whose parts to show", address).click();
+      const [one, two] = document.querySelectorAll<HTMLElement>('[aria-label="Whose parts to show"] a');
+      const again = setInterval(() => {
+        // As live() asks: the band's arrow keys answer once its taps do.
+        one.focus();
+        one.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        if (document.activeElement !== two) return;
+        clearInterval(again);
+        choice("What kind of part", "/home?cat=engine").click();
+      }, 50);
+    };
+    await page.route(runtime, async (route) => {
+      await others;
+      const response = await route.fetch();
+      await route.fulfill({ response, body: `(${taps})(${JSON.stringify(car)});\n${await response.text()}` });
+    }, { times: 1 });
+    await page.goto("/home", { waitUntil: "commit" });
+    await expect(kinds(page).getByRole("link", { name: kindName(KINDS[1]) })).toBeVisible();
+    await page.evaluate((sources) => {
+      const { nonce } = document.querySelector("script[nonce]") as HTMLScriptElement;
+      const drawn = new Set([...document.querySelectorAll<HTMLScriptElement>("script[src]")].map((script) => script.src));
+      for (const src of sources.filter((source) => !drawn.has(source))) document.head.append(Object.assign(document.createElement("script"), { src, nonce }));
+    }, known);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const here = new Set(performance.getEntriesByType("resource").map((entry) => entry.name));
+          return [...document.querySelectorAll<HTMLScriptElement>("script[src]")].filter((script) => !script.noModule && !here.has(script.src)).map((script) => script.src.includes("turbopack"));
+        }), "every script but the runtime is down")
+      .toEqual([true]);
+    start();
+    await expect.poll(first.asked, "the early tap's page is asked for").toBe(1);
+    await expect(page, "the second tap is taken").toHaveURL("/home?cat=engine");
+    first.release();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Engine");
+    // Long enough for the first page to land over it, were it still coming.
+    await page.waitForTimeout(1_500);
+    await expect(page, "the first tap's page never lands").toHaveURL("/home?cat=engine");
+    await expect(kinds(page).getByRole("link", { name: kindName(KINDS[1]) })).toHaveAttribute("aria-current", "true");
+  } finally {
+    await context.close();
+  }
+});
+
+test("no choice is read ahead: not in view, under the pointer, focused or touched", async ({ browser }, testInfo) => {
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const { context, page } = await signedIn(browser, baseURL, 390);
+  try {
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname === "/home") asked.push(url.pathname + url.search);
+    });
+    for (const link of [...(await band(page).getByRole("link").all()), ...(await kinds(page).getByRole("link").all())]) {
+      await link.scrollIntoViewIfNeeded();
+      await link.hover();
+      await link.focus();
+      await link.evaluate((el) => void el.dispatchEvent(new Event("touchstart", { bubbles: true })));
+    }
+    // A read ahead is sent within a frame or two of any of these.
+    await page.waitForTimeout(500);
+    expect(asked).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
 test("a kind the shop has none of is dimmed and does nothing, by pointer or keyboard; one it has can be pressed, with a car chosen too (H-15)", async ({ browser }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
   // This file lists a part in every category. The part type no test lists:
@@ -327,25 +456,25 @@ test("a kind the shop has none of is dimmed and does nothing, by pointer or keyb
   expect(listed.count, `no test may list a ${none.name} part: this one needs a part type the shop has none of`).toBe(0);
   const { context, page } = await signedIn(browser, baseURL, 390);
   try {
-    const pill = (kind: (typeof KINDS)[number]) => kinds(page).getByRole("button", { name: kindName(kind) });
+    const pill = (kind: (typeof KINDS)[number]) => kinds(page).getByRole("link", { name: kindName(kind) });
     const types = page.getByRole("group", { name: "Which Engine part" });
-    const empty = types.getByRole("button", { name: none.name });
-    await band(page).getByRole("button", { name: long, exact: true }).click();
+    const empty = types.getByRole("link", { name: none.name });
+    await band(page).getByRole("link", { name: long, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(new RegExp(`^1 part for your ${escape(long)}$`));
     await pill(KINDS[1]).click();
     const chosen = /\/home\?whose=car[^&]*&cat=engine$/;
     await expect(page).toHaveURL(chosen);
     await expect(empty, "the shop has none").toBeDisabled();
-    // It is still reached by keyboard, where pressing it does nothing.
+    // It is still reached by keyboard, where pressing it does nothing. Enter
+    // is a link's key; Space scrolls the page, as on any link.
     await empty.focus();
     await expect(empty).toBeFocused();
     await page.keyboard.press("Enter");
-    await page.keyboard.press("Space");
     await empty.click({ force: true });
-    await expect(empty).toHaveAttribute("aria-pressed", "false");
+    await expect(empty).not.toHaveAttribute("aria-current", "true");
     await expect(page).toHaveURL(chosen);
     // What the shop has is lit, though this car has only Engine internals.
-    const last = types.getByRole("button", { name: "OEM parts" });
+    const last = types.getByRole("link", { name: "OEM parts" });
     await expect(last, "the shop has one, for another car").toBeEnabled();
     for (const kind of KINDS) await expect(pill(kind), `the shop has ${kind.label}`).toBeEnabled();
     // And it can be pressed: the wall says this car has none, with no figure.
@@ -353,7 +482,7 @@ test("a kind the shop has none of is dimmed and does nothing, by pointer or keyb
     await expect(page).toHaveURL(/\/home\?whose=car[^&]*&cat=wheels-tires$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(new RegExp(`^No Wheel parts for your ${escape(long)}`));
     // The same on All parts.
-    await band(page).getByRole("button", { name: "All parts", exact: true }).click();
+    await band(page).getByRole("link", { name: "All parts", exact: true }).click();
     await pill(KINDS[1]).click();
     await expect(empty).toBeDisabled();
   } finally {
@@ -380,9 +509,9 @@ test("several quick taps end in one change, to the last (round 9)", async ({ bro
     });
     await record(page);
     for (const name of [short, long, "Following"]) {
-      const button = band(page).getByRole("button", { name, exact: true });
+      const button = band(page).getByRole("link", { name, exact: true });
       await button.click();
-      await expect(button, "chosen at once").toHaveAttribute("aria-pressed", "true");
+      await expect(button, "chosen at once").toHaveAttribute("aria-current", "true");
     }
     await expect(page.getByRole("heading", { level: 1 }), "the words wait for the server").toHaveText("Parts for sale, yours first");
     release();
@@ -455,8 +584,8 @@ for (const width of [390, 1440]) {
       await settled(page);
       // Two quick taps: the rise that is seen is the last one's, whole.
       await recordRise(page);
-      await kinds(page).getByRole("button", { name: kindName(KINDS[0]) }).click();
-      await kinds(page).getByRole("button", { name: kindName(KINDS[1]) }).click();
+      await kinds(page).getByRole("link", { name: kindName(KINDS[0]) }).click();
+      await kinds(page).getByRole("link", { name: kindName(KINDS[1]) }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Engine parts for sale/);
       // The last words' rise starts 8px low and unseen, and runs its whole
       // 360ms: the old words, gone at 200ms, do not end it.
@@ -551,7 +680,7 @@ for (const width of [360, 390, 1440]) {
       for (const car of [{ slug: `genesis-${stamp}`, name: long }, ...longer.map((c) => ({ slug: c.slug, name: `${c.year} ${c.make} ${c.model}` }))]) {
         await page.goto(`/home?${new URLSearchParams({ whose: `car:${car.slug}`, cat: "performance" })}`);
         await expect(page.getByRole("heading", { level: 1 })).toContainText(car.name);
-        await expect(page.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
+        await expect(page.getByRole("link", { name: "Clear", exact: true })).toBeVisible();
         await settled(page);
         const at = await clearAt(page);
         const what = `${car.name} at ${width} (${at.size})`;
@@ -615,11 +744,11 @@ for (const width of [390, 768, 901, 1440]) {
     const { context, page } = await signedIn(browser, baseURL, width);
     try {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale, yours first");
-      await kinds(page).getByRole("button", { name: kindName(KINDS[1]) }).click();
+      await kinds(page).getByRole("link", { name: kindName(KINDS[1]) }).click();
       const parts = page.getByRole("group", { name: "Which Engine part" });
       await expect(parts).toBeVisible();
       for (const row of [kinds(page), parts]) {
-        const pills = row.getByRole("button");
+        const pills = row.getByRole("link");
         for (const pill of [pills.first(), pills.last()]) {
           await keyboardFocus(page, pill);
           await expect.poll(() => ringCut(page), `${await pill.textContent()} at ${width}`).toEqual([]);
