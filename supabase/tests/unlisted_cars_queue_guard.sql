@@ -146,6 +146,8 @@ begin
      is distinct from array['car_list.left', 'car_list.added', 'car_list.tied'] then
     raise exception 'FAIL 8: the audit log does not hold each decision';
   end if;
+
+  raise notice 'all unlisted cars queue checks passed';
 end $$;
 
 rollback;
