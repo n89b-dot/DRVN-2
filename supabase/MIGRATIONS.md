@@ -57,7 +57,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 | File | Applied to |
 | --- | --- |
-| `20261230100000_car_list_us.sql` | not applied |
+| `20261230100000_car_list_us.sql` | shared-dev 2026-12-20; staging 2026-12-20 |
 
 ## December 29 — the second list of cars is dropped
 
