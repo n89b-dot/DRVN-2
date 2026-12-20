@@ -65,6 +65,7 @@ CREATE INDEX cars_public_created_idx ON public.cars USING btree (created_at DESC
 CREATE INDEX cars_public_feed_idx ON public.cars USING btree (created_at DESC, id DESC) WHERE is_public;
 CREATE INDEX cars_search_doc_trgm_idx ON public.cars USING gin (public.car_search_doc(make, model, year, tags, about) public.gin_trgm_ops) WHERE is_public;
 CREATE INDEX cars_title_trgm_idx ON public.cars USING gin (public.car_title(year, make, model) public.gin_trgm_ops);
+CREATE INDEX cars_unlisted_idx ON public.cars USING btree (make_key, model_key) WHERE (catalog_model_id IS NULL);
 
 -- Grants
 grant delete, insert, update on table public.cars to anon;

@@ -36,6 +36,7 @@ const LINKS: ConsoleRoute[] = [
   { href: "/admin/payments", label: "Payments", icon: "card", waits: "money" },
   { href: "/admin/agent", label: "Agent", icon: "gauge" },
   { href: "/admin/products", label: "Products", icon: "box", waits: "products" },
+  { href: "/admin/cars", label: "Cars", icon: "garage", waits: "cars" },
   { href: "/admin/audit", label: "Audit", icon: "book" },
   { href: "/admin/settings", label: "Settings", icon: "settings" },
 ];

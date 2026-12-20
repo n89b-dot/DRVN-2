@@ -96,7 +96,7 @@ afterEach(() => {
 async function draw(status: string = "draft") {
   await act(async () => {
     root = createRoot(host);
-    root.render(<SellForm cars={[]} makes={[]} userId={USER} listing={{ ...DRAFT, status }} />);
+    root.render(<SellForm cars={[]} userId={USER} listing={{ ...DRAFT, status }} />);
   });
 }
 

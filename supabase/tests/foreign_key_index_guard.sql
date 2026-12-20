@@ -19,6 +19,7 @@ declare
   allowed jsonb := jsonb_build_object(
     'cars.catalog_make_id', 'reference catalogue, never deleted; public reads use cars_catalog_make_idx',
     'cars.catalog_model_id', 'reference catalogue, never deleted; public reads use cars_catalog_model_idx',
+    'listing_fitments.catalog_make_id', 'reference catalogue, never deleted; reads by the list use listing_fitments_catalog_model_idx',
     'product_fitments.catalog_model_id', 'reference catalogue, never deleted; reads use product_fitments_vehicle_idx',
     'product_fitments.generation_id,catalog_model_id', 'reference catalogue, never deleted; reads use product_fitments_vehicle_idx',
     'agent_spend_limits.changed_by', 'one-row settings table',

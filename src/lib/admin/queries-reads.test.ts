@@ -97,7 +97,15 @@ describe("getNavCounts", () => {
     state.tables.payment_recoveries = { count: 1, error: null };
     state.tables.transfer_intents = { count: null, error: { message: "timeout" } };
     state.tables.product_identity_reviews = { count: 4, error: null };
-    await expect(getNavCounts()).resolves.toEqual({ disputes: 3, reports: null, money: null, products: 4 });
+    state.rpc.mockResolvedValue({ data: [{ total: 6 }], error: null });
+    await expect(getNavCounts()).resolves.toEqual({ disputes: 3, reports: null, money: null, products: 4, cars: 6 });
+  });
+
+  it("says none wait when no typed car does, and nothing when that can't be read", async () => {
+    state.rpc.mockResolvedValue({ data: [], error: null });
+    expect((await getNavCounts()).cars).toBe(0);
+    state.rpc.mockResolvedValue({ data: null, error: { message: "timeout" } });
+    expect((await getNavCounts()).cars).toBeNull();
   });
 
   it("counts the money Payments says is stuck: recoveries, transfers, credit payouts given up on and failed refunds (7.3b)", async () => {

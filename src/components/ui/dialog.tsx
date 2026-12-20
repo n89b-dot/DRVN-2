@@ -24,7 +24,7 @@ export function Dialog({ open, onClose, label, children, className = "", align =
   }, [open]);
 
   return <dialog ref={modalRef} aria-label={label} tabIndex={-1}
-    className={open ? `sheetwrap is-open ${align === "center" ? "!items-center" : ""}` : "hidden"}
+    className={open ? `sheetwrap is-open ${align === "center" ? "sheetwrap--center" : ""}` : "hidden"}
     style={{ border: 0, margin: 0, maxWidth: "none", maxHeight: "none", width: "100%", height: "100%", padding: 0 }}
     onKeyDown={(event) => {
       const dialog = modalRef.current;

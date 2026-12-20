@@ -141,7 +141,7 @@ export function BottomSheet({
     if (!panel) return;
     lockModal(panel);
     document.addEventListener("keydown", handleKeyDown);
-    // Focus the panel itself, not its first field — a combo field opens its
+    // Focus the panel itself, not its first field — a search field opens its
     // option list on focus, so field-first focus dropped a list over the
     // sheet the moment it opened. The dialog receives focus; Tab reaches
     // the first field.

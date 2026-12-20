@@ -21,7 +21,7 @@ export function GarageCarCard({
 }: {
   sheet: GarageSheet;
   /** Parts listed for the car, from `countPartsForCars`; missing when it
-   *  wasn't counted (the read failed, or the car isn't in the catalogue). */
+   *  wasn't counted (the read failed, or the car isn't listed). */
   count?: number | null;
   /** The first card's photo loads first. */
   eager?: boolean;
@@ -62,11 +62,11 @@ export function GarageCarCard({
             </Link>
           </p>
         ) : (
-          // A car the catalogue doesn't know: nothing is matched to it, so
+          // A car that isn't listed: nothing is matched to it, so
           // nothing is counted, and the line says what to fix.
           <p className="gcard__listed">
-            Not in the catalogue, so no part is matched to it ·{" "}
-            <Link href={`/garage/${sheet.id}/edit`}>Check its make and model →</Link>
+            It isn&apos;t in DRVN&apos;s list of cars, so no part is matched to it ·{" "}
+            <Link href={`/garage/${sheet.id}/edit`}>Check the car →</Link>
           </p>
         )}
         <div className="gcard__actions">

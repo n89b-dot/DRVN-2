@@ -82,21 +82,11 @@
     cursor: grabbing;
   }
 
-  /* ComboField — the searchable single-select (combo-field.tsx). The input
-     is a plain `.ctl`; the popover is a tile floated off its bottom edge,
-     drawn with the sheet's own materials (tile ground, soft rules, mono
-     options) rather than browser chrome. */
+  /* A search field's suggestions (search-suggest.tsx): a tile floated off
+     the field's bottom edge, its options as rows. */
   .combo {
     position: relative;
     max-width: 320px;
-  }
-  /* A combo that fills its row (ComboField `wide`): it and its menu are as
-     wide as the fields around them. */
-  .combo--wide {
-    max-width: none;
-  }
-  .combo .ctl {
-    max-width: none;
   }
   /* A menu floats, so it is the one block with a shadow (DESIGN.md). */
   .combo__pop {
@@ -109,12 +99,6 @@
     border-radius: var(--radius-photo);
     box-shadow: var(--shadow-float);
     overflow: hidden;
-  }
-  /* Nothing to choose: the words stand under the field, in the page, so
-     they cover nothing below it. */
-  .combo__pop--flow {
-    position: static;
-    margin-top: 8px;
   }
   .combo__list {
     list-style: none;
@@ -138,10 +122,6 @@
   .combo__opt.is-active {
     background: var(--canvas-3);
   }
-  .combo__opt.is-selected {
-    color: var(--ink);
-    font-weight: 600;
-  }
   .combo__optnote {
     font-size: var(--text-label-11);
     color: var(--ink-3);
@@ -151,10 +131,6 @@
     font-size: var(--text-small);
     color: var(--ink-3);
     padding: 12px;
-  }
-  .combo__foot {
-    border-top: 1px solid var(--hair);
-    padding: 8px 12px;
   }
   /* CarPicker — which car (car-picker.tsx). The field is a box like any
      other, holding the chosen make and model as black pills beside the words

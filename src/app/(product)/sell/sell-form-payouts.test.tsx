@@ -25,7 +25,7 @@ const { SellForm } = await import("./sell-form");
 
 function render(canPublish: boolean) {
   return renderToStaticMarkup(
-    <SellForm cars={[]} makes={[]} userId="00000000-0000-4000-8000-000000000001" canPublish={canPublish} />
+    <SellForm cars={[]} userId="00000000-0000-4000-8000-000000000001" canPublish={canPublish} />
   );
 }
 

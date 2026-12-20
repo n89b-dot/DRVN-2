@@ -49,6 +49,42 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 29 — cars the list doesn't have, for staff to decide
+
+`20261229120000_unlisted_cars_queue.sql`. The console's Cars page reads `unlisted_cars()`: every garage car and fitment row with no `catalog_model_id`, gathered by its words. `resolve_unlisted_car()` names one, adding the make or model the list lacks and tying every row that says it, or leaves it as typed in a new internal table, `unlisted_cars_left`. Staff with a fresh step-up only; each decision is in the audit log under a new subject type, `car_list`. Two partial indexes hold only the rows that aren't listed. No row changes when it is applied.
+
+**Order with the app:** migration first. Before it, the console's menu shows that the count couldn't be read, and the Cars page says the cars couldn't be read. It needs `20261229110000` before it.
+
+| File | Applied to |
+| --- | --- |
+| `20261229120000_unlisted_cars_queue.sql` | not applied |
+
+## December 29 — what a part fits, tied to the list of cars
+
+`20261229110000_fitment_list_ids.sql`. Adds two nullable columns to `listing_fitments`, `catalog_make_id` and `catalog_model_id`, and a trigger that fills them from the row's own words on every write: the one make and model of the list with exactly that name, in any capitals, or nothing. Ids a caller sends are replaced, so a row's ids and words can't disagree. The rows already there are tied by the same rule, in the same migration. No word changes, so the Marketplace, Home and search answer as before.
+
+The two writes that save a listing (`save_listing_creation`, `update_listing_atomic`) are unchanged: the trigger covers them.
+
+**Order with the app:** migration first. The page that edits a listing reads the two columns; before the migration it can't open. The app before this change is not affected.
+
+| File | Applied to |
+| --- | --- |
+| `20261229110000_fitment_list_ids.sql` | not applied |
+
+## December 29 — the list of cars, cleaned and filled in
+
+`20261229100000_catalog_gaps.sql`. Adds one column to `catalog_models`, `hidden` (the car picker leaves the row out). Then, by name: adds 9 makes and 193 models, adds other names people type to 110 models, fixes the capitals of 135 models and 2 makes, hides 1,171 rows that aren't a car's name, and gives the new popular ones their places. Deletes nothing.
+
+**What changes for people:** a part listed for a plain model is not shown as fitting its performance model, nor the other way round: a Focus RS is a car of its own. A seller whose part fits both names both.
+
+A name only ever changes to the same letters in other capitals. `supabase/tests/catalog_gaps_guard.sql` shows that the Marketplace's read, Home's two reads and the match by typed name answer the same before and after such a change, and for a hidden row.
+
+**Order with the app:** migration first. The picker's routes read `hidden`; before the migration they fail, and the picker says the list of cars couldn't be loaded. The app before this change is not affected by the migration.
+
+| File | Applied to |
+| --- | --- |
+| `20261229100000_catalog_gaps.sql` | not applied |
+
 ## December 29 — what the car picker shows first
 
 `20261229090000_car_picker_order.sql`. Adds one nullable column, `picker_order`, to `catalog_makes` and to `catalog_models`, each with a check that a place is a positive number, and fills them by name: 16 makes, and a short list of models for each of 84 makes. Adds no row, renames nothing, and nothing that matches a car to a part reads it.
@@ -59,7 +95,7 @@ The catalogue holds about 4,900 models, and a make's whole list is too long to r
 
 | File | Applied to |
 | --- | --- |
-| `20261229090000_car_picker_order.sql` | not applied |
+| `20261229090000_car_picker_order.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
 
 ## December 28 — a profile no longer has a bio
 

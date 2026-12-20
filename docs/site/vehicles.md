@@ -1,6 +1,6 @@
 # Vehicle identity & fitment
 
-> The vehicle catalog, the Add Car flows, and how fitment stays lightweight.
+> The vehicle catalog, the car picker, and how fitment stays lightweight.
 > Code: `src/lib/vehicles/`, `supabase/migrations/0041`, `0025`, `20261020100000` (generations), `20261020110000`–`140000` (part keys, products, fitment evidence, comparables).
 
 ## The canonical model
@@ -182,7 +182,7 @@ probe at any volume (2M-part timings in `docs/performance/query-plans.md`).
 
 | Source | Role | License |
 | --- | --- | --- |
-| NHTSA vPIC (`src/lib/vehicles/vpic.ts`) | VIN decoding; US make/model cache (`vehicle_makes`/`vehicle_models`, feeding the sell fitment datalists) | US public data, keyless API |
+| NHTSA vPIC (`src/lib/vehicles/vpic.ts`) | VIN decoding, and nothing else | US public data, keyless API |
 | [VehiclesDB](https://vehiclesdb.com) (`scripts/import-vehiclesdb.mjs`, pinned release in `scripts/lib/vehicle-catalog.mjs`) | Global make/model breadth (277 car makes / ~4,900 models from 14 countries' registers), aliases ("Rabbit" ↔ Golf), popularity deciles | CC-BY 4.0 — **attribution required**: "Vehicle data by VehiclesDB" with a link, shown in the Add Car dialog foot and here |
 
 Refresh: re-run the import script (pure upserts, safe anytime).
@@ -191,8 +191,8 @@ Refresh: re-run the import script (pure upserts, safe anytime).
 
 `CarPicker` (`src/components/commerce/car-picker.tsx`) is the one way to say
 which car ([decision](../decisions/one-car-picker.md)). The Marketplace's
-vehicle and the front door use it; Garage and a listing's fitment still have
-their own fields until they move to it.
+vehicle, the front door, sign-up, the Garage and a listing's fitment all use
+it.
 
 It reads three public, cached routes, all answered from one copy of the list
 held in memory (`src/lib/vehicles/catalog.ts`):
@@ -207,26 +207,57 @@ held in memory (`src/lib/vehicles/catalog.ts`):
   `catalog_models`, written by hand in a migration
   (`20261229090000_car_picker_order.sql`). A make where no model has a place
   shows its whole list.
+- **What is left out** is data too: `hidden` on `catalog_models` marks a row
+  that isn't a name to choose a car by (a motorhome, a body code, a second
+  spelling). Nothing is deleted, and a car or an address that names a hidden
+  row still resolves and still matches.
+- **A performance model is a model of its own** ("Focus RS" beside "Focus").
+  Nothing ties the two: a part for one isn't shown as fitting the other.
+- **Filled in by hand.** `20261229100000_catalog_gaps.sql` adds missing cars
+  (`source = 'drvn_curated'`), other names people type, and capitals. An
+  import writes VehiclesDB's own values over a row, then runs that seed again
+  (`CATALOGUE_SEEDS` in `scripts/lib/vehicle-catalog.mjs`), so an import never
+  undoes it.
 - **What matches** is `src/lib/vehicles/search.ts`, the same rules in the
   browser and on the server. Spaces, dashes, capitals and accents don't
   matter; a make answers to its short names ("vw"), a model to its aliases
   ("rabbit"). Letters inside a word count only when nothing better matches.
 
-## Add Car (brief §E)
+## A car in the Garage
 
-1. **Picker (primary)** — year → searchable make → searchable model
-   (`ComboField`, aliases matched as keywords). The car lands as a recognized
-   vehicle.
-2. **VIN (secondary)** — `Enter VIN instead`. One vPIC decode prefills
-   identity plus trim/engine/drivetrain. The VIN stays private; wording is
-   always **"VIN decoded"**, never "verified". When vPIC itself is down
-   (`decodeVinResult` → `unavailable`), the dialog says lookup is unavailable
-   and points at the list — a correct VIN is never called wrong because the
-   service didn't answer.
-3. **Manual (always)** — `Can't find your vehicle? Enter it manually.` Kit
-   cars, imports, gray-market and one-offs are first-class. Manual words that
-   happen to name a catalog vehicle quietly gain the reference. A blank
-   manual form asks for at least a make.
+Add a car, sign-up's "What do you drive?" and a car's Manage page share
+`CarIdentityFields` (`src/features/garage/car-identity-fields.tsx`): the car
+picker with its year, and the VIN. `readCarIdentity`
+(`src/lib/cars/car-identity.ts`) reads what they post. A saved car is one of
+two things:
+
+1. **Listed.** It has the list's make and model, as ids and as words. Saving
+   a car whose ids did not change leaves both exactly as they are.
+2. **Not listed** ("My car isn't listed"). It has the words its owner typed,
+   at least a make, and no ids. No part is matched to it, however close its
+   words are to a listed car's: a fit is never claimed that nobody chose.
+   `catalog_model_id is null` is what "not listed" means; there is no
+   separate mark.
+
+**Staff decide the ones not listed** on the console's Cars page
+(`/admin/cars`, `src/lib/admin/car-list.ts`). `unlisted_cars()`
+(20261229120000) gathers every garage car and fitment row with no
+`catalog_model_id` by its words; nothing files them. Staff choose the listed
+car with the same picker, add the car to the list, or leave it as typed.
+`resolve_unlisted_car()` does it in one transaction: the make or model the
+list lacks is added (`source = 'drvn_staff'`), every row that says the typed
+words says the list's and is tied, and the audit log gets a row. It refuses a
+hidden name. A car added shows in the picker within a day, when the CDN's
+copy of the list runs out; the row staff decided is tied at once.
+
+**The VIN** fills the picker in and saves nothing by itself (`readVin` in
+`garage/actions.ts`, rate limited as `RATE_LIMITS.readVin`). The member sees
+the car and may change it. When the registry names a model the list names
+another way (a BMW 328i is a 3 Series), the make is filled in and the model
+is asked for. Saving a new VIN looks it up once more for the trim, engine,
+drivetrain and body. The VIN stays private, and the words never say
+"verified". When the registry is down, it says so: a correct VIN is never
+called wrong because the service didn't answer, and the car still saves.
 
 A car has no name of its own (removed 28 November 2026). It is called what it
 is, its year, make and model ("2024 Volkswagen Golf"), on every card, page,
@@ -235,16 +266,29 @@ that builds those words. The make is required, so every car has a title.
 
 ## Fitment (brief §G)
 
-Structured claims live in `listing_fitments` (make, model, optional year
-range) — **seller-stated, never platform-verified**, and the UI always says
-so. The default seller experience stays lightweight:
+What a part fits lives in `listing_fitments` (make, model, optional years):
+**the seller's word, never DRVN's**, and the UI always says so. The sell page
+and a listing's edit page take up to ten cars with the car picker, each with
+a first and last year (`sell/fitment-picker.tsx`).
 
-- A part released off a build (`?car=` links) starts with its fitment row
-  inferred from the source car.
-- Choosing a source car in the sell form offers a one-tap `+ Fits {car}` chip
-  — passive, never applied without the tap.
-- "Fits my garage" matches exact case-insensitive make+model, erring open on
-  missing years (`src/lib/marketplace/fitment.ts`).
+- **Words and ids.** A row keeps its words and gains `catalog_make_id` and
+  `catalog_model_id`. The database sets the ids from the words on every write
+  (`tie_fitment_to_list`, 20261229110000): a name is unique in the list, so
+  the words name one row or none. The ids a form posts only let the picker
+  draw a row as chosen.
+- **Not listed** is `catalog_model_id is null`. Such a row still matches a car
+  whose words are the same, as every row does today.
+- **Every read still matches on the words**: the Marketplace, Home, search
+  and "fits your car" (`src/lib/marketplace/fitment.ts`), exact but for
+  capitals, erring open on missing years. Reading by id instead would let a
+  renamed model keep its parts, and replace two text comparisons with one
+  number.
+- A part released off a build (`?car=` links) starts with a row for that car.
+  Choosing a source car in the form offers a one-press `+ Add the {car}`,
+  never applied without the press.
+- **An import** fills a row only for a make and model the list has by exactly
+  that name, never by another name: an advert's "E46" is not every 3 Series.
+  Anything else it says stays in the notes, word for word.
 
 Deliberately **not** built: manual trim/engine/drivetrain qualifier entry
 (bloats the form for data the catalog/VIN can eventually auto-fill) and any

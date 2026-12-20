@@ -5,7 +5,7 @@ import type { CatalogMake } from "@/lib/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
 
-import { searchCars, type CarMatch, type SearchModel } from "./search";
+import { namedCar, searchCars, type CarMatch, type SearchModel } from "./search";
 
 // Catalog names are public reference data, with no cookies or user-specific
 // visibility. Revalidate every five minutes; purchasing still checks live data.
@@ -60,6 +60,7 @@ async function readCarIndex(): Promise<CarIndex> {
     const { data, error } = await catalog
       .from("catalog_models")
       .select("id, make_id, name, aliases, popularity_decile, picker_order")
+      .eq("hidden", false)
       .order("id", { ascending: true })
       .range(from, from + PAGE - 1);
     if (error) throw new Error(`Vehicle catalog unavailable: ${error.code}`);
@@ -75,7 +76,7 @@ async function readCarIndex(): Promise<CarIndex> {
   };
 }
 
-/** Every make and model, kept in memory as long as the shared copy is. */
+/** Every make and model the picker offers (a hidden row is left out), kept in memory as long as the shared copy is. */
 async function getCarIndex(): Promise<CarIndex> {
   const held = carIndex ? await carIndex.catch(() => null) : null;
   if (held && Date.now() - held.readAt < CATALOG_REVALIDATE_SECONDS * 1000) return held;
@@ -117,10 +118,15 @@ export async function findCatalogCars(query: string): Promise<{ cars: CarMatch[]
   return searchCars(makes, models, query);
 }
 
+/** The listed car a make and model name exactly, or the make alone (what a VIN says). */
+export async function findNamedCar(make: string, model: string | null) {
+  const { makes, models } = await getCarIndex();
+  return namedCar(makes, models, make, model);
+}
+
 /**
- * Case-insensitive catalog match for typed words (VIN decodes, manual entry) —
- * quiet automation: when the strings name a catalog vehicle, the references
- * come along free; when they don't, nulls are the right answer.
+ * Case-insensitive catalog match for a listing importer's words: when they
+ * name a catalog vehicle, its ids; when they don't, nulls.
  */
 export async function matchCatalogByName(
   make: string,

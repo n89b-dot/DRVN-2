@@ -1,194 +1,112 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
-import { Button, FieldHint, HiddenField, TextField } from "@/components/ui";
+import { CarPicker, type CarChoice } from "@/components/commerce";
+import { Button, FieldHint, HiddenField } from "@/components/ui";
 
-/** One seller-stated fitment claim, mirrored to listing_fitments (0025). */
+/** One car a part fits, as the seller says it, kept in listing_fitments. */
 export type FitmentRow = {
   make: string;
   model: string;
   year_start: number | null;
   year_end: number | null;
+  /** The row of DRVN's list it is. Neither: the car isn't listed. The
+   *  database ties a saved row to the list by its words, so these only say
+   *  how the picker draws it. */
+  catalog_make_id?: number | null;
+  catalog_model_id?: number | null;
 };
 
 export const MAX_FITMENT_ROWS = 10;
 
+/** A car in the garage, offered as a row. */
+export type SuggestedCar = Pick<FitmentRow, "make" | "model" | "catalog_make_id" | "catalog_model_id"> & { year: number | null; label: string };
+
+type Row = { key: number; car: CarChoice | null; from: number | null; to: number | null };
+
+const choiceOf = ({ make, model, catalog_make_id, catalog_model_id }: Omit<FitmentRow, "year_start" | "year_end">): CarChoice =>
+  catalog_make_id && catalog_model_id ? { listed: true, makeId: catalog_make_id, make, modelId: catalog_model_id, model } : { listed: false, make, model };
+
+const whole = (car: CarChoice | null) => Boolean(car?.make.trim() && car.model?.trim());
+const sameCar = (car: CarChoice | null, other: { make: string; model: string }) =>
+  car?.make.trim().toLowerCase() === other.make.trim().toLowerCase() && car.model?.trim().toLowerCase() === other.model.trim().toLowerCase();
+
+/** The rows as they are posted: the ones that name a whole car. */
+function posted(rows: Row[]): FitmentRow[] {
+  return rows.flatMap(({ car, from, to }) =>
+    whole(car)
+      ? [{ make: car!.make.trim(), model: car!.model!.trim(), year_start: from, year_end: to, ...(car!.listed && { catalog_make_id: car!.makeId, catalog_model_id: car!.modelId }) }]
+      : [],
+  );
+}
+
 /**
- * Structured "what does this fit" rows. The taxonomy (vehicle_makes /
- * vehicle_models via /api/vehicles/models) powers datalist suggestions, but
- * the fields stay free-typing — a canonical name matches the garage exactly,
- * an off-list one still records the claim. Rows serialize into one hidden
- * JSON field the server action validates and mirrors to listing_fitments.
+ * What a part fits: up to ten cars, each chosen with the car picker and given
+ * a first and last year. A car DRVN's list doesn't have is typed in, and is
+ * still the seller's claim. The rows post as one JSON field the server
+ * action reads.
  */
 export function FitmentPicker({
-  makes,
   initial,
   suggestion,
   onCountChange,
 }: {
-  makes: string[];
   initial: FitmentRow[];
-  /** The selected source car's identity (brief §G): when its make+model isn't
-   *  already claimed, a one-tap "+ Fits {car}" chip offers the inference —
-   *  passive, never applied without the tap. */
-  suggestion?: { make: string; model: string; year: number | null; label: string } | null;
-  /** Optional bubble-up of the current valid-row count, for a parent-level
-   *  completeness indicator. Fires on mount and whenever rows change. */
+  /** The car the part came off: offered as one press while no row says it, never added without the press. */
+  suggestion?: SuggestedCar | null;
+  /** How many rows name a whole car. Told as it draws and whenever that changes. */
   onCountChange?: (count: number) => void;
 }) {
-  const [rows, setRows] = useState<FitmentRow[]>(initial);
-  const [modelsByMake, setModelsByMake] = useState<Map<string, string[]>>(new Map());
-  const pending = useRef(new Set<string>());
-  const idBase = useId();
+  const id = useId();
+  const [rows, setRows] = useState<Row[]>(() => initial.map((row, key) => ({ key, car: choiceOf(row), from: row.year_start, to: row.year_end })));
+  // The row just added has its list open, with no keyboard raised.
+  const [added, setAdded] = useState<number | null>(null);
+  const said = posted(rows);
 
-  // Fetch model suggestions once per distinct make in play.
+  const count = said.length;
   useEffect(() => {
-    for (const row of rows) {
-      const make = row.make.trim().toLowerCase();
-      if (!make || modelsByMake.has(make) || pending.current.has(make)) continue;
-      pending.current.add(make);
-      fetch(`/api/vehicles/models?make=${encodeURIComponent(row.make.trim())}`)
-        .then((res) => (res.ok ? res.json() : { models: [] }))
-        .then(({ models }: { models: string[] }) => {
-          setModelsByMake((current) => new Map(current).set(make, models));
-        })
-        .catch(() => {
-          // Suggestions are a nicety — typing still works without them.
-          pending.current.delete(make);
-        });
-    }
-  }, [rows, modelsByMake]);
-
-  useEffect(() => {
-    onCountChange?.(rows.filter((r) => r.make.trim() && r.model.trim()).length);
+    onCountChange?.(count);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows]);
+  }, [count]);
 
-  function update(index: number, patch: Partial<FitmentRow>) {
-    setRows((current) => current.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  const change = (key: number, next: Partial<Row>) => setRows((all) => all.map((row) => (row.key === key ? { ...row, ...next } : row)));
+  function add(row: Omit<Row, "key">) {
+    const key = Math.max(-1, ...rows.map((each) => each.key)) + 1;
+    setRows((all) => [...all, { ...row, key }]);
+    setAdded(key);
   }
 
-  const toYear = (raw: string): number | null => {
-    const n = Number(raw);
-    return raw && Number.isInteger(n) ? n : null;
-  };
-
   return (
-    <div className="flex flex-col gap-3">
-      <HiddenField name="fitments" value={JSON.stringify(rows.filter((r) => r.make.trim() && r.model.trim()))} />
-      <datalist id={`${idBase}-makes`}>
-        {makes.map((make) => (
-          <option key={make} value={make} />
-        ))}
-      </datalist>
-
-      {rows.map((row, index) => {
-        const models = modelsByMake.get(row.make.trim().toLowerCase()) ?? [];
-        return (
-          <div key={index} className="flex flex-wrap items-end gap-2">
-            <TextField
-              id={`${idBase}-make-${index}`}
-              label="Make"
-              fieldClassName="!mb-0 min-w-0 flex-1 basis-[130px]"
-              value={row.make}
-              onChange={(e) => update(index, { make: e.target.value, model: "" })}
-              list={`${idBase}-makes`}
-              placeholder="Volkswagen"
-              maxLength={60}
-              className="max-w-none"
-              aria-label={`Fitment ${index + 1} make`}
-            />
-            <TextField
-              id={`${idBase}-model-${index}`}
-              label="Model"
-              fieldClassName="!mb-0 min-w-0 flex-1 basis-[150px]"
-              value={row.model}
-              onChange={(e) => update(index, { model: e.target.value })}
-              list={`${idBase}-models-${index}`}
-              placeholder="Golf R"
-              maxLength={80}
-              className="max-w-none"
-              aria-label={`Fitment ${index + 1} model`}
-            />
-            <datalist id={`${idBase}-models-${index}`}>
-              {models.map((model) => (
-                <option key={model} value={model} />
-              ))}
-            </datalist>
-            <TextField
-              id={`${idBase}-from-${index}`}
-              label="From"
-              fieldClassName="!mb-0 w-24"
-              value={row.year_start ?? ""}
-              onChange={(e) => update(index, { year_start: toYear(e.target.value) })}
-              inputMode="numeric"
-              placeholder="2022"
-              maxLength={4}
-              className="max-w-none"
-              aria-label={`Fitment ${index + 1} first year`}
-            />
-            <TextField
-              id={`${idBase}-to-${index}`}
-              label="To"
-              fieldClassName="!mb-0 w-24"
-              value={row.year_end ?? ""}
-              onChange={(e) => update(index, { year_end: toYear(e.target.value) })}
-              inputMode="numeric"
-              placeholder="2025"
-              maxLength={4}
-              className="max-w-none"
-              aria-label={`Fitment ${index + 1} last year`}
-            />
-            <Button variant="ghost" type="button" onClick={() => setRows((current) => current.filter((_, i) => i !== index))} aria-label={`Remove fitment ${index + 1}`}>
-              ✕
-            </Button>
-          </div>
-        );
-      })}
+    <div className="flex flex-col gap-4">
+      <HiddenField name="fitments" value={JSON.stringify(said)} />
+      {rows.map((row, index) => (
+        <CarPicker
+          key={row.key}
+          id={`${id}-${row.key}`}
+          label={`Car ${index + 1}`}
+          layout="row"
+          value={row.car}
+          onChange={(car) => change(row.key, { car })}
+          startOpen={row.key === added}
+          year={{ kind: "range", from: row.from, to: row.to, onChange: (from, to) => change(row.key, { from, to }) }}
+          unlisted={{ action: "My car isn’t listed", hint: "Buyers see it as you typed it." }}
+          hint={row.car?.make && !whole(row.car) ? "It needs its model too, or it isn’t saved." : undefined}
+          onRemove={() => setRows((all) => all.filter((each) => each.key !== row.key))}
+        />
+      ))}
 
       {rows.length < MAX_FITMENT_ROWS && (
         <div className="flex flex-wrap gap-2">
-          <Button
-            onClick={() =>
-              setRows((current) => [
-                ...current,
-                // Sensible default: repeat the previous row's make.
-                { make: current.at(-1)?.make ?? "", model: "", year_start: null, year_end: null },
-              ])
-            }
-          >
-            + Add a vehicle it fits
-          </Button>
-          {/* The source car, one tap away: said as the car it adds, so it
-              can't be mistaken for a row already on the list. */}
-          {suggestion &&
-            !rows.some(
-              (row) =>
-                row.make.trim().toLowerCase() === suggestion.make.trim().toLowerCase() &&
-                row.model.trim().toLowerCase() === suggestion.model.trim().toLowerCase(),
-            ) && (
-              <Button
-                onClick={() =>
-                  setRows((current) => [
-                    ...current,
-                    {
-                      make: suggestion.make,
-                      model: suggestion.model,
-                      year_start: suggestion.year,
-                      year_end: suggestion.year,
-                    },
-                  ])
-                }
-              >
-                + Add the {suggestion.label}
-              </Button>
-            )}
+          <Button onClick={() => add({ car: null, from: null, to: null })}>+ Add a car it fits</Button>
+          {/* Said as the car it adds, so it can't be mistaken for a row already there. */}
+          {suggestion && !rows.some((row) => sameCar(row.car, suggestion)) && (
+            <Button onClick={() => add({ car: choiceOf(suggestion), from: suggestion.year, to: suggestion.year })}>+ Add the {suggestion.label}</Button>
+          )}
         </div>
       )}
       <FieldHint className="!mt-0">
-        Years optional — leave blank if it fits every year of that model. Buyers with a matching
-        car in their garage see a &quot;fits your car&quot; hint, always labeled seller-stated.
+        Leave the years blank if it fits every year. Buyers who own one of these cars see that it fits, always as your word. Name each car by itself: a part for a Focus isn&rsquo;t shown as fitting a Focus RS.
       </FieldHint>
     </div>
   );

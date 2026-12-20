@@ -2,8 +2,8 @@
 
 import { useActionState, useState } from "react";
 
-import { AuthHead, Button, ButtonLink, FieldError, FieldHint, HiddenField, TextLink } from "@/components/ui";
-import { CarIdentityFields, type CarIdentityMode } from "@/features/garage/car-identity-fields";
+import { AuthHead, Button, ButtonLink, FieldError, HiddenField } from "@/components/ui";
+import { CarIdentityFields } from "@/features/garage/car-identity-fields";
 
 import { createCar, type ActionState } from "@/app/(product)/garage/actions";
 
@@ -13,8 +13,7 @@ import { createCar, type ActionState } from "@/app/(product)/garage/actions";
  * both go on to (ruling 2).
  */
 export function OnboardingCar({ next }: { next?: string }) {
-  const [mode, setMode] = useState<CarIdentityMode>("picker");
-  const [canSubmit, setCanSubmit] = useState(false);
+  const [ready, setReady] = useState(false);
   const [state, action, pending] = useActionState<ActionState, FormData>(createCar, {});
 
   return (
@@ -26,22 +25,12 @@ export function OnboardingCar({ next }: { next?: string }) {
       />
       <form action={action} className="grid gap-4">
         {next && <HiddenField name="next" value={next} />}
-        <CarIdentityFields mode={mode} onCanSubmit={setCanSubmit} />
+        <CarIdentityFields startOpen onReady={setReady} />
         {state.error && <FieldError aria-live="polite">{state.error}</FieldError>}
-        <Button type="submit" variant="live" loading={pending} pendingLabel="Adding…" disabled={!canSubmit}>
+        <Button type="submit" variant="live" loading={pending} pendingLabel="Adding…" disabled={!ready}>
           Add my car
         </Button>
         <ButtonLink href={next ?? "/home"}>{next ? "Skip for now" : "Skip, just browsing"}</ButtonLink>
-        <FieldHint>
-          {mode === "picker" ? (
-            <>
-              No year, make or model that fits? <TextLink onClick={() => setMode("manual")}>Type it in</TextLink> or{" "}
-              <TextLink onClick={() => setMode("vin")}>use the VIN</TextLink>.
-            </>
-          ) : (
-            <TextLink onClick={() => setMode("picker")}>Choose it from the list instead</TextLink>
-          )}
-        </FieldHint>
       </form>
     </>
   );

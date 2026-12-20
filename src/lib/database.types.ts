@@ -126,6 +126,8 @@ export type CatalogModel = {
   source_version: string | null;
   created_at: string;
   updated_at: string;
+  /** Not a name to choose a car by: the car picker leaves it out. */
+  hidden: boolean;
 };
 
 export type CarImage = {
@@ -683,6 +685,9 @@ export type ListingFitment = {
   model: string;
   year_start: number | null;
   year_end: number | null;
+  /** The row of the list its words name, set by the database. Null: not listed. */
+  catalog_make_id: number | null;
+  catalog_model_id: number | null;
   created_at: string;
 };
 
@@ -876,7 +881,7 @@ export type AdminUser = {
   created_at: string;
 };
 
-export type AdminAuditSubjectType = "order" | "listing" | "user" | "report" | "dispute" | "payment" | "product_review" | "agent" | "copyright_notice" | "export" | "return";
+export type AdminAuditSubjectType = "order" | "listing" | "user" | "report" | "dispute" | "payment" | "product_review" | "car_list" | "agent" | "copyright_notice" | "export" | "return";
 
 export type AdminAuditLogEntry = {
   id: number;

@@ -17,6 +17,7 @@ import type {
 } from "@/lib/database.types";
 
 import { buildOrderTimeline, type TimelineEvent } from "./diagnostics";
+import { countUnlistedCars } from "./car-list";
 import { countOpenIdentityReviews } from "./product-identity";
 import { signEvidenceUrls } from "@/lib/evidence-urls";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -1902,14 +1903,14 @@ export async function exportOrderRows(
 
 /** null = the count couldn't be read. The nav shows that, rather than a
  *  missing badge that would read as "nothing waiting". */
-export type NavCounts = { disputes: number | null; reports: number | null; money: number | null; products: number | null };
+export type NavCounts = { disputes: number | null; reports: number | null; money: number | null; products: number | null; cars: number | null };
 
 /** Live queue badges for the console nav — the backlog visible from anywhere.
  *  This runs in the console layout, so a failed count degrades its badge
  *  instead of throwing the whole console into the error page. */
 export async function getNavCounts(): Promise<NavCounts> {
   const a = await admin();
-  const [disputes, reports, recoveries, stuck, carry, refunds, products] = await Promise.all([
+  const [disputes, reports, recoveries, stuck, carry, refunds, products, cars] = await Promise.all([
     a.from("orders").select("id", { count: "exact", head: true }).eq("status", "disputed"),
     a.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
     a.from("payment_recoveries").select("id", { count: "exact", head: true }).eq("status", "open"),
@@ -1921,6 +1922,7 @@ export async function getNavCounts(): Promise<NavCounts> {
     a.from("seller_carry_payouts").select("id", { count: "exact", head: true }).eq("status", "failed").is("next_attempt_at", null),
     a.from("refund_operations").select("id", { count: "exact", head: true }).in("status", ["failed", "recovery_required"]),
     countOpenIdentityReviews(),
+    countUnlistedCars(),
   ]);
   const read = (label: string, result: { count: number | null; error: { message: string } | null }) => {
     if (!result.error && result.count != null) return result.count;
@@ -1934,6 +1936,7 @@ export async function getNavCounts(): Promise<NavCounts> {
     reports: read("reports", reports),
     money: money.some((n) => n == null) ? null : money.reduce<number>((sum, n) => sum + (n ?? 0), 0),
     products,
+    cars,
   };
 }
 

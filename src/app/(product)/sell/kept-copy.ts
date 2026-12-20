@@ -214,6 +214,9 @@ function fitmentRows(raw: string | undefined): SellFormInitialValues["fitment"] 
         model: row.model,
         year_start: typeof row.year_start === "number" ? row.year_start : null,
         year_end: typeof row.year_end === "number" ? row.year_end : null,
+        ...(typeof row.catalog_make_id === "number" && typeof row.catalog_model_id === "number"
+          ? { catalog_make_id: row.catalog_make_id, catalog_model_id: row.catalog_model_id }
+          : {}),
       }));
   } catch {
     return undefined;

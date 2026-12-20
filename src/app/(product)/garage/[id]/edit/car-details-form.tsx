@@ -5,15 +5,13 @@ import { unstable_rethrow } from "next/navigation";
 
 import {
   Block,
-  FieldHint,
-  FormField,
   HiddenField,
-  PlainInput,
   SwitchRow,
   TextArea,
   TextField,
   TileHead,
 } from "@/components/ui";
+import { CarIdentityFields } from "@/features/garage/car-identity-fields";
 import type { Car } from "@/lib/database.types";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
@@ -84,6 +82,11 @@ export function CarDetailsForm({
     },
   }));
 
+  function changed() {
+    revision.current += 1;
+    onDirty(true);
+  }
+
   return (
     <Block as="section" aria-label="Details">
       <TileHead as="h2" label="Details" />
@@ -91,45 +94,17 @@ export function CarDetailsForm({
         ref={form}
         id="car-details"
         className="flex flex-col gap-4"
-        onChange={() => {
-          revision.current += 1;
-          onDirty(true);
-        }}
+        onChange={changed}
         onSubmit={(event) => event.preventDefault()}
       >
         <fieldset disabled={!ready} className="contents">
           <HiddenField name="id" value={car.id} />
-          <div className="grid gap-3 sm:grid-cols-3">
-            <TextField id="car-year" label="Year" name="year" defaultValue={car.year ?? ""} inputMode="numeric" className="max-w-none" fieldClassName="!mb-0" />
-            <TextField id="car-make" label="Make" name="make" defaultValue={car.make} required maxLength={120} className="max-w-none" fieldClassName="!mb-0" />
-            <TextField id="car-model" label="Model" name="model" defaultValue={car.model ?? ""} className="max-w-none" fieldClassName="!mb-0" />
-          </div>
-          {/* Left manual: TextField has one hint slot, and this field carries
-              two, the hint and the "Read" line once it has been read. */}
-          <FormField id="car-vin" label="VIN" optional className="!mb-0">
-            <PlainInput
-              id="car-vin"
-              name="vin"
-              aria-describedby={car.vin_decoded_at ? "car-vin-hint car-vin-decoded" : "car-vin-hint"}
-              defaultValue={car.vin ?? ""}
-              maxLength={17}
-              placeholder="17 characters, on the windshield or door jamb"
-              autoCapitalize="characters"
-              spellCheck={false}
-              className="max-w-none uppercase placeholder:normal-case"
-            />
-            <FieldHint as="span" id="car-vin-hint">
-              Optional, never shown. Checked once with the US NHTSA database to fill and check the year, make and model,
-              which is what &ldquo;fits your car&rdquo; goes by.
-            </FieldHint>
-            {car.vin_decoded_at && (
-              <FieldHint as="span" id="car-vin-decoded">
-                Checked{car.trim ? `: ${car.trim}` : ""}
-                {car.engine ? ` · ${car.engine}` : ""}
-                {car.drivetrain ? ` · ${car.drivetrain}` : ""}
-              </FieldHint>
-            )}
-          </FormField>
+          <CarIdentityFields
+            car={car}
+            vin={car.vin}
+            vinNote={car.vin_decoded_at ? `Looked up${[car.trim, car.engine, car.drivetrain].filter(Boolean).length ? `: ${[car.trim, car.engine, car.drivetrain].filter(Boolean).join(" · ")}` : ""}` : undefined}
+            onChange={changed}
+          />
           <div className="grid items-start gap-3 sm:grid-cols-2">
             <TextField id="car-color" label="Colour" name="color" defaultValue={car.color ?? ""} className="max-w-none" fieldClassName="!mb-0" />
             <TextField

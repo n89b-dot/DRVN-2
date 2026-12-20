@@ -48,6 +48,5 @@
   "src/lib/payments/settlement.ts": 5,
   "src/lib/payments/transfer-worker.ts": 1,
   "src/lib/profile-data.ts": 1,
-  "src/lib/shipping/apply-tracking.ts": 1,
-  "src/lib/vehicles/vpic.ts": 2
+  "src/lib/shipping/apply-tracking.ts": 1
 }

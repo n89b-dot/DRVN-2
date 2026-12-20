@@ -111,6 +111,7 @@ test.describe("console pictures (7.3a)", () => {
       await admin.from("payments").insert({ order_id: made.data.id, provider: "stub", provider_reference: `stub_${randomUUID()}`, status: "succeeded", amount_cents: total, currency: "USD" }).throwOnError();
     }
     await admin.from("profiles").update({ suspended_at: at(-1), suspended_reason: "Listed a counterfeit Recaro after a warning." }).eq("id", ids.banned).throwOnError();
+    await admin.from("cars").insert({ owner_id: ids.seller, slug: `e2e-console-unlisted-${stamp}`, make: "Zastava", model: "Florida In", year: 1989, identity_source: "manual" }).throwOnError();
     await admin.from("reports").insert({ reporter_id: ids.buyer, subject_type: "user", subject_id: ids.banned, reason: "other", detail: "Sells replica parts as genuine." }).throwOnError();
   });
 
@@ -199,6 +200,7 @@ test.describe("console pictures (7.3a)", () => {
       { name: "copyright", path: "/admin/copyright", as: "operator", shows: "Notices from rights holders" },
       { name: "payments", path: "/admin/payments", as: "operator", shows: "Recovery cases:" },
       { name: "products", path: "/admin/products", as: "operator", shows: "Listings with a product" },
+      { name: "cars", path: "/admin/cars", as: "operator", shows: "Zastava Florida In", dialog: { row: "unlisted-car", open: "Add to the list", named: /^Add .+ to the list$/ } },
       { name: "audit", path: "/admin/audit", as: "operator", shows: "Every admin action and every CSV export" },
       { name: "agent", path: "/admin/agent", as: "operator", shows: "Everyone and each side", // One named row, Pause or Lift: the stack may be paused already.
         dialog: { row: "agent-switch-all", open: /^(Pause|Lift)$/, named: /^(Pause|Lift the pause on) every agent/ } },

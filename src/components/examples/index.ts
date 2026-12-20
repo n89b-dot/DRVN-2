@@ -34,7 +34,6 @@ import * as Checkbox from "./checkbox.examples";
 import * as ChoiceGroup from "./choice-group.examples";
 import * as ChosenPiece from "./chosen-piece.examples";
 import * as ColumnWall from "./column-wall.examples";
-import * as ComboField from "./combo-field.examples";
 import * as ConditionSummary from "./condition-summary.examples";
 import * as ConfirmDialog from "./confirm-dialog.examples";
 import * as ConversationHead from "./conversation-head.examples";
@@ -215,7 +214,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ChoiceGroup,
   ChosenPiece,
   ColumnWall,
-  ComboField,
   ConditionSummary,
   ConfirmDialog,
   ConversationHead,
