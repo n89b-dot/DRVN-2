@@ -61,7 +61,7 @@ The picker may change its size and its year, and nothing else (Neil, 19 December
 The hard cases, and what happens:
 
 - **Ten rows on a phone with the keyboard up.** One list is open at a time. The row goes to the top of the screen and the list is as tall as the room the keyboard leaves.
-- **In a sheet.** The list opens in the sheet and the sheet scrolls. Escape closes the list first, then the sheet.
+- **In a sheet.** The list opens in the sheet and the sheet scrolls. Escape closes the list first, then the sheet. Where the list is always open (Add a car), it first clears what was typed, and with nothing typed closes the sheet.
 - **A long make and model.** The names wrap inside the field, which grows.
 - **By keyboard.** Tab goes field, chosen make and model, clear, year. Arrows move in the list, Enter chooses, Backspace steps back.
 - **A slow connection.** The list says "Loading…" or "Looking…", and if it fails, "The list of cars couldn't be loaded" with Try again. "Nothing in the list matches" is said only when the list answered.

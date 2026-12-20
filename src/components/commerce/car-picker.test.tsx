@@ -255,6 +255,22 @@ describe("choosing a car", () => {
     expect(options().length).toBeGreaterThan(0);
   });
 
+  it("leaves Escape to its sheet when the list is always open and nothing is typed", async () => {
+    await draw({ startOpen: true });
+    // A sheet puts the focus in its first field as it opens, which is a press.
+    await act(async () => (field().focus(), field().click()));
+    expect((await key("Escape")).defaultPrevented).toBe(false);
+    // Something to undo first: the words, then the long list.
+    await type("gol");
+    expect((await key("Escape")).defaultPrevented).toBe(true);
+    expect(field().value).toBe("");
+    expect((await key("Escape")).defaultPrevented).toBe(false);
+    await press(options()[said().indexOf("Show every make")]);
+    expect((await key("Escape")).defaultPrevented).toBe(true);
+    expect(said()).toContain("Show every make");
+    expect((await key("Escape")).defaultPrevented).toBe(false);
+  });
+
   it("fills the year drawn beside the car from what was typed", async () => {
     const one = vi.fn();
     await draw({ year: { kind: "one", value: null, onChange: one } });
