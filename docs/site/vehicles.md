@@ -247,8 +247,9 @@ car with the same picker, add the car to the list, or leave it as typed.
 `resolve_unlisted_car()` does it in one transaction: the make or model the
 list lacks is added (`source = 'drvn_staff'`), every row that says the typed
 words says the list's and is tied, and the audit log gets a row. It refuses a
-hidden name. A car added shows in the picker within a day, when the CDN's
-copy of the list runs out; the row staff decided is tied at once.
+hidden name. A car added shows in everyone's picker within a minute
+(`carListChanged` and `CAR_LIST_CACHE` in `src/lib/vehicles/catalog.ts`); the
+row staff decided is tied at once.
 
 **The VIN** fills the picker in and saves nothing by itself (`readVin` in
 `garage/actions.ts`, rate limited as `RATE_LIMITS.readVin`). The member sees

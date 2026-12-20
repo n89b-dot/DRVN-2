@@ -84,4 +84,5 @@ The hard cases, and what happens:
 | A car that isn't listed can be the main car, and Home says no part is matched to it | The member still owns it, and the line says what to do |
 | The staff queue is read from the cars and parts themselves, gathered by their words, and only "leave it" is stored | A stored queue can disagree with the rows it is about. A car leaves it by being in the list |
 | When staff add or choose a car, the typed words on every car and part that said it become the list's words | Fit is matched by the words, and one spelling is the point. The member's year and everything else stay. The dialog tells staff to choose only the same car: a wider one would make a part claim more fit than its seller wrote |
+| A car staff add is in everyone's picker within a minute | Neil, 19 December 2026: it should not take a day. The list was kept by the CDN for a day because it hardly ever changed. A minute still keeps the picker quick, since a copy is refilled from memory, not the database |
 | Staff can add a car, and can't hide, rename or reorder one, on the console | Those need care across every car already tied, and are done as data in a migration |
