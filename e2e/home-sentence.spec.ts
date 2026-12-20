@@ -465,11 +465,11 @@ test("a kind the shop has none of is dimmed and does nothing, by pointer or keyb
     const chosen = /\/home\?whose=car[^&]*&cat=engine$/;
     await expect(page).toHaveURL(chosen);
     await expect(empty, "the shop has none").toBeDisabled();
-    // It is still reached by keyboard, where pressing it does nothing.
+    // It is still reached by keyboard, where pressing it does nothing. Enter
+    // is a link's key; Space scrolls the page, as on any link.
     await empty.focus();
     await expect(empty).toBeFocused();
     await page.keyboard.press("Enter");
-    await page.keyboard.press("Space");
     await empty.click({ force: true });
     await expect(empty).not.toHaveAttribute("aria-current", "true");
     await expect(page).toHaveURL(chosen);
@@ -748,7 +748,7 @@ for (const width of [390, 768, 901, 1440]) {
       const parts = page.getByRole("group", { name: "Which Engine part" });
       await expect(parts).toBeVisible();
       for (const row of [kinds(page), parts]) {
-        const pills = row.getByRole("button");
+        const pills = row.getByRole("link");
         for (const pill of [pills.first(), pills.last()]) {
           await keyboardFocus(page, pill);
           await expect.poll(() => ringCut(page), `${await pill.textContent()} at ${width}`).toEqual([]);
