@@ -21,6 +21,10 @@
     "20261208180000_drop_post_tables.sql": {
       "sha256": "f55127ae1ae242ca54bdbe539ec92e0c93de5e88422116cbd950b0ed88751800",
       "reason": "build plan step 6 (Neil's ruling, 7 December 2026: delete the posts, then drop the empty tables): drops the five post tables (activity_posts, activity_images, activity_post_listings, activity_comments, activity_reactions). The file itself stops, changing nothing, unless all five hold no row and storage holds no file in either post-photo bucket; the posts were deleted by 20261208160000 after a counted copy. Applied to a database only after the app that reads no post table is running there and Neil has confirmed (supabase/MIGRATIONS.md)"
+    },
+    "20261229130000_drop_old_vehicle_list.sql": {
+      "sha256": "26dd99189e8941812edaf8c020c88714e2700df5d2f6107f95455fe2defae8c2",
+      "reason": "the second list of cars (Neil's yes, 19 December 2026, for shared dev and staging, once nothing reads them): drops vehicle_makes and vehicle_models, a copy of the public US vPIC list that holds nothing a member made. No cascade, so anything that still needs a table stops it, and supabase/tests/old_vehicle_list_dropped_guard.sql proves nothing names them after. Applied to a database only after the app that reads neither is running there; any other database needs Neil's yes first (supabase/MIGRATIONS.md)"
     }
   }
 }

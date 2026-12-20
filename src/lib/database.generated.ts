@@ -6588,56 +6588,6 @@ export type Database = {
           },
         ]
       }
-      vehicle_makes: {
-        Row: {
-          created_at: string
-          id: number
-          models_fetched_at: string | null
-          name: string
-        }
-        Insert: {
-          created_at?: string
-          id: number
-          models_fetched_at?: string | null
-          name: string
-        }
-        Update: {
-          created_at?: string
-          id?: number
-          models_fetched_at?: string | null
-          name?: string
-        }
-        Relationships: []
-      }
-      vehicle_models: {
-        Row: {
-          created_at: string
-          id: number
-          make_id: number
-          name: string
-        }
-        Insert: {
-          created_at?: string
-          id?: never
-          make_id: number
-          name: string
-        }
-        Update: {
-          created_at?: string
-          id?: never
-          make_id?: number
-          name?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "vehicle_models_make_id_fkey"
-            columns: ["make_id"]
-            isOneToOne: false
-            referencedRelation: "vehicle_makes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       webhook_events: {
         Row: {
           failed_attempts: number
