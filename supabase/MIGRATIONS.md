@@ -63,7 +63,7 @@ The two writes that save a listing (`save_listing_creation`, `update_listing_ato
 
 ## December 29 — the list of cars, cleaned and filled in
 
-`20261229100000_catalog_gaps.sql`. Adds one column to `catalog_models`, `hidden` (the car picker leaves the row out). Then, by name: adds 9 makes and 193 models, adds other names people type to 110 models, fixes the capitals of 135 models and 2 makes, hides 1,174 rows that aren't a car's name, and gives the new popular ones their places. Deletes nothing.
+`20261229100000_catalog_gaps.sql`. Adds one column to `catalog_models`, `hidden` (the car picker leaves the row out). Then, by name: adds 9 makes and 193 models, adds other names people type to 110 models, fixes the capitals of 135 models and 2 makes, hides 1,171 rows that aren't a car's name, and gives the new popular ones their places. Deletes nothing.
 
 **What changes for people:** a part listed for a plain model is not shown as fitting its performance model, nor the other way round: a Focus RS is a car of its own. A seller whose part fits both names both.
 
@@ -85,7 +85,7 @@ The catalogue holds about 4,900 models, and a make's whole list is too long to r
 
 | File | Applied to |
 | --- | --- |
-| `20261229090000_car_picker_order.sql` | not applied |
+| `20261229090000_car_picker_order.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
 
 ## December 28 — a profile no longer has a bio
 

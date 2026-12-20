@@ -24,7 +24,7 @@ It came from a US government file and from VehiclesDB, which reads vehicle regis
 | Was | Now |
 |---|---|
 | Cars people modify were missing, such as the BMW 2002, Pontiac Trans Am and Citroën 2CV, and nearly every performance model | 9 makes and 193 models added by hand |
-| 1,174 rows that aren't a car's name: motorhome builders under Fiat and Ford, body codes under Volkswagen, words such as "Sport", trims ("Accord EX"), one model spelled two ways | Hidden from the picker |
+| 1,171 rows that aren't a car's name: motorhome builders under Fiat and Ford, body codes under Volkswagen, words such as "Sport", trims ("Accord EX"), one model spelled two ways | Hidden from the picker |
 | Names written as nobody writes them ("Brz", "Nsx") | 135 models and 2 makes with their capitals put right. Only capitals change, and every match ignores capitals |
 | "Miata", "Evo" and "Crown Vic" found nothing | 110 models answer to the other names people type |
 
