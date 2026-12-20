@@ -104,7 +104,7 @@ export function generationSeedSql(text = readFileSync(GENERATIONS_MIGRATION, "ut
  */
 const CATALOGUE_SEED_START = "-- ---------- catalogue seed ----------";
 const CATALOGUE_SEED_END = "-- ---------- end of catalogue seed ----------";
-export const CATALOGUE_SEEDS = ["20261229090000_car_picker_order.sql", "20261229100000_catalog_gaps.sql"].map((file) => path.join(repoRoot, "supabase/migrations", file));
+export const CATALOGUE_SEEDS = ["20261229090000_car_picker_order.sql", "20261229100000_catalog_gaps.sql", "20261230100000_car_list_us.sql"].map((file) => path.join(repoRoot, "supabase/migrations", file));
 
 export function catalogueSeedSql(files = CATALOGUE_SEEDS) {
   return files

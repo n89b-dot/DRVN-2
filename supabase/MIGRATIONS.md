@@ -49,6 +49,16 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 30 — the list of cars, kept to US cars
+
+`20261230100000_car_list_us.sql`. Adds `catalog_models.outside_us` and sets it, with `hidden`, on 1,696 models that were never sold in the US and that people there don't bring in, so the picker's "Show every make" goes from 269 makes to 136. A row among the popular ones gives up its place. `resolve_unlisted_car()` is restated with one line changed: it still refuses a row hidden for not being a car's name, and now takes one hidden only for not being a US car. Deletes nothing. `scripts/import-vehiclesdb.mjs` runs its seed again after an import.
+
+**To bring the rows back** when DRVN opens outside the US: `update public.catalog_models set hidden = false, outside_us = false where outside_us`, then run the catalogue seeds again for the popular places.
+
+| File | Applied to |
+| --- | --- |
+| `20261230100000_car_list_us.sql` | not applied |
+
 ## December 29 — the second list of cars is dropped
 
 `20261229130000_drop_old_vehicle_list.sql`. **Destructive:** drops `public.vehicle_makes` and `public.vehicle_models`, with their policies, triggers and sequence. They held a copy of a US government list of makes and models for the sell form's old boxes. Nothing a member made is in them, and nothing refers to them. Without `cascade`, so it stops if anything still does.
@@ -57,7 +67,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 | File | Applied to |
 | --- | --- |
-| `20261229130000_drop_old_vehicle_list.sql` | not applied |
+| `20261229130000_drop_old_vehicle_list.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
 
 ## December 29 — cars the list doesn't have, for staff to decide
 

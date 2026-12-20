@@ -62,12 +62,27 @@ describe("vehicle catalogue on a new database (N667, report five #119)", () => {
     expect(() => catalogueSeedSql([path.join(repo, "package.json")])).toThrow(/catalogue seed/);
     expect(sql).toMatch(/set hidden = true/);
     // Within one seed: no model twice in one make, and no place twice.
-    for (const seed of CATALOGUE_SEEDS) {
+    for (const seed of CATALOGUE_SEEDS.filter((file) => !file.endsWith("car_list_us.sql"))) {
       const rows = [...catalogueSeedSql([seed]).matchAll(/\('((?:[^']|'')+)', '((?:[^']|'')+)', (\d+)\)/g)].map(([, make, model, place]) => ({ model: `${make}/${model}`, place: `${make}/${place}` }));
       expect(rows.length).toBeGreaterThan(200);
       expect(new Set(rows.map((row) => row.model)).size).toBe(rows.length);
       expect(new Set(rows.map((row) => row.place)).size).toBe(rows.length);
     }
+  });
+
+  it("leaves out the cars that aren't US cars, and keeps the ones people in the US have", () => {
+    const seed = CATALOGUE_SEEDS.find((file) => file.endsWith("car_list_us.sql"));
+    const sql = catalogueSeedSql([seed!]);
+    expect(sql).toMatch(/set hidden = true, outside_us = true, picker_order = null/);
+    const rows = [...sql.matchAll(/\('((?:[^']|'')+)', '((?:[^']|'')+)'\)/g)].map(([, make, model]) => `${make}/${model}`);
+    expect(rows.length).toBeGreaterThan(1500);
+    expect(new Set(rows).size).toBe(rows.length);
+    const out = new Set(rows);
+    // Never sold in the US.
+    for (const car of ["Volkswagen/Polo", "Škoda/Octavia", "Toyota/Vitz", "Vauxhall/Astra", "BYD/Seal", "Hyundai/i30 N", "Renault/Megane"]) expect(out, car).toContain(car);
+    // Sold in the US, or brought in and owned there.
+    for (const car of ["Honda/Civic", "Volkswagen/Golf GTI", "Nissan/Skyline", "Toyota/Chaser", "Lancia/Delta HF Integrale", "Austin/Mini", "Peugeot/505", "Yugo/45A", "Ford/Escort Cosworth", "Suzuki/Cappuccino"])
+      expect(out, car).not.toContain(car);
   });
 
   it("ranks makes by how many popular models they have", () => {

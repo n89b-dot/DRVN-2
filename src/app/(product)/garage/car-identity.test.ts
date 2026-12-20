@@ -27,6 +27,11 @@ vi.mock("@/lib/vehicles/vpic", () => ({
 }));
 vi.mock("@/lib/vehicles/catalog", () => ({
   findNamedCar,
+  // Exactly a listed car's words, as the list compares them: capitals aside.
+  findTypedCar: async (make: string, model: string) => {
+    const words = `${make} ${model}`.toLowerCase();
+    return words === "bmw m3" ? { makeId: 1, make: "BMW", modelId: 10, model: "M3" } : words === "toyota supra" ? { makeId: 2, make: "Toyota", modelId: 20, model: "Supra" } : null;
+  },
   resolveCatalogSelection: async (make: number, model: number) =>
     make === 1 && model === 10 ? { make: "BMW", model: "M3" } : make === 2 && model === 20 ? { make: "Toyota", model: "Supra" } : null,
 }));
@@ -73,8 +78,13 @@ describe("Add a car", () => {
   });
 
   it("saves a car that isn't listed as its words, with no ids", async () => {
-    await expect(createCar({}, form({ make: "Toyota", model: "Supra" }))).rejects.toThrow("/garage/car-1/edit");
-    expect(db.writes[0].row).toMatchObject({ make: "Toyota", model: "Supra", catalog_make_id: null, catalog_model_id: null, identity_source: "manual" });
+    await expect(createCar({}, form({ make: "Lada", model: "Niva" }))).rejects.toThrow("/garage/car-1/edit");
+    expect(db.writes[0].row).toMatchObject({ make: "Lada", model: "Niva", catalog_make_id: null, catalog_model_id: null, identity_source: "manual" });
+  });
+
+  it("saves a car typed by hand as the listed car when the words are exactly its make and model", async () => {
+    await expect(createCar({}, form({ make: "toyota", model: "supra" }))).rejects.toThrow("/garage/car-1/edit");
+    expect(db.writes[0].row).toMatchObject({ make: "Toyota", model: "Supra", catalog_make_id: 2, catalog_model_id: 20 });
   });
 
   it("adds what the VIN knows, and the year only when none was given", async () => {
@@ -105,8 +115,13 @@ describe("changing a car on its Manage page", () => {
   });
 
   it("clears the ids of a car typed by hand, however close its words are", async () => {
-    await updateCar({}, form({ id: "car-1", make: "BMW", model: "M3" }));
-    expect(db.writes[0].row).toMatchObject({ make: "BMW", model: "M3", catalog_make_id: null, catalog_model_id: null, identity_source: "manual" });
+    await updateCar({}, form({ id: "car-1", make: "BMW", model: "M3 CS" }));
+    expect(db.writes[0].row).toMatchObject({ make: "BMW", model: "M3 CS", catalog_make_id: null, catalog_model_id: null, identity_source: "manual" });
+  });
+
+  it("takes the listed car when the words typed by hand are exactly its make and model", async () => {
+    await updateCar({}, form({ id: "car-1", make: "Toyota", model: "Supra" }));
+    expect(db.writes[0].row).toMatchObject({ make: "Toyota", model: "Supra", catalog_make_id: 2, catalog_model_id: 20, identity_source: "picker" });
   });
 });
 

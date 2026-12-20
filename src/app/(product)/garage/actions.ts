@@ -20,7 +20,7 @@ import { confirmIdentity } from "@/lib/confirm-identity";
 import { signsInWithPassword } from "@/lib/reauthentication";
 
 import { decodeVin, decodeVinResult } from "@/lib/vehicles/vpic";
-import { findNamedCar, resolveCatalogSelection } from "@/lib/vehicles/catalog";
+import { findNamedCar, findTypedCar, resolveCatalogSelection } from "@/lib/vehicles/catalog";
 import { carTitle } from "@/lib/vehicles/label";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { readCarIdentity } from "@/lib/cars/car-identity";
@@ -46,6 +46,8 @@ async function requireUser() {
   if (!user) redirect("/login");
   return { supabase, user };
 }
+
+const carLookup = { car: resolveCatalogSelection, named: findTypedCar };
 
 /** What a VIN says the car is: the car to put in the picker, and the line that says so. */
 export type VinAnswer = { car: CarChoice; year: number | null; said: string } | { error: string };
@@ -95,7 +97,7 @@ export async function createCar(_prev: ActionState, formData: FormData): Promise
   const vin = String(formData.get("vin") ?? "").trim().toUpperCase() || null;
   if (vin && !vinLooksRight(vin)) return { error: VIN_SHAPE };
 
-  const answer = await readCarIdentity(formData, resolveCatalogSelection);
+  const answer = await readCarIdentity(formData, carLookup);
   if ("error" in answer) return answer;
   if (!answer.identity) return { error: "Choose the car." };
   const { make, model, catalog_make_id, catalog_model_id } = answer.identity;
@@ -163,7 +165,7 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
   if (vinError) return { error: "Couldn't load this car. Nothing was changed — try again." };
   const existing = { ...existingCar, vin: existingVin ?? null };
 
-  const answer = await readCarIdentity(formData, resolveCatalogSelection, existingCar);
+  const answer = await readCarIdentity(formData, carLookup, existingCar);
   if ("error" in answer) return answer;
   let year = yearRaw ? Number(yearRaw) : null;
   if (year !== null && (!Number.isInteger(year) || year < 1900 || year > 2100)) {
