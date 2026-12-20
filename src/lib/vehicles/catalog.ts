@@ -142,6 +142,29 @@ export async function findNamedCar(make: string, model: string | null) {
 }
 
 /**
+ * The listed car that words typed by hand name exactly, model and all: one the
+ * picker offers, or one it leaves out for not being a US car (`outside_us`),
+ * which its owner can only type. Null when the words name no model of the
+ * list, and when the rows left out can't be read: the car is then saved as
+ * typed, and staff see it.
+ */
+export async function findTypedCar(make: string, model: string): Promise<CarMatch | null> {
+  const { makes, models } = await getCarIndex();
+  const whole = (car: ReturnType<typeof namedCar>): CarMatch | null =>
+    car && car.modelId !== null && car.model !== null ? { makeId: car.makeId, make: car.make, modelId: car.modelId, model: car.model } : null;
+  const shown = namedCar(makes, models, make, model);
+  if (!shown || !model.trim()) return null;
+  if (shown.modelId !== null) return whole(shown);
+  const { data, error } = await catalogClient()
+    .from("catalog_models")
+    .select("id, make_id, name, aliases")
+    .eq("make_id", shown.makeId)
+    .eq("outside_us", true)
+    .limit(PAGE);
+  return error ? null : whole(namedCar(makes, data ?? [], make, model));
+}
+
+/**
  * Case-insensitive catalog match for a listing importer's words: when they
  * name a catalog vehicle, its ids; when they don't, nulls.
  */

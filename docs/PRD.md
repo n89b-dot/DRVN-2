@@ -117,7 +117,7 @@ Three things about design are product requirements, because they decide what peo
 
 | ID | Requirement | P |
 |---|---|---|
-| M-1 | The page says what it is and that orders are protected. The vehicle control sits with the results. The main car is offered as the first choice and is never applied for the visitor. Any other car is chosen with the **car picker**: one field that shows the popular makes, then that make's popular models, with the rest behind "Show every make" and "Show every Volkswagen model". Typing finds any make or model in the list, and a make alone is enough ([decision](decisions/one-car-picker.md)) | P1 |
+| M-1 | The page says what it is and that orders are protected. The vehicle control sits with the results. The main car is offered as the first choice and is never applied for the visitor. Any other car is chosen with the **car picker**: one field that shows the popular makes, then that make's popular models, with the rest behind "Show every make" and "Show every Volkswagen model". Typing finds any make or model in the list, and a make alone is enough. The list is the cars people in the US have: those sold there, and the ones brought in and owned there ([decision](decisions/one-car-picker.md)) | P1 |
 | M-13 | Categories are the six category shapes with their names. No counts | P0 |
 | M-3 | Filters: category, brand, condition, price, ships from, fits my garage. Beside the results on a wide screen, in a sheet below that | P0 |
 | M-14 | **The part card.** Photo, save, add to cart, like. The car it came off, as a link. Title, price, condition and shipping cost or pickup. The fit line when there is one. The seller's photo and name. No rating, no small photo of the car, no description, no count of the seller's parts, no Buy now. Home's card is the same component, shorter: photo, save, price, like, title, and why it is there | P0 |
@@ -170,7 +170,7 @@ The line on a part that says whether it goes on your car. It is the promise the 
 | ID | Requirement | P |
 |---|---|---|
 | G-7 | Garage opens on a card for each car, main car first: photo, year make model, what is on it and for sale from it, a link to parts for it, **List a part** and **Manage**. No large figures. A car with no photo keeps its place | P0 |
-| G-9 | Adding a car, at sign-up too, and changing one use the **car picker** (M-1) with the car's year. A VIN fills it in for the member to check, and is never shown to anyone. A car DRVN's list doesn't have is typed in under "My car isn't listed": it keeps the owner's words and no part is matched to it | P0 |
+| G-9 | Adding a car, at sign-up too, and changing one use the **car picker** (M-1) with the car's year. A VIN fills it in for the member to check, and is never shown to anyone. A car DRVN's list doesn't have is typed in under "My car isn't listed": it keeps the owner's words and no part is matched to it. Words that are exactly a listed car's are saved as that car | P0 |
 | G-8 | Managing a car shows Overview, Mods, Parts and Media. Nothing is written over a photo of a car | P1 |
 | G-5 | A car's Parts tab holds what is for sale and sold from it, and what came off and is not listed, with List it | P0 |
 | G-6 | Each car opens the Marketplace on parts for it | P1 |

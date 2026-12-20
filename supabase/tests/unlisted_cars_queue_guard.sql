@@ -1,11 +1,12 @@
--- Guard for 20261229120000_unlisted_cars_queue.sql. Run on a throwaway or
--- local database only.
+-- Guard for 20261229120000_unlisted_cars_queue.sql and, in step 7b, for
+-- 20261230100000_car_list_us.sql. Run on a throwaway or local database only.
 --
 -- Holds: a car or a fitment row the list doesn't have is in the queue once
 -- by its words, and a listed one never is; no member reads it or decides,
 -- nor staff without a fresh step-up; naming a car the list lacks adds it and
 -- ties every row that says it; naming one it has adds nothing; a hidden name
--- is refused; a part is never left saying the same car twice; leaving a car
+-- is refused, unless it is hidden only for not being a US car; a part is
+-- never left saying the same car twice; leaving a car
 -- changes no row; and every decision is in the audit log.
 begin;
 
@@ -21,6 +22,7 @@ declare
   v_bare uuid := gen_random_uuid();
   v_listing uuid;
   v_removed uuid;
+  v_away bigint;
   v_makes bigint;
   v_models bigint;
   v_result jsonb;
@@ -141,9 +143,27 @@ begin
   exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
   perform set_config('role', 'none', true);
 
+  -- 7b. A name hidden only for not being a US car can be chosen: the car is
+  -- tied to it, nothing is added, and the row stays out of the picker. No row
+  -- is outside the US and still shown.
+  insert into public.catalog_models(make_id, name, source, hidden, outside_us) values (v_make, 'Away 9', 'drvn_curated', true, true) returning id into v_away;
+  insert into public.cars(owner_id, slug, make, model, year) values (v_member, 'zzunlisted-6', 'Zzmake', 'Away9', 2001);
+  perform set_config('role', 'authenticated', true);
+  v_result := public.resolve_unlisted_car('Zzmake', 'Away9', 'list', 'x', 'Zzmake', 'Away 9');
+  perform set_config('role', 'none', true);
+  if (v_result->>'modelAdded')::boolean
+     or not exists (select 1 from public.cars where slug = 'zzunlisted-6' and catalog_model_id = v_away and model = 'Away 9')
+     or not (select hidden and outside_us from public.catalog_models where id = v_away) then
+    raise exception 'FAIL 7b: a car was not tied to a name left out for not being a US car: %', v_result;
+  end if;
+  begin
+    insert into public.catalog_models(make_id, name, source, outside_us) values (v_make, 'Away 10', 'drvn_curated', true);
+    raise exception 'FAIL 7b: a row is outside the US and still shown';
+  exception when check_violation then null; end;
+
   -- 8. Each decision, once, with who and why.
   if (select array_agg(action order by id) from public.admin_audit_log where actor_id = v_admin and subject_type = 'car_list')
-     is distinct from array['car_list.left', 'car_list.added', 'car_list.tied'] then
+     is distinct from array['car_list.left', 'car_list.added', 'car_list.tied', 'car_list.tied'] then
     raise exception 'FAIL 8: the audit log does not hold each decision';
   end if;
 

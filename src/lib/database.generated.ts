@@ -1630,6 +1630,7 @@ export type Database = {
           id: number
           make_id: number
           name: string
+          outside_us: boolean
           picker_order: number | null
           popularity_decile: number | null
           source: string
@@ -1644,6 +1645,7 @@ export type Database = {
           id?: never
           make_id: number
           name: string
+          outside_us?: boolean
           picker_order?: number | null
           popularity_decile?: number | null
           source?: string
@@ -1658,6 +1660,7 @@ export type Database = {
           id?: never
           make_id?: number
           name?: string
+          outside_us?: boolean
           picker_order?: number | null
           popularity_decile?: number | null
           source?: string

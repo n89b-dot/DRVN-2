@@ -59,7 +59,7 @@ begin
     if not found then
       insert into public.catalog_models(make_id, name, source) values (v_make.id, p_list_model, 'drvn_staff') returning * into v_model;
       v_model_added := true;
-    elsif v_model.hidden then
+    elsif v_model.hidden and not v_model.outside_us then
       raise exception '% % is kept out of the list. Use the name the list shows for this car', v_make.name, v_model.name;
     end if;
 
