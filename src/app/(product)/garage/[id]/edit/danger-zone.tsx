@@ -3,11 +3,11 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import { ConfirmDialog } from "@/components/ui";
+import { buttonClass, ConfirmDialog, DangerPanel } from "@/components/ui";
 
 import { deleteCar, type ActionState } from "../../actions";
 
-export function DangerZone({ carId, carName }: { carId: string; carName: string }) {
+export function DangerZone({ carId, carTitle }: { carId: string; carTitle: string }) {
   const router = useRouter();
   const submitting = useRef(false);
   const [state, setState] = useState<ActionState>({});
@@ -38,33 +38,33 @@ export function DangerZone({ carId, carName }: { carId: string; carName: string 
   }
 
   return (
-    <section className="undrawn !place-items-start text-left">
-      <span className="microlabel microlabel--live">Delete this car — irreversible</span>
-      <p className="!m-0 max-w-[62ch]">
-        Removes the car, its build page, photos, mods and updates. Parts you&apos;ve already sold
-        keep their record. This cannot be undone.
-      </p>
-      <ConfirmDialog
-        title={`Delete "${carName}"?`}
-        destructive
-        consequences={[
-          "Removes the car, its build page, mods and updates permanently",
-          "Its photos are then deleted from DRVN's storage, except any a buyer's order keeps as its record",
-          "Parts you've already sold keep their listing record",
-          "This cannot be undone",
-        ]}
-        confirmLabel={pending ? "Deleting…" : "Delete this car"}
-        onSubmit={submit}
-        hidden={{ id: carId }}
-        pending={pending}
-        error={state.error}
-        // The purpose-built destructive trigger (red outline, transparent
-        // ground), and a typed gate for the irreversible tier.
-        triggerClassName="btn btn--destructive"
-        confirmText={carName}
-      >
-        {pending ? "Deleting…" : "Delete this car"}
-      </ConfirmDialog>
-    </section>
+    <DangerPanel
+      label="Delete this car"
+      action={
+        <ConfirmDialog
+          title={`Delete this ${carTitle}?`}
+          destructive
+          consequences={[
+            "Removes the car, its page and what's on it permanently",
+            "Its photos are then deleted from DRVN's storage, except any a buyer's order keeps as its record",
+            "Parts you've already sold keep their listing record",
+            "This can't be undone",
+          ]}
+          confirmLabel={pending ? "Deleting…" : "Delete this car"}
+          onSubmit={submit}
+          hidden={{ id: carId }}
+          pending={pending}
+          error={state.error}
+          triggerClassName={buttonClass("default")}
+          // A typed gate for the one step that can't be undone.
+          confirmText={carTitle}
+        >
+          {pending ? "Deleting…" : "Delete this car"}
+        </ConfirmDialog>
+      }
+    >
+      Removes the car, its page, its photos and what&apos;s on it. Parts you&apos;ve already sold keep their record. This
+      can&apos;t be undone.
+    </DangerPanel>
   );
 }

@@ -58,16 +58,9 @@ begin
       else
         v_other := v_seller;
       end if;
-    when 'activity_comments' then
-      v_actor := new.author_id;
-      select p.author_id into v_other from public.activity_posts p where p.id = new.post_id;
     when 'follows' then
       v_actor := new.follower_id;
-      if new.target_type = 'profile' then
-        v_other := new.target_id;
-      else
-        select c.owner_id into v_other from public.cars c where c.id = new.target_id;
-      end if;
+      v_other := new.target_id;
     else
       return new;
   end case;

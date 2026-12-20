@@ -6,9 +6,6 @@ import { describe, expect, it } from "vitest";
 import {
   KINDS_BEGIN,
   KINDS_END,
-  STATES_BEGIN,
-  STATES_END,
-  renderDomainStatesMarkdown,
   renderNotificationKindsMarkdown,
   spliceBlock,
 } from "./system-docs";
@@ -17,7 +14,6 @@ const DOCS = join(__dirname, "..", "..", "..", "docs", "site");
 
 const CASES = [
   { file: "notifications.md", begin: KINDS_BEGIN, end: KINDS_END, render: renderNotificationKindsMarkdown },
-  { file: "domain-states.md", begin: STATES_BEGIN, end: STATES_END, render: renderDomainStatesMarkdown },
 ];
 
 describe("systems docs generated blocks", () => {

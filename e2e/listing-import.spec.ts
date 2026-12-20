@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { enableSellerPayouts, makeUser, signIn, signUp } from "./helpers";
+import { chooseOnSellForm, enableSellerPayouts, makeUser, signIn, signUp } from "./helpers";
 import { VIEWPORTS } from "./viewports";
 
 /**
@@ -81,8 +81,8 @@ test.describe("listing importer", () => {
     await signUp(page, user);
 
     await page.goto("/sell/import");
-    await page.getByRole("button", { name: /paste your post instead/i }).click();
-    await page.getByLabel(/your existing post/i).fill(PASTE_POST);
+    await page.getByRole("button", { name: /paste your listing's text instead/i }).click();
+    await page.getByLabel(/your existing listing/i).fill(PASTE_POST);
     // First import: the one-time content-rights acknowledgement.
     await page.getByLabel(/this is my own listing/i).check();
     let actionCount = 0;
@@ -108,15 +108,15 @@ test.describe("listing importer", () => {
     // Progress → review lands in the normal sell form, prefilled.
     await page.waitForURL(/\/sell\?import=/, { timeout: 45_000 });
     expect(lostCommittedWorkerResponse).toBe(true);
-    await expect(page.getByText(/imported from your pasted post/i).first()).toBeVisible();
+    await expect(page.getByText(/imported from the listing you pasted/i).first()).toBeVisible();
     await expect(page.getByLabel(/asking price/i)).toHaveValue("450.00");
     await expect(page.getByLabel(/^title/i)).not.toHaveValue("");
     // Specific review prompts, not confidence scores.
     await expect(page.getByText(/confirm your shipping settings/i).first()).toBeVisible();
-    await expect(page.getByText(/original post/i).first()).toBeVisible();
+    await expect(page.getByText(/original listing/i).first()).toBeVisible();
 
     // Pick the category the stub can't invent, then save a draft.
-    await page.getByLabel(/^category/i).selectOption("performance");
+    await chooseOnSellForm(page, "category", "performance");
     await page.getByRole("button", { name: /save draft/i }).click();
     await page.waitForURL(/\/listings\/[\w-]+\/edit\?saved=draft/, { timeout: 30_000 });
 
@@ -169,7 +169,7 @@ test.describe("listing importer", () => {
     }
 
     // The fallback continues the SAME import — no restart.
-    await page.getByLabel(/paste the post you already wrote/i).fill(PASTE_POST);
+    await page.getByLabel(/paste the listing you already wrote/i).fill(PASTE_POST);
     await page.getByRole("button", { name: /finish the import/i }).click();
     await page.waitForURL(/\/sell\?import=/, { timeout: 45_000 });
     await expect(page.getByLabel(/asking price/i)).toHaveValue("450.00");
@@ -178,11 +178,11 @@ test.describe("listing importer", () => {
   test("multi-item part-out asks which part is being listed", async ({ page }) => {
     await signIn(page, user);
     await page.goto("/sell/import");
-    await page.getByRole("button", { name: /paste your post instead/i }).click();
-    await page.getByLabel(/your existing post/i).fill(PART_OUT_POST);
+    await page.getByRole("button", { name: /paste your listing's text instead/i }).click();
+    await page.getByLabel(/your existing listing/i).fill(PART_OUT_POST);
     await page.getByRole("button", { name: /build my listing/i }).click();
 
-    await expect(page.getByText(/we found \d+ parts in this post/i)).toBeVisible({
+    await expect(page.getByText(/we found \d+ parts in this listing/i)).toBeVisible({
       timeout: 45_000,
     });
     await page.getByRole("button", { name: /APR intake/i }).click();
@@ -196,7 +196,7 @@ test.describe("listing importer", () => {
     await enableSellerPayouts(user.username);
     await page.reload();
     await expect(page.getByLabel(/asking price/i)).toHaveValue("250.00");
-    await page.getByLabel(/^category/i).selectOption("performance");
+    await chooseOnSellForm(page, "category", "performance");
 
     // Publishing needs a photo (2026-09-24). A text-only paste brings none, so
     // attach one through the form's own uploader and wait for it to land.
@@ -212,8 +212,7 @@ test.describe("listing importer", () => {
       timeout: 30_000,
     });
 
-    // The live button's CSS brackets are part of its accessible name.
-    await page.getByRole("button", { name: /^\[?\s*publish\s*\]?$/i }).click();
+    await page.getByRole("button", { name: /^publish$/i }).click();
     await page.waitForURL(/\/listings\/[\w-]+$/, { timeout: 30_000 });
   });
 
@@ -238,8 +237,8 @@ test.describe("listing importer", () => {
     await signUp(page, makeUser("imob", Date.now()));
     await page.setViewportSize(VIEWPORTS.phone);
     await page.goto("/sell/import");
-    await page.getByRole("button", { name: /paste your post instead/i }).click();
-    await page.getByLabel(/your existing post/i).fill("FS: Bilstein B16 coilovers B8 S4, $900 obo, Austin TX");
+    await page.getByRole("button", { name: /paste your listing's text instead/i }).click();
+    await page.getByLabel(/your existing listing/i).fill("FS: Bilstein B16 coilovers B8 S4, $900 obo, Austin TX");
     await page.getByLabel(/this is my own listing/i).check();
     await page.getByRole("button", { name: /build my listing/i }).click();
     await page.waitForURL(/\/sell\?import=/, { timeout: 45_000 });

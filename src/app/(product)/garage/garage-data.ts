@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { Database, Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
 import { orderCars } from "@/lib/cars/order";
-import { postHeadline } from "@/lib/activity/headline";
+import { carMarketplaceHref } from "@/lib/home/rules";
 import { reportError } from "@/lib/monitoring";
 import { requiredRead } from "@/lib/supabase/required-read";
 import { generationChoicesFor, type GenerationChoice } from "@/lib/vehicles/generation-choices";
@@ -15,13 +15,21 @@ import { generationChoicesFor, type GenerationChoice } from "@/lib/vehicles/gene
 export type GarageSheet = {
   id: string;
   slug: string;
-  name: string;
   year: number | null;
-  make: string | null;
+  make: string;
   model: string | null;
   cover_image_url: string | null;
+  cover_focal: { x: number | null; y: number | null };
   is_public: boolean;
   created_at: string;
+  color: string | null;
+  tags: string[];
+  /** The catalogue knows the car's make and model, so parts can be matched
+   *  to it and counted. A car typed by hand that never matched has no count. */
+  catalogued: boolean;
+  /** The car's catalogue ids and year, for counting the parts listed for it. */
+  catalog_make_id: number | null;
+  catalog_model_id: number | null;
   /** G-3's stat strip reads these. They come from the VIN decode or the
    *  owner's own entry; a car with none of them simply has no strip. */
   trim: string | null;
@@ -38,8 +46,6 @@ export type GarageSheet = {
   /** Every photo on the car, cover first — the plate swipes through them. */
   photoUrls: string[];
   mods: number;
-  updates: number;
-  latestUpdate: { id: string; title: string; published_at: string; cover_url: string | null } | null;
   /** Listed and buyable now. */
   partsLive: number;
   /** Reserved by a checkout in progress — not live, not sold yet. */
@@ -52,23 +58,31 @@ export type GarageSheet = {
   salesCents: number;
   salesCount: number;
   openOffers: number;
-  followers: number;
   likes: number;
+  /** G-6, "Parts for this car": the Marketplace opened on this car, by the
+   *  same `vehicle` and `vyear` its own car picker writes, and the same
+   *  address Home's row for the car opens. A car the catalogue does not know
+   *  opens the "Fits my garage" filter. */
+  partsHref: string;
 };
 
 export type GarageCar = {
   id: string;
   slug: string;
-  name: string;
-  make: string | null;
+  make: string;
   model: string | null;
   year: number | null;
   cover_image_url: string | null;
+  cover_focal_x: number | null;
+  cover_focal_y: number | null;
   is_public: boolean;
   created_at: string;
+  color: string | null;
+  tags: string[];
   trim: string | null;
   engine: string | null;
   drivetrain: string | null;
+  catalog_make_id: number | null;
   catalog_model_id: number | null;
   generation_id: number | null;
 };
@@ -87,7 +101,7 @@ export async function loadGarageCars(
   const [carsResult, profileResult] = await Promise.all([
     supabase
       .from("cars")
-      .select("id, slug, name, make, model, year, cover_image_url, is_public, created_at, trim, engine, drivetrain, catalog_model_id, generation_id")
+      .select("id, slug, make, model, year, cover_image_url, cover_focal_x, cover_focal_y, is_public, created_at, color, tags, trim, engine, drivetrain, catalog_make_id, catalog_model_id, generation_id")
       .eq("owner_id", ownerId),
     supabase.from("profiles").select("main_car_id").eq("id", ownerId).maybeSingle(),
   ]);
@@ -105,7 +119,9 @@ export async function loadGarageSheets(
 
 /** One round over the cars' ids: the photos the plate swipes through, and
  *  everything else counted by the database (RR-25) — the sheet used to fetch
- *  every mod, post, listing, follow and like row to count them here. */
+ *  every mod, listing and like row to count them here. The function still
+ *  returns a car's update and follower numbers; nothing here reads them
+ *  (posting is off and only a member can be followed, December 2026). */
 export async function measureGarageSheets(
   supabase: SupabaseClient<Database>,
   cars: GarageCar[]
@@ -140,21 +156,22 @@ export async function measureGarageSheets(
 
   return cars.map((car, index) => {
     const row = statsBy.get(car.id);
-    const latest = row?.latest_update as
-      | { id: string; title: string | null; intro: string | null; body: Json; published_at: string; cover_url: string | null }
-      | null
-      | undefined;
     const photos = photoUrlsBy.get(car.id) ?? [];
     return {
       id: car.id,
       slug: car.slug,
-      name: car.name,
       year: car.year,
       make: car.make,
       model: car.model,
       cover_image_url: car.cover_image_url,
+      cover_focal: { x: car.cover_focal_x, y: car.cover_focal_y },
       is_public: car.is_public,
       created_at: car.created_at,
+      color: car.color,
+      tags: car.tags ?? [],
+      catalogued: Boolean(car.catalog_make_id && car.catalog_model_id),
+      catalog_make_id: car.catalog_make_id,
+      catalog_model_id: car.catalog_model_id,
       index: index + 1,
       photos: photos.length,
       photoUrls: (() => {
@@ -166,24 +183,39 @@ export async function measureGarageSheets(
       drivetrain: car.drivetrain,
       generationId: car.generation_id,
       generationChoices: generationChoicesFor(car, generations),
+      partsHref: carMarketplaceHref(car),
       mods: row?.mods ?? 0,
-      updates: row?.updates ?? 0,
-      latestUpdate: latest
-        ? {
-            id: latest.id,
-            title: postHeadline(latest),
-            published_at: latest.published_at,
-            cover_url: latest.cover_url,
-          }
-        : null,
       partsLive: row?.parts_live ?? 0,
       partsHeld: row?.parts_held ?? 0,
       partsSold: row?.parts_sold ?? 0,
       salesCents: Number(row?.sales_cents ?? 0),
       salesCount: row?.sales_count ?? 0,
       openOffers: row?.open_offers ?? 0,
-      followers: row?.followers ?? 0,
       likes: row?.likes ?? 0,
     };
   });
+}
+
+type WorkOrder = { label: string; href: string; live?: boolean };
+
+/**
+ * What's next for this car: its open work orders, in the order a workshop
+ * would take them. Money waiting beats housekeeping, and the car page's gaps
+ * come before a reminder to list. Stops at three so the list is a plan, not
+ * a backlog. Empty when the car is in good order. An empty mod list isn't
+ * one: Current mods, beside it, already says so with Add a mod. Each goes to
+ * where it is fixed.
+ */
+export function workOrders(s: GarageSheet): WorkOrder[] {
+  const out: WorkOrder[] = [];
+  if (s.openOffers > 0)
+    out.push({
+      label: `${s.openOffers} open offer${s.openOffers === 1 ? "" : "s"} on parts off this car`,
+      href: "/offers",
+      live: true,
+    });
+  if (!s.cover_image_url) out.push({ label: "No cover photo yet", href: `/garage?car=${s.id}&view=media` });
+  if (!s.is_public) out.push({ label: "The car's page is private", href: `/garage/${s.id}/edit` });
+  if (s.partsLive === 0 && s.partsHeld === 0 && s.mods > 0) out.push({ label: "Nothing listed off it yet", href: `/sell?car=${s.id}` });
+  return out.slice(0, 3);
 }

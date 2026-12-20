@@ -1,74 +1,121 @@
 import Link from "next/link";
+import { Children, type ReactNode } from "react";
 
-import { vehicleSubline } from "@/lib/vehicles/label";
+import { cx } from "@/lib/format";
 
+import { carTitle } from "@/lib/vehicles/label";
+
+import { Icon } from "./icons";
 import { Media } from "./primitives";
 
 export type VehicleSummary = {
   id: string;
   slug: string;
-  name: string;
   year?: number | null;
   make?: string | null;
   model?: string | null;
   cover_image_url?: string | null;
+  /** The cover's saved framing (lib/cars/focal): kept in every crop. */
+  cover_focal?: { x: number | null; y: number | null } | null;
 };
 
 /**
- * The vehicle-as-a-row presentation (Home dashboard). A user's car is a
- * primary object — it gets prominent section media (large enough to read
- * body shape, stance and colour), never an order-thumbnail: a medium 3:2
- * image leading a whole-row link to the build page.
+ * A car as one whole-row link (to its page unless `href` says where).
  *
- * The Garage's management card is deliberately NOT this component — it's the
- * feature-level `GarageSheetCard` (`.gsheet`), which carries dims, notes,
- * latest-update and order anatomy no other surface needs. (The old unused
- * `card`/`manage` variants that claimed that job were removed.)
+ * `row`: a raised block with the car's photo at 4:3, its name at row-title
+ * size, a grey `detail` line (what is on it) and a bold `meta` line ("3
+ * parts off it for sale"). With no photo the photo is the grey block with
+ * the garage mark. Nothing is written on the photo.
+ *
+ * The Garage's card for a car is deliberately NOT this component — it's the
+ * feature-level `GarageCarCard` (`.gcard`), which holds three links (Shop
+ * them, List a part, Manage) where this is one whole-row link.
  */
 export function VehicleCard({
   vehicle,
-  stats,
+  meta,
+  detail,
+  detailMore = 0,
   href,
+  form = "row",
+  label,
+  after,
 }: {
   vehicle: VehicleSummary;
-  /** The build's pulse: updates posted and followers. */
-  stats?: { updates: number; followers: number };
+  /** The last line. `row`: bold, what the car offers ("3 parts off it for
+   *  sale"). `source`: grey, whose car it is. */
+  meta?: string | null;
+  /** `row` only: a grey line under the name, what is on the car
+   *  ("Cusco · HKS · Apexi"). */
+  detail?: string | null;
+  /** `row` only: how many more there are than `detail` names, as a quieter
+   *  "+3 more" at the end of its line. */
+  detailMore?: number;
   /** Overrides the build-page link when the caller carries navigation
-   *  context, e.g. a listing's "Came off this car" keeps its way back. */
+   *  context, e.g. a listing's "Came off this car" keeps its way back, or
+   *  Home's row opening the Marketplace on the car. */
   href?: string;
+  /** `row` — Home's dashboard row. `source` — the car a part came off, on
+   *  the part page: a raised block with a small square photo (the grey block
+   *  with the garage mark when there is none), a grey line above the car's
+   *  name and a chevron. Nothing is written on the car's photo. */
+  form?: "row" | "source";
+  /** The grey line above the name, in the `source` form ("Came off this car"). */
+  label?: string;
+  /** Below the link, inside the same block (the part's fit line). */
+  after?: ReactNode;
 }) {
-  const meta = vehicleSubline(vehicle.name, vehicle);
-  return (
-    <Link href={href ?? `/cars/${vehicle.slug}`} className="vehicle vehicle--row">
-      <span className="vehicle__img">
+  const title = carTitle(vehicle);
+  const link = (
+    <Link href={href ?? `/cars/${vehicle.slug}`} className={cx("vehicle", `vehicle--${form}`)}>
+      <span className="vehicle__img" data-testid="vehicle-photo">
         <Media
           src={vehicle.cover_image_url ?? undefined}
-          alt={vehicle.name}
+          alt={title}
           className="h-full w-full"
-          fallbackClassName="plate-undrawn"
+          fallback="car"
           role="vehicle"
+          focal={vehicle.cover_focal}
         />
       </span>
       <span className="vehicle__body min-w-0">
-        <span className="vehicle__name block">{vehicle.name}</span>
-        {meta && <span className="vehicle__meta vref vref--lg block">{meta}</span>}
-        {stats && (
-          <span className="vehicle__stats">
-            <span className="vehicle__stat">
-              {stats.updates} update{stats.updates === 1 ? "" : "s"}
-            </span>
-            <span className="vehicle__statdot" aria-hidden="true">
-              ·
-            </span>
-            <span className="vehicle__stat">
-              {stats.followers} follower{stats.followers === 1 ? "" : "s"}
-            </span>
+        {label ? <span className="vehicle__label">{label}</span> : null}
+        <span className="vehicle__name block">{title}</span>
+        {form === "row" && detail ? (
+          <span className="vehicle__detail">
+            {detail}
+            {detailMore > 0 ? <span className="vehicle__more"> +{detailMore} more</span> : null}
           </span>
-        )}
+        ) : null}
+        {meta && <span className="vehicle__stats">{meta}</span>}
       </span>
-      <span className="vehicle__go" aria-hidden="true">
-        →
-      </span>
+      {form === "source" ? (
+        <span className="vehicle__go" aria-hidden="true">
+          <Icon name="chevron-right" />
+        </span>
+      ) : null}
     </Link>
+  );
+  if (form !== "source") return link;
+  return (
+    <div className="vehicle-source">
+      {link}
+      {after}
+    </div>
+  );
+}
+
+/**
+ * VehicleCard rows as a list: one column on a phone, then as many as fit at
+ * 420px or more each, so a wide page shows two across. Each child is one
+ * row; a single car takes about half the width, not the whole page.
+ */
+export function VehicleList({ label, children }: { label?: string; children: ReactNode }) {
+  return (
+    <ul className="vehicles" aria-label={label}>
+      {Children.toArray(children).map((child, i) => (
+        <li key={i}>{child}</li>
+      ))}
+    </ul>
   );
 }

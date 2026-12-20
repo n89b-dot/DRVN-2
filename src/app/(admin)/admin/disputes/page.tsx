@@ -1,17 +1,34 @@
-import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
-import { SearchField, SheetTabs } from "@/components/ui";
-import { getDisputeQueue, DISPUTE_SLA_DAYS, DISPUTES_PAGE_SIZE, type DisputeQueueRow } from "@/lib/admin/queries";
+import { QueueRow, StatusChip } from "@/components/commerce";
+import {
+  FilterGroup,
+  FilterLink,
+  HiddenField,
+  Narrowing,
+  PageHead,
+  PageSub,
+  RowList,
+  RowMeta,
+  SearchField,
+  SheetTabs,
+  Statement,
+  TextLink,
+} from "@/components/ui";
+import { getDisputeHeadline, getDisputeQueue, DISPUTE_SLA_DAYS, DISPUTES_PAGE_SIZE, type DisputeQueueRow, type PartyRef } from "@/lib/admin/queries";
 import type { DisputeCategory } from "@/lib/database.types";
 import { gradeLabel } from "@/lib/marketplace/grading";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { cx, isPersonStub, personLabel } from "@/lib/format";
+import { personLabel } from "@/lib/format";
 
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
 
 export const dynamic = "force-dynamic";
+
+/** A party's name, linked to their admin page when the account is known. */
+function Person({ party }: { party: PartyRef | null }) {
+  return party?.id ? <TextLink href={`/admin/users/${party.id}`}>{personLabel(party)}</TextLink> : <>{personLabel(party)}</>;
+}
 
 const CATEGORY_LABEL: Record<string, string> = {
   item_not_received: "Not received",
@@ -22,6 +39,18 @@ const CATEGORY_LABEL: Record<string, string> = {
   does_not_fit: "Doesn't fit",
   other: "Other",
 };
+
+/** Where a dispute stands: the row's one dot. */
+function DisputeState({ row }: { row: DisputeQueueRow }) {
+  if (row.overSla) return <StatusChip tone="danger">Over SLA</StatusChip>;
+  // The buyer pressed "ask DRVN to step in" (or the day-4 cron flagged it) —
+  // support owes this row a decision.
+  if (row.escalated) return <StatusChip tone="warn">{row.buyerEscalated ? "Buyer escalated" : "Escalated"}</StatusChip>;
+  // Money already left for the seller — a refund here means a clawback.
+  if (row.transferred && !row.refundOfferCents) return <StatusChip tone="warn">Paid out</StatusChip>;
+  if (row.refundOfferCents) return <StatusChip tone="info">Offer out</StatusChip>;
+  return <StatusChip tone="warn">Funds held</StatusChip>;
+}
 
 function DisputeTable({
   rows,
@@ -42,7 +71,6 @@ function DisputeTable({
     return (
       <ConsoleEmpty
         className="mt-4"
-        mark={total > 0 ? "⌕" : "—"}
         title={total > 0 ? "Nothing matches" : "Queue clear"}
         body={total > 0 ? `${total} in the queue without filters.` : empty}
         actionHref={total > 0 ? "/admin/disputes" : undefined}
@@ -52,113 +80,37 @@ function DisputeTable({
   }
   return (
     <>
-      <p className="order__meta mt-3">
+      <RowMeta className="mt-3">
         Showing {page * DISPUTES_PAGE_SIZE + 1}–{page * DISPUTES_PAGE_SIZE + rows.length} of {total}
-      </p>
-      <table className="ledger mt-2">
-      <thead>
-        <tr>
-          <th scope="col">Order</th>
-          <th scope="col">Category</th>
-          <th scope="col">Grade</th>
-          <th scope="col">Buyer</th>
-          <th scope="col">Seller</th>
-          <th scope="col" className="text-right">
-            Value
-          </th>
-          <th scope="col" className="text-right">
-            Age
-          </th>
-          <th scope="col">State</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.orderId}>
-            <td>
-              <Link
+      </RowMeta>
+      <Narrowing keep="admin-disputes">
+        <RowList className="mt-2">
+          {rows.map((r) => {
+            const grade = r.purchasedGrade ? ` · bought as ${gradeLabel(r.purchasedGrade)}` : "";
+            return (
+              <QueueRow
+                key={r.orderId}
                 href={`/admin/orders/${r.orderId}`}
-                className="order__name block transition-colors hover:text-live"
-              >
-                {r.title}
-              </Link>
-              {/* Id-fallback titles already carry the prefix — repeating it says nothing. */}
-              {r.title !== `Order ${r.orderId.slice(0, 8)}` && (
-                <span className="order__meta">{r.orderId.slice(0, 8)}</span>
-              )}
-            </td>
-            <td>
-              <span className="status-plain">{CATEGORY_LABEL[r.category ?? "other"]}</span>
-              {r.reason && (
-                <span className="order__meta mt-1 block max-w-[44ch] truncate" title={r.reason}>
-                  “{r.reason}”
-                </span>
-              )}
-            </td>
-            <td data-label="Purchased grade">
-              {r.purchasedGrade ? (
-                <span className="chip">{gradeLabel(r.purchasedGrade)}</span>
-              ) : (
-                <span className="order__meta">—</span>
-              )}
-            </td>
-            <td data-label="Buyer">
-              {r.buyer?.id ? (
-                <Link
-                  href={`/admin/users/${r.buyer.id}`}
-                  className={cx("hover:text-live", isPersonStub(r.buyer) && "person--stub")}
-                >
-                  {personLabel(r.buyer)}
-                </Link>
-              ) : (
-                <span className={cx(isPersonStub(r.buyer) && "person--stub")}>
-                  {personLabel(r.buyer)}
-                </span>
-              )}
-            </td>
-            <td data-label="Seller">
-              {r.seller?.id ? (
-                <Link
-                  href={`/admin/users/${r.seller.id}`}
-                  className={cx("hover:text-live", isPersonStub(r.seller) && "person--stub")}
-                >
-                  {personLabel(r.seller)}
-                </Link>
-              ) : (
-                <span className={cx(isPersonStub(r.seller) && "person--stub")}>
-                  {personLabel(r.seller)}
-                </span>
-              )}
-            </td>
-            <td className="ledger__num" data-label="Value">
-              {formatPrice(r.totalCents)}
-            </td>
-            <td className={cx("ledger__num", r.overSla && "text-live")} data-label="Age">
-              {r.ageDays}d
-            </td>
-            <td data-label="State">
-              {r.overSla ? (
-                <span className="chip chip--live">Over SLA</span>
-              ) : r.escalated ? (
-                // The buyer pressed "ask DRVN to step in" (or the day-4 cron
-                // flagged it) — support owes this row a decision.
-                <span className="chip chip--warn">
-                  {r.buyerEscalated ? "Buyer escalated" : "Escalated"}
-                </span>
-              ) : r.transferred && !r.refundOfferCents ? (
-                // Money already left for the seller — a refund here means a
-                // clawback, so this is the state worth noticing.
-                <span className="chip chip--warn">Paid out</span>
-              ) : (
-                <span className="status-plain">
-                  {r.refundOfferCents ? "offer out" : "funds held"}
-                </span>
-              )}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+                title={r.title}
+                // Id-fallback titles already carry the prefix — repeating it says nothing.
+                reference={r.title !== `Order ${r.orderId.slice(0, 8)}` ? r.orderId.slice(0, 8) : undefined}
+                // Each person opens their admin page; the title opens the order.
+                who={
+                  <>
+                    <Person party={r.buyer} /> against <Person party={r.seller} /> · {CATEGORY_LABEL[r.category ?? "other"]}
+                    {grade}
+                  </>
+                }
+                titleOpens
+                quote={r.reason}
+                money={formatPrice(r.totalCents)}
+                age={`${r.ageDays} ${r.ageDays === 1 ? "day" : "days"}`}
+                state={<DisputeState row={r} />}
+              />
+            );
+          })}
+        </RowList>
+      </Narrowing>
     <Pager page={page} hasMore={hasMore} href={pagerHref} prevLabel="← Back" nextLabel="More →" />
     </>
   );
@@ -181,10 +133,13 @@ export default async function AdminDisputesPage({
     ? (category as DisputeCategory)
     : undefined;
   const filters = { query: q, category: activeCategory, overSlaOnly, page };
-  const [open, resolved] = await Promise.all([
+  const [open, resolved, headline] = await Promise.all([
     getDisputeQueue("open", filters),
     getDisputeQueue("resolved", filters),
+    getDisputeHeadline(),
   ]);
+  const { openDisputes, disputesOverSla, oldestDisputeDays } = headline;
+  const pastSla = disputesOverSla === 0 ? "none" : disputesOverSla === 1 ? "one" : String(disputesOverSla);
 
   const pagerHref = (tab: "open" | "resolved") => (target: number) =>
     `/admin/disputes?${new URLSearchParams({
@@ -205,50 +160,58 @@ export default async function AdminDisputesPage({
 
   return (
     <>
-      <Rv as="header" className="pagehead">
-        <h1>Disputes</h1>
-        <p className="pagehead__sub">
-          Oldest first. Rows past {DISPUTE_SLA_DAYS} days of silence are flagged — open the order
-          to force a refund or resolve for the seller.
-        </p>
-      </Rv>
+      <PageHead
+        eyebrow="Disputes"
+        figure={
+          openDisputes > 0
+            ? { value: oldestDisputeDays, unit: oldestDisputeDays === 1 ? "day" : "days", label: "the oldest has waited" }
+            : undefined
+        }
+      >
+        <Statement size="s">
+          {openDisputes > 0 ? (
+            <>
+              <strong>{openDisputes} open,</strong> {pastSla} past the {DISPUTE_SLA_DAYS}-day SLA.
+            </>
+          ) : (
+            <>
+              <strong>Nothing</strong> is open.
+            </>
+          )}
+        </Statement>
+        <PageSub keep>
+          Oldest first. Rows past {DISPUTE_SLA_DAYS} days of silence are flagged — open the order to force a refund or resolve for the seller.
+        </PageSub>
+      </PageHead>
 
-      <div className="finder mb-4">
-        <form method="get" className="finder__main" role="search">
+      <div className="mb-4 grid gap-3">
+        <form method="get" role="search">
           <SearchField label="Search disputes" defaultValue={q ?? ""} placeholder="Order id, part, buyer or seller…" />
-          {activeCategory && <input type="hidden" name="category" value={activeCategory} />}
-          {view === "resolved" && <input type="hidden" name="view" value="resolved" />}
+          {activeCategory && <HiddenField name="category" value={activeCategory} />}
+          {view === "resolved" && <HiddenField name="view" value="resolved" />}
         </form>
 
-        <div className="filters" aria-label="Filter by category">
-          <span className="microlabel filters__label">Category</span>
-          <Link href={linkFor()} className={cx("fbtn", !activeCategory && "is-on")}>
+        <FilterGroup label="Category" ariaLabel="Filter by category">
+          <FilterLink selected={!activeCategory} href={linkFor()}>
             All
-          </Link>
+          </FilterLink>
           {Object.entries(CATEGORY_LABEL).map(([key, label]) => (
-            <Link key={key} href={linkFor(key)} className={cx("fbtn", activeCategory === key && "is-on")}>
+            <FilterLink selected={activeCategory === key} key={key} href={linkFor(key)}>
               {label}
-            </Link>
+            </FilterLink>
           ))}
-          <Link
-            href={linkFor(activeCategory, !overSlaOnly)}
-            className={cx("fbtn", overSlaOnly && "is-on")}
-            title="Only disputes already past the escalation window"
-          >
+          <FilterLink selected={overSlaOnly} href={linkFor(activeCategory, !overSlaOnly)} title="Only disputes already past the escalation window">
             Over SLA
-          </Link>
-          <a
-            href={`/admin/export?${new URLSearchParams({
+          </FilterLink>
+          <TextLink href={`/admin/export?${new URLSearchParams({
               view: "disputes",
               scope: view === "resolved" ? "resolved" : "open",
               ...(q ? { q } : {}),
               ...(activeCategory ? { category: activeCategory } : {}),
-            })}`}
-            className="jumplink sm:ml-auto"
-          >
+            })}`} className="sm:ml-auto">
             Export CSV ↓
-          </a>
-        </div>
+          </TextLink>
+        </FilterGroup>
       </div>
 
       <SheetTabs
@@ -259,8 +222,6 @@ export default async function AdminDisputesPage({
           {
             key: "open",
             label: "Open",
-            count: open.rows.length,
-            live: open.rows.some((r) => r.overSla),
             panel: (
               <DisputeTable
                 rows={open.rows}

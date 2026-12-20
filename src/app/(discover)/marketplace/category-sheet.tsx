@@ -1,120 +1,43 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-import { BottomSheet, CategoryIcon } from "@/components/ui";
-import { categoryHref, type ListingFilters } from "@/lib/marketplace/state";
-import { cx } from "@/lib/format";
-import { CATEGORIES } from "@/lib/marketplace/taxonomy";
+import { BottomSheet, CategoryShape, FilterButton } from "@/components/ui";
 
 /**
- * The compact-width category browser: one "Browse" control in the finder's
- * toolbar (beside Refine and Sort) that opens the whole taxonomy as a sheet
- * of ruled rows — every category one tap away, the current one inked, its
- * subcategories unfolded beneath it.
- *
- * Replaces the sideways "Browse by category" chip carousel, where the last
- * categories were only found by scrolling past the first. Rendered only
- * under 640px by its parent; ≥640px the CategoryNav tile grid takes over.
+ * The "Categories" button in the Marketplace's sticky row below 1024px, and
+ * the sheet it opens: the same tiles and part types as the left column
+ * (CategoryPicker, passed in), so there is one way to choose a category at
+ * every width. While a category is chosen the pill is black and names it,
+ * with its shape, and ends in a × back to all parts (the filters kept).
  */
-export function CategorySheet({
-  currentCategory,
-  currentSubcategory,
-  filters = {},
-}: {
-  currentCategory?: string | null;
-  currentSubcategory?: string | null;
-  filters?: ListingFilters;
+export function CategorySheet({ chosen, label, slug, clearHref, children }: {
+  /** Whether a category is chosen: the button is black. */
+  chosen: boolean;
+  /** Where you are, for the button's name: "Engine", "All parts". */
+  label: string;
+  /** The chosen category's slug, for its shape. */
+  slug?: string;
+  /** All parts, with the other filters kept: where the × goes. */
+  clearHref: string;
+  children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const current = CATEGORIES.find((c) => c.slug === currentCategory);
-  const label = current
-    ? (current.subcategories.find((s) => s.slug === currentSubcategory)?.label ?? current.label)
-    : "All parts";
-
   return (
     <>
-      <button
-        type="button"
-        className={cx("fbtn", current && "is-on")}
+      <FilterButton
+        selected={chosen}
+        clear={chosen ? { href: clearHref, label: "Show all parts" } : undefined}
+        icon={chosen && slug ? <CategoryShape category={slug} className="h-4 w-4 shrink-0" /> : undefined}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`Browse categories — currently ${label}`}
+        aria-label={`Browse categories, now ${label}`}
         onClick={() => setOpen(true)}
       >
-        Categories
-      </button>
-      <BottomSheet open={open} onClose={() => setOpen(false)} label="Browse by category">
-        <div className="catsheet__head">
-          <span className="microlabel microlabel--ink">Browse by category</span>
-          <span className="microlabel">{CATEGORIES.length} categories</span>
-        </div>
-        <nav className="catlist" aria-label="Categories">
-          <Link
-            href={categoryHref(filters)}
-            className={cx("catrow", !current && "is-here")}
-            aria-current={!current ? "page" : undefined}
-          >
-            <span className="cattile__ico" aria-hidden="true">
-              ∀
-            </span>
-            <span className="min-w-0">
-              <span className="cattile__label">All parts</span>
-              <span className="cattile__hint">Everything listed right now</span>
-            </span>
-            <span className="catrow__go" aria-hidden="true">
-              →
-            </span>
-          </Link>
-          {CATEGORIES.map((c) => {
-            const here = c.slug === current?.slug;
-            return (
-              <div key={c.slug}>
-                <Link
-                  href={categoryHref(filters, c.slug)}
-                  className={cx("catrow", here && !currentSubcategory && "is-here")}
-                  aria-current={here && !currentSubcategory ? "page" : undefined}
-                >
-                  <span className="cattile__ico" aria-hidden="true">
-                    <CategoryIcon name={c.icon} />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="cattile__label">{c.label}</span>
-                    <span className="cattile__hint">
-                      {c.subcategories.length} subcategories
-                    </span>
-                  </span>
-                  <span className="catrow__go" aria-hidden="true">
-                    →
-                  </span>
-                </Link>
-                {here && (
-                  <div className="catlist catlist--sub">
-                    {c.subcategories.map((sub) => {
-                      const subHere = sub.slug === currentSubcategory;
-                      return (
-                        <Link
-                          key={sub.slug}
-                          href={categoryHref(filters, c.slug, sub.slug)}
-                          className={cx("catrow catrow--sub", subHere && "is-here")}
-                          aria-current={subHere ? "page" : undefined}
-                        >
-                          <span className="min-w-0">
-                            <span className="cattile__label">{sub.label}</span>
-                          </span>
-                          <span className="catrow__go" aria-hidden="true">
-                            →
-                          </span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </nav>
+        {chosen ? label : "Categories"}
+      </FilterButton>
+      <BottomSheet open={open} onClose={() => setOpen(false)} label="Browse by category" title="Categories">
+        {children}
       </BottomSheet>
     </>
   );

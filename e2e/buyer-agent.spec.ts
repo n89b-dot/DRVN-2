@@ -4,6 +4,7 @@ import { Client } from "pg";
 
 import { runAgentPass, type AgentDb } from "../src/lib/agent/worker";
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
+import { expectSettledWithin } from "./helpers";
 
 /**
  * A3b end to end: the buyer's agent against a person selling.
@@ -101,10 +102,11 @@ test.describe("buyer agent (A3b)", () => {
     return page;
   }
 
-  /** The screen at the design's two widths, for comparison with docs/design/agent-a3. */
+  /** The screen at 390 and 1440, for review against DESIGN.md. */
   async function shoot(page: Page, name: string) {
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await expectSettledWithin(page, width, `${name} at ${width}px`);
       await page.screenshot({ path: `test-results/design/a3a-${name}-${width}.png`, fullPage: true });
     }
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -157,7 +159,7 @@ test.describe("buyer agent (A3b)", () => {
     // The seller sees "via agent", never the max.
     await seller.goto(`/offers/${offerId}`);
     // #main: until React reveals a streamed boundary, its copy also sits in a hidden segment.
-    await expect(seller.locator("#main").getByText("Buyer's agent countered")).toBeVisible();
+    await expect(seller.locator("#main").getByText(/'s agent countered at \$/).first()).toBeVisible();
     expect(await seller.content()).not.toContain("$1,300");
 
     // The seller comes down inside the max; the agent accepts it.

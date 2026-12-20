@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/database.types";
 import Stripe from "stripe";
 
-import type { PaymentProvider, PaymentRequest, PaymentResult, RefundOptions, RefundResult } from "./provider";
+import type { PaymentProvider, PaymentRequest, PaymentResult, RefundOptions, RefundRefusal, RefundResult } from "./provider";
 import { reportError } from "@/lib/monitoring";
 import { chargeWithinBounds } from "./charge-bounds";
 import { readSettlementRisk } from "./payout-hold";
@@ -218,7 +218,7 @@ export class StripePaymentProvider implements PaymentProvider {
       const reason = error instanceof Error ? error.message : "Stripe refund failed";
       reportError("[stripe] refund failed", { reference, reason });
       if (error instanceof Stripe.errors.StripeInvalidRequestError) {
-        return { status: "failed", reason };
+        return { status: "failed", reason, refusal: refundRefusal(error) };
       }
       // A timeout can occur after Stripe committed the refund. Only a provider
       // object or webhook may declare terminal failure; transport uncertainty
@@ -233,6 +233,16 @@ export class StripePaymentProvider implements PaymentProvider {
       return intent.status === "canceled" ? "failed" : intent.status;
     } catch { return "unknown"; }
   }
+}
+
+/** Stripe codes for a refusal that may pass later. Every other refusal of a
+ *  refund request (no such payment, already refunded, a charge Stripe won't
+ *  refund) can never succeed. */
+const TEMPORARY_REFUND_REFUSALS = new Set(["balance_insufficient", "insufficient_funds"]);
+
+/** Whether Stripe's refusal of a refund request may pass if tried later. */
+export function refundRefusal(error: { code?: string }): RefundRefusal {
+  return error.code && TEMPORARY_REFUND_REFUSALS.has(error.code) ? "temporary" : "final";
 }
 
 /** Raw client for surfaces the provider interface doesn't cover (webhook). */

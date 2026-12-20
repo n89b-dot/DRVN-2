@@ -7,6 +7,7 @@ const alerts = vi.hoisted(() => ({ sendAdminAlert: vi.fn(async () => {}) }));
 vi.mock("@/lib/admin/alerts", () => alerts);
 
 const { ORDER_EMAIL_GAP_MS, ORDER_EMAIL_SEND_TIMEOUT_MS, processOrderEmails } = await import("./order-emails");
+const { MAX_CART_ITEMS } = await import("@/lib/cart");
 
 const ORDER = "a1b2c3d4-0000-4000-8000-000000000001";
 type Row = { id: string; attempt: number; recipient_id: string; order_id: string; kind: string; email: string; guest: boolean; buyer: boolean; notification_prefs: unknown };
@@ -14,12 +15,15 @@ const row = (over: Partial<Row> = {}): Row => ({ id: "row-1", attempt: 1, recipi
 /** What complete_order_email answers (20261111090000): the row's new status, or 'held'. `fifth`: the retry was the fifth attempt. */
 const answers = (outcome: unknown, fifth: boolean) => (outcome === "retry" ? (fifth ? "failed" : "pending") : outcome === "rejected" ? "skipped" : outcome === "provider" ? "held" : outcome === "rate_limited" ? "limited" : outcome);
 
-function fakeAdmin(rows: Row[], order: Record<string, unknown> = {}) {
+/** `fail`: tables whose read answers an error. `limits`: the row cap each table was read with. */
+function fakeAdmin(rows: Row[], order: Record<string, unknown> = {}, fail: string[] = []) {
   const completed: Record<string, unknown>[] = [];
+  const limits: Record<string, number> = {};
   const queue = [...rows];
   const admin = {
     completed,
     queue,
+    limits,
     rpc: vi.fn(async (name: string, args: Record<string, unknown>) => {
       if (name === "claim_order_emails") return { data: queue.splice(0, Number(args.p_limit)), error: null };
       if (name === "complete_order_email") { completed.push(args); return { data: answers(args.p_outcome, Number(args.p_attempt) >= 5), error: null }; }
@@ -28,12 +32,20 @@ function fakeAdmin(rows: Row[], order: Record<string, unknown> = {}) {
     }),
     from: (table: string) => {
       const builder: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "order", "limit"]) builder[m] = () => builder;
+      for (const m of ["select", "eq", "not", "order"]) builder[m] = () => builder;
+      builder.limit = (n: number) => { limits[table] = n; return builder; };
+      const failed = { data: null, error: { code: "57014", message: "statement timeout" } };
       builder.maybeSingle = async () =>
-        table === "payout_setup_reminders"
+        fail.includes(table)
+          ? failed
+          : table === "payout_setup_reminders"
           ? { data: { sale_count: 3 }, error: null }
-          : { data: { id: ORDER, total_cents: 1000, refunded_cents: 0, currency: "EUR", dispatch_by: null, carrier: "UPS", tracking_number: "1Z", cancel_reason: null, dispute_reason: null, ...order }, error: null };
-      builder.then = (resolve: (v: unknown) => unknown) => resolve({ data: table === "order_items" ? [{ title: "Turbo" }] : [], error: null });
+          : table === "transfer_intents"
+          ? { data: { available_at: "2026-12-18T12:00:00Z" }, error: null }
+          : table === "seller_fulfillment_profiles"
+          ? { data: { default_handling_days: 5 }, error: null }
+          : { data: { id: ORDER, seller_id: "s1", total_cents: 1000, refunded_cents: 0, currency: "EUR", dispatch_by: null, available_by: null, is_collection: false, shipping_cents: 0, carrier: "UPS", tracking_number: "1Z", cancel_reason: null, dispute_reason: null, ...order }, error: null };
+      builder.then = (resolve: (v: unknown) => unknown) => resolve(fail.includes(table) ? failed : { data: table === "order_items" ? [{ title: "Turbo", price_cents: 1000, quantity: 1 }] : [], error: null });
       return builder;
     },
   };
@@ -62,7 +74,7 @@ describe("the order email drain (OS-W41, report five #116)", () => {
   it("respects a mute for dispatch emails but never for a receipt, a refund or a payout notice", async () => {
     const send = vi.fn(async () => ({ status: "sent" as const, providerId: null }));
     const muted = { order_updates: false, offers_sales: false };
-    const admin = fakeAdmin([row({ id: "r1", kind: "order_shipped", notification_prefs: muted }), row({ id: "r2", kind: "order_paid", notification_prefs: muted }), row({ id: "r3", kind: "order_refunded", notification_prefs: muted }), row({ id: "r4", kind: "payout_setup_reminder", notification_prefs: muted })]);
+    const admin = fakeAdmin([row({ id: "r1", kind: "order_shipped", notification_prefs: muted }), row({ id: "r2", kind: "order_paid", notification_prefs: muted }), row({ id: "r3", kind: "order_refunded", notification_prefs: muted }), row({ id: "r4", kind: "payout_setup_reminder", notification_prefs: muted })], { refunded_cents: 1000 });
     await processOrderEmails(admin as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
     expect(admin.completed.find((c) => c.p_id === "r1")).toMatchObject({ p_outcome: "skipped", p_reason: "muted" });
     expect(send).toHaveBeenCalledTimes(3);
@@ -170,9 +182,35 @@ describe("the order email drain (OS-W41, report five #116)", () => {
     expect(late.queue).toHaveLength(1);
   });
 
+  it("a receipt is read whole: every part an order can hold, and an unread parts list retries rather than sending short (review of #346)", async () => {
+    const send = vi.fn<(message: { subject: string; text: string }) => Promise<{ status: "sent"; providerId: null }>>(async () => ({ status: "sent", providerId: null }));
+    const whole = fakeAdmin([row({ id: "p1", kind: "order_paid" })]);
+    await processOrderEmails(whole as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(whole.limits.order_items).toBe(MAX_CART_ITEMS);
+    expect(send).toHaveBeenCalledTimes(1);
+
+    send.mockClear();
+    const unread = fakeAdmin([row({ id: "p2", kind: "order_paid" })], {}, ["order_items"]);
+    const tally = await processOrderEmails(unread as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send).not.toHaveBeenCalled();
+    expect(unread.completed[0]).toMatchObject({ p_id: "p2", p_outcome: "retry", p_error: "order unreadable" });
+    expect(tally.sent).toBe(0);
+  });
+
+  it("a sale names the seller's handling time, the default when they have none, and no time when it couldn't be read (review of #346)", async () => {
+    const send = vi.fn<(message: { subject: string; text: string }) => Promise<{ status: "sent"; providerId: null }>>(async () => ({ status: "sent", providerId: null }));
+    await processOrderEmails(fakeAdmin([row({ id: "h1", kind: "order_sold", buyer: false })]) as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send.mock.calls[0][0].text).toContain("Dispatch it within five business days, and add the tracking on the order.");
+
+    send.mockClear();
+    await processOrderEmails(fakeAdmin([row({ id: "h2", kind: "order_sold", buyer: false })], {}, ["seller_fulfillment_profiles"]) as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send.mock.calls[0][0].text).toContain("Dispatch it, and add the tracking on the order.");
+    expect(send.mock.calls[0][0].text).not.toMatch(/within \w+ business/);
+  });
+
   it("N1063: the facts behind the words come from the order: who the email is to, a lost card dispute, DRVN's own cancel reason", async () => {
     const send = vi.fn<(message: { subject: string; text: string }) => Promise<{ status: "sent"; providerId: null }>>(async () => ({ status: "sent", providerId: null }));
-    const lost = fakeAdmin([row({ id: "c1", kind: "order_refunded", buyer: true }), row({ id: "c2", kind: "order_refunded", buyer: false })], { cancel_reason: "Card dispute lost (dp_123)" });
+    const lost = fakeAdmin([row({ id: "c1", kind: "order_refunded", buyer: true }), row({ id: "c2", kind: "order_refunded", buyer: false })], { cancel_reason: "Card dispute lost (dp_123)", refund_cause: "card_dispute_lost" });
     await processOrderEmails(lost as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
     expect(send.mock.calls[0][0].text).toContain("DRVN is not sending a separate refund");
     expect(send.mock.calls[1][0].text).toContain("took the payment back");
@@ -189,6 +227,150 @@ describe("the order email drain (OS-W41, report five #116)", () => {
     const personal = fakeAdmin([row({ id: "c5", kind: "order_cancelled" })], { cancel_reason: "Sold it elsewhere, call me on 07123 456789" });
     await processOrderEmails(personal as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
     expect(send.mock.calls[0][0].text).not.toMatch(/07123|elsewhere/);
+  });
+
+  it("review finding 4: only the cause DRVN recorded picks a refund's words, never a reason someone typed", async () => {
+    const send = vi.fn<(message: { subject: string; text: string }) => Promise<{ status: "sent"; providerId: null }>>(async () => ({ status: "sent", providerId: null }));
+    // A seller cancelled with words that look like the bank's, and like the payout deadline's.
+    for (const cancel_reason of ["Card dispute lost (dp_1)", "Order cancelled because the seller's payouts weren't set up within 14 days of the sale."]) {
+      send.mockClear();
+      const typed = fakeAdmin([row({ id: "t1", kind: "order_refunded", buyer: true }), row({ id: "t2", kind: "order_refunded", buyer: false })], { cancel_reason, refund_cause: "seller_cancel", refunded_cents: 1000 });
+      await processOrderEmails(typed as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+      expect(send).toHaveBeenCalledTimes(2);
+      for (const [message] of send.mock.calls) {
+        expect(message.text).toContain("A refund was issued");
+        expect(message.text).not.toMatch(/card dispute|bank decided|payouts weren't set up/i);
+      }
+    }
+    // The real causes, with nothing in the text, still get their own words.
+    send.mockClear();
+    const deadline = fakeAdmin([row({ id: "t3", kind: "order_refunded", buyer: true })], { cancel_reason: null, refund_cause: "payout_deadline", refunded_cents: 1000 });
+    await processOrderEmails(deadline as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].text).toContain("payouts weren't set up within 14 days");
+    // Review finding 3: a payment that arrived after checkout ended, returned.
+    send.mockClear();
+    const late = fakeAdmin([row({ id: "t4", kind: "order_refunded", buyer: true })], { cancel_reason: null, refund_cause: "late_capture", refunded_cents: 1000 });
+    await processOrderEmails(late as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].subject).toMatch(/^Your payment for order .+ was refunded$/);
+    expect(send.mock.calls[0][0].text).toContain("arrived after checkout ended");
+  });
+
+  /**
+   * One outbox row kept between passes, changed only as claim_order_emails
+   * and complete_order_email change it: an attempt is counted at the claim,
+   * a retry waits for the next pass, and a retry on the fifth is the last.
+   */
+  function outbox(over: Partial<Row>, order: Record<string, unknown>) {
+    const kept = { status: "pending", attempts: 0 };
+    const fail: string[] = [];
+    const send = vi.fn<(message: { subject: string; text: string; idempotencyKey: string }) => Promise<{ status: "sent"; providerId: null }>>(async () => ({ status: "sent", providerId: null }));
+    const pass = async () => {
+      const admin = fakeAdmin([], order, fail);
+      let due = kept.status === "pending";
+      admin.rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => {
+        if (name === "claim_order_emails") {
+          if (!due) return { data: [], error: null };
+          due = false;
+          Object.assign(kept, { status: "sending", attempts: kept.attempts + 1 });
+          return { data: [row({ ...over, id: "kept", attempt: kept.attempts })], error: null };
+        }
+        if (kept.status !== "sending" || args.p_attempt !== kept.attempts) return { data: "stale", error: null };
+        if (args.p_outcome === "retry") expect(args.p_reason).toBe("not_sent");
+        kept.status = String(answers(args.p_outcome, kept.attempts >= 5));
+        return { data: kept.status, error: null };
+      });
+      return processOrderEmails(admin as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    };
+    return { kept, order, fail, send, pass };
+  }
+  const REVERSED = [
+    ["late_capture", /^Your payment for order .+ was refunded$/],
+    ["payout_deadline", /^Order .+ was refunded$/],
+    ["seller_cancel", /^Order .+ was refunded$/],
+    ["return", /^Order .+ was refunded$/],
+  ] as const;
+
+  it.each(REVERSED)("a refund the provider took back (%s) waits, and is announced once the replacement is paid", async (refund_cause, subject) => {
+    const one = outbox({ kind: "order_refunded" }, { refund_cause, refunded_cents: 0 });
+    // Waiting for the money is not email failing.
+    expect(await one.pass()).toMatchObject({ claimed: 1, waiting: 1, sent: 0, retrying: 0, failed: 0, errors: 0 });
+    one.order.refunded_cents = 999;
+    expect(await one.pass()).toMatchObject({ claimed: 1, waiting: 1, sent: 0 });
+    expect(one.send).not.toHaveBeenCalled();
+
+    one.order.refunded_cents = 1000;
+    expect(await one.pass()).toMatchObject({ claimed: 1, waiting: 0, sent: 1 });
+    expect(one.kept).toEqual({ status: "sent", attempts: 3 });
+    expect(await one.pass()).toMatchObject({ claimed: 0 });
+    expect(one.send).toHaveBeenCalledTimes(1);
+    expect(one.send.mock.calls[0][0]).toMatchObject({ subject: expect.stringMatching(subject), idempotencyKey: "order-email/kept" });
+    expect(alerts.sendAdminAlert).not.toHaveBeenCalled();
+  });
+
+  it("the bank's decision on a card dispute is announced whatever DRVN has refunded", async () => {
+    const one = outbox({ kind: "order_refunded" }, { refund_cause: "card_dispute_lost", refunded_cents: 0 });
+    expect(await one.pass()).toMatchObject({ sent: 1, waiting: 0 });
+  });
+
+  it.each([
+    ["buyer", true],
+    ["seller", false],
+  ])("a refund still incomplete at the fifth try sends nothing and tells an operator the %s wasn't told", async (who, buyer) => {
+    const one = outbox({ kind: "order_refunded", buyer }, { refund_cause: "payout_deadline", refunded_cents: 999 });
+    for (let attempt = 1; attempt <= 4; attempt++) expect(await one.pass()).toMatchObject({ waiting: 1, failed: 0 });
+    expect(alerts.sendAdminAlert).not.toHaveBeenCalled();
+    expect(await one.pass()).toMatchObject({ waiting: 0, failed: 1 });
+    expect(one.send).not.toHaveBeenCalled();
+    expect(alerts.sendAdminAlert).toHaveBeenCalledTimes(1);
+    expect(alerts.sendAdminAlert).toHaveBeenCalledWith(expect.objectContaining({
+      kind: "order_email_failed", orderId: ORDER, dedupKey: "order-email-failed:kept",
+      title: `A ${who} wasn't told about a refund that isn't complete`, detail: expect.stringContaining("has not been fully returned"),
+    }));
+  });
+
+  it.each(["orders", "order_items"])("third review finding 9: held four times, then %s can't be read on the fifth: an operator is told", async (table) => {
+    const one = outbox({ kind: "order_refunded" }, { refund_cause: "late_capture", refunded_cents: 0 });
+    for (let attempt = 1; attempt <= 4; attempt++) await one.pass();
+    one.fail.push(table);
+    expect(await one.pass()).toMatchObject({ failed: 1, retrying: 0 });
+    expect(one.kept).toEqual({ status: "failed", attempts: 5 });
+    expect(alerts.sendAdminAlert).toHaveBeenCalledTimes(1);
+    expect(alerts.sendAdminAlert).toHaveBeenCalledWith(expect.objectContaining({
+      kind: "order_email_failed", orderId: ORDER, dedupKey: "order-email-failed:kept", detail: expect.stringContaining("the order could not be read"),
+    }));
+  });
+
+  it("second review finding 11: the balance is read after the wait between two emails, not before it", async () => {
+    vi.useFakeTimers();
+    const send = vi.fn(async () => ({ status: "sent" as const, providerId: null }));
+    const order: Record<string, unknown> = { refund_cause: "late_capture", refunded_cents: 1000 };
+    const admin = fakeAdmin([row({ id: "g1" }), row({ id: "g2", kind: "order_refunded" })]);
+    const from = admin.from;
+    admin.from = (table: string) => {
+      const builder = from(table);
+      if (table === "orders") builder.maybeSingle = async () => ({ data: { id: ORDER, seller_id: "s1", total_cents: 1000, currency: "USD", ...order }, error: null });
+      return builder;
+    };
+    const pending = processOrderEmails(admin as never, { transport: { name: "t", send }, origin: "https://d.example", deadline: Date.now() + 60_000 });
+    await vi.advanceTimersByTimeAsync(ORDER_EMAIL_GAP_MS / 2);
+    // The provider takes the refund back while the second email waits its turn.
+    order.refunded_cents = 0;
+    await vi.advanceTimersByTimeAsync(ORDER_EMAIL_GAP_MS);
+    expect(await pending).toMatchObject({ sent: 1, waiting: 1 });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("review finding 4: a card dispute is the one the bank opened (stripe_dispute_id), not a reason that starts like one", async () => {
+    const send = vi.fn<(message: { subject: string; text: string }) => Promise<{ status: "sent"; providerId: null }>>(async () => ({ status: "sent", providerId: null }));
+    const typed = fakeAdmin([row({ id: "d1", kind: "dispute_resolved", buyer: true })], { dispute_reason: "Card dispute via Stripe — dp_fake", stripe_dispute_id: null });
+    await processOrderEmails(typed as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send.mock.calls[0][0].text).not.toMatch(/card dispute/i);
+    send.mockClear();
+    const real = fakeAdmin([row({ id: "d2", kind: "dispute_resolved", buyer: true })], { stripe_dispute_id: "dp_real" });
+    await processOrderEmails(real as never, { transport: { name: "t", send }, origin: "https://d.example", gapMs: 0 });
+    expect(send.mock.calls[0][0].text).toMatch(/card dispute/i);
   });
 
   it("N1063: a rate limit is not a strike: the pass stops, the row goes back uncounted with the provider's wait, and nobody is alerted (review of #204)", async () => {

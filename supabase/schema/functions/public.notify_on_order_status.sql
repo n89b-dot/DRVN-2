@@ -59,16 +59,31 @@ begin
         else 'The buyer marked the order received' end,
       '/orders/' || new.id, new.buyer_id
     );
-  elsif new.status in ('cancelled', 'refunded', 'payment_failed') then
+  elsif new.status = 'payment_failed' then
+    -- A checkout that ended before anyone paid. The seller never had a sale,
+    -- so is told nothing. The buyer is told in plain words, unless they
+    -- ended it themselves by starting their checkout again. Only what the
+    -- checkout itself did: it released its hold. Whether a part is on sale
+    -- again is not the checkout's to say (a suspended seller's is not), and
+    -- a payment can still arrive late (finding 3).
+    if coalesce(new.cancel_reason, '') <> 'buyer restarted checkout before paying' then
+      perform public.notify(
+        new.buyer_id, 'order_payment_failed', 'marketplace',
+        'Your checkout ended',
+        'The hold was released.',
+        '/orders/' || new.id, null
+      );
+    end if;
+  elsif new.status = 'cancelled' then
     perform public.notify(
-      new.buyer_id, 'order_' || new.status, 'marketplace',
-      'Order ' || replace(new.status, '_', ' '),
-      coalesce(new.cancel_reason, null), '/orders/' || new.id, null
+      new.buyer_id, 'order_cancelled', 'marketplace',
+      'Order cancelled',
+      new.cancel_reason, '/orders/' || new.id, null
     );
     perform public.notify(
-      new.seller_id, 'order_' || new.status, 'marketplace',
-      'Order ' || replace(new.status, '_', ' '),
-      coalesce(new.cancel_reason, null), '/orders/' || new.id, null
+      new.seller_id, 'order_cancelled', 'marketplace',
+      'Order cancelled',
+      new.cancel_reason, '/orders/' || new.id, null
     );
   end if;
 

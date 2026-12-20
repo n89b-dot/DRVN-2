@@ -2,13 +2,31 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { AgentHeader } from "@/components/commerce";
-import { Alert, ButtonLink, EmptyState, Foot, ObjectRow, SheetTabs, ThreadDivider, ThreadEvent, TileHead } from "@/components/ui";
+import {
+  Alert,
+  Block,
+  ButtonLink,
+  EmptyState,
+  FieldHint,
+  Foot,
+  ObjectRow,
+  PageFrame,
+  Panel,
+  RowList,
+  SheetTabs,
+  SplitView,
+  Statement,
+  TextLink,
+  ThreadDivider,
+  ThreadEvent,
+  TileHead,
+} from "@/components/ui";
 import { ApprovalActions } from "@/features/agent/approval-actions";
 import { buyerStops } from "@/features/agent/buyer-stops";
 import { StopBuyerAgent } from "@/features/agent/stop-buyer-agent";
 import { StopNotices } from "@/features/agent/stop-notice";
 import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
-import { AGENT_ACCEPT_RULE, AGENT_FOOT } from "@/lib/agent/copy";
+import { AGENT_ACCEPT_RULE } from "@/lib/agent/copy";
 import { loadAgentMode } from "@/lib/agent/member-mode";
 import { AGENT_MODE_LABEL, agentModeAllowsChat } from "@/lib/agent/mode";
 import { AgentChat } from "@/features/agent/agent-chat";
@@ -16,6 +34,7 @@ import { loadChat, parseAbout, resolveAbout } from "@/features/agent/chat-load";
 import { loadPriceNudges } from "@/features/agent/nudges";
 
 import { capture } from "@/lib/analytics";
+import { reportError } from "@/lib/monitoring";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
@@ -96,10 +115,50 @@ const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 
 /**
- * The Agent tab (A3a, docs/design/agent-a3 02): what the member's agent is
+ * What your agent does, beside the page at 1024px and under it on a phone
+ * (6.4e): the one black Panel. It is the first-visit introduction too, so
+ * a first-time member isn't told the same thing twice.
+ */
+function WhatItDoes() {
+  return (
+    <Panel aria-labelledby="agent-does">
+      <div className="grid gap-6">
+        <Statement as="h2" size="s" id="agent-does">
+          Your agent works for you, <strong>inside limits you set.</strong>
+        </Statement>
+        <dl className="grid gap-4 text-body">
+          <div>
+            <dt className="font-semibold">Selling</dt>
+            <dd className="text-ink-2">Handles offers on your listings within your minimum and target. Turn it on from a listing.</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">Buying</dt>
+            <dd className="text-ink-2">Negotiates a part for you up to your private max. Start it from a listing&rsquo;s Make an offer.</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">Garage</dt>
+            <dd className="text-ink-2">Finds parts for your car and keeps its build up to date. Ask it here.</dd>
+          </div>
+        </dl>
+      </div>
+      <div className="grid gap-4 text-small text-ink-2">
+        <p>
+          {AGENT_ACCEPT_RULE} It never messages anyone else. Every task here also works without it.
+        </p>
+        <p>
+          How much it does on its own is set in <TextLink tone="inline" href="/settings/agent">Settings</TextLink>.
+        </p>
+      </div>
+    </Panel>
+  );
+}
+
+/**
+ * The Agent tab (A3a): what the member's agent is
  * doing, in three segments so money decisions are never buried — Needs you
  * (each row with its one action), Working, Done — and below them the quiet
- * record of what it did, each with a way to see why. Chat arrives in A3c.
+ * record of what it did, each with a way to see why. Then the chat (A3c),
+ * with what the agent does beside it (6.4e).
  */
 export default async function AgentPage({ searchParams }: { searchParams: Promise<{ view?: string; about?: string }> }) {
   if (!(await agentTabOpen())) notFound();
@@ -108,7 +167,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   const supabase = await getPageClient();
   const { view, about: aboutParam } = await searchParams;
 
-  const [{ data: tasks }, { data: approvals }, { data: mandates }, { data: events }] = await Promise.all([
+  const [tasksRead, approvalsRead, mandatesRead, eventsRead] = await Promise.all([
     supabase
       .from("agent_tasks")
       .select("id, scope, objective, status, mandate_id, listing_id, offer_id, outcome, updated_at, finished_at")
@@ -130,6 +189,22 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
       .order("created_at", { ascending: false })
       .limit(40),
   ]);
+  const { data: tasks } = tasksRead;
+  const { data: approvals } = approvalsRead;
+  const { data: mandates } = mandatesRead;
+  const { data: events } = eventsRead;
+  // A read that failed is never shown as nothing to do (round 9, finding
+  // 18): what the agent is doing, and its record, each say so with Try again.
+  const workUnread = Boolean(tasksRead.error || approvalsRead.error || mandatesRead.error);
+  const recordUnread = Boolean(eventsRead.error);
+  if (workUnread || recordUnread) {
+    reportError("[agent] page read failed", {
+      tasks: tasksRead.error,
+      approvals: approvalsRead.error,
+      mandates: mandatesRead.error,
+      events: eventsRead.error,
+    });
+  }
 
   // AG-7: Off hides the chat and the suggestions; Suggest keeps both but no mandate starts.
   const mode = await loadAgentMode(user.id);
@@ -175,7 +250,8 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   const handling = new Set((mandates ?? []).filter((m) => m.status === "active" && m.scope === "seller").map((m) => m.listing_id)).size;
   const buying = (mandates ?? []).filter((m) => m.status === "active" && m.scope === "buyer").length;
 
-  const status = agentStatusLine({ handling, buying, needsYou: pending.length });
+  // Unread, the alert below says so; a count here would say none.
+  const status = workUnread ? null : agentStatusLine({ handling, buying, needsYou: pending.length });
 
   const taskRow = (task: Task) => {
     const offer = task.offer_id ? offerById.get(task.offer_id) : undefined;
@@ -216,9 +292,9 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
     const why = task?.offer_id ? (
       <>
         {" · "}
-        <Link href={`/offers/${task.offer_id}`} className="underline decoration-dotted">
+        <TextLink tone="inline" href={`/offers/${task.offer_id}`} className="decoration-dotted">
           why
-        </Link>
+        </TextLink>
       </>
     ) : null;
     if (event.kind === "move") {
@@ -242,7 +318,8 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   };
 
   const needsPanel = (
-    <ul className="rowlist">
+    <Block>
+    <RowList as="ul">
       {pending.map((approval) => {
         const task = taskById.get(approval.task_id);
         return (
@@ -253,7 +330,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
             mediaHref={approval.offer_id ? `/offers/${approval.offer_id}` : undefined}
             title={titleOf(task?.listing_id ?? null)}
             meta={approvalLine(approval.reason, approval.amount_cents)}
-            actions={
+            below={
               <>
                 <ApprovalActions approvalId={approval.id} offerId={approval.offer_id} amountCents={approval.amount_cents} />
                 {stops.onApproval.has(approval.id) && (
@@ -264,10 +341,17 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
           />
         );
       })}
-    </ul>
+    </RowList>
+    </Block>
   );
   const listPanel = (rows: Task[], empty: string) =>
-    rows.length ? <ul className="rowlist">{rows.map(taskRow)}</ul> : <p className="field__hint">{empty}</p>;
+    rows.length ? (
+      <Block>
+        <RowList as="ul">{rows.map(taskRow)}</RowList>
+      </Block>
+    ) : (
+      <FieldHint>{empty}</FieldHint>
+    );
   // Live buyer mandates with nothing in progress: still on, still stoppable.
   const aloneRows = stops.alone.map((mandate) => (
     <ObjectRow
@@ -282,25 +366,31 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   ));
   const workingPanel =
     working.length || aloneRows.length ? (
-      <ul className="rowlist">
-        {working.map(taskRow)}
-        {aloneRows}
-      </ul>
+      <Block>
+        <RowList as="ul">
+          {working.map(taskRow)}
+          {aloneRows}
+        </RowList>
+      </Block>
     ) : (
-      <p className="field__hint">Nothing in progress.</p>
+      <FieldHint>Nothing in progress.</FieldHint>
     );
 
   const tabs = [
-    ...(pending.length ? [{ key: "needs", label: "Needs you", count: pending.length, live: true, panel: needsPanel }] : []),
-    { key: "working", label: "Working", count: working.length + aloneRows.length, panel: workingPanel },
-    { key: "done", label: "Done", count: done.length, panel: listPanel(done, "Nothing finished yet.") },
+    // No counts on the tabs: the status line above says how many.
+    ...(pending.length ? [{ key: "needs", label: "Needs you", live: true, panel: needsPanel }] : []),
+    { key: "working", label: "Working", panel: workingPanel },
+    { key: "done", label: "Done", panel: listPanel(done, "Nothing finished yet.") },
   ];
   const nothingYet = !allTasks.length && !pending.length && !handling && !buying && !stops.alone.length && !chat.length;
   capture(user.id, { event: "agent_tab_viewed", props: { needs: pending.length === 0 ? "0" : pending.length === 1 ? "1" : pending.length <= 5 ? "2-5" : "6+" } });
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <AgentHeader status={status} />
+
+      <SplitView aside={<WhatItDoes />} className="items-start">
+      <div className="min-w-0">
 
       {/* Mounted whatever the page shows, so "Stopped." outlives the row
           its control sat on (stop-notice.tsx). */}
@@ -311,34 +401,37 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
             {mode === "off"
               ? "It does nothing until you turn it back on. "
               : "It answers and suggests, but won't negotiate or start anything for you. "}
-            <Link href="/settings#agent" className="jumplink">
+            <TextLink href="/settings/agent">
               Change it in Settings →
-            </Link>
+            </TextLink>
             {!chatOpen && (
               <>
                 {" "}
                 Your chat with it is under{" "}
-                <Link href="/settings#privacy" className="jumplink">
+                <TextLink href="/settings/agent-chat">
                   Settings → Privacy
-                </Link>
+                </TextLink>
                 , where you can clear it.
               </>
             )}
           </Alert>
         )}
 
-        {nothingYet && chatOpen ? (
-          // First visit (design 08): what it does, in three groups, then the chat.
-          <section className="tile" aria-label="What your agent does">
-            <TileHead label="Your agent works for you, inside limits you set." />
-            <div className="rowlist">
-              <ObjectRow title="Selling" meta="Handles offers on your listings within your minimum and target. Turn it on from a listing." href="/listings" />
-              <ObjectRow title="Buying" meta="Negotiates a part for you up to your private max. Start it from a listing's Make an offer." href="/marketplace" />
-              <ObjectRow title="Garage" meta="Finds parts for your car and keeps its build up to date. Ask below." />
-            </div>
-            <p className="field__hint mt-3">Nothing to set up first. {AGENT_ACCEPT_RULE} It never messages anyone else.</p>
-          </section>
-        ) : nothingYet ? (
+        {/* First visit with the chat open: the Panel beside says what it
+            does, and the chat below is where to start. */}
+        {workUnread ? (
+          <Alert
+            role="alert"
+            title="What your agent is doing didn't load"
+            after={
+              <ButtonLink variant="live" href="/agent">
+                Try again
+              </ButtonLink>
+            }
+          >
+            This page couldn&apos;t read it just now. Your agent&apos;s work itself isn&apos;t affected.
+          </Alert>
+        ) : nothingYet && chatOpen ? null : nothingYet ? (
           <EmptyState
             title="Your agent works for you, inside limits you set."
             action={
@@ -354,7 +447,11 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
           <>
             <SheetTabs label="What your agent is doing" tabs={tabs} initialTab={view} />
 
-            {byDay.size > 0 && (
+            {recordUnread ? (
+              <FieldHint className="mt-6">
+                What your agent did didn&apos;t load. <TextLink href="/agent">Try again</TextLink>
+              </FieldHint>
+            ) : byDay.size > 0 && (
               <section className="mt-6 grid gap-2" aria-label="What your agent did">
                 {[...byDay.entries()].reverse().map(([label, dayEvents]) => (
                   <div key={label} className="grid gap-2">
@@ -370,7 +467,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
                   const task = taskById.get(approval.task_id);
                   return (
                     <ThreadEvent key={approval.id} live>
-                      {approvalLine(approval.reason, approval.amount_cents)} on {titleOf(task?.listing_id ?? null)} · needs you
+                      {approvalLine(approval.reason, approval.amount_cents)} on {titleOf(task?.listing_id ?? null)}
                     </ThreadEvent>
                   );
                 })}
@@ -383,9 +480,9 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
           // A5: listings that aren't moving, with a price a rule suggests. It
           // opens the editor with that price filled in; nothing changes until
           // the seller saves.
-          <section className="tile mt-6" aria-label="Worth a look">
+          <Block as="section" aria-label="Worth a look" className="mt-6">
             <TileHead label="Worth a look" />
-            <div className="rowlist">
+            <RowList>
               {nudges.map((nudge) => (
                 <ObjectRow
                   key={nudge.listingId}
@@ -400,14 +497,16 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
                   }
                 />
               ))}
-            </div>
-          </section>
+            </RowList>
+          </Block>
         )}
 
         {chatOpen && <AgentChat initial={chat} about={about} jobs={await agentStepOpen("jobs")} userId={user.id} />}
       </StopNotices>
+      </div>
+      </SplitView>
 
-      <Foot left={AGENT_FOOT} right={<Link href="/offers">All offers →</Link>} />
-    </div>
+      <Foot left="DRVN — your agent" right={<Link href="/offers">All offers →</Link>} />
+    </PageFrame>
   );
 }

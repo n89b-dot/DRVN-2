@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
-import { Rv } from "@/components/livesheet";
 import { cx } from "@/lib/format";
+import { SectionLabel } from "./section-label";
+import { Block } from "./block";
 
 /**
  * KPI tile — microlabel, giant numeral, a `LiveDim` (or any measured line)
@@ -17,8 +18,9 @@ export function MetricCard({
   value,
   valueLive = false,
   blank = false,
-  stagger = 0,
   footer,
+  href,
+  valueTitle,
   className,
   children,
 }: {
@@ -33,21 +35,29 @@ export function MetricCard({
   valueLive?: boolean;
   /** Dim the numeral (`.num-giant--blank`) — nothing counted yet. */
   blank?: boolean;
-  stagger?: number;
   /** Floor-pinned slot — a `jumplink` to the surface being measured. */
   footer?: ReactNode;
+  /** The whole card is a door to what it counts, with an arrow in its corner. */
+  href?: string;
+  /** The exact figure on hover, when `value` is rounded ("$12.4k"). */
+  valueTitle?: string;
   className?: string;
   /** The measured line(s) under the numeral — typically a `LiveDim`. */
   children?: ReactNode;
 }) {
   return (
-    <Rv className={cx("tile", footer ? "flex flex-col" : undefined, className)} stagger={stagger}>
-      <span className={cx("microlabel", live && "microlabel--live")}>{label}</span>
-      <p className={cx("num-giant mt-1", blank && "num-giant--blank", valueLive && !blank && "text-live")}>
+    <Block href={href} className={cx(footer ? "flex flex-col" : undefined, className)}>
+      <SectionLabel variant={live ? "attention" : "label"}>{label}</SectionLabel>
+      <p className={cx("num-giant mt-1", blank && "num-giant--blank", valueLive && !blank && "text-ink")} title={valueTitle}>
         {value}
       </p>
       {children}
       {footer}
-    </Rv>
+      {href && (
+        <span className="tile__go" aria-hidden="true">
+          →
+        </span>
+      )}
+    </Block>
   );
 }

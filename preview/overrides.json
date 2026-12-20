@@ -12,10 +12,6 @@
     "source": "adapters/admin.ts.template"
   },
   {
-    "target": "src/lib/recommendations.ts",
-    "source": "adapters/recommendations.ts.template"
-  },
-  {
     "target": "src/lib/payments/provider.ts",
     "source": "adapters/payments.ts.template"
   }

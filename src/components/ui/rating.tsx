@@ -10,7 +10,7 @@ export function RatingStars({ rating, className = "" }: { rating: number; classN
   return (
     <span className={`review__stars ${className}`}>
       <span aria-hidden="true">{"★".repeat(filled)}</span>
-      <span className="text-dim" aria-hidden="true">
+      <span className="text-ink-3" aria-hidden="true">
         {"★".repeat(5 - filled)}
       </span>
       <span className="sr-only">{filled} out of 5 stars</span>

@@ -5,6 +5,16 @@ import { useId, useState } from "react";
 import { submitReview, type CommerceState } from "@/features/commerce/actions";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { useHydrated } from "@/lib/hooks/useHydrated";
+import {
+  Badge,
+  Button,
+  FieldError,
+  FieldHint,
+  HiddenField,
+  Pressable,
+  SectionLabel,
+  TextArea,
+} from "@/components/ui";
 
 const MAX_LEN = 1000;
 const MIN_LEN = 5;
@@ -27,9 +37,10 @@ export function ReviewForm({
   const [rating, setRating] = useState<number | null>(null);
   const [body, setBody] = useState("");
   const legendId = useId();
+  const bodyId = useId();
 
   if (state.ok) {
-    return <span role="status" className="chip chip--ok">Review posted — thanks</span>;
+    return <Badge tone="ok" role="status">Review posted — thanks</Badge>;
   }
 
   const trimmed = body.trim();
@@ -40,58 +51,51 @@ export function ReviewForm({
   return (
     <form onSubmit={(event) => { event.preventDefault(); void post(new FormData(event.currentTarget)); }} aria-busy={pending} className="grid gap-3">
       <fieldset disabled={!ready} className="contents">
-      <input type="hidden" name="order_id" value={orderId} />
-      <input type="hidden" name="rating" value={rating ?? ""} />
+      <HiddenField name="order_id" value={orderId} />
+      <HiddenField name="rating" value={rating ?? ""} />
 
       <fieldset disabled={pending} className="grid gap-2 border-0 p-0">
-        <legend id={legendId} className="field__label">
+        <SectionLabel as="legend" id={legendId} className="block">
           Rate {revieweeName} for order {orderId.slice(0, 8).toUpperCase()}
-        </legend>
-        <div role="radiogroup" aria-labelledby={legendId} className="flex gap-1">
+        </SectionLabel>
+        <div role="radiogroup" aria-labelledby={legendId} aria-describedby={rating === null ? `${legendId}-hint` : undefined} className="flex gap-1">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              type="button"
-              role="radio"
-              aria-checked={rating === n}
-              aria-label={STAR_LABELS[n - 1]}
-              onClick={() => setRating(n)}
-              className="star-pick"
-              data-on={rating !== null && n <= rating ? "true" : undefined}
-            >
+            <Pressable key={n} type="button" role="radio" aria-checked={rating === n} aria-label={STAR_LABELS[n - 1]} onClick={() => setRating(n)} className="star-pick" data-on={rating !== null && n <= rating ? "true" : undefined}>
               ★
-            </button>
+            </Pressable>
           ))}
         </div>
-        {rating === null && <span className="field__hint">Pick a rating to leave a review.</span>}
+        {rating === null && <FieldHint as="span" id={`${legendId}-hint`}>Pick a rating to leave a review.</FieldHint>}
       </fieldset>
 
-      <label className="field">
-        <span className="field__label">Review {revieweeName} (optional)</span>
-        <textarea
-          disabled={pending}
-          name="body"
-          value={body}
-          onChange={(event) => setBody(event.target.value.slice(0, MAX_LEN))}
-          maxLength={MAX_LEN}
-          rows={3}
-          className="ctl max-w-none"
-          placeholder="What was it like dealing with them?"
-        />
-        <span className="field__hint">
-          {body.length}/{MAX_LEN}
-          {bodyTooShort ? ` — add at least ${MIN_LEN} characters, or leave it blank` : ""}
-        </span>
-      </label>
+      <TextArea
+        id={bodyId}
+        label={<>Review {revieweeName}</>}
+        optional
+        disabled={pending}
+        name="body"
+        value={body}
+        onChange={(event) => setBody(event.target.value.slice(0, MAX_LEN))}
+        maxLength={MAX_LEN}
+        rows={3}
+        className="max-w-none"
+        placeholder="What was it like dealing with them?"
+        hint={
+          <>
+            {body.length}/{MAX_LEN}
+            {bodyTooShort ? ` — add at least ${MIN_LEN} characters, or leave it blank` : ""}
+          </>
+        }
+      />
 
-      <button type="submit" disabled={pending || !canSubmit} className="btn w-fit">
+      <Button type="submit" variant="live" disabled={pending || !canSubmit} className="w-fit">
         {pending ? "Posting…" : "Leave review"}
-      </button>
+      </Button>
 
       {state.error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {alreadyReviewed ? "You've already reviewed this order." : state.error}
-        </p>
+        </FieldError>
       )}
       </fieldset>
     </form>

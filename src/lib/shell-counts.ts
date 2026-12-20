@@ -7,6 +7,7 @@ import { cartCount } from "@/lib/cart";
 import type { Database } from "@/lib/database.types";
 import { reportError } from "@/lib/monitoring";
 import { mutedKindFilter } from "@/lib/notification-prefs";
+import { unexpiredFilter } from "@/lib/offer-live";
 
 /**
  * The badges the app shell shows.
@@ -107,6 +108,15 @@ export async function loadUnreadMessages(
   supabase: SupabaseClient<Database>,
   userId: string
 ): Promise<number> {
+  return (await readUnreadMessages(supabase, userId)) ?? 0;
+}
+
+/**
+ * How many people have something unread for this member; null when it
+ * could not be read. Messages says so then, rather than "Nothing unread"
+ * (the rail's badge just leaves it out: `loadUnreadMessages`).
+ */
+export async function readUnreadMessages(supabase: SupabaseClient<Database>, userId: string): Promise<number | null> {
   const { count, error } = await supabase
     .from("conversation_unreads")
     .select("conversation_id", { count: "exact", head: true })
@@ -114,7 +124,7 @@ export async function loadUnreadMessages(
     .gt("unread_count", 0);
   if (error) {
     reportError("[shell] unread messages count failed", error);
-    return 0;
+    return null;
   }
   return count ?? 0;
 }
@@ -134,21 +144,82 @@ export async function loadOffersNeedingAttention(
   supabase: SupabaseClient<Database>,
   userId: string
 ): Promise<number> {
+  return (await readOffersNeedingAttention(supabase, userId)) ?? 0;
+}
+
+/**
+ * The same count, or null when either read failed (reported): for a page that
+ * says what is waiting in words, where a failed read must not be said as
+ * "nothing waiting". A badge can take the 0.
+ */
+export async function readOffersNeedingAttention(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  now?: number
+): Promise<number | null> {
+  const { received, made } = await readOfferAttentionByRole(supabase, userId, now);
+  return received === null || made === null ? null : received + made;
+}
+
+/**
+ * The two sides of that count apart, for a page that links each to where it
+ * is answered (Selling's Needs you): open offers on the member's listings,
+ * and counters on offers they made. Null on the side whose read failed.
+ */
+export async function readOfferAttentionByRole(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  now: number = Date.now()
+): Promise<{ received: number | null; made: number | null }> {
+  // An offer past its expiry waits on no one, even before the sweep closes
+  // it (review finding 16).
+  const stillLive = unexpiredFilter(now);
   const [received, made] = await Promise.all([
     supabase
       .from("offers")
       .select("id, listings!inner(id)", { count: "exact", head: true })
       .eq("listings.seller_id", userId)
-      .eq("status", "open"),
+      .eq("status", "open")
+      .or(stillLive),
     supabase
       .from("offers")
-      .select("id", { count: "exact", head: true })
+      // Joined like the Made page: a counter on a part its seller paused
+      // can't be opened or answered, so it waits on no one until the part
+      // is back (third review, finding 10).
+      .select("id, listings!inner(id)", { count: "exact", head: true })
       .eq("buyer_id", userId)
-      .eq("status", "countered"),
+      .eq("status", "countered")
+      .or(stillLive),
   ]);
 
   if (received.error) reportError("[shell] offers count: received failed", received.error);
   if (made.error) reportError("[shell] offers count: made failed", made.error);
 
-  return (received.count ?? 0) + (made.count ?? 0);
+  return {
+    received: received.error ? null : (received.count ?? 0),
+    made: made.error ? null : (made.count ?? 0),
+  };
+}
+
+/**
+ * Who the frame names (the side menu's foot, the phone menu's head): the
+ * member's display name, or their handle, and their photo. Null signed out,
+ * or when the read fails: the frame then draws no name rather than a wrong one.
+ */
+export async function loadShellMember(
+  supabase: SupabaseClient<Database>,
+  userId: string | null
+): Promise<{ name: string; avatarUrl: string | null } | null> {
+  if (!userId) return null;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("username, display_name, avatar_url")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) {
+    reportError("[shell] member read failed", error);
+    return null;
+  }
+  const name = data?.display_name?.trim() || data?.username?.trim();
+  return name ? { name, avatarUrl: data?.avatar_url ?? null } : null;
 }

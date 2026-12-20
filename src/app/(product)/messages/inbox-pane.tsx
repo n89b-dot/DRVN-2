@@ -1,7 +1,14 @@
-import Link from "next/link";
 
 import { ConversationRow, DealChip } from "@/components/commerce";
-import { Alert, ButtonLink, EmptyState, FilterLink, Finder, PageHead, Pagination } from "@/components/ui";
+import {
+  Alert,
+  ButtonLink,
+  EmptyState,
+  FilterLink,
+  Finder,
+  Pagination,
+  TextLink,
+} from "@/components/ui";
 import { inboxDeals, shortTitle } from "@/features/commerce/deals";
 import { INBOX_FILTERS, loadInbox, loadOpenQuestions, type InboxFilter } from "@/features/commerce/conversations";
 import type { createClient } from "@/lib/supabase/server";
@@ -34,6 +41,13 @@ export function inboxQuery(params: InboxParams, overrides: Record<string, string
   return withParams("", {}, values);
 }
 
+export type Inbox = Awaited<ReturnType<typeof loadInbox>>;
+
+/** One page of the people list, as the params ask for it. */
+export function readInbox(supabase: Supabase, me: string, params: InboxParams): Promise<Inbox> {
+  return loadInbox(supabase, me, { filter: params.filter, query: params.q, page: params.page });
+}
+
 /**
  * How long ago, coarse and timezone-free — this renders on the server, where
  * a clock time would be the server's zone, not the reader's.
@@ -54,25 +68,30 @@ function sinceLabel(iso: string): string {
 /**
  * The people list — one row per person, the deals between you as chips.
  * Rendered by both /messages and /messages/[id]: beside the open conversation
- * on desktop, on its own on a phone.
+ * on desktop, on its own on a phone. The pages draw the head above it
+ * (MessagesHead): how many are unread is said there, not on the Unread
+ * chip, which has no number (no counts on controls).
  */
 export async function InboxPane({
   supabase,
   me,
   params,
   activeId,
-  unreadPeople,
+  peekId,
+  loaded,
 }: {
   supabase: Supabase;
   me: string;
   params: InboxParams;
   /** The open conversation (or the order/offer id a new one was opened by). */
   activeId?: string;
-  /** People with something unread — the rail's own count, for the heading. */
-  unreadPeople: number;
+  /** The newest, open beside the list on a wide screen without being read. */
+  peekId?: string;
+  /** The list, when the page has already read it (to pick the peek). */
+  loaded?: Inbox;
 }) {
   const [inbox, questions] = await Promise.all([
-    loadInbox(supabase, me, { filter: params.filter, query: params.q, page: params.page }),
+    loaded ?? readInbox(supabase, me, params),
     loadOpenQuestions(supabase),
   ]);
   const base = activeId ? `/messages/${activeId}` : "/messages";
@@ -81,37 +100,22 @@ export async function InboxPane({
 
   return (
     <div className="grid gap-4">
-      {/* With a conversation open, the person's name is the page heading;
-          the list keeps its title as a label so there's one h1 per page. */}
-      {activeId ? (
-        <div className="flex flex-wrap items-baseline justify-between gap-2 pt-2">
-          <span className="convhead__name">Messages</span>
-          {unreadPeople > 0 && <span className="microlabel microlabel--live">{unreadPeople} waiting on you</span>}
-        </div>
-      ) : (
-        <PageHead
-          className="pagehead--task !pb-0"
-          title="Messages"
-          eyebrow={unreadPeople > 0 ? <span className="microlabel--live">{unreadPeople} waiting on you</span> : undefined}
-        />
-      )}
-
       {questions.length > 0 && (
         <Alert tone="live" ico="?" title={`${questions.length === 5 ? "5+" : questions.length} unanswered question${questions.length === 1 ? "" : "s"} on your listings`}>
           {questions.slice(0, 3).map((q, i) => (
             <span key={q.id}>
               {i > 0 && " · "}
-              <Link href={`/listings/${q.listingId}#q-${q.id}`} className="jumplink">
+              <TextLink href={`/listings/${q.listingId}#q-${q.id}`}>
                 {shortTitle(q.listingTitle)}
-              </Link>
+              </TextLink>
             </span>
           ))}
           {questions.length > 3 && (
             <>
               {" · "}
-              <Link href="/listings" className="jumplink">
+              <TextLink href="/listings">
                 all →
-              </Link>
+              </TextLink>
             </>
           )}
         </Alert>
@@ -131,8 +135,6 @@ export async function InboxPane({
               key={key}
               href={`${base}${inboxQuery(params, { filter: key === "all" ? undefined : key, page: undefined })}`}
               selected={params.filter === key}
-              count={key === "unread" && unreadPeople > 0 ? unreadPeople : undefined}
-              live={key === "unread"}
             >
               {FILTER_LABEL[key]}
             </FilterLink>
@@ -146,7 +148,7 @@ export async function InboxPane({
         </Alert>
       ) : brandNew ? (
         <EmptyState
-          mark="↔"
+          icon="comment"
           title="No conversations yet"
           action={
             <span className="flex flex-wrap justify-center gap-3">
@@ -163,9 +165,9 @@ export async function InboxPane({
           thread per person.
         </EmptyState>
       ) : inbox.rows.length === 0 ? (
-        <EmptyState mark="✎" title={params.filter === "unread" && !params.q ? "All caught up" : "No matches"}>
+        <EmptyState title={params.filter === "unread" && !params.q ? "All caught up" : "No matches"}>
           {params.filter === "unread" && !params.q
-            ? "Nobody is waiting on a reply from you."
+            ? "Every conversation has been read."
             : "Try a different word or filter."}
         </EmptyState>
       ) : (
@@ -174,16 +176,22 @@ export async function InboxPane({
             <ConversationRow
               key={row.id}
               href={`/messages/${row.id}${inboxQuery(params)}`}
-              active={row.id === activeId}
+              active={row.id === activeId || row.id === peekId}
+              peek={row.id === peekId}
               name={row.person.name}
               avatar={row.person.avatar}
               when={row.lastAt}
               whenLabel={row.lastAt ? sinceLabel(row.lastAt) : null}
               preview={row.preview}
               unread={row.unread}
-              deals={inboxDeals(row.deals).map((deal) => (
-                <DealChip key={deal.key} side={deal.side} title={shortTitle(deal.title)} label={deal.label} tone={deal.tone} />
-              ))}
+              deals={(() => {
+                // One line: the deal first in line (an open one before a
+                // closed one), and how many more there are between you.
+                const [deal] = inboxDeals(row.deals, 1);
+                return deal ? (
+                  <DealChip plain side={deal.side} title={shortTitle(deal.title)} label={deal.label} tone={deal.tone} more={row.deals.length - 1} />
+                ) : undefined;
+              })()}
             />
           ))}
         </nav>

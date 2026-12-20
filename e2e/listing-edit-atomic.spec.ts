@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
+import { chooseOnSellForm } from "./helpers";
 
 /** One photo through /sell's real uploader — publishing requires it. */
 async function attachSellPhoto(page: Page) {
@@ -17,7 +18,7 @@ async function attachSellPhoto(page: Page) {
 }
 
 /** The in-flow commit button (the phone's pinned bar repeats it). */
-const sellCommitButton = (page: Page) => page.locator(".saverow").getByRole("button", { name: /publish/i });
+const sellCommitButton = (page: Page) => page.getByTestId("action-footer").getByRole("button", { name: /publish/i });
 
 /** A signed-in, invited seller with one live listing (made through /sell). */
 async function sellerWithListing(page: Page) {
@@ -64,7 +65,7 @@ async function sellerWithListing(page: Page) {
 
     await page.goto("/sell");
     await page.getByLabel("Title").fill(title);
-    await page.getByLabel("Category", { exact: true }).selectOption("performance");
+    await chooseOnSellForm(page, "category", "performance");
     await page.getByLabel("Asking price").fill("125.00");
     await attachSellPhoto(page);
     await sellCommitButton(page).click();
@@ -87,7 +88,7 @@ async function sellerWithListing(page: Page) {
   }
 }
 
-const save = (p: Page) => p.locator(".saverow").getByRole("button", { name: "Save changes" });
+const save = (p: Page) => p.getByTestId("action-footer").getByRole("button", { name: "Save changes" });
 
 // RR-05: a listing edit saves whole, the same form can save twice in a row,
 // and a second tab still holding the old version is refused instead of
@@ -269,7 +270,7 @@ test("an edit can't be typed before the form is live, so hydration never resets 
     await expect(price).toBeEnabled();
     await price.fill("97.00");
     await expect(price).toHaveValue("97.00");
-    await expect(page.locator(".saverow").getByRole("button", { name: "Save changes" })).toBeEnabled();
+    await expect(page.getByTestId("action-footer").getByRole("button", { name: "Save changes" })).toBeEnabled();
   } finally {
     release();
     await cleanupFixtureUser(userId);

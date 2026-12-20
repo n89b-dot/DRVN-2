@@ -3,7 +3,18 @@
 import { unstable_rethrow } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 
-import { EmptyState, Message, MessageComposer, MessageThread, TileHead } from "@/components/ui";
+import {
+  Badge,
+  Block,
+  EmptyState,
+  FieldError,
+  Message,
+  MessageComposer,
+  MessageThread,
+  Note,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import { askQuestion, type CommerceState } from "@/features/commerce/actions";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
@@ -65,49 +76,40 @@ function Thread({
       <Message
         me={item.isSeller}
         who={item.authorName}
-        whoEnd={item.isSeller && <span className="chip chip--ok ml-2 normal-case">Seller</span>}
+        whoEnd={item.isSeller && <Badge tone="ok" className="ml-2 normal-case">Seller</Badge>}
         body={item.body}
-        meta={item.optimistic ? "Posting…" : formatTimestamp(item.created_at)}
+        meta={item.optimistic ? "Sending…" : formatTimestamp(item.created_at)}
       >
         {isLoggedIn && !replying && (
-          <button
-            type="button"
-            onClick={startReply}
-            className="jumplink !mt-1 justify-self-start text-xs"
-          >
+          <TextLink onClick={startReply} press className="justify-self-start text-label">
             Reply
-          </button>
+          </TextLink>
         )}
         {replying && (
-          <form
+          <MessageComposer
             action={(formData) => action(formData, () => {
               setDraft("");
               setOperationId("");
               setReplying(false);
             })}
-            className="composer__row mt-1"
-          >
-            <input type="hidden" name="listing_id" value={listingId} />
-            <input type="hidden" name="parent_id" value={item.id} />
-            <input type="hidden" name="operation_id" value={operationId} />
-            <input
-              name="body"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              disabled={pending}
-              required
-              autoFocus
-              aria-label={`Reply to ${item.authorName}`}
-              placeholder="Write a reply…"
-              className="ctl flex-1"
-            />
-            <button type="submit" disabled={pending || !operationId || !draft.trim()} className="btn">
-              {pending && result.operationId === operationId ? "Posting…" : "Post"}
-            </button>
-            <button type="button" onClick={() => setReplying(false)} className="jumplink text-xs">
-              Cancel
-            </button>
-          </form>
+            className="mt-1"
+            hidden={{ listing_id: listingId, parent_id: item.id, operation_id: operationId }}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            pending={pending}
+            submitDisabled={!operationId || !draft.trim()}
+            autoFocus
+            inputLabel={`Reply to ${item.authorName}`}
+            placeholder="Write a reply…"
+            ghost={false}
+            sendLabel={pending && result.operationId === operationId ? "Sending…" : "Send reply"}
+            pendingLabel={pending && result.operationId === operationId ? "Sending…" : "Send reply"}
+            after={
+              <TextLink onClick={() => setReplying(false)} press className="text-label">
+                Cancel
+              </TextLink>
+            }
+          />
         )}
       </Message>
       {replies.map((child) => (
@@ -156,7 +158,7 @@ export function QASection({
   const [operationId, setOperationId] = useState("");
 
   // The record is the receipt: the question appears in the thread the moment
-  // it's posted, marked "Posting…" until the server revalidates. On failure
+  // it's sent, marked "Sending…" until the server revalidates. On failure
   // React reverts the optimistic entry automatically and `state.error`
   // explains what happened — no perceived-loss moment where the composer
   // clears and nothing appears.
@@ -188,7 +190,7 @@ export function QASection({
       } catch (error) {
         unstable_rethrow(error);
         setState({
-          error: "The response was interrupted. Your text is still here — try posting it again.",
+          error: "The response was interrupted. Your text is still here — try sending it again.",
           operationId: submittedOperationId,
         });
       }
@@ -198,18 +200,18 @@ export function QASection({
   const topLevel = optimisticItems.filter((i) => !i.parent_id);
   const repliesFor = (id: string) => optimisticItems.filter((i) => i.parent_id === id);
 
+  // A raised block like Fitment and Buyer protection above it, at the
+  // column's own gap.
   return (
-    <div className="mt-10">
+    <Block>
       <TileHead
         label={isSeller ? "Buyers' questions" : "Questions for the seller"}
-        end={topLevel.length > 0 ? <span className="chip">{topLevel.length}</span> : undefined}
       />
-      <p className="spec-note !mt-1">
-        Public — anyone viewing this listing can read these questions and answers.{" "}
+      <Note className="!mt-1">
         {isSeller
-          ? "Buyers you've sold to can also message you privately from their order."
-          : "Private, order-specific messaging opens once you buy — use this thread for anything the next buyer would want to know too."}
-      </p>
+          ? "Everyone can read these questions and answers. For anything private, buyers can message you."
+          : "Everyone can read these questions and answers. For anything private, message the seller."}
+      </Note>
 
       <MessageThread className="mt-3">
         {topLevel.map((q) => (
@@ -227,12 +229,12 @@ export function QASection({
         ))}
         {topLevel.length === 0 && (
           isSeller ? (
-            <EmptyState mark="?" title="No questions yet">
+            <EmptyState icon="comment" title="No questions yet">
               Buyers&apos; questions appear here, and you&apos;re notified when one arrives. Your answer is
               public, so the next buyer sees it too.
             </EmptyState>
           ) : (
-            <EmptyState mark="?" title="No questions yet">
+            <EmptyState icon="comment" title="No questions yet">
               Ask the seller anything — answers appear here for everyone.
             </EmptyState>
           )
@@ -263,10 +265,10 @@ export function QASection({
         </fieldset>
       )}
       {state.error && (
-        <p role="alert" aria-live="polite" className="field__err mt-2">
+        <FieldError aria-live="polite" className="mt-2">
           {state.error}
-        </p>
+        </FieldError>
       )}
-    </div>
+    </Block>
   );
 }

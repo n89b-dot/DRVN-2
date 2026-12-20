@@ -19,7 +19,12 @@ import { confirmWithTestCard, forwardPaymentEvent, intentStatus } from "./stripe
  *   - a guest can pay with a card through Stripe's own form, and the order is
  *     settled by the webhook;
  *   - with DRVN Shipping off, a completed sale leaves nothing in the label,
- *     label-refund or cost-carrying tables.
+ *     label-refund or cost-carrying tables;
+ *   - a member who goes back from Stripe's form carries on with their own
+ *     checkout and its payment, or lets it go (walk-through issue 2);
+ *   - a guest's held pickup stays a pickup, and opens by its own link beside
+ *     another part in the cart (second review, findings 8 and 9);
+ *   - a payment is only ever shown beside its own parts (finding 5).
  */
 
 const stamp = Date.now();
@@ -31,11 +36,22 @@ const firstTitle = `E2E Launch Manifold ${stamp}`;
 const databaseTitle = `E2E Launch Changed Underneath ${stamp}`;
 const editedTitle = `E2E Launch Edited By Seller ${stamp}`;
 const saleTitle = `E2E Launch Turbo ${stamp}`;
+const backTitle = `E2E Launch Intercooler ${stamp}`;
+const backBuyer = makeUser("launch-back-buyer", stamp);
+
+const pickupTitle = `E2E Launch Pickup Seats ${stamp}`;
+const besideTitle = `E2E Launch Spare Wheel ${stamp}`;
+const tabTitle = `E2E Launch First Tab ${stamp}`;
+const otherTabTitle = `E2E Launch Second Tab ${stamp}`;
 
 const AGENT_STEPS = ["seller", "buyer", "chat", "jobs"];
 
 let cachedListingPath = "";
 let saleListingPath = "";
+let pickupPath = "";
+let besidePath = "";
+let tabPath = "";
+let otherTabPath = "";
 
 async function serviceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -63,6 +79,28 @@ async function expectStripeFormMounted(page: Page) {
   await expect(page.getByRole("button", { name: /pay \$/i })).toBeEnabled();
 }
 
+async function addToCart(page: Page, path: string) {
+  await page.goto(path);
+  await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+  await expect(page.getByRole("link", { name: /in cart.*view cart/i })).toBeVisible();
+}
+
+async function guestDetails(page: Page, email: string) {
+  await page.locator('input[name="email"]').fill(email);
+  await page.getByLabel(/18 or over/i).check();
+}
+
+/** The one order holding a part, and its payment at Stripe. */
+async function paymentFor(path: string) {
+  const admin = await serviceClient();
+  const { data: items } = await admin.from("order_items").select("order_id").eq("listing_id", listingId(path));
+  expect(items, "one order holds the part").toHaveLength(1);
+  const orderId = items![0].order_id as string;
+  const { data: payments } = await admin.from("payments").select("provider_reference").eq("order_id", orderId);
+  expect(payments, "with one payment").toHaveLength(1);
+  return { orderId, reference: payments![0].provider_reference as string };
+}
+
 test.describe.serial("launch configuration (N1078)", () => {
   test.afterAll(async () => {
     const admin = await serviceClient();
@@ -75,7 +113,9 @@ test.describe.serial("launch configuration (N1078)", () => {
     await enableSellerPayouts(seller.username);
 
     await page.goto("/sell");
-    const modes = await page.getByLabel(/how it ships/i).locator("option").allTextContents();
+    const modes = await page
+      .locator('input[type="radio"][name="shipping_mode"]')
+      .evaluateAll((radios) => radios.map((r) => (r as HTMLInputElement).labels?.[0]?.textContent?.trim() ?? ""));
     expect(modes, "DRVN Shipping is off at launch, so the sell form must not offer it").toEqual(["Flat rate", "Local pickup only"]);
 
     // The agent is off because the environment switch is absent, whatever the
@@ -90,7 +130,7 @@ test.describe.serial("launch configuration (N1078)", () => {
     await expect(page.getByRole("link", { name: /^agent$/i })).toHaveCount(0);
     // Its address answers with the app's "not here" page, not the agent.
     await page.goto("/agent");
-    await expect(page.getByRole("heading", { name: /not yours to see/i })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Not here, or not yours." })).toBeVisible();
 
     cachedListingPath = await publishListing(page, { title: firstTitle, price: "140", shipping: "12" });
     saleListingPath = await publishListing(page, { title: saleTitle, price: "310", shipping: "15" });
@@ -209,5 +249,148 @@ test.describe.serial("launch configuration (N1078)", () => {
     }
     const { data: drvn } = await admin.from("listings").select("id").eq("shipping_mode", "drvn");
     expect(drvn ?? [], "no listing offers DRVN Shipping").toHaveLength(0);
+  });
+
+  test("back from payment, a member carries on with their own checkout, or lets it go (walk-through issue 2)", async ({ browser }) => {
+    const sellerPage = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+    await signIn(sellerPage, seller);
+    const backPath = await publishListing(sellerPage, { title: backTitle, price: "180", shipping: "10" });
+    await sellerPage.context().close();
+
+    const page = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+    await signUp(page, backBuyer);
+    await page.goto(backPath);
+    await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+    await page.getByRole("link", { name: /in cart.*view cart/i }).click();
+    await page.getByRole("link", { name: /proceed to checkout/i }).first().click();
+    await expect(page).toHaveURL(/\/checkout/);
+    await page.locator('input[name="ship_name"]').fill("Launch Member");
+    await page.locator('input[name="ship_line1"]').fill("1 Test Street");
+    await page.locator('input[name="ship_city"]').fill("Reno");
+    await page.locator('input[name="ship_postcode"]').fill("89501");
+    await page.locator("#checkout-ship-country").selectOption("US");
+    await page.getByLabel(/state \/ province/i).fill("NV");
+    await page.getByRole("button", { name: /continue to payment/i }).first().click();
+    await expectStripeFormMounted(page);
+
+    const admin = await serviceClient();
+    const listing = listingId(backPath);
+    const { data: items } = await admin.from("order_items").select("order_id").eq("listing_id", listing);
+    expect(items, "one order holds the part").toHaveLength(1);
+    const orderId = items![0].order_id as string;
+    const paymentOf = async () =>
+      (await admin.from("payments").select("provider_reference").eq("order_id", orderId)).data ?? [];
+    const [first] = await paymentOf();
+    expect(first?.provider_reference).toMatch(/^pi_/);
+
+    // Back, as a buyer would. The part is theirs, not "someone else's".
+    await page.goBack();
+    await page.goBack();
+    await page.goto(backPath);
+    await expect(page.getByText("In your checkout").first()).toBeVisible();
+    await expect(page.getByText(/someone is buying this/i)).toHaveCount(0);
+
+    // The cart lists the held part, with the way back into that checkout.
+    await page.goto("/cart");
+    await expect(page.getByText("Your checkout is holding this").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Let it go" })).toBeVisible();
+    await page.getByRole("link", { name: "Finish checkout" }).first().click();
+    await expect(page).toHaveURL(new RegExp(`/checkout\\?order=${orderId}`));
+    await page.getByRole("button", { name: /continue to payment/i }).first().click();
+    await expectStripeFormMounted(page);
+    // The same checkout and the same payment, not a second one.
+    expect(await paymentOf()).toEqual([first]);
+    const { data: held } = await admin.from("order_items").select("order_id").eq("listing_id", listing);
+    expect(held, "still one order for the part").toHaveLength(1);
+
+    // Let it go: the payment is cancelled and the part is back on sale.
+    await page.goto("/cart");
+    await page.getByRole("button", { name: "Let it go" }).click();
+    await expect
+      .poll(async () => (await admin.from("listings").select("status").eq("id", listing).single()).data?.status, { timeout: 30_000 })
+      .toBe("active");
+    expect((await intentStatus(first!.provider_reference as string)).status).toBe("canceled");
+    await page.context().close();
+  });
+
+  test("parts for the guest checkouts below", async ({ page }) => {
+    await signIn(page, seller);
+    pickupPath = await publishListing(page, { title: pickupTitle, price: "220", shipping: "40", pickup: true });
+    besidePath = await publishListing(page, { title: besideTitle, price: "75", shipping: "20" });
+    tabPath = await publishListing(page, { title: tabTitle, price: "95", shipping: "10" });
+    otherTabPath = await publishListing(page, { title: otherTabTitle, price: "65", shipping: "10" });
+  });
+
+  test("guest pickup survives reload and resumes the same payment, with another part in the cart (second review findings 8 and 9)", async ({ browser }) => {
+    const email = `e2e-launch-pickup-${stamp}@drvn.test`;
+    const page = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+    await addToCart(page, pickupPath);
+    await page.goto("/checkout");
+    await guestDetails(page, email);
+    await page.getByLabel(/collecting in person/i).check();
+    await page.locator('input[name="ship_name"]').fill("Launch Collector");
+    await page.getByRole("button", { name: /continue to payment/i }).first().click();
+    await expectStripeFormMounted(page);
+    const first = await paymentFor(pickupPath);
+
+    // Reloaded, it is still a pickup, and still the same payment.
+    await page.goto("/checkout");
+    await expect(page.getByText(/collecting in person/i).first()).toBeVisible();
+    await expect(page.locator("#checkout-ship-line1")).toHaveCount(0);
+    await guestDetails(page, email);
+    await page.getByRole("button", { name: /continue to payment/i }).first().click();
+    await expectStripeFormMounted(page);
+    expect(await paymentFor(pickupPath)).toEqual(first);
+
+    // Another part goes in the cart. Finish checkout opens the pickup.
+    await addToCart(page, besidePath);
+    await page.goto("/cart");
+    await page.locator(`a[href="/checkout?guestOrder=${first.orderId}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`/checkout\\?guestOrder=${first.orderId}`));
+    // The phone's folded summary names it too, hidden at this width.
+    await expect(page.getByText(pickupTitle).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText(besideTitle)).toHaveCount(0);
+    await guestDetails(page, email);
+    await page.getByRole("button", { name: /continue to payment/i }).first().click();
+    await expectStripeFormMounted(page);
+    await expect(page.getByText(besideTitle)).toHaveCount(0);
+    expect(await paymentFor(pickupPath)).toEqual(first);
+    const admin = await serviceClient();
+    const { data: order } = await admin.from("orders").select("is_collection, shipping_cents").eq("id", first.orderId).single();
+    expect(order).toEqual({ is_collection: true, shipping_cents: 0 });
+
+    // Let it go, so the next guest checkout here is under the cap on holds.
+    await page.goto("/cart");
+    await page.getByRole("button", { name: "Let it go" }).click();
+    await expect
+      .poll(async () => (await admin.from("listings").select("status").eq("id", listingId(pickupPath)).single()).data?.status, { timeout: 30_000 })
+      .toBe("active");
+    await page.context().close();
+  });
+
+  test("payment for A stays beside A after another tab adds B (second review finding 5)", async ({ browser }) => {
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await addToCart(page, tabPath);
+    await page.goto("/checkout");
+    await guestDetails(page, `e2e-launch-tabs-${stamp}@drvn.test`);
+    await page.locator('input[name="ship_name"]').fill("Launch Tabs");
+    await page.locator('input[name="ship_line1"]').fill("1 Test Street");
+    await page.locator('input[name="ship_city"]').fill("Reno");
+    await page.locator('input[name="ship_postcode"]').fill("89501");
+    await page.locator("#checkout-ship-country").selectOption("US");
+    await page.getByLabel(/state \/ province/i).fill("NV");
+
+    const otherTab = await context.newPage();
+    await addToCart(otherTab, otherTabPath);
+    await otherTab.close();
+
+    await page.getByRole("button", { name: /continue to payment/i }).first().click();
+    await expectStripeFormMounted(page);
+    const { orderId } = await paymentFor(tabPath);
+    await expect(page).toHaveURL(new RegExp(`/checkout\\?guestOrder=${orderId}`));
+    await expect(page.getByText(tabTitle).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText(otherTabTitle)).toHaveCount(0);
+    await context.close();
   });
 });

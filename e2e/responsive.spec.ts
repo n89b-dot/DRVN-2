@@ -24,7 +24,7 @@ test.beforeAll(async () => {
   const upload = await admin.storage.from("car-images").upload(path, png, { contentType: "image/png" });
   if (upload.error) throw upload.error;
   const cover = admin.storage.from("car-images").getPublicUrl(path).data.publicUrl;
-  const car = await admin.from("cars").insert({ owner_id: visualUserId, slug: `visual-${visualId}`, name: "Visual fixture build", is_public: true, cover_image_url: cover });
+  const car = await admin.from("cars").insert({ owner_id: visualUserId, slug: `visual-${visualId}`, make: "Visual fixture build", is_public: true, cover_image_url: cover });
   if (car.error) throw car.error;
   const listing = await admin.from("listings").insert({ seller_id: visualUserId, title: "Visual fixture part", category: "performance", price_cents: 10000, shipping_cents: 0, currency: "USD", status: "active" });
   if (listing.error) throw listing.error;
@@ -64,25 +64,25 @@ async function settle(page: Page, path: string) {
       // The masked inventory region must extend beyond the viewport regardless
       // of how many synthetic listings another suite retained for its ledger.
 
-      // The auth pages' live-listing backdrop is data-driven decoration
-      // (inert, scrimmed); left visible, its .mkt grid would be masked
-      // magenta across the page center — swallowing the auth card the
-      // screenshot exists to test.
-      ".authstage { display: none !important; }",
     ].join("\n"),
   });
-  // The landing hero carries a strip of the newest live listings, so how it
-  // looks depends on what other suites left behind. Hidden like the auth
-  // backdrop (direct style: see the CSP note below). That means neither the
-  // baselines nor the overflow checks here (the 320 smoke included) see the
-  // hero's geometry: e2e/landing-hero.spec.ts covers it on the unmodified
-  // page, at 320–1440 in both themes, with and without reduced motion, with
-  // a failed photo, and by keyboard.
-  await page.locator(".landing-hero").evaluateAll(elements => elements.forEach(element => { (element as HTMLElement).style.display = "none"; }));
+  // The front door draws the newest live listings, so how it looks depends
+  // on what other suites left behind. Hidden by a direct style (see the CSP
+  // note below). e2e/landing-hero.spec.ts checks the
+  // parts on the unmodified page, at 390–1440 in both themes.
+  await page.getByRole("region", { name: "For sale now", exact: true }).evaluateAll(elements => elements.forEach(element => { (element as HTMLElement).style.display = "none"; }));
+  // The same parts beside the sign-in pages' form (7.2): hidden, keeping
+  // their box so the form sits where it does, and marked so the mask leaves
+  // their pictures alone. A mask paints over hidden images too, and drew
+  // boxes whenever the newest parts had photos.
+  await page.getByRole("complementary", { name: "For sale now", exact: true }).evaluateAll(elements => elements.forEach(element => {
+    (element as HTMLElement).style.visibility = "hidden";
+    (element as HTMLElement).dataset.unmasked = "";
+  }));
   if (path === "/marketplace") {
     // Direct style properties work under the enforced nonce CSP; an unnonced
     // injected stylesheet is correctly blocked by the browser.
-    await page.locator("main section.deck").evaluateAll(elements => elements.forEach(element => { (element as HTMLElement).style.minHeight = "100vh"; }));
+    await page.getByRole("main").getByRole("region", { name: "Marketplace results", exact: true }).evaluateAll(elements => elements.forEach(element => { (element as HTMLElement).style.minHeight = "100vh"; }));
   }
   await page.evaluate(() => document.fonts.ready);
 }
@@ -97,28 +97,43 @@ async function assertNoHorizontalOverflow(page: Page, label: string) {
 
 for (const vp of VIEWPORTS) {
   test.describe(`${vp.width}x${vp.height}`, () => {
-    test.use({ viewport: { width: vp.width, height: vp.height }, colorScheme: "dark" });
+    // Light: the theme is the `ls-theme` cookie, and the browser's colour
+    // scheme never reached the page, so these baselines were always light.
+    test.use({ viewport: { width: vp.width, height: vp.height } });
 
     for (const route of ROUTES) {
       test(`${route} fits and matches baseline`, async ({ page }) => {
         await settle(page, route);
         await assertNoHorizontalOverflow(page, `${route} @ ${vp.width}x${vp.height}`);
 
-        await expect(page).toHaveScreenshot(`${slug(route)}-${vp.width}x${vp.height}.png`, {
+        // Data-driven regions vary run to run (listings, feed tiles, remote
+        // images) — mask them; the layout around them is what's under test.
+        const mask = [
+          // Every picture but those in a hidden aside (settle above).
+          page.locator("img:not([data-unmasked] img)"),
+          // The protection page's cards: the direct children of its one
+          // section (each is a card; nothing else on these routes is).
+          ...(route === "/protection" ? [page.locator("main section > div")] : []),
+          // The Marketplace's results change run to run.
+          ...(route === "/marketplace"
+            ? [page.getByRole("main").getByRole("region", { name: "Marketplace results", exact: true })]
+            : []),
+          page.getByRole("list", { name: "Parts for sale", exact: true }),
+        ];
+        const name = `${slug(route)}-${vp.width}x${vp.height}`;
+        // The same picture, kept with CI's design screenshots on every run, so
+        // a deliberate change of look can take its new baselines from CI's own
+        // renders (the Linux ones CI compares against) without a Linux machine.
+        await page.screenshot({
+          path: `test-results/design/responsive/${name}-chromium-${process.platform}.png`,
           animations: "disabled",
-          // Data-driven regions vary run to run (listings, feed tiles, remote
-          // images) — mask them; the layout around them is what's under test.
-          mask: [
-            page.locator("img"),
-            page.locator(".tile__img"),
-            page.locator(".tile"),
-            page.locator(".mkt"),
-            // The sidebar's category list carries live counts (M-3).
-            ...(route === "/marketplace" ? [page.locator("main section.deck"), page.locator(".catside__n")] : []),
-            page.locator(".mosaic"),
-          ],
-          maxDiffPixelRatio: 0.02,
+          caret: "hide",
+          scale: "css",
+          mask,
         });
+        // 0.2% of the picture: room for a few anti-aliased edges, not for a
+        // moved line (2% let a whole row of text change unseen).
+        await expect(page).toHaveScreenshot(`${name}.png`, { animations: "disabled", mask, maxDiffPixelRatio: 0.002 });
       });
     }
   });

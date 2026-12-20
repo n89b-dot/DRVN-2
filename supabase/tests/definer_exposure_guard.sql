@@ -8,7 +8,6 @@ begin;
 do $$
 declare
   reviewed text[] := array[
-    'activity_post_visible(uuid)',        -- visibility predicate used by RLS; answers only for the caller
     'actor_name(uuid)',                   -- public display name
     'admin_role()',                       -- the caller's own role, null for anyone else
     'identifier_matches_listing(uuid,text)', -- part-number match on a listing, boolean only
@@ -26,7 +25,6 @@ declare
     'profile_sales_count(uuid)',          -- public sales count for visible profiles
     'search_car_ids(text)',               -- ids of public builds of visible owners; definer so text indexes apply (20261010100100)
     'search_listing_ids(text)',           -- ids of parts a signed-out visitor may see; same reason
-    'search_update_ids(text)',            -- ids of published updates on visible public builds; same reason
     'username_available(text)',           -- 'invalid' | 'taken' | 'available' for one handle; reserved and retired read as taken, so no deleted account's handle is revealed (N38, 20261107220500)
     'search_word_corrections(text)',      -- the words of a query absent from the titles/brands of parts for sale, each with its closest word there; words anyone can read (20261011130000)
     'settlement_hold_policy()'            -- the public part of settlement_settings: periods, and whether each fraud control is on, never its amount (20261107210000)
@@ -53,6 +51,8 @@ declare
     'discard_listing_creation(uuid,text)',             -- same request, abandoned
     'execute_admin_command(text,uuid,text,jsonb)',     -- refuses anyone but an admin
     'listing_edit_status(uuid,uuid)',                  -- the caller's own edit request on their own listing
+    'apply_listing_agent_request(uuid,uuid,text,boolean,timestamp with time zone,text,boolean,integer,integer,text,boolean,boolean)', -- the caller's own listing save's agent step, on their own request and listing; the mandate functions it calls check the rest (review finding 5, 20261226100000)
+    'listing_agent_snapshot(uuid)',                    -- the caller's own listing's seller agent and its stamp; refuses any other listing and a suspended caller (20261226100000)
     'listing_question_parent_matches(uuid,uuid)',      -- boolean: a reply's parent is on a listing the caller can see
     'listing_enquiry_reply_allowed(uuid,uuid)',        -- boolean, true only for the listing's own seller answering a buyer who asked about it (R-directcontact, 20261107220600)
     'my_car_vin(uuid)',                                -- the caller's own car's VIN (20261004160000)
@@ -64,6 +64,7 @@ declare
     'offer_move(uuid,text,integer,text,integer)',      -- a move on an offer the caller is party to, under the v2 rules (20261017160000)
     'offer_open(uuid,uuid,integer,text)',              -- the caller's own opening offer, under the v2 rules (20261017160000)
     'order_buyer_reviewable(uuid)',                    -- boolean, only for the order's buyer or seller
+    'order_delivery_details(uuid)',                    -- one order's delivery details: to its buyer and staff, and to its seller only once it is paid (20261220170000)
     'price_comparables(text,text,text,uuid)',          -- aggregates of completed sales and live listings of one product, only from 3 up; no rows or ids (20261020140000)
     'reconcile_admin_external_operation(uuid,bigint,text,text)', -- refuses anyone but an admin with step-up
     'withdraw_listing(uuid)',                          -- the caller's own listing only, listing-first lock; ends its live offers and archives it; refuses a removed listing (N77, 20261107220700, 20261108110100)
@@ -72,6 +73,7 @@ declare
     'record_listing_edit(uuid,text,uuid,timestamp with time zone,jsonb)', -- the caller's own edit request
     'replay_listing_edit(uuid,text,uuid,timestamp with time zone)',      -- same request, replayed for its owner
     'resolve_product_identity_review(uuid,text,text)', -- refuses anyone but an admin with step-up (20261020120000)
+    'resolve_unlisted_car(text,text,text,text,text,text)', -- refuses anyone but an admin with step-up (20261229120000)
     'copyright_takedown(uuid,uuid[],text[],text)', -- refuses anyone but an admin with step-up (20261107231002)
     'reject_copyright_notice(uuid,text)', -- refuses anyone but an admin with step-up (20261107231002)
     'request_account_deletion()',                      -- the caller's own account
@@ -79,7 +81,7 @@ declare
     'seller_payout_dates(uuid[])',                     -- payout dates of the caller's own sales only
     'set_analytics_consent(boolean)',                  -- the caller's own consent
     'set_listing_offer_floor(uuid,integer)',           -- the caller's own listing's minimum; the one writer of it (20261019120000)
-    'sync_activity_post_listings(uuid,uuid[])'         -- parts tagged on the caller's own post
+    'set_my_notification_pref(text,boolean)'           -- one key of the caller's own notification settings (20261220180000)
   ];
   exposed text[];
   internal text;

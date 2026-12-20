@@ -1,6 +1,8 @@
 import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
+import { PageHead, Prose } from "@/components/ui";
+
+import { LegalPages } from "../_components/legal-pages";
 
 export const metadata = {
   title: "Privacy Policy - DRVN",
@@ -8,7 +10,7 @@ export const metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "7 November 2026";
+const UPDATED = "19 December 2026";
 
 /**
  * NOT LEGAL ADVICE — an honest working draft describing what the app actually
@@ -26,16 +28,13 @@ const UPDATED = "7 November 2026";
 export default function PrivacyPage() {
   return (
     <>
-      <Rv as="header" className="pagehead">
-        <span className="microlabel">Privacy Policy · updated {UPDATED}</span>
-        <h1>What we hold, and why.</h1>
-        <p className="sub">
-          Short version: enough to run a home for your car and a parts marketplace, nothing to
-          sell to anyone else.
-        </p>
-      </Rv>
+      <PageHead
+        eyebrow={<>Privacy Policy · updated {UPDATED}</>}
+        title="What we hold, and why."
+        sub="Short version: enough to run a home for your car and a parts marketplace, nothing to sell to anyone else."
+      />
 
-      <div className="prose">
+      <Prose contents foot={<LegalPages current="privacy" />}>
         <h2>Who we are</h2>
         <p>
           DRVN operates this platform and is the controller of the personal data described below.
@@ -51,14 +50,13 @@ export default function PrivacyPage() {
             confirmed it — never your date of birth.
           </li>
           <li>
-            <strong>Profile</strong> — anything you choose to add: headline, bio, a free-text
-            location, country and region, links and an avatar. If you run a shop, its shop details
+            <strong>Profile</strong> — anything you choose to add: headline, a free-text
+            location, a country, links and an avatar. If you run a shop, its shop details
             and return policy.
           </li>
           <li>
             <strong>Cars and content</strong> — your cars (including a VIN if you add one), photos,
-            mods, build posts, comments, reactions, saves, follows, listings, questions, reviews
-            and reports you make.
+            mods, saves, likes, follows, listings, questions, reviews and reports you make.
           </li>
           <li>
             <strong>Messages</strong> — conversations with other members, including photos you
@@ -106,8 +104,8 @@ export default function PrivacyPage() {
 
         <h2>Photos and location data</h2>
         <p>
-          Phone photos can carry hidden details, including where they were taken. Photos you post
-          publicly — avatars, cars, build posts and listings — are re-processed on our server,
+          Phone photos can carry hidden details, including where they were taken. Photos you make
+          public — avatars, cars and listings — are re-processed on our server,
           which removes that embedded information. Photos sent in messages are private and are
           re-processed the same way, so they don&apos;t carry it either. Dispute evidence
           is private and kept exactly as uploaded, on purpose, as a record.
@@ -138,8 +136,8 @@ export default function PrivacyPage() {
 
         <h2>What&apos;s public</h2>
         <p>
-          Your username, display name, profile details (including the location, country and
-          region you enter), public cars and build posts, listings, questions, reviews, follower
+          Your username, display name, profile details (including the location and country you
+          enter), public cars, listings, questions, reviews, follower
           and sales counts are visible to anyone, including search engines. A car marked private
           is visible only to you, and a car&apos;s VIN is not shown on its public pages. Your email
           address, delivery and ship-from addresses, phone number, messages, offers and orders are
@@ -177,8 +175,8 @@ export default function PrivacyPage() {
             details it reads there (title, brand, part number, category).
             Card numbers, VINs, email addresses and phone numbers are removed from what you type
             before it&apos;s sent, and your agent&apos;s limits are never sent. Photos you add to
-            a message to your agent are sent with it only when you ask it to list a part or post an
-            update from them; an ordinary chat message sends no photos. Your account details are not
+            a message to your agent are sent with it only when you ask it to list a part from
+            them; an ordinary chat message sends no photos. Your account details are not
             sent.
           </li>
           <li>
@@ -203,12 +201,6 @@ export default function PrivacyPage() {
             <strong>Google</strong> — only if you choose to sign in with Google.
           </li>
           <li>
-            <strong>YouTube</strong> — a video in a post plays from YouTube (a Google service).
-            Nothing loads from YouTube until you press play on that video; when you do, YouTube
-            receives your network address and may set its own cookies, under Google&apos;s privacy
-            policy.
-          </li>
-          <li>
             <strong>Other members</strong> — what&apos;s public, plus what a transaction needs: a
             seller sees the delivery details of an order they sold, and both sides see the
             order, its messages and any dispute evidence.
@@ -226,39 +218,38 @@ export default function PrivacyPage() {
         <p>We use a small number of cookies and no advertising cookies:</p>
         <ul>
           <li>
-            <strong>Sign-in</strong> (<span className="mono">sb-…</span>) — keeps you signed in.
+            <strong>Sign-in</strong> (sb-…) — keeps you signed in.
             Essential.
           </li>
           <li>
-            <strong>Cart</strong> (<span className="mono">drvn_cart</span>, 30 days) — remembers
+            <strong>Cart</strong> (drvn_cart, 30 days) — remembers
             the parts you&apos;ve added.
           </li>
           <li>
-            <strong>Checkout without an account</strong> (
-            <span className="mono">drvn_guest_orders</span>, 6 hours;{" "}
-            <span className="mono">drvn_checkout_identity</span>, 24 hours) — lets this browser
+            <strong>Checkout without an account</strong> (drvn_guest_orders_…, one for each checkout, 6 hours;
+            drvn_checkout_identity, 24 hours) — lets this browser
             open the orders it just placed and finish an interrupted checkout. Signed, so they
             can&apos;t be forged.
           </li>
           <li>
-            <strong>Analytics choice</strong> (<span className="mono">drvn_analytics_consent</span>,
+            <strong>Analytics choice</strong> (drvn_analytics_consent,
             180 days) — records whether you opted in. No cookie means no analytics.
           </li>
           <li>
-            <strong>Display preferences</strong> (<span className="mono">ls-theme</span>,{" "}
-            <span className="mono">ls-rail</span>, <span className="mono">ls-mkt</span>, one
+            <strong>Display preferences</strong> (ls-theme,
+            ls-rail, ls-mkt, one
             year) — day/night and layout choices.
           </li>
           <li>
-            <strong>Time zone</strong> (<span className="mono">drvn-tz</span>, one year) — shows
+            <strong>Time zone</strong> (drvn-tz, one year) — shows
             message times in your own time zone.
           </li>
         </ul>
         <p>
-          Your browser also keeps an unsent post draft so it survives a reload, and briefly notes
-          which listings you&apos;ve viewed so one visit isn&apos;t counted twice. Product
+          Your browser also briefly notes which listings you&apos;ve viewed so one visit isn&apos;t
+          counted twice. Product
           analytics is <strong>off unless you switch it on</strong> in{" "}
-          <Link href="/settings#privacy">Settings → Privacy</Link>; an opt-in lapses after 180
+          <Link href="/settings/analytics">Settings → Product analytics</Link>; an opt-in lapses after 180
           days unless you renew it. Nothing optional runs without that opt-in, which is why there is no
           consent banner.
         </p>
@@ -272,15 +263,14 @@ export default function PrivacyPage() {
           </li>
           <li>Photos uploaded to a form you never saved: deleted after 48 hours.</li>
           <li>
-            Photos of a car, update or listing you delete: deleted from our storage shortly after,
+            Photos of a car or listing you delete: deleted from our storage shortly after,
             and within a day, unless a buyer&apos;s order keeps them as its record. Copies someone
             already saved, or a browser has cached, can&apos;t be recalled.
           </li>
           <li>Rate-limit counters: deleted after a day.</li>
           <li>Your chat with your agent: deleted 12 months after its last message.</li>
           <li>
-            Photos you send your agent: deleted after 48 hours unless you use them in a listing or
-            an update.
+            Photos you send your agent: deleted after 48 hours unless you use them in a listing.
           </li>
           <li>
             Everything else: for as long as your account exists. After you delete your account,
@@ -294,14 +284,14 @@ export default function PrivacyPage() {
         <h2>Deleting your account</h2>
         <p>
           Delete your account from{" "}
-          <Link href="/settings#danger">Settings → Danger zone</Link>. You&apos;re signed out
+          <Link href="/settings/delete">Settings → Delete your account</Link>. You&apos;re signed out
           everywhere straight away. If an order, payment, refund or payout is still in progress,
           deletion waits until it&apos;s finished. Then your profile is cleared and shown as
-          &ldquo;Deleted member&rdquo;, your cars, build posts and listings and their photos are
+          &ldquo;Deleted member&rdquo;, your cars and listings and their photos are
           removed, any saved cards are deleted at Stripe, and your sign-in is deleted. Your
           handle is retired, so nobody can take it later. Your email, sign-in details,
-          delivery and ship-from addresses, and what you wrote in messages, questions and comments
-          are removed; we keep only a one-way fingerprint of your email. Orders and payment records
+          delivery and ship-from addresses, and what you wrote in messages and questions are
+          removed; we keep only a one-way fingerprint of your email. Orders and payment records
           stay on the other party&apos;s record with your name removed; where a record must be
           kept, a minimal disabled identity is kept with it. How long backup copies are kept is
           still being set.
@@ -312,7 +302,7 @@ export default function PrivacyPage() {
           Depending on where you live you may have the right to access, correct, export or erase your
           data, to object to processing, to withdraw consent, and to complain to a data protection
           authority. You can edit most of your data directly in{" "}
-          <Link href="/settings">Settings</Link>, request a full export from Settings → Danger zone
+          <Link href="/settings">Settings</Link>, request a full export from Settings → Download your data
           → &ldquo;Request my data&rdquo; (a download link appears there when it&apos;s ready),
           and delete your account there too. For anything else, email{" "}
           <a href="mailto:privacy@drvn.app">privacy@drvn.app</a>.
@@ -335,10 +325,24 @@ export default function PrivacyPage() {
           the app: every member gets a notification linking to what changed.
         </p>
         <p>
+          <strong>19 December 2026:</strong> a profile no longer has a bio. Anything written in
+          one earlier was deleted.
+        </p>
+        <p>
+          <strong>8 December 2026:</strong> DRVN is a marketplace for parts. The pages for writing
+          about a build are gone; what members had written on them, and the photos attached, were
+          deleted from DRVN. Where an admin had removed a post or a reply after a report, our
+          record that it was removed is kept, without what was removed: the text, its author and
+          its car were taken out of that record. A car can no longer be followed, so those follows
+          were deleted too. Settings no longer asks for a region: one you entered earlier is kept
+          with your profile, is no longer public, is in your data export, and is cleared if you
+          change your country or delete your account.
+        </p>
+        <p>
           <strong>7 November 2026:</strong> we now keep when you confirmed you&apos;re 18 or over,
           and the details in any copyright notice you send.
         </p>
-      </div>
+      </Prose>
     </>
   );
 }

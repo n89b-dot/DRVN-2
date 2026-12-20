@@ -11,7 +11,11 @@ begin
  select * into r from public.search_rebuilds where id=p_run for update;
  if not found then raise exception 'Unknown rebuild'; end if;
  if r.status='completed' then return jsonb_build_object('completed',true,'queued',0); end if;
- target:=case r.entity when 'listing' then 'listings' when 'car' then 'cars' when 'profile' then 'profiles' when 'update' then 'activity_posts' end;
+ target:=case r.entity when 'listing' then 'listings' when 'car' then 'cars' when 'profile' then 'profiles' end;
+ if target is null then
+   update public.search_rebuilds set status='completed' where id=p_run;
+   return jsonb_build_object('completed',true,'queued',0);
+ end if;
  execute format('select array_agg(id order by id) from (select id from public.%I where ($1 is null or id>$1) order by id limit 500) page',target) into ids using r.cursor;
  foreach item in array coalesce(ids,'{}'::uuid[]) loop
    insert into public.remediation_jobs(kind,dedup_key,payload) values('search','rebuild:'||r.id||':'||item,jsonb_build_object('entity',r.entity,'id',item)) on conflict(dedup_key) do nothing;

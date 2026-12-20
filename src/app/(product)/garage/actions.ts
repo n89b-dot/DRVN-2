@@ -5,17 +5,14 @@ import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
 import { slugify } from "@/lib/format";
-import { ACTIVITY_TITLE_MAX } from "@/lib/limits";
-import { blockMediaUrls, normalizeBlocks, type ActivityBlock } from "@/lib/activity-blocks";
 import { deleteMediaIfUnreferenced, finalizeMediaUrls, scheduleMediaCleanup } from "@/lib/media-lifecycle";
 import { schedulePublicPhotoSync } from "@/lib/media-public-copies";
-import { isAllowedVideoUrl, isOwnedStorageUrl, keepValidImageUrls } from "@/lib/media-url";
+import { isOwnedStorageUrl } from "@/lib/media-url";
 import { MOD_CATEGORIES, type ModCategory } from "@/lib/mods/parse";
 import { allowAction, rateLimitMessage, RATE_LIMITS } from "@/lib/rate-limit";
 import type { PartLinkFields } from "@/lib/mods/part-link";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { canonicalPhotoUrl } from "@/lib/photo-urls";
 import { signedOwnPhotoUrl, signedPhotoUrl } from "@/lib/supabase/photo-signing";
 import { capture } from "@/lib/analytics";
 import { reportError } from "@/lib/monitoring";
@@ -23,11 +20,13 @@ import { confirmIdentity } from "@/lib/confirm-identity";
 import { signsInWithPassword } from "@/lib/reauthentication";
 
 import { decodeVin, decodeVinResult } from "@/lib/vehicles/vpic";
-import { matchCatalogByName, resolveCatalogSelection } from "@/lib/vehicles/catalog";
-import type { Car, CarImage, Json, ModStatus } from "@/lib/database.types";
-import { isKnownPlace } from "@/lib/geo/regions";
-import { postHref } from "@/lib/activity/href";
-import { SUSPENDED_MESSAGE, isSuspended } from "@/lib/suspension";
+import { findNamedCar, resolveCatalogSelection } from "@/lib/vehicles/catalog";
+import { carTitle } from "@/lib/vehicles/label";
+import { safeRedirectPath } from "@/lib/safe-redirect";
+import { readCarIdentity } from "@/lib/cars/car-identity";
+import type { CarChoice } from "@/components/commerce";
+import type { Car, CarImage, ModStatus } from "@/lib/database.types";
+import { isKnownPlace, placeWrite } from "@/lib/geo/regions";
 
 export type ActionState = {
   error?: string;
@@ -35,6 +34,8 @@ export type ActionState = {
   href?: string;
   /** Deletion needs fresh proof it's the owner (N41): which kind to offer. */
   reauth?: "password" | "oauth";
+  /** The profile's revision after a save, for the next one from the same form. */
+  revision?: string;
 };
 
 async function requireUser() {
@@ -46,130 +47,71 @@ async function requireUser() {
   return { supabase, user };
 }
 
+/** What a VIN says the car is: the car to put in the picker, and the line that says so. */
+export type VinAnswer = { car: CarChoice; year: number | null; said: string } | { error: string };
+
+const VIN_SHAPE = "That VIN doesn't look right. It's 17 characters on modern cars.";
+const vinLooksRight = (vin: string) => vin.length >= 11 && vin.length <= 17;
+
 /**
- * Drops any image URL that isn't our own storage (and any images block that
- * ends up empty as a result) before a block set is persisted as a post body.
- * Uploads happen client-side, so the URLs arriving here are user-controlled.
+ * Looks a VIN up and answers with the car the picker should show. Saves
+ * nothing: the member sees the car it filled in and may change it first.
  */
-function sanitizeActivityBlocks(blocks: ActivityBlock[], userId: string): ActivityBlock[] {
-  return blocks
-    .map((block) => {
-      if (block.type === "images") {
-        return { ...block, urls: keepValidImageUrls(block.urls, 12, userId) };
-      }
-      if (block.type === "before_after") {
-        // Both sides must be this user's own storage or the block drops.
-        const [beforeUrl] = keepValidImageUrls([block.beforeUrl], 1, userId);
-        const [afterUrl] = keepValidImageUrls([block.afterUrl], 1, userId);
-        return beforeUrl && afterUrl ? { ...block, beforeUrl, afterUrl } : null;
-      }
-      return block;
-    })
-    .filter((block): block is ActivityBlock => block !== null)
-    .filter((block) => block.type !== "images" || block.urls.length > 0);
-}
-
-function activityBlocksJson(blocks: ActivityBlock[]): Json {
-  // normalizeBlocks has already constrained every union member. The JSON
-  // round-trip also rejects values Postgres jsonb cannot represent.
-  return JSON.parse(JSON.stringify(blocks)) as Json;
+export async function readVin(typed: string): Promise<VinAnswer> {
+  const { user } = await requireUser();
+  const vin = String(typed ?? "").trim().toUpperCase();
+  if (!vinLooksRight(vin)) return { error: VIN_SHAPE };
+  if (!(await allowAction(RATE_LIMITS.readVin, user.id))) return { error: rateLimitMessage(RATE_LIMITS.readVin) };
+  const result = await decodeVinResult(vin);
+  if (result.status === "unavailable") return { error: "VINs can't be looked up right now. Choose the car instead, or try later." };
+  if (result.status === "undecoded" || !result.decoded.make) return { error: "Nothing was found for that VIN. Check it, or choose the car instead." };
+  const { make, model, year } = result.decoded;
+  const says = `The VIN says ${carTitle({ year, make, model })}.`;
+  const named = await findNamedCar(make, model);
+  if (!named) return { car: { listed: false, make, model: model ?? "" }, year, said: says };
+  return {
+    car: { listed: true, ...named },
+    year,
+    // The registry's word for a model isn't always the list's: a BMW 328i is a 3 Series.
+    said: named.modelId ? says : `${says} Now choose its model.`,
+  };
 }
 
 /**
- * Add Car (brief §E): three identity paths into one insert.
- *
- * - `picker` (primary): catalog make/model ids from the DRVN vehicle catalog
- *   (0041) — the car lands as a recognized vehicle, not invented strings.
- * - `vin` (secondary): one vPIC decode establishes identity; the VIN stays
- *   private on the row. Wording is "VIN decoded", never "verified".
- * - `manual` (always available): free text for kit/import/gray-market cars —
- *   quietly matched against the catalog when the words happen to line up.
- *
- * The display strings (make/model/year) are the frozen snapshot; catalog ids
- * are references. A personal name is optional — absent, the car is named by
- * what it is ("2024 Volkswagen Golf R").
+ * Add a car. The car is a row of DRVN's list or words typed for one that
+ * isn't in it (`readCarIdentity`); a VIN given with it stays private on the
+ * row and adds the trim, engine and drivetrain. Wording is "read from the
+ * VIN", never "verified". A car has no name of its own: it is called what it
+ * is ("2024 Volkswagen Golf R"), so it always has a make.
  */
 export async function createCar(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
 
-  const mode = String(formData.get("mode") ?? "manual");
-  const nameInput = String(formData.get("name") ?? "").trim();
   const yearRaw = String(formData.get("year") ?? "").trim();
   let year = yearRaw ? Number(yearRaw) : null;
   if (year !== null && (!Number.isInteger(year) || year < 1900 || year > 2100)) {
     return { error: "Enter a valid year." };
   }
+  const vin = String(formData.get("vin") ?? "").trim().toUpperCase() || null;
+  if (vin && !vinLooksRight(vin)) return { error: VIN_SHAPE };
 
-  let make: string | null = null;
-  let model: string | null = null;
-  let catalogMakeId: number | null = null;
-  let catalogModelId: number | null = null;
-  let identitySource: "picker" | "vin" | "manual" = "manual";
-  let vin: string | null = null;
-  let decoded: Awaited<ReturnType<typeof decodeVin>> = null;
+  const answer = await readCarIdentity(formData, resolveCatalogSelection);
+  if ("error" in answer) return answer;
+  if (!answer.identity) return { error: "Choose the car." };
+  const { make, model, catalog_make_id, catalog_model_id } = answer.identity;
 
-  if (mode === "picker") {
-    catalogMakeId = Number(formData.get("catalog_make_id")) || null;
-    catalogModelId = Number(formData.get("catalog_model_id")) || null;
-    if (!catalogMakeId || !catalogModelId) {
-      return { error: "Pick the make and model — or switch to manual entry." };
-    }
-    const resolved = await resolveCatalogSelection(catalogMakeId, catalogModelId);
-    if (!resolved) return { error: "That vehicle selection didn't resolve — try again." };
-    make = resolved.make;
-    model = resolved.model;
-    identitySource = "picker";
-  } else if (mode === "vin") {
-    vin = String(formData.get("vin") ?? "").trim().toUpperCase() || null;
-    if (!vin || vin.length < 11 || vin.length > 17) {
-      return { error: "That VIN doesn't look right — 17 characters on modern cars." };
-    }
-    const result = await decodeVinResult(vin);
-    if (result.status === "unavailable") {
-      return {
-        error:
-          "VIN lookup is unavailable right now — choose the vehicle from the list or try later.",
-      };
-    }
-    if (result.status === "undecoded") {
-      return {
-        error:
-          "That VIN didn't decode. Check it, or choose the vehicle from the list instead.",
-      };
-    }
-    decoded = result.decoded;
-    make = decoded.make;
-    model = decoded.model;
-    year = year ?? decoded.year;
-    identitySource = "vin";
-  } else {
-    make = String(formData.get("make") ?? "").trim() || null;
-    model = String(formData.get("model") ?? "").trim() || null;
-    // An empty manual form used to create a nameless "My car".
-    if (!make && !nameInput) {
-      return { error: "Enter at least the make — or give the car a name." };
-    }
-  }
+  // The VIN adds what it knows; a lookup that is down never stops a car being added.
+  const decoded = vin ? await decodeVin(vin) : null;
+  year = year ?? decoded?.year ?? null;
+  const identitySource = decoded ? "vin" : catalog_model_id ? "picker" : "manual";
 
-  // Manual words that happen to name a catalog vehicle quietly gain the
-  // reference — automation without a prompt (brief principle 3).
-  if (identitySource !== "picker" && make) {
-    const match = await matchCatalogByName(make, model);
-    catalogMakeId = match.makeId;
-    catalogModelId = match.modelId;
-  }
-
-  const label = [year, make, model].filter(Boolean).join(" ").trim();
-  const name = nameInput || label || "My car";
-
-  const slug = `${slugify(name)}-${crypto.randomUUID().slice(0, 6)}`;
+  const slug = `${slugify(carTitle({ year, make, model }))}-${crypto.randomUUID().slice(0, 6)}`;
 
   const { data, error } = await supabase
     .from("cars")
     .insert({
       owner_id: user.id,
       slug,
-      name,
       make,
       model,
       year,
@@ -179,8 +121,8 @@ export async function createCar(_prev: ActionState, formData: FormData): Promise
       drivetrain: decoded?.drivetrain ?? null,
       body_class: decoded?.bodyClass ?? null,
       vin_decoded_at: decoded ? new Date().toISOString() : null,
-      catalog_make_id: catalogMakeId,
-      catalog_model_id: catalogModelId,
+      catalog_make_id,
+      catalog_model_id,
       identity_source: identitySource,
     })
     .select("id")
@@ -191,31 +133,28 @@ export async function createCar(_prev: ActionState, formData: FormData): Promise
   capture(user.id, { event: "vehicle_added", props: { identity_source: identitySource } });
   // Fire-and-forget search-index sync (brief §28) — never on the critical path.
   revalidatePath("/garage");
-  redirect(`/garage/${data.id}/edit`);
+  // Onboarding's car step (7.2) goes on to where the member was headed; the
+  // garage's own dialog sends none and opens the car to add its photos.
+  redirect(safeRedirectPath(formData.get("next"), `/garage/${data.id}/edit`));
 }
 
 export async function updateCar(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
 
   const id = String(formData.get("id") ?? "");
-  const name = String(formData.get("name") ?? "").trim();
-  if (!id || !name) return { error: "Car name is required." };
+  if (!id) return { error: "Car not found." };
 
   const yearRaw = String(formData.get("year") ?? "").trim();
   const tagsRaw = String(formData.get("tags") ?? "").trim();
 
-  // VIN decode (0025): the VIN is the verification input, the decoded fields
-  // are the fitment key. A new/changed VIN triggers one vPIC decode; decoded
-  // identity fills make/model/year only where the form left them blank (the
-  // owner's own words win), while trim/engine/drivetrain/body always come
-  // from the decode — they have no manual fields to fight with.
+  // A new VIN is looked up once for the trim, engine, drivetrain and body,
+  // which have no fields of their own, and for a year left blank. What the
+  // car is comes from the picker alone, which the VIN may have filled in.
   const vinRaw = String(formData.get("vin") ?? "").trim().toUpperCase();
-  if (vinRaw && (vinRaw.length < 11 || vinRaw.length > 17)) {
-    return { error: "That VIN doesn't look right — 17 characters on modern cars." };
-  }
+  if (vinRaw && !vinLooksRight(vinRaw)) return { error: VIN_SHAPE };
   const { data: existingCar, error: existingError } = await supabase
     .from("cars")
-    .select("slug")
+    .select("slug, make, model, catalog_make_id, catalog_model_id")
     .eq("id", id)
     .maybeSingle();
   if (existingError || !existingCar) return { error: "Car not found." };
@@ -224,8 +163,8 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
   if (vinError) return { error: "Couldn't load this car. Nothing was changed — try again." };
   const existing = { ...existingCar, vin: existingVin ?? null };
 
-  let make = String(formData.get("make") ?? "").trim() || null;
-  let model = String(formData.get("model") ?? "").trim() || null;
+  const answer = await readCarIdentity(formData, resolveCatalogSelection, existingCar);
+  if ("error" in answer) return answer;
   let year = yearRaw ? Number(yearRaw) : null;
   if (year !== null && (!Number.isInteger(year) || year < 1900 || year > 2100)) {
     return { error: "Enter a valid year." };
@@ -235,8 +174,6 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
   if (vinRaw && vinRaw !== (existing?.vin ?? "")) {
     const decoded = await decodeVin(vinRaw);
     if (decoded) {
-      make = make ?? decoded.make;
-      model = model ?? decoded.model;
       year = year ?? decoded.year;
       decodedFields = {
         trim: decoded.trim,
@@ -246,21 +183,17 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
         vin_decoded_at: new Date().toISOString(),
       };
     } else {
-      decodeNote =
-        "Saved — but the VIN couldn't be decoded right now, so check make/model/year yourself.";
+      decodeNote = "Saved. The VIN couldn't be looked up, so check the car and its year yourself.";
     }
   } else if (!vinRaw && existing?.vin) {
     // VIN removed: keep make/model/year (they're the car's identity either
     // way) but drop the decode provenance.
     decodedFields = { vin_decoded_at: null };
   }
-
   const { data: updated, error } = await supabase
     .from("cars")
     .update({
-      name,
-      make,
-      model,
+      ...(answer.identity && { ...answer.identity, identity_source: answer.identity.catalog_model_id ? "picker" : "manual" }),
       year,
       vin: vinRaw || null,
       ...decodedFields,
@@ -648,54 +581,6 @@ export async function reorderCarImages(carId: string, orderedIds: string[]): Pro
   return changed.error ? { error: changed.error } : { ok: "Order saved" };
 }
 
-export type ShowcasePinInput = {
-  x: number;
-  y: number;
-  modItemId: string | null;
-  label: string;
-};
-
-/**
- * The annotated showcase (§U): ONE image, up to 8 pins, each snapshotting its
- * label. N66: replaced by one database function in one transaction
- * (replace_car_showcase), which checks the owner, the photo and every pin's
- * part before touching anything — a failed save leaves the old showcase.
- */
-export async function saveShowcase(
-  carId: string,
-  imageUrl: string,
-  pins: ShowcasePinInput[],
-): Promise<ActionState> {
-  const { supabase } = await requireUser();
-  if (!carId) return { error: "Missing car." };
-
-  const clamp = (v: number) => Math.min(1, Math.max(0, Math.round(v * 1000) / 1000));
-  const sane = pins
-    .filter((pin) => Number.isFinite(pin.x) && Number.isFinite(pin.y) && pin.label.trim())
-    .slice(0, 8)
-    .map((pin) => ({
-      x: clamp(pin.x),
-      y: clamp(pin.y),
-      mod_item_id: pin.modItemId,
-      label: pin.label.trim().slice(0, 80),
-    }));
-
-  const { error } = await supabase.rpc("replace_car_showcase", {
-    p_car: carId,
-    p_image_url: imageUrl,
-    p_pins: sane,
-  });
-  if (error) {
-    // The function's own refusals are written for the member (22023).
-    return { error: error.code === "22023" ? error.message : "Couldn't save the showcase. Your previous one is unchanged." };
-  }
-
-  const { data: car } = await supabase.from("cars").select("slug").eq("id", carId).maybeSingle();
-  revalidatePath(`/garage/${carId}/edit`);
-  if (car) revalidatePath(`/cars/${car.slug}`);
-  return { ok: sane.length ? "Showcase saved" : "Showcase cleared" };
-}
-
 /** Cover framing (§S3): stores the 0..1 focal point; the photo is untouched. */
 export async function setCoverFocal(formData: FormData): Promise<ActionState> {
   const { supabase } = await requireUser();
@@ -732,533 +617,20 @@ export async function updateCarImageAlt(formData: FormData): Promise<ActionState
   return { ok: "Saved" };
 }
 
-/**
- * W-1 — a quick post: pick a car, one to six photos, a caption, Post.
- *
- * It uses the database's `quick` write mode, which returns before the draft
- * lookup that `publish` does. That is the whole point and it is
- * release-blocking: somebody halfway through a long update must not lose it
- * because they fired off a photo of their new wheels. The guard test
- * (`supabase/tests/activity_quick_post_guard.sql`) proves the draft survives
- * byte for byte.
- *
- * The operation id makes a lost response replay rather than double-post,
- * exactly as the full publish path does.
- */
-/** The editor's tagged parts: null when the form didn't send the field. */
-function parseListingIds(formData: FormData): string[] | null {
-  const raw = formData.get("listing_ids");
-  if (typeof raw !== "string") return null;
-  return raw
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean)
-    .slice(0, 3);
-}
-
-export async function createQuickPost(
-  _prev: ActionState,
-  formData: FormData
-): Promise<ActionState> {
-  const { supabase, user } = await requireUser();
-
-  // W-5: no car is a legitimate choice — the post is then about the parts it
-  // tags. The empty string is what the picker sends for "no car".
-  const carId = String(formData.get("car_id") ?? "") || null;
-  const operationId = String(formData.get("operation_id") ?? "");
-  const caption = String(formData.get("caption") ?? "").trim();
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId)) {
-    return { error: "Refresh this page before posting." };
-  }
-  if (caption.length > 2000) return { error: "Keep the caption under 2000 characters." };
-
-  const { data: car } = carId
-    ? await supabase.from("cars").select("id, slug, owner_id").eq("id", carId).maybeSingle()
-    : { data: null };
-  if (carId && (!car || car.owner_id !== user.id)) {
-    return { error: "That car isn't in your garage." };
-  }
-
-  // W-2: a photo is required. Checked here so the member gets a sentence
-  // rather than a database error, and again in SQL so it is actually true.
-  const photos = keepValidImageUrls(
-    String(formData.get("photos") ?? "")
-      .split("\n")
-      .map((u) => u.trim())
-      .filter(Boolean),
-    6,
-    user.id
-  );
-  if (!photos.length) return { error: "Add at least one photo." };
-
-  const listingIds = String(formData.get("listing_ids") ?? "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean)
-    .slice(0, 3);
-
-  // The rule that makes a carless post a post: it has to be about something.
-  if (!carId && !listingIds.length) {
-    return { error: "Pick a car, or tag a part this post is about." };
-  }
-
-  const blocks = caption ? [{ type: "text" as const, style: "normal" as const, text: caption }] : [];
-
-  const { data: post, error } = await supabase
-    .rpc("write_activity_post", {
-      p_mode: "quick",
-      p_post_id: operationId,
-      // Null is a real argument here, not a missing one (W-5) — Postgres
-      // can't express a nullable parameter, so the generated type says
-      // `string` for every argument and this is the one place it lies.
-      p_car_id: carId as unknown as string,
-      // A quick post has no title. The function treats an empty string as
-      // "none" (nullif) rather than storing a blank heading.
-      p_title: "",
-      p_body: activityBlocksJson(blocks),
-      p_image_urls: photos,
-      p_listing_ids: listingIds.length ? listingIds : undefined,
-    })
-    .single();
-  if (error || !post) {
-    if (await isSuspended(supabase, user.id)) return { error: SUSPENDED_MESSAGE };
-    reportError("[activity] quick post failed", { carId, operationId, error });
-    return { error: "Couldn't confirm the post. Try again — repeating it is safe." };
-  }
-
-  await finalizeMediaUrls(supabase, photos);
-  capture(user.id, { event: "quick_post_published", props: { photos: photos.length, tagged: listingIds.length } });
-
-  revalidatePath("/home");
-  if (car?.slug) revalidatePath(`/cars/${car.slug}`);
-  return { ok: "Posted.", href: postHref({ id: post.post_id, carSlug: car?.slug ?? null }) };
-}
-
-export async function createRichActivityPost(
-  _prev: ActionState,
-  formData: FormData
-): Promise<ActionState> {
-  const { supabase, user } = await requireUser();
-
-  const carId = String(formData.get("car_id") ?? "");
-  const operationId = String(formData.get("operation_id") ?? "");
-  const title = String(formData.get("title") ?? "").trim();
-  if (!carId || !title) return { error: "A title is required." };
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId)) {
-    return { error: "Refresh this page before publishing." };
-  }
-
-  const { data: car } = await supabase
-    .from("cars")
-    .select("slug, owner_id")
-    .eq("id", carId)
-    .single();
-  if (!car || car.owner_id !== user.id) return { error: "Car not found." };
-
-  // Blocks arrive as JSON from the composer; re-validate via normalizeBlocks,
-  // then drop any image URL that isn't our own storage.
-  const { normalizeBlocks } = await import("@/lib/activity-blocks");
-  let blocks;
-  try {
-    blocks = sanitizeActivityBlocks(
-      normalizeBlocks(JSON.parse(String(formData.get("blocks") ?? "[]"))),
-      user.id
-    );
-  } catch {
-    return { error: "Could not read the post content." };
-  }
-  if (blocks.length === 0) return { error: "Add at least one block." };
-
-  // W-2: every published update has a photo. Said here as a sentence,
-  // because the database's refusal reaches the member as "couldn't confirm
-  // this was published" — true, and no help at all. A before/after pair is
-  // a photo too: when there is no photo set, its sides stand as the cover.
-  let imageUrls = blocks.flatMap((b) => (b.type === "images" ? b.urls : []));
-  if (!imageUrls.length) imageUrls = blockMediaUrls(blocks).slice(0, 24);
-  if (!imageUrls.length) return { error: "Add at least one photo before you publish." };
-  // W-3 in the full editor: up to three of the author's own parts (the
-  // database checks they are theirs and active).
-  const listingIds = parseListingIds(formData);
-  const { data: post, error } = await supabase
-    .rpc("write_activity_post", {
-      p_mode: "publish",
-      p_post_id: operationId,
-      p_car_id: carId,
-      p_title: title,
-      p_body: activityBlocksJson(blocks),
-      p_image_urls: imageUrls,
-      p_listing_ids: listingIds?.length ? listingIds : undefined,
-    })
-    .single();
-  if (error || !post) {
-    if (await isSuspended(supabase, user.id)) return { error: SUSPENDED_MESSAGE };
-    reportError("[activity] publish failed", { carId, operationId, error });
-    return { error: "Couldn't confirm this update was published. Try again with the same draft." };
-  }
-
-  // The post and its feed-cover projection commit together in SQL. Media
-  // finalization follows safely: references are already durable, and the
-  // staging sweeper rechecks those references before removing anything.
-  const mediaUrls = blockMediaUrls(blocks);
-  if (mediaUrls.length) await finalizeMediaUrls(supabase, mediaUrls);
-
-  capture(user.id, {
-    event: "update_published",
-    props: {
-      blocks: blocks.length,
-      automotive_blocks: blocks.filter((b) =>
-        ["mod", "before_after", "performance", "mileage"].includes(b.type)
-      ).length,
-    },
-  });
-
-  revalidatePath(`/garage/${carId}/edit`);
-  revalidatePath(`/cars/${car.slug}`);
-  return { ok: "Published.", href: `/cars/${car.slug}/activity/${post.post_id}` };
-}
-
-/**
- * Saves the composer's state as the car's draft — one draft per car, by
- * design (the composer reopens it, publishing converts it). A second save
- * overwrites the first: the draft is "where I left off", not a stack.
- * Unlike publishing, a draft doesn't need blocks yet — a title alone is a
- * thought worth keeping.
- */
-export async function saveActivityDraft(
-  _prev: ActionState,
-  formData: FormData
-): Promise<ActionState> {
-  const { supabase, user } = await requireUser();
-
-  const carId = String(formData.get("car_id") ?? "");
-  const operationId = String(formData.get("operation_id") ?? "");
-  const title = String(formData.get("title") ?? "").trim();
-  if (!carId || !title) return { error: "A title is required to save a draft." };
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId)) {
-    return { error: "Refresh this page before saving the draft." };
-  }
-
-  const { data: car } = await supabase
-    .from("cars")
-    .select("id, owner_id")
-    .eq("id", carId)
-    .single();
-  if (!car || car.owner_id !== user.id) return { error: "Car not found." };
-
-  const { normalizeBlocks } = await import("@/lib/activity-blocks");
-  let blocks;
-  try {
-    blocks = sanitizeActivityBlocks(
-      normalizeBlocks(JSON.parse(String(formData.get("blocks") ?? "[]"))),
-      user.id
-    );
-  } catch {
-    return { error: "Could not read the post content." };
-  }
-
-  const { error } = await supabase.rpc("write_activity_post", {
-    p_mode: "draft",
-    p_post_id: operationId,
-    p_car_id: carId,
-    p_title: title,
-    p_body: activityBlocksJson(blocks),
-    p_image_urls: [],
-  });
-  if (error) {
-    if (await isSuspended(supabase, user.id)) return { error: SUSPENDED_MESSAGE };
-    reportError("[activity] draft save failed", { carId, operationId, error });
-    return { error: "Couldn't save this draft. Your local copy is still here — try again." };
-  }
-
-  // Draft media is referenced content now — release it from the
-  // staged-upload GC so a draft that sits for a week keeps its photos.
-  const draftMediaUrls = blockMediaUrls(blocks);
-  if (draftMediaUrls.length) await finalizeMediaUrls(supabase, draftMediaUrls);
-
-  return { ok: "Draft saved" };
-}
-
-/**
- * Throws away the car's unpublished draft (social-15). A draft used to sit
- * behind "Continue your draft" until it was published; nothing else could
- * end it. Deleted rather than archived: nobody has seen it, and a draft is
- * "where I left off", not a record. Photos only the draft used go too.
- */
-export async function discardActivityDraft(carId: string): Promise<ActionState> {
-  const { supabase, user } = await requireUser();
-  if (!carId) return { error: "Draft not found." };
-
-  const { data: drafts, error } = await supabase
-    .from("activity_posts")
-    .delete()
-    .eq("car_id", carId)
-    .eq("author_id", user.id)
-    .is("published_at", null)
-    .select("id, body");
-  if (error) {
-    reportError("[activity] draft discard failed", { carId, error });
-    return { error: "Couldn't discard the draft. Try again." };
-  }
-
-  for (const draft of drafts ?? []) {
-    for (const url of blockMediaUrls(normalizeBlocks(draft.body))) await deleteMediaIfUnreferenced(url, false, user.id);
-  }
-
-  revalidatePath("/home");
-  revalidatePath(`/garage/${carId}/update/new`);
-  return { ok: "Draft discarded.", href: "/home" };
-}
-
-/**
- * Edits an existing update. Posts were create-only, so a typo in a title was
- * permanent and images could never be added or removed after filing.
- */
-export async function updateActivityPost(
-  _prev: ActionState,
-  formData: FormData
-): Promise<ActionState> {
-  const { supabase, user } = await requireUser();
-
-  const postId = String(formData.get("post_id") ?? "");
-  const title = String(formData.get("title") ?? "").trim();
-  if (!postId) return { error: "Update not found." };
-  if (title.length > ACTIVITY_TITLE_MAX) return { error: `Keep the title under ${ACTIVITY_TITLE_MAX} characters.` };
-
-  const { data: post } = await supabase
-    .from("activity_posts")
-    .select("id, car_id, author_id, title, body")
-    .eq("id", postId)
-    .maybeSingle();
-  if (!post || post.author_id !== user.id) return { error: "Update not found." };
-  // W-1: a quick post never had a title, and correcting one mustn't demand
-  // it. A post that has a title still can't be edited down to none.
-  if (!title && post.title?.trim()) return { error: "A title is required." };
-
-  // W-5: a post about a part has no car to look up.
-  const { data: car } = post.car_id
-    ? await supabase.from("cars").select("slug").eq("id", post.car_id).maybeSingle()
-    : { data: null };
-
-  const listingIds = parseListingIds(formData);
-  if (listingIds && !listingIds.length && !post.car_id) {
-    return { error: "A post with no car has to tag a part — keep at least one." };
-  }
-
-  const videoUrl = String(formData.get("video_url") ?? "").trim();
-  if (videoUrl && !isAllowedVideoUrl(videoUrl)) {
-    return { error: "Video links must be YouTube URLs." };
-  }
-
-  // Body is only touched when the form actually submits content. A details-only
-  // edit (title, intro, video) must not flatten a post's image and text blocks
-  // into a single paragraph.
-  const blocksRaw = formData.get("blocks");
-  const bodyRaw = formData.get("body");
-  let body: ActivityBlock[] | undefined;
-
-  if (typeof blocksRaw === "string" && blocksRaw) {
-    const { normalizeBlocks } = await import("@/lib/activity-blocks");
-    try {
-      body = sanitizeActivityBlocks(normalizeBlocks(JSON.parse(blocksRaw)), user.id);
-    } catch {
-      return { error: "Could not read the post content." };
-    }
-    if ((body as unknown[]).length === 0) return { error: "Add at least one block." };
-  } else if (typeof bodyRaw === "string") {
-    const text = bodyRaw.trim();
-    body = text ? [{ type: "text", style: "normal", text }] : [];
-  }
-
-  let previousImages: { url: string }[] = [];
-  let imageUrls: string[] | null = null;
-  if (Array.isArray(body)) {
-    imageUrls = keepValidImageUrls(
-      (body as { type?: string; urls?: string[] }[]).flatMap((b) =>
-        b.type === "images" ? (b.urls ?? []) : []
-      ),
-      24,
-      user.id
-    );
-
-    // Snapshot the outgoing gallery first, so photos this edit drops can be
-    // GC'd once nothing references them anymore.
-    const previous = await supabase
-      .from("activity_images")
-      .select("url")
-      .eq("post_id", postId);
-    if (previous.error) {
-      reportError("[activity] prior image projection lookup failed", { postId, error: previous.error });
-    } else {
-      // Read through the signing client, so these come back signed; compared
-      // with the canonical URLs the save keeps, every kept photo looked
-      // removed and went to the deletion check (#178 review).
-      previousImages = (previous.data ?? []).map((image) => ({ url: canonicalPhotoUrl(image.url) }));
-    }
-
-    // A quick post's photos live in the gallery and in no block, so the
-    // editor never sees them and would hand back a body without them — and
-    // the save would then delete them from storage. Photos that were never
-    // in a block aren't the editor's to drop: they are carried through.
-    const { normalizeBlocks: normalizePrior } = await import("@/lib/activity-blocks");
-    const priorBlockUrls = new Set(
-      normalizePrior(post.body ?? []).flatMap((b) => (b.type === "images" ? b.urls.map((url) => canonicalPhotoUrl(url)) : []))
-    );
-    // The edit page now hands those photos to the editor as a photos block,
-    // so a body that arrives WITH photos is the member's full choice
-    // (including removals). Only a body without any is topped up.
-    if (!imageUrls.length) {
-      const loose = previousImages.map((i) => i.url).filter((url) => !priorBlockUrls.has(url));
-      imageUrls = [...new Set(loose)];
-    }
-  }
-
-  const { error } = await supabase.rpc("write_activity_post", {
-    p_mode: "update",
-    p_post_id: postId,
-    // Null is a real argument for a carless post (W-5); see createQuickPost.
-    p_car_id: post.car_id as unknown as string,
-    p_title: title,
-    ...(body === undefined ? {} : {
-      p_body: activityBlocksJson(body),
-      p_image_urls: imageUrls ?? [],
-    }),
-    p_intro: String(formData.get("intro") ?? "").trim() || undefined,
-    p_video_url: videoUrl || undefined,
-    // Sent only when the editor's tags were changed; an empty list clears
-    // them (refused for a carless post, which needs a part to be about).
-    ...(listingIds === null ? {} : { p_listing_ids: listingIds }),
-  });
-  if (error) {
-    if (await isSuspended(supabase, user.id)) return { error: SUSPENDED_MESSAGE };
-    reportError("[activity] update failed", { postId, error });
-    return { error: "Couldn't save this update. Try again." };
-  }
-
-  // SQL changed body + cover projection atomically. Finalize referenced media
-  // and clean no-longer-used objects only after the transaction succeeds.
-  if (Array.isArray(body) && imageUrls) {
-    if (imageUrls.length) await finalizeMediaUrls(supabase, imageUrls);
-
-    // Finalize non-gallery media too (before/after sides live only in the
-    // body), and never GC a dropped gallery url the body still uses.
-    const bodyMediaUrls = blockMediaUrls(normalizeBlocks(body));
-    if (bodyMediaUrls.length) await finalizeMediaUrls(supabase, bodyMediaUrls);
-
-    const kept = new Set([...imageUrls, ...bodyMediaUrls]);
-    for (const prev of previousImages) {
-      if (!kept.has(prev.url)) await deleteMediaIfUnreferenced(prev.url, false, user.id);
-    }
-  }
-
-  revalidatePath(`/garage/${post.car_id}/edit`);
-  if (car) {
-    revalidatePath(`/cars/${car.slug}`);
-    revalidatePath(`/cars/${car.slug}/activity/${postId}`);
-  } else {
-    // W-5: a carless post lives at its own address.
-    revalidatePath(`/posts/${postId}`);
-  }
-  return { ok: "Update saved." };
-}
-
-export async function deleteActivityPost(
-  _prev: ActionState,
-  formData: FormData
-): Promise<ActionState> {
-  const { supabase, user } = await requireUser();
-  const postId = String(formData.get("post_id") ?? "");
-  const requestedCarId = String(formData.get("car_id") ?? "");
-  if (!postId) return { error: "Missing entry." };
-
-  const { data: post, error: postError } = await supabase
-    .from("activity_posts")
-    .select("id, car_id, author_id")
-    .eq("id", postId)
-    .maybeSingle();
-  if (postError) {
-    reportError("[activity] delete lookup failed", { postId, error: postError });
-    return { error: "Couldn't confirm whether the entry was deleted. Try again." };
-  }
-  // An absent post is the desired state after a committed delete response was
-  // lost. The caller may only navigate back to the car id already present in
-  // its authenticated edit form; no row is changed in this replay branch.
-  if (!post) {
-    // A carless post's editor sends `no-car` here (W-5): there is no car
-    // sheet to go back to, so a replayed delete lands on Home.
-    if (requestedCarId === "no-car") return { ok: "Entry deleted.", href: "/home" };
-    if (!requestedCarId) return { error: "Entry not found." };
-    const { data: ownedCar, error: ownedCarError } = await supabase
-      .from("cars")
-      .select("id")
-      .eq("id", requestedCarId)
-      .eq("owner_id", user.id)
-      .maybeSingle();
-    if (ownedCarError) {
-      reportError("[activity] delete replay car lookup failed", {
-        postId,
-        carId: requestedCarId,
-        error: ownedCarError,
-      });
-      return { error: "Couldn't confirm whether the entry was deleted. Try again." };
-    }
-    if (!ownedCar) return { error: "Entry not found." };
-    revalidatePath(`/garage/${requestedCarId}/edit`);
-    return { ok: "Entry deleted.", href: `/garage/${requestedCarId}/edit` };
-  }
-  if (post.author_id !== user.id) return { error: "Entry not found." };
-
-  const { data: car } = post.car_id
-    ? await supabase.from("cars").select("slug").eq("id", post.car_id).maybeSingle()
-    : { data: null };
-
-  const { error } = await supabase.from("activity_posts").delete().eq("id", postId);
-  if (error) return { error: error.message };
-  // Its photos were queued by the delete; remove the unreferenced ones now.
-  scheduleMediaCleanup(user.id);
-
-  // W-5: a post about a part has no car sheet to go back to.
-  if (!post.car_id) {
-    revalidatePath("/home");
-    return { ok: "Entry deleted.", href: "/home" };
-  }
-  revalidatePath(`/garage/${post.car_id}/edit`);
-  if (car) revalidatePath(`/cars/${car.slug}`);
-  return { ok: "Entry deleted.", href: `/garage/${post.car_id}/edit` };
-}
-
-export async function updateNotificationPrefs(
-  _prev: ActionState,
-  formData: FormData
-): Promise<ActionState> {
-  const { supabase, user } = await requireUser();
-
-  const { NOTIFICATION_PREFS } = await import("@/lib/notification-prefs");
-  const prefs = Object.fromEntries(
-    NOTIFICATION_PREFS.map((p) => [p.key, formData.get(`pref_${p.key}`) === "on"])
-  );
-
-  const { error } = await supabase
-    .from("profiles")
-    // Members can update only some profile columns; updated_at isn't one of
-    // them, and sending it made Postgres refuse the whole save.
-    .update({ notification_prefs: prefs })
-    .eq("id", user.id);
-  if (error) return { error: error.message };
-
-  revalidatePath("/notifications");
-  revalidatePath("/settings");
-  return {};
-}
-
 export async function updateProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
+
+  // A form saves only over the profile it loaded (round 9, finding 9): one
+  // drawn over a read that failed would hold empty fields, and Save would
+  // blank the profile; one loaded before another save would undo it.
+  const revision = String(formData.get("profile_revision") ?? "").trim();
+  if (!revision || Number.isNaN(Date.parse(revision))) {
+    return { error: "This form didn't load your profile, so it can't save it. Reload the page and try again." };
+  }
 
   const displayName = String(formData.get("display_name") ?? "").trim();
   if (!displayName) return { error: "Display name is required." };
   if (displayName.length > 80) return { error: "Keep the display name under 80 characters." };
-
-  const bio = String(formData.get("bio") ?? "").trim();
-  if (bio.length > 1000) return { error: "Keep the bio under 1000 characters." };
 
   const links = ["website", "instagram", "youtube"]
     .map((label) => ({ label, url: String(formData.get(`link_${label}`) ?? "").trim() }))
@@ -1284,33 +656,26 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
     previousAvatarUrl = current?.avatar_url ?? null;
   }
 
-  // H-2: Settings carries country/region; the profile editor doesn't. Only
-  // write them when the submitting form actually holds them, so the shorter
-  // form can't blank a place the member set elsewhere.
-  let place: { country: string | null; region: string | null } | null = null;
+  // Settings carries the country; the profile editor doesn't. Only write it
+  // when the submitting form holds it, so the shorter form can't blank it.
+  // Settings no longer asks for a region (PRD 2026-12 §8): one a member
+  // entered earlier is kept, and cleared only when they change the country
+  // it belonged to (profiles_region_needs_country).
+  let place: { country: string | null; region?: null } | null = null;
   if (formData.has("country")) {
     const country = String(formData.get("country") ?? "").trim() || null;
-    const region = String(formData.get("region") ?? "").trim() || null;
-    if (country && !isKnownPlace(country, region)) {
-      return { error: "Pick a country and region from the list." };
+    if (country && !isKnownPlace(country)) {
+      return { error: "Pick a country from the list." };
     }
-    place = { country, region: country ? region : null };
-  }
-
-  // P-9: a default for the sell form. Percent of the asking price, and a
-  // floor below 10% is a typo rather than an intent.
-  let offerFloor: { default_offer_floor_pct: number | null } | null = null;
-  if (formData.has("default_offer_floor_pct")) {
-    const raw = String(formData.get("default_offer_floor_pct") ?? "").trim();
-    if (!raw) {
-      offerFloor = { default_offer_floor_pct: null };
-    } else {
-      const pct = Number(raw);
-      if (!Number.isInteger(pct) || pct < 10 || pct > 100) {
-        return { error: "Lowest offer must be a whole number between 10 and 100." };
-      }
-      offerFloor = { default_offer_floor_pct: pct };
-    }
+    // A lookup that failed is not a changed country: stop, rather than
+    // clear a region the member never touched.
+    const { data: stored, error: storedError } = await supabase
+      .from("profiles")
+      .select("country")
+      .eq("id", user.id)
+      .maybeSingle();
+    place = placeWrite(storedError ? undefined : stored, country);
+    if (!place) return { error: "Couldn't save your settings. Try again." };
   }
 
   // P-8: one line above the parts grid. Voice, not policy — the database
@@ -1322,22 +687,26 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
     storeNote = { store_note: note || null };
   }
 
-  const { error } = await supabase
+  const { data: written, error } = await supabase
     .from("profiles")
     .update({
       display_name: displayName,
       headline: String(formData.get("headline") ?? "").trim() || null,
-      bio: bio || null,
       location: String(formData.get("location") ?? "").trim() || null,
       links,
       ...(place ?? {}),
-      ...(offerFloor ?? {}),
       ...(storeNote ?? {}),
       ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
     })
-    .eq("id", user.id);
+    .eq("id", user.id)
+    .eq("updated_at", revision)
+    .select("updated_at")
+    .maybeSingle();
 
   if (error) return { error: error.message };
+  if (!written) {
+    return { error: "Your profile changed since this page loaded. Reload it, then save again." };
+  }
 
   if (avatarUrl) {
     await finalizeMediaUrls(supabase, [avatarUrl]);
@@ -1347,11 +716,9 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
   }
 
   // Identity fields (display name, headline) are the account-search
-  // projection — resync. Location/bio changes are indexed nowhere (§22).
+  // projection — resync. Location changes are indexed nowhere (§22).
   revalidatePath("/profile");
   revalidatePath("/settings");
-  // Local reads the member's region, so a place change changes Home.
-  if (place) revalidatePath("/home");
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -1360,7 +727,7 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
     .maybeSingle();
   if (profile?.username) revalidatePath(`/u/${profile.username}`);
 
-  return { ok: "Sheet saved." };
+  return { ok: "Sheet saved.", revision: written.updated_at };
 }
 
 /**

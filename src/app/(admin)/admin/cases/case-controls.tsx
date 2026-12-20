@@ -3,7 +3,15 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import { Button } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  FieldError,
+  HiddenField,
+  PlainInput,
+  PlainSelect,
+  TextLink,
+} from "@/components/ui";
 
 import { adminCaseClaim, adminCaseUpdate } from "@/lib/admin/actions";
 
@@ -78,52 +86,39 @@ export function CaseControls({
     });
   }
 
-  if (resolved) return <span className="chip chip--ok">resolved</span>;
+  if (resolved) return <Badge tone="ok">Resolved</Badge>;
 
   return (
     <span className="flex flex-wrap items-center gap-2">
       <form onSubmit={(event) => { event.preventDefault(); void submitClaim(new FormData(event.currentTarget)); }}>
-        <input type="hidden" name="case_id" value={caseId} />
-        <Button type="submit" variant="ghost" loading={claiming} pendingLabel="…">
+        <HiddenField name="case_id" value={caseId} />
+        <Button type="submit" loading={claiming} pendingLabel="…">
           {claimedByMe ? "Release" : claimed ? "Take over" : "Claim"}
         </Button>
       </form>
-      <button
-        type="button"
-        className="jumplink"
-        aria-expanded={open}
-        onClick={() => setOpen((state) => !state)}
-      >
+      <TextLink aria-expanded={open} onClick={() => setOpen((state) => !state)}>
         {open ? "Close" : "Label"}
-      </button>
+      </TextLink>
       {open && (
         <form onSubmit={(event) => { event.preventDefault(); void submitEdit(new FormData(event.currentTarget)); }} className="flex flex-wrap items-center gap-2">
-          <input type="hidden" name="case_id" value={caseId} />
-          <select name="priority" defaultValue={priority} className="ctl !w-28 !py-1 text-micro" aria-label="Priority">
+          <HiddenField name="case_id" value={caseId} />
+          <PlainSelect name="priority" defaultValue={priority} className="!w-28 !py-1 text-label" aria-label="Priority">
             <option value="normal">normal</option>
             <option value="high">high</option>
-          </select>
-          <input
-            name="labels"
-            defaultValue={labels.join(", ")}
-            placeholder="labels, comma-separated"
-            className="ctl !w-52 !py-1 text-micro"
-            aria-label="Labels"
-          />
-          <Button type="submit" variant="ghost" loading={editing} pendingLabel="…">
+          </PlainSelect>
+          <PlainInput name="labels" defaultValue={labels.join(", ")} placeholder="labels, comma-separated" className="!w-52 !py-1 text-label" aria-label="Labels" />
+          <Button type="submit" loading={editing} pendingLabel="…">
             Save
           </Button>
         </form>
       )}
       {(claimState?.error || editState?.error) && (
-        <span role="alert" className="text-micro text-live">
-          {claimState?.error ?? editState?.error}
-        </span>
+        <FieldError as="span">{claimState?.error ?? editState?.error}</FieldError>
       )}
       {(claimState?.ok || editState?.ok) && (
-        <span role="status" aria-live="polite" className="chip chip--ok">
+        <Badge tone="ok" role="status" aria-live="polite">
           {editState?.ok ?? claimState?.ok}
-        </span>
+        </Badge>
       )}
     </span>
   );

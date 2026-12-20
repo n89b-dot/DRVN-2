@@ -1,13 +1,28 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
-import { Alert, ButtonLink, Foot, Media, PageHead } from "@/components/ui";
+import { StatusChip } from "@/components/commerce";
+import {
+  Alert,
+  Block,
+  Breadcrumb,
+  ButtonLink,
+  DangerPanel,
+  Foot,
+  FormPage,
+  Note,
+  ObjectRow,
+  PageHead,
+  PageSub,
+  RowList,
+  TextLink,
+} from "@/components/ui";
+import { dayIn } from "@/lib/format";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import { formatPrice } from "@/lib/payments/fee";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
-import { getVehicleMakes } from "@/lib/vehicles/vpic";
 import {
   fulfillmentProfileReady,
   loadFulfillmentProfile,
@@ -15,13 +30,19 @@ import {
 import { integratedShippingEnabled } from "@/lib/shipping/provider";
 import type { ChecklistAnswer } from "@/lib/marketplace/grading";
 
-import { SellForm } from "../../../sell/sell-form";
 import { agentStepOpen } from "@/lib/agent/beta";
 import { loadAgentMode } from "@/lib/agent/member-mode";
 import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
 import { DeleteListing } from "../../delete-listing";
-import { ListingStatusActions } from "../../status-actions";
+import { EditListingForm } from "./edit-listing-form";
+import { soldFacts, soldHeadDate } from "./sold-facts";
+import { listingState } from "../../listing-view";
 import { reportError } from "@/lib/monitoring";
+import { statusNow } from "@/lib/checkout-hold";
+import { carTitle } from "@/lib/vehicles/label";
+
+/** The orders that count as the part's sale, as My listings reads them. */
+const BOUGHT = ["paid", "shipped", "delivered", "completed", "disputed", "refunded"];
 
 export const metadata = { title: "Edit listing - DRVN" };
 
@@ -40,7 +61,7 @@ export default async function EditListingPage({
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  const { data: listing, error } = await supabase
+  const { data: row, error } = await supabase
     .from("listings")
     .select("*")
     .eq("id", id)
@@ -50,38 +71,136 @@ export default async function EditListingPage({
     reportError("[listings/edit] failed to load listing", { id, error });
     throw new Error("Could not load this listing");
   }
-  if (!listing || listing.seller_id !== user.id) notFound();
+  if (!row || row.seller_id !== user.id) notFound();
+  // A checkout past its time holds nothing: the form opens, and a save gives
+  // the part back first (freeLapsedHold).
+  const listing = { ...row, status: statusNow(row) };
+
+  const timeZone = await readerTimeZone();
+  const state = listingState({ status: listing.status, topOffer: null });
+  const head = (said: ReactNode) => (
+    <>
+      <Breadcrumb label="Back to My listings" crumbs={[{ href: "/listings", label: "My listings" }]} here="edit" />
+      <PageHead task title={listing.title}>
+        {/* One line of text that wraps as text: the state, then what it
+            means running on from the word ("Live on the market · off …"). */}
+        <PageSub keep>
+          <StatusChip tone={state.tone}>{state.words}</StatusChip>
+          {said ? <> {said}</> : null}
+        </PageSub>
+      </PageHead>
+    </>
+  );
+  const foot = <Foot left="DRVN — editing a listing" right={<Link href="/listings">← My listings</Link>} />;
+
+  // Sold, reserved or removed: nothing here can be changed. The part is shown
+  // as a row with why, and the one or two ways on.
+  if (listing.status === "sold" || listing.status === "reserved" || listing.status === "removed") {
+    const [coverRes, saleRes] = await Promise.all([
+      supabase.from("listing_images").select("url").eq("listing_id", id).order("position").limit(1).maybeSingle(),
+      listing.status === "sold"
+        ? supabase
+            // rows-bounded: one listing's orders, one or two
+            .from("order_items")
+            .select("price_cents, orders!inner(id, created_at, status)")
+            .eq("listing_id", id)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (saleRes.error) reportError("[listings/edit] sale failed to load", { id, error: saleRes.error });
+    let sale: { orderId: string; at: string; cents: number } | null = null;
+    for (const item of saleRes.data ?? []) {
+      const order = Array.isArray(item.orders) ? item.orders[0] : item.orders;
+      if (!order || !BOUGHT.includes(order.status)) continue;
+      if (!sale || sale.at < order.created_at) sale = { orderId: order.id, at: order.created_at, cents: item.price_cents };
+    }
+    const sold = { read: !saleRes.error, sale, soldAt: listing.sold_at };
+    const soldOn = listing.status === "sold" ? soldHeadDate(sold, timeZone) : null;
+    const facts =
+      listing.status === "sold"
+        ? soldFacts(sold, timeZone)
+        : listing.status === "reserved"
+          ? "A buyer is paying for it now"
+          : listing.removed_at
+            ? `Taken down ${dayIn(listing.removed_at, timeZone)}`
+            : "Taken down";
+    const why =
+      listing.status === "sold"
+        ? "A sold listing can't be edited — its details are part of an order record. To sell another, list it again."
+        : listing.status === "reserved"
+          ? "A reserved listing can't be edited while a buyer is paying for it. If they don't, it frees itself in a few minutes."
+          : "DRVN removed this listing under its rules, so it can't be edited or relisted. The notice says why.";
+    return (
+      <FormPage>
+        {head(soldOn)}
+        <Block as="section" aria-label="The part">
+          <RowList>
+          <ObjectRow
+            media={{ src: coverRes.data?.url ?? undefined, alt: listing.title }}
+            title={
+              <span className="flex items-start justify-between gap-4">
+                <span className="line-clamp-2">{listing.title}</span>
+                <span className="shrink-0 tabular-nums">{formatPrice(listing.price_cents)}</span>
+              </span>
+            }
+            meta={facts}
+          />
+          </RowList>
+          <Note className="mt-4 border-t border-[color:var(--rule-soft)] pt-4">{why}</Note>
+          {listing.status === "sold" ? (
+            <span className="mt-4 flex flex-wrap gap-2">
+              <ButtonLink variant="live" href="/sell">
+                List another part
+              </ButtonLink>
+              {sale && <ButtonLink href={`/orders/${sale.orderId}`}>See the order</ButtonLink>}
+            </span>
+          ) : listing.status === "removed" ? (
+            <span className="mt-4 flex flex-wrap gap-2">
+              <ButtonLink href="/notifications">Read the notice</ButtonLink>
+            </span>
+          ) : null}
+        </Block>
+        {/* Reserved can end in minutes. An edit open in this tab stays where
+            it is, out of sight, and comes back with the listing. */}
+        {listing.status === "reserved" && <EditListingForm key="edit" form={null} />}
+        {foot}
+      </FormPage>
+    );
+  }
 
   // The seller agent's live limits here (A3a), owner-only, and AG-7's mode.
   const agentBeta = await agentStepOpen("seller");
   const agentMode = agentBeta ? await loadAgentMode(user.id) : "act";
   const agentRefusal = agentModeAllowsMandates(agentMode) ? null : agentModeRefusal(agentMode);
-  const { data: mandate } = agentBeta
-    ? await supabase
-        .from("agent_mandates")
-        .select("target_cents, style, binding_acknowledged_at")
-        .eq("owner_id", user.id)
-        .eq("listing_id", listing.id)
-        .eq("scope", "seller")
-        .in("status", ["active", "paused"])
-        .maybeSingle()
-    : { data: null };
+  // Read with the stamp the save sends back (review finding 5): the agent is
+  // changed only if it is still as this form found it. An unreadable agent is
+  // never taken to be off; the form says so and leaves it alone.
+  const snapshot = agentBeta ? await supabase.rpc("listing_agent_snapshot", { p_listing: listing.id }) : null;
+  if (snapshot?.error) reportError("[sell] listing agent unread", { listingId: listing.id, code: snapshot.error.code });
+  const agentRead = snapshot && !snapshot.error
+    ? (snapshot.data as unknown as {
+        stamp: string;
+        mandate: { target_cents: number | null; style: string; binding_acknowledged_at: string | null } | null;
+      } | null)
+    : null;
+  const mandate = agentRead?.mandate ?? null;
 
-  const [carsResult, imagesResult, fitmentsResult, altNumbersResult, floorResult, makes] =
+  const [carsResult, imagesResult, fitmentsResult, altNumbersResult, floorResult] =
     await Promise.all([
       supabase
         .from("cars")
-        .select("id, name, make, model, year")
+        .select("id, make, model, year, catalog_make_id, catalog_model_id")
         .eq("owner_id", user.id)
         .order("created_at"),
       supabase
         .from("listing_images")
-        .select("url, alt, position")
+        // The whole row: with the photo's size where it was recorded (Tuner
+        // 5.1), and still a working read on a database without those columns.
+        .select("*")
         .eq("listing_id", id)
         .order("position"),
       supabase
         .from("listing_fitments")
-        .select("make, model, year_start, year_end")
+        .select("make, model, year_start, year_end, catalog_make_id, catalog_model_id")
         .eq("listing_id", id)
         .order("created_at"),
       supabase
@@ -92,8 +211,12 @@ export default async function EditListingPage({
       // The minimum is private (20261017130000): only the seller's own
       // function returns it, never the listings row.
       supabase.rpc("my_listing_offer_floor", { p_listing: id }),
-      getVehicleMakes(createAdminClient()),
     ]);
+  // Any offer at all, live or past: then it is withdrawn, never deleted (N77).
+  // Unknown is drawn as Withdraw too; the database decides either way.
+  const offersRes = await supabase.from("offers").select("id", { count: "exact", head: true }).eq("listing_id", id);
+  if (offersRes.error) reportError("[listings/edit] offers failed to count", { id, error: offersRes.error });
+  const hasOffers = offersRes.error ? true : (offersRes.count ?? 0) > 0;
 
   // RR-11: the form saves photos, fitment and alternate numbers whole — a
   // failed read here must never reach it as an empty list.
@@ -104,66 +227,40 @@ export default async function EditListingPage({
   // The form saves the minimum it was given, so an unread one would be cleared.
   const offerFloorCents = requiredRead(floorResult, "this listing's offer minimum") ?? null;
 
-  const locked = ["sold", "reserved"].includes(listing.status);
   // Only a real drop that respects the seller's own minimum is filled in;
   // the save checks the minimum again either way.
   const suggestedCents = /^\d{1,9}$/.test(suggest ?? "") ? Number(suggest) : null;
   const suggestion =
-    !locked && suggestedCents !== null && suggestedCents > 0 && suggestedCents < listing.price_cents && suggestedCents >= (offerFloorCents ?? 0)
+    suggestedCents !== null && suggestedCents > 0 && suggestedCents < listing.price_cents && suggestedCents >= (offerFloorCents ?? 0)
       ? suggestedCents
       : null;
-  const statusLabel: Record<string, string> = {
-    draft: "Draft, not public",
-    active: "Live",
-    paused: "Paused",
-    archived: "Archived",
-    reserved: "Reserved",
-    sold: "Sold",
-  };
   const sourceCar = (cars ?? []).find((c) => c.id === listing.source_car_id);
-  const cover = images?.[0]?.url;
+  const said =
+    listing.status === "active"
+      ? `on the market${sourceCar ? ` · off your ${carTitle(sourceCar)}` : ""}`
+      : listing.status === "draft"
+        ? "not public"
+        : listing.status === "paused"
+          ? "hidden from the market"
+          : "off the market";
 
   return (
-    <div className="mx-auto w-full max-w-[860px] px-5 pb-10">
-      {/* A task head names the thing being edited — photo, title, price,
-          where it came off — with a way back to the public page. */}
-      <PageHead
-        className="pagehead--task"
-        eyebrow={`Editing · ${statusLabel[listing.status] ?? listing.status}`}
-        title={listing.title}
-      >
-        <p className="sub sub--keep flex items-center gap-3">
-          <Media
-            src={cover}
-            alt={listing.title}
-            className="order__img"
-            role="thumb"
-          />
-          <span>
-            {formatPrice(listing.price_cents)}
-            {sourceCar && <> · Off {sourceCar.name}</>}
-          </span>
-        </p>
-        <div className="jumprow !mb-0 !mt-4">
+    <FormPage>
+      {head(
+        <>
+          {said}
           {listing.status !== "draft" && (
-            <Link href={`/listings/${listing.id}`} className="jumplink">
-              View listing →
-            </Link>
+            <>
+              {" · "}
+              <TextLink href={`/listings/${listing.id}`} className="whitespace-nowrap">View listing →</TextLink>
+            </>
           )}
-          <Link href="/listings" className="jumplink">
-            All listings
-          </Link>
-          {/* "Publish it from here" has to be true: the ledger's own
-              Publish / Relist control, for a listing that isn't live. */}
-          {(listing.status === "draft" || listing.status === "paused" || listing.status === "archived") && (
-            <ListingStatusActions id={listing.id} status={listing.status} />
-          )}
-        </div>
-      </PageHead>
+        </>,
+      )}
 
       {saved === "draft" && (
         <Alert tone="ok" ico="✓" title="Draft saved" className="mb-6">
-          Nothing is public yet. Publish it from here or from your listings.
+          Nothing is public yet. Publish it when it&apos;s ready.
         </Alert>
       )}
 
@@ -173,45 +270,49 @@ export default async function EditListingPage({
         </Alert>
       )}
 
+      {agentParam === "check" && (
+        <Alert title="Check your agent" className="mb-6">
+          The listing saved, but we couldn&apos;t confirm your agent&apos;s settings. Check them under Price, and save again if they&apos;re not right.
+        </Alert>
+      )}
+
+      {(agentParam === "mode" || agentParam === "closed") && (
+        <Alert title="Your agent isn't on yet" className="mb-6">
+          {agentParam === "mode"
+            ? "The listing saved, but your agent was set to Off or Suggest in Settings. Set it to Act within my limits, then save again."
+            : "The listing saved, but your agent wasn't available. Save again later to turn it on."}
+        </Alert>
+      )}
+
       {agentParam === "failed" && (
         <Alert title="Your agent isn't on yet" className="mb-6">
           The listing saved, but its agent limits didn&apos;t. Check the minimum and target under Price, then save again.
         </Alert>
       )}
 
-      {locked ? (
-        <>
-          <Alert title={`This part is ${listing.status}`}>
-            A sold or reserved listing can&apos;t be edited — its details are part of an order
-            record. List a replacement instead.
-          </Alert>
-          <ButtonLink variant="ghost" href="/sell" className="mt-4">
-            List another part
-          </ButtonLink>
-        </>
-      ) : (
-        <SellForm
-          agentBeta={agentBeta}
-          agentRefusal={agentRefusal}
-          listingAgent={
-            mandate
-              ? {
-                  targetCents: mandate.target_cents,
-                  style: mandate.style as "firm" | "balanced" | "flexible",
-                  acknowledged: Boolean(mandate.binding_acknowledged_at),
-                }
-              : null
-          }
-          cars={cars ?? []}
-          makes={makes.map((m) => m.name)}
-          userId={user.id}
-          drvnShipping={{
+      <EditListingForm
+        key="edit"
+        form={{
+          agentBeta,
+          agentRefusal,
+          agentStamp: agentBeta ? agentRead?.stamp ?? null : undefined,
+          listingAgent: mandate
+            ? {
+                targetCents: mandate.target_cents,
+                style: mandate.style as "firm" | "balanced" | "flexible",
+                acknowledged: Boolean(mandate.binding_acknowledged_at),
+              }
+            : null,
+          cars: cars ?? [],
+          userId: user.id,
+          drvnShipping: {
             enabled: integratedShippingEnabled(),
             profileReady: fulfillmentProfileReady(
               await loadFulfillmentProfile(user.id).catch(() => null),
             ),
-          }}
-          listing={{
+          },
+          suggestedPriceCents: suggestion,
+          listing: {
             id: listing.id,
             title: listing.title,
             description: listing.description,
@@ -227,7 +328,7 @@ export default async function EditListingPage({
               ChecklistAnswer
             > | null,
             part_number: listing.part_number,
-            price_cents: suggestion ?? listing.price_cents,
+            price_cents: listing.price_cents,
             shipping_cents: listing.shipping_cents ?? 0,
             shipping_mode: listing.shipping_mode ?? "flat",
             weight_oz: listing.weight_oz,
@@ -242,34 +343,28 @@ export default async function EditListingPage({
             source_car_id: listing.source_car_id,
             updated_at: listing.updated_at,
             status: listing.status,
-            images: (images ?? []).map((i) => ({ url: i.url, alt: i.alt })),
+            images: (images ?? []).map((i) => ({ url: i.url, alt: i.alt, width: i.width ?? null, height: i.height ?? null })),
             fitments: fitments ?? [],
             alt_part_numbers: (altNumbers ?? []).map((n) => n.number),
-          }}
-        />
-      )}
-
-      {/* A sold or reserved part is part of an order record: deleting it is
-          refused, so it isn't offered (the ledger's rule). */}
-      {!locked && (
-      <section className="deck mt-10">
-        <Rv className="tile">
-          <span className="microlabel microlabel--ink">Remove it entirely</span>
-          <p className="spec-note">
-            Deleting takes the listing off DRVN for good. Past orders keep their record, so
-            receipts and reviews survive.
-          </p>
-          <div className="mt-3">
-            <DeleteListing listingId={listing.id} />
-          </div>
-        </Rv>
-      </section>
-      )}
-
-      <Foot
-        left="DRVN — edits publish immediately"
-        right={<Link href="/listings">← All your listings</Link>}
+          },
+        }}
       />
-    </div>
+
+      {/* With offers it is withdrawn, never deleted (N77); a withdrawn one
+          with offers has nothing left to take down. */}
+      {!(hasOffers && listing.status === "archived") && (
+        <DangerPanel
+          className="mt-10"
+          label={hasOffers ? "Take it down" : "Remove it"}
+          action={<DeleteListing listingId={listing.id} hasOffers={hasOffers} draft={listing.status === "draft"} />}
+        >
+          {hasOffers
+            ? "It has offers, so it can't be deleted. Withdrawing takes it off the market, ends its offers and tells each buyer; the history stays."
+            : "Nobody has made an offer, so it can be deleted for good."}
+        </DangerPanel>
+      )}
+
+      {foot}
+    </FormPage>
   );
 }

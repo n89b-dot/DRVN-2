@@ -26,6 +26,7 @@ declare
   v_replay jsonb;
   v_orders int;
   v_status text;
+  v_refund jsonb;
 begin
   -- ---------- fixtures ----------
   -- profiles.id references auth.users, so create the auth rows first.
@@ -76,7 +77,14 @@ begin
 
   -- ---------- 3. idempotent replay ----------
   -- A double-submitted checkout must return the original result, not a second order.
+  -- Walk-through issue 2: coming back to a checkout replays it, and a replay
+  -- never lengthens the hold. The hold is set as if most of its window had
+  -- passed; the replay must leave it there.
+  update public.listings set reserved_until = now() + interval '3 minutes' where id = v_listing;
   v_replay := public.purchase_begin(v_buyer_a, array[v_listing], 'test-key-a');
+  if (select reserved_until from public.listings where id = v_listing) <> now() + interval '3 minutes' then
+    raise exception 'FAIL: replaying a checkout lengthened its hold';
+  end if;
   if v_replay <> v_result_a then
     raise exception 'FAIL: replay with the same idempotency key changed the result: % vs %',
       v_replay, v_result_a;
@@ -182,11 +190,17 @@ begin
   raise notice 'PASS 8/9: opening a dispute notifies the seller';
 
   -- ---------- 9. refunds: settle the dispute, never re-list the part ----------
-  -- The same transition the webhook makes on charge.refunded / dispute lost.
-  update public.orders
-    set status = 'refunded', dispute_resolved_at = now()
-    where id = (v_result_b -> 'orders' -> 0 ->> 'order_id')::uuid
-      and status = 'disputed';
+  -- A full refund that resolves the dispute, run as it really runs:
+  -- reserved, confirmed by the provider, settled (20261226090000: the
+  -- refund's notice comes from the operation, not the order row).
+  v_refund := public.begin_refund_operation((v_result_b -> 'orders' -> 0 ->> 'order_id')::uuid, null,
+    'Dispute refunded', 'scheduler:dispute_sla', 'system', true, 'auto_refunded', null, null, false);
+  if not coalesce((v_refund ->> 'ok')::boolean, false) then
+    raise exception 'FAIL: the dispute refund could not be reserved: %', v_refund;
+  end if;
+  update public.refund_operations set status = 'provider_succeeded', refund_reference = 're_purchase_guard_9'
+    where id = (v_refund ->> 'operation_id')::uuid;
+  perform public.settle_refund_operation((v_refund ->> 'operation_id')::uuid);
 
   select status into v_status from public.orders
     where id = (v_result_b -> 'orders' -> 0 ->> 'order_id')::uuid;

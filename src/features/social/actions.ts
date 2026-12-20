@@ -8,9 +8,10 @@ import { allowAction, RATE_LIMITS, rateLimitMessage } from "@/lib/rate-limit";
 import { BLOCKED_MESSAGE, isBlockedError } from "@/lib/blocks";
 import { isDatabaseQuotaError } from "@/lib/db-write-quotas";
 
-export type SaveTargetType = "listing" | "car" | "profile" | "post";
+export type SaveTargetType = "listing" | "car" | "profile";
 export type LikeTargetType = "listing" | "car";
-export type FollowTargetType = "car" | "profile";
+/** Only a member can be followed (PRD 2026-12 P-10): not a car. */
+export type FollowTargetType = "profile";
 
 /**
  * `path` arrives from the client, and `revalidatePath` on an arbitrary string
@@ -20,9 +21,8 @@ export type FollowTargetType = "car" | "profile";
 const ALLOWED_PATHS = [
   /^\/listings\/[\w-]+$/,
   /^\/cars\/[\w-]+$/,
-  /^\/cars\/[\w-]+\/activity\/[\w-]+$/,
   /^\/u\/[\w.-]+$/,
-  /^\/(home|explore|marketplace|saved|profile)$/,
+  /^\/(home|marketplace|saved|profile)$/,
   /^\/marketplace\/[\w-]+(\/[\w-]+)?$/,
 ];
 
@@ -83,8 +83,7 @@ export async function toggleSave(
   return { saved: result.active };
 }
 
-/** Public like on a listing or car (0037). Posts like through
- *  activity/actions' toggleReaction instead — same gesture, existing row. */
+/** Public like on a listing or car (0037). */
 export async function toggleLike(
   targetType: LikeTargetType,
   targetId: string,
@@ -103,6 +102,9 @@ export async function toggleFollow(
   path: string,
   following: boolean,
 ): Promise<{ following: boolean } | { error: string }> {
+  // The type is not enforced over the wire: a car is refused here, before the
+  // database, which still accepts one until its rule is narrowed.
+  if (targetType !== "profile") return { error: "Only a member can be followed." };
   const result = await setRelationship("follow", targetType, targetId, following);
   if ("error" in result) return result;
   revalidateIfAllowed(path);
@@ -115,7 +117,7 @@ export type SocialRemovalState = { error?: string };
 export async function removeSave(_previous: SocialRemovalState, formData: FormData): Promise<SocialRemovalState> {
   const targetType = String(formData.get("target_type") ?? "") as SaveTargetType;
   const targetId = String(formData.get("target_id") ?? "");
-  if (!targetId || !["listing", "car", "profile", "post"].includes(targetType)) return { error: "That saved item couldn't be removed." };
+  if (!targetId || !["listing", "car", "profile"].includes(targetType)) return { error: "That saved item couldn't be removed." };
 
   const result = await setRelationship("save", targetType, targetId, false);
   if ("error" in result) return { error: result.error === "login" ? "Sign in again to remove this." : result.error };
@@ -127,7 +129,7 @@ export async function removeSave(_previous: SocialRemovalState, formData: FormDa
 export async function removeFollow(_previous: SocialRemovalState, formData: FormData): Promise<SocialRemovalState> {
   const targetType = String(formData.get("target_type") ?? "") as FollowTargetType;
   const targetId = String(formData.get("target_id") ?? "");
-  if (!targetId || !["car", "profile"].includes(targetType)) return { error: "That follow couldn't be removed." };
+  if (!targetId || targetType !== "profile") return { error: "That follow couldn't be removed." };
 
   const result = await setRelationship("follow", targetType, targetId, false);
   if ("error" in result) return { error: result.error === "login" ? "Sign in again to remove this." : result.error };

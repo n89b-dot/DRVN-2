@@ -24,6 +24,10 @@ import { Icon } from "./icons";
  * primary Apply on the right, in one row. With it the sheet drops its own
  * dismiss button — the scrim, Escape and the drag close it (and discard the
  * draft), so a third "Cancel" under Reset and Apply was one button too many.
+ *
+ * `trigger={false}` leaves the "Filters" button to the page, which places
+ * its own in a row of its own (the Marketplace's sticky row) and opens the
+ * sheet through `open` and `onOpenChange`.
  */
 export function FinderRefineSheet({
   label = "Filters",
@@ -33,7 +37,15 @@ export function FinderRefineSheet({
   onDismiss,
   inline,
   actions,
+  trigger = true,
+  open: openProp,
+  onOpenChange,
 }: {
+  /** Draw the "Filters" button here (the default), or leave it to the page. */
+  trigger?: boolean;
+  /** Open or closed, when the page holds the state (with `trigger={false}`). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   /** The footer row — `[Reset] … [Apply]` (see above). */
   actions?: React.ReactNode;
   label?: string;
@@ -51,13 +63,18 @@ export function FinderRefineSheet({
    *  1024px and renders the same fields inline at or above it. */
   inline?: "sm" | "lg";
 }) {
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    if (openProp === undefined) setOpenState(next);
+    onOpenChange?.(next);
+  };
 
   return (
     <>
       {/* Icon + word wide; icon alone on compact, where the word cost the
           query field ~70px beside it. The accessible name never drops. */}
-      <button
+      {trigger && <button
         type="button"
         className={`${activeCount > 0 ? "fbtn is-on" : "fbtn"} gap-2${inline === "lg" ? " lg:hidden" : ""}`}
         aria-haspopup="dialog"
@@ -68,7 +85,7 @@ export function FinderRefineSheet({
         <Icon name="filter" className="h-4 w-4" />
         <span className="hidden sm:inline">{label}</span>
         {activeCount > 0 && <span className="n n--live">{activeCount}</span>}
-      </button>
+      </button>}
       {aside}
       <BottomSheet
         open={open}

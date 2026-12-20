@@ -51,7 +51,6 @@ const dynamic={
  '(discover)/marketplace/[category]/page.tsx':taxonomy.CATEGORIES.map(c=>({category:c.slug})),
  '(discover)/marketplace/[category]/[subcategory]/page.tsx':taxonomy.CATEGORIES.flatMap(c=>c.subcategories.map(s=>({category:c.slug,subcategory:s.slug}))),
  '(product)/garage/[id]/edit/page.tsx':[{id:'demo-car-1'},{id:'demo-car-2'}],
- '(product)/garage/[id]/update/new/page.tsx':[{id:'demo-car-1'},{id:'demo-car-2'}],
  '(product)/listings/[id]/edit/page.tsx':[{id:'demo-part-4'}],
 };
 for(const p of walk(path.join(dest,'src/app')))if(path.basename(p)==='page.tsx'&&p.includes('[')){
@@ -63,7 +62,7 @@ for(const p of walk(path.join(root,'preview/adapters')))write('src/preview/'+pat
 for(const entry of JSON.parse(fs.readFileSync(path.join(root,'preview/overrides.json'))))write(entry.target,fs.readFileSync(path.join(root,'preview',entry.source),'utf8'));
 // Preserve the real read-model types and helpers; replace only database entrypoints.
 const loaders={
- 'src/lib/feed.ts':{fetchFeed:'return {items: (await import("@/preview/data")).feed,hasMore:false,total:6,page:1};',fetchFollowedFeed:'return {items:[],hasMore:false,followsNothing:true,total:0,page:1};'},
+ 'src/lib/home/reads.ts':{loadHome:'return (await import("@/preview/data")).home as any;',loadHomeSectionPage:'return {cards:[],hasMore:false,cursor:null};'},
  'src/lib/marketplace/query.ts':{fetchListings:'const {listingCards}=await import("@/preview/data");const results=listingCards.filter(l=>(!filters.category||l.category===filters.category)&&(!filters.subcategory||l.subcategory===filters.subcategory));return {results,total:results.length,page:1,pageSize:24,hasMore:false};'},
 };
 for(const [file,functions] of Object.entries(loaders)){
@@ -72,7 +71,7 @@ for(const [file,functions] of Object.entries(loaders)){
  for(const [a,b,t]of edits.sort((a,b)=>b[0]-a[0]))s=s.slice(0,a)+t+s.slice(b);write(file,s);
 }
 // Open the current signed-in Home surface at the shared root URL.
-write('src/app/page.tsx',`import Page from './(product)/home/page';import Shell from './(product)/layout';export default function PreviewHome(){return <Shell><Page searchParams={Promise.resolve({})}/></Shell>}`);
+write('src/app/page.tsx',`import Page from './(product)/home/page';import Shell from './(product)/layout';export default function PreviewHome(){return <Shell><Page/></Shell>}`);
 let layout=fs.readFileSync(path.join(dest,'src/app/layout.tsx'),'utf8');layout=layout.replace('<MotionPolicy>{children}</MotionPolicy>','<div style={{position:"fixed",bottom:8,right:8,zIndex:9999,padding:"6px 10px",background:"#151515",color:"white",fontSize:12,borderRadius:4}}>DRVN 2 · Interface demo · Sample data</div><MotionPolicy>{children}</MotionPolicy>');write('src/app/layout.tsx',layout);
 const hashes={};for(const p of [...walk(path.join(root,'src/components')),...walk(path.join(root,'src/features')).filter(p=>p.endsWith('.tsx'))].filter(p=>!(/\.(test|stories)\.[^.]+$/.test(p))))hashes[path.relative(root,p)]=createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 hashes['src/app/globals.css']=createHash('sha256').update(fs.readFileSync(path.join(root,'src/app/globals.css'))).digest('hex');

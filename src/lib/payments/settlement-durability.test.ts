@@ -17,6 +17,7 @@ vi.mock("./stripe", () => ({
 
 import {
   applyAccountUpdate,
+  applyAccountUpdatedEvent,
   applyChargeRefund,
   applyDisputeEvent,
   applyRefundLifecycleEvent,
@@ -29,7 +30,7 @@ type QueryResult = { data: unknown; error: unknown };
 
 function query(result: QueryResult) {
   const builder: Record<string, unknown> = {};
-  for (const method of ["select", "insert", "upsert", "update", "eq", "in", "is"]) {
+  for (const method of ["select", "insert", "upsert", "update", "eq", "in", "is", "limit"]) {
     builder[method] = vi.fn(() => builder);
   }
   builder.maybeSingle = vi.fn(async () => result);
@@ -343,6 +344,22 @@ describe("webhook persistence failures", () => {
     );
   });
 
+  it("review finding 4: a lost dispute is booked as the bank's, by who asked for it, not by its reason text", async () => {
+    const admin = adminWith(
+      { data: [{ order_id: "order_1" }], error: null },
+      { data: [{ id: "order_1", total_cents: 5000, refunded_cents: 1000 }], error: null },
+      { data: { refunded_cents: 5000 }, error: null },
+    );
+    const dispute = { id: "dp_1", payment_intent: "pi_1", status: "lost" } as Stripe.Dispute;
+    await expect(applyDisputeEvent(admin as never, dispute, true)).resolves.toBe("committed");
+    expect(paymentMocks.recordExternalRefund).toHaveBeenCalledWith(admin, {
+      orderId: "order_1",
+      amountCents: 4000,
+      reason: "Card dispute lost (dp_1)",
+      cause: "card_dispute_lost",
+    });
+  });
+
   it("returns retry for a lost dispute whose local mapping is not present yet", async () => {
     const admin = adminWith({ data: [], error: null });
     const dispute = { id: "dp_1", payment_intent: "pi_late", status: "lost" } as Stripe.Dispute;
@@ -371,50 +388,113 @@ describe("webhook persistence failures", () => {
     ).rejects.toThrow("requires-action transition failed; retry required");
   });
 
-  it("does not acknowledge a failed account capability sync", async () => {
-    const admin = adminWith({ data: null, error: { code: "08006" } });
+  // Every answer from Stripe is stored by store_connect_account_read, which
+  // keeps the newest read and returns what is stored (20261221230000).
+  const stored = (over: Record<string, unknown> = {}) => ({
+    data: { ours: true, applied: true, payouts_enabled: false, restricted: false, seller_ids: ["seller_1"], ...over },
+    error: null,
+  });
+  const storeCall = (admin: { rpc: ReturnType<typeof vi.fn> }) =>
+    admin.rpc.mock.calls.find(([name]) => name === "store_connect_account_read")?.[1] as Record<string, unknown> | undefined;
+
+  it("stores the account as Stripe has it now, stamped with when it was asked for (Round 9, A2 6)", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-17T10:00:00.000Z"));
+      const admin = adminWithRpc([stored({ payouts_enabled: true })], { data: [], error: null });
+      const retrieve = vi.fn(async () => {
+        // Stripe answers later than it was asked.
+        vi.setSystemTime(new Date("2026-12-17T10:00:05.000Z"));
+        return { id: "acct_1", payouts_enabled: true, details_submitted: true } as Stripe.Account;
+      });
+      await expect(
+        applyAccountUpdatedEvent(admin as never, { id: "acct_1", payouts_enabled: false } as Stripe.Account, retrieve)
+      ).resolves.toBe("committed");
+      expect(retrieve).toHaveBeenCalledWith("acct_1");
+      expect(storeCall(admin)).toEqual({
+        p_account: "acct_1",
+        p_read_at: "2026-12-17T10:00:00.000Z",
+        p_payouts_enabled: true,
+        p_details_submitted: true,
+        p_requirements_due: false,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("unblocks payouts on the stored answer, not an older read's (Round 9, A2 6)", async () => {
+    // This read said payable, but a newer read is stored that says not.
+    const admin = adminWithRpc([stored({ applied: false, payouts_enabled: false })]);
     await expect(
-      applyAccountUpdate(
-        admin as never,
-        { id: "acct_1", payouts_enabled: true } as Stripe.Account
-      )
+      applyAccountUpdate(admin as never, { id: "acct_1", payouts_enabled: true } as Stripe.Account, new Date())
+    ).resolves.toBe("committed");
+    expect(admin.from).not.toHaveBeenCalled();
+  });
+
+  it("retries an account of ours Stripe won't show, and ignores one that was never ours", async () => {
+    const unreadable = vi.fn(async () => {
+      throw new Error("timeout");
+    });
+    const ours = adminWith({ data: [{ id: "seller_1" }], error: null });
+    await expect(applyAccountUpdatedEvent(ours as never, { id: "acct_1" } as Stripe.Account, unreadable)).resolves.toBe("retry");
+    const stranger = adminWith({ data: [], error: null });
+    await expect(applyAccountUpdatedEvent(stranger as never, { id: "acct_x" } as Stripe.Account, unreadable)).resolves.toBe("irrelevant");
+  });
+
+  it("retries an account DRVN made whose pointer isn't written yet, and ignores a stranger's", async () => {
+    const pending = adminWithRpc([stored({ ours: false, seller_ids: [] })]);
+    await expect(
+      applyAccountUpdate(pending as never, { id: "acct_1", metadata: { user_id: "u1" } } as unknown as Stripe.Account, new Date())
+    ).resolves.toBe("retry");
+    const stranger = adminWithRpc([stored({ ours: false, seller_ids: [] })]);
+    await expect(
+      applyAccountUpdate(stranger as never, { id: "acct_x", metadata: {} } as unknown as Stripe.Account, new Date())
+    ).resolves.toBe("irrelevant");
+  });
+
+  it("does not acknowledge a failed account capability sync", async () => {
+    const admin = adminWithRpc([{ data: null, error: { code: "08006" } }]);
+    await expect(
+      applyAccountUpdate(admin as never, { id: "acct_1", payouts_enabled: true } as Stripe.Account, new Date())
     ).rejects.toThrow("failed to sync payouts_enabled; retry required");
   });
 
   it("does not acknowledge when unblocking a payable seller fails", async () => {
-    const admin = adminWith(
-      { data: [{ id: "seller_1" }], error: null },
-      { data: null, error: { code: "08006" } }
-    );
+    const admin = adminWithRpc([stored({ payouts_enabled: true })], { data: null, error: { code: "08006" } });
     await expect(
-      applyAccountUpdate(
-        admin as never,
-        { id: "acct_1", payouts_enabled: true } as Stripe.Account
-      )
+      applyAccountUpdate(admin as never, { id: "acct_1", payouts_enabled: true } as Stripe.Account, new Date())
     ).rejects.toThrow("payable seller transfer unblock failed; retry required");
   });
 
   it("stores setup started (details submitted) with payouts still off (N244, 20261108100000)", async () => {
-    const admin = adminWith({ data: [{ id: "seller_1" }], error: null });
+    const admin = adminWithRpc([stored()]);
     await expect(
-      applyAccountUpdate(
-        admin as never,
-        { id: "acct_1", payouts_enabled: false, details_submitted: true } as Stripe.Account
-      )
+      applyAccountUpdate(admin as never, { id: "acct_1", payouts_enabled: false, details_submitted: true } as Stripe.Account, new Date())
     ).resolves.toBe("committed");
-    const sync = admin.from.mock.results[0].value as Record<string, ReturnType<typeof vi.fn>>;
-    expect(sync.update).toHaveBeenCalledWith({ payouts_enabled: false, payout_details_submitted: true });
+    expect(storeCall(admin)).toMatchObject({ p_payouts_enabled: false, p_details_submitted: true, p_requirements_due: false });
     // Nothing to release: the money still waits for payouts enabled.
-    expect(admin.from).toHaveBeenCalledTimes(1);
+    expect(admin.from).not.toHaveBeenCalled();
+  });
+
+  it("stores what Stripe still needs, the same reading as the return from onboarding (20261218120000)", async () => {
+    const admin = adminWithRpc([stored({ payouts_enabled: true })], { data: [], error: null });
+    await applyAccountUpdate(
+      admin as never,
+      { id: "acct_1", payouts_enabled: true, details_submitted: true, requirements: { currently_due: ["individual.id_number"], past_due: [] } } as unknown as Stripe.Account,
+      new Date()
+    );
+    expect(storeCall(admin)).toMatchObject({ p_payouts_enabled: true, p_details_submitted: true, p_requirements_due: true });
   });
 
   it("releases a payable seller's parked payouts at once, restricted-account backoff included (N8)", async () => {
-    const admin = adminWith({ data: [{ id: "seller_1" }], error: null }, { data: [], error: null });
+    const admin = adminWithRpc([stored({ payouts_enabled: true })], { data: [], error: null });
     await expect(
-      applyAccountUpdate(admin as never, { id: "acct_1", payouts_enabled: true } as Stripe.Account)
+      applyAccountUpdate(admin as never, { id: "acct_1", payouts_enabled: true } as Stripe.Account, new Date())
     ).resolves.toBe("committed");
-    const unblock = admin.from.mock.results[1].value as Record<string, ReturnType<typeof vi.fn>>;
+    const unblock = admin.from.mock.results[0].value as Record<string, ReturnType<typeof vi.fn>>;
     expect(unblock.update).toHaveBeenCalledWith({ status: "ready", last_error: null, next_attempt_at: null });
+    expect(unblock.in).toHaveBeenCalledWith("seller_id", ["seller_1"]);
     expect(unblock.eq).toHaveBeenCalledWith("status", "blocked_unpayable");
   });
 });

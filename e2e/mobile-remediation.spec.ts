@@ -1,5 +1,5 @@
 import { createDiscoveryFixture, fixtureAdmin } from "./fixtures";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { addCar, cleanupE2eUsers, makeUser, signIn, signUp } from "./helpers";
 
@@ -56,8 +56,8 @@ async function resizeTo(page: Page, width: number) {
 }
 
 /** The inner (padding-excluded) width a `.finder` plate offers its controls. */
-async function finderContentWidth(page: Page) {
-  return page.locator(".finder").first().evaluate((el) => {
+async function finderContentWidth(finder: Locator) {
+  return finder.evaluate((el) => {
     const cs = getComputedStyle(el);
     return el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   });
@@ -66,7 +66,7 @@ async function finderContentWidth(page: Page) {
 /** Adds this suite's own listing through the real guest cart UI. */
 async function seedGuestCart(page: Page): Promise<void> {
   await page.goto(discovery.listingPath);
-  await page.getByRole("button", { name: /add to cart/i }).click();
+  await page.getByRole("button", { name: "Add to cart", exact: true }).click();
   await expect(page.getByRole("link", { name: /in cart/i })).toBeVisible();
 }
 
@@ -84,7 +84,7 @@ test.describe.serial("mobile remediation", () => {
 
   test("car sheet: the tab strip holds one scrolling line on phones", async ({ page }) => {
     await page.goto(discovery.carPath);
-    const strip = page.locator(".tabstrip");
+    const strip = page.getByRole("tablist", { name: /build sections$/ });
     await expect(strip, "the car sheet must render its tab strip").toBeVisible();
 
     for (const width of [320, 375, 430, 1440]) {
@@ -111,9 +111,16 @@ test.describe.serial("mobile remediation", () => {
       expect(strip_.tabCount, `tab count @ ${width}`).toBeGreaterThan(1);
 
       if (width === 1440) {
-        // Nothing to wrap at desktop width — the strip goes back to being a
-        // plain wrapping chip row rather than a permanently scrollable one.
-        expect(strip_.flexWrap, `.tabstrip must wrap again @ ${width}`).toBe("wrap");
+        // Tuner's tab strip is one pill on one line at every width (DESIGN.md;
+        // the old look wrapped it into a chip row at desktop). What matters
+        // now is that it stays one row and no tab is lost: each one sits
+        // inside the strip, or the strip scrolls sideways to reach it.
+        expect(strip_.rows, `every tab must share one row @ ${width}`).toBe(1);
+        if (strip_.scrollWidth <= strip_.clientWidth) {
+          expect(strip_.clipped, `a tab is clipped by a strip that doesn't scroll @ ${width}`).toBe(0);
+        } else {
+          expect(strip_.overflowX, `a strip wider than its room must scroll sideways @ ${width}`).toMatch(/auto|scroll/);
+        }
         continue;
       }
 
@@ -133,7 +140,7 @@ test.describe.serial("mobile remediation", () => {
     await seedGuestCart(page);
 
     await page.goto("/cart");
-    const bar = page.locator(".buybar--wide");
+    const bar = page.getByTestId("action-bar");
     await expect(bar, "a cart with something buyable must offer the fixed bar").toBeVisible();
 
     for (const width of [320, 375, 430, 768, 1440]) {
@@ -167,8 +174,8 @@ test.describe.serial("mobile remediation", () => {
       // the last content clears the bar instead of sitting under it.
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       const { footBottom, barTop } = await page.evaluate(() => {
-        const foot = document.querySelector("footer.foot")!.getBoundingClientRect();
-        const el = document.querySelector(".buybar--wide")!.getBoundingClientRect();
+        const foot = document.querySelector("footer")!.getBoundingClientRect();
+        const el = document.querySelector("[data-testid=action-bar]")!.getBoundingClientRect();
         return { footBottom: foot.bottom, barTop: el.top };
       });
       expect(footBottom, "Foot must clear the fixed cart bar @ 375").toBeLessThanOrEqual(
@@ -183,9 +190,9 @@ test.describe.serial("mobile remediation", () => {
     await page.goto(carEditPath);
 
     // Editable lines only — the column-caption header shares `.modrow`.
-    const rows = page.locator(".modrow:not(.modrow--cols)");
+    const rows = page.getByTestId("mod-line");
     if ((await rows.count()) === 0) {
-      await page.getByRole("button", { name: /add a line manually/i }).click();
+      await page.getByRole("button", { name: "+ Add a line", exact: true }).click();
     }
     const row = rows.first();
     await expect(row, "the editor must hold at least one mod line").toBeVisible();
@@ -195,9 +202,9 @@ test.describe.serial("mobile remediation", () => {
       await assertNoHorizontalOverflow(page, `${carEditPath} @ ${width}`);
 
       const shape = await row.evaluate((el) => {
-        const labels = [...el.querySelectorAll<HTMLElement>(".modrow__lab")];
-        const ctls = [...el.querySelectorAll<HTMLElement>(".ctl")];
-        const remove = el.querySelector<HTMLElement>(".modrow__rm");
+        const labels = [...el.querySelectorAll<HTMLElement>("label")];
+        const ctls = [...el.querySelectorAll<HTMLElement>("input, select")];
+        const remove = el.querySelector<HTMLElement>('button[aria-label$=" off this car"]');
         return {
           display: getComputedStyle(el).display,
           visibleLabels: labels
@@ -242,33 +249,20 @@ test.describe.serial("mobile remediation", () => {
     }
   });
 
-  test("mods editor: the commit row stacks and goes full width on a phone", async ({ page }) => {
+  test("car edit: one Save changes, floating at the foot of the screen at every width (7.2c)", async ({ page }) => {
     await signIn(page, owner);
     await page.goto(carEditPath);
 
-    const saverow = page.locator(".saverow").first();
-    await expect(saverow).toBeVisible();
-
+    const bar = page.getByTestId("action-footer");
+    await expect(bar).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(1);
     for (const width of [375, 1024]) {
       await resizeTo(page, width);
-
-      const shape = await saverow.evaluate((el) => {
-        const btn = el.querySelector<HTMLElement>(".btn")!;
-        return {
-          flexDirection: getComputedStyle(el).flexDirection,
-          rowWidth: el.getBoundingClientRect().width,
-          btnWidth: btn.getBoundingClientRect().width,
-        };
-      });
-      const share = shape.btnWidth / shape.rowWidth;
-
-      if (width === 375) {
-        expect(shape.flexDirection, `.saverow must stack @ ${width}`).toBe("column");
-        expect(share, `commit button share of the row @ ${width}`).toBeGreaterThanOrEqual(0.9);
-      } else {
-        expect(shape.flexDirection, `.saverow must be one line @ ${width}`).toBe("row");
-        expect(share, `commit button share of the row @ ${width}`).toBeLessThan(0.6);
-      }
+      const save = bar.getByRole("button", { name: "Save changes" });
+      await expect(save, `Save changes in view @ ${width}`).toBeInViewport();
+      const box = (await save.boundingBox())!;
+      expect(box.height, `Save changes tap height @ ${width}`).toBeGreaterThanOrEqual(40);
+      expect(box.x + box.width, `Save changes inside the screen @ ${width}`).toBeLessThanOrEqual(width);
     }
   });
 
@@ -284,13 +278,13 @@ test.describe.serial("mobile remediation", () => {
     }).throwOnError();
     await signIn(page, owner);
     await page.goto("/saved");
-    const finder = page.locator(".finder").first();
+    const finder = page.getByRole("search").filter({ has: page.getByLabel("Search saved parts") });
     await expect(finder).toBeVisible();
-    const search = finder.locator(".search");
+    const search = finder.locator("label", { has: page.getByRole("searchbox") });
     for (const width of [320, 375, 430, 768]) {
       await resizeTo(page, width);
       await assertNoHorizontalOverflow(page, `/saved @ ${width}`);
-      const content = await finderContentWidth(page);
+      const content = await finderContentWidth(finder);
       const searchWidth = (await search.boundingBox())!.width;
       if (width === 375) expect(searchWidth / content).toBeGreaterThanOrEqual(0.9);
       if (width === 768) expect(searchWidth).toBeGreaterThan(300);
@@ -300,7 +294,9 @@ test.describe.serial("mobile remediation", () => {
     await expect(page).toHaveURL(/q=brakes/);
   });
 
-  test("notifications: two filter axes, one row each, still combining in the query", async ({
+  // 7.2d: one row of filters (Everything · Unread · Buying & selling ·
+  // People). They don't combine; on a phone the row scrolls sideways.
+  test("notifications: one row of filters that scrolls sideways, one choice at a time", async ({
     page,
   }) => {
     // A member with no notifications ever sees only the empty state — no
@@ -316,43 +312,29 @@ test.describe.serial("mobile remediation", () => {
     await signIn(page, owner);
     await page.goto("/notifications");
 
-    const groups = page.locator('[role="group"]');
-    await expect(groups, "notifications draws exactly two filter groups").toHaveCount(2);
-    const readState = page.getByRole("group", { name: /read state/i });
-    const type = page.getByRole("group", { name: /type/i });
-    await expect(readState, "the read-state group").toBeVisible();
-    await expect(type, "the type group").toBeVisible();
+    const groups = page.locator('main [role="group"]');
+    await expect(groups, "notifications draws one row of filters").toHaveCount(1);
+    const show = page.getByRole("group", { name: "Show" });
+    await expect(show.getByRole("link")).toHaveText(["Everything", "Unread", "Buying & selling", "People"]);
 
     for (const width of [320, 375, 430]) {
       await resizeTo(page, width);
       await assertNoHorizontalOverflow(page, `/notifications @ ${width}`);
-
-      for (const [label, group] of [
-        ["read state", readState],
-        ["type", type],
-      ] as const) {
-        const rowCount = await group.evaluate((el) => {
-          const chips = [...el.querySelectorAll<HTMLElement>(".fbtn")];
-          return new Set(chips.map((c) => Math.round(c.getBoundingClientRect().top))).size;
-        });
-        expect(rowCount, `the ${label} chips must stay on one row @ ${width}`).toBe(1);
-      }
+      const rowCount = await show.evaluate((el) => {
+        const chips = [...el.querySelectorAll<HTMLElement>("a, button")];
+        return new Set(chips.map((c) => Math.round(c.getBoundingClientRect().top))).size;
+      });
+      expect(rowCount, `the chips stay on one row @ ${width}`).toBe(1);
     }
 
-    // The two axes are drawn apart precisely because they combine — so the
-    // query contract is part of the layout's justification, not separate to it.
-    await readState.getByRole("link", { name: /^unread$/i }).click();
-    await expect(page, "picking a read state").toHaveURL(/filter=unread/);
-
-    await type.getByRole("link", { name: /^marketplace$/i }).click();
-    await expect(page, "type must add to the read state, not replace it").toHaveURL(
-      /filter=unread/
-    );
-    await expect(page, "type must be carried in the query").toHaveURL(/section=marketplace/);
-
-    await type.getByRole("link", { name: /^your builds$/i }).click();
-    await expect(page, "read state survives a second type change").toHaveURL(/filter=unread/);
-    await expect(page, "the type swaps within its own axis").toHaveURL(/section=engagement/);
+    await show.getByRole("link", { name: "Unread", exact: true }).click();
+    await expect(page).toHaveURL(/filter=unread/);
+    await show.getByRole("link", { name: "Buying & selling" }).click();
+    await expect(page, "a kind replaces Unread: they don't combine").toHaveURL(/section=marketplace/);
+    await expect(page).not.toHaveURL(/filter=unread/);
+    await show.getByRole("link", { name: "People" }).click();
+    await expect(page).toHaveURL(/section=engagement/);
+    await expect(page.getByRole("link", { name: /Someone followed your profile/ }).or(page.getByText("Someone followed your profile"))).toBeVisible();
   });
 
   test("messages: search owns the phone column and Enter submits", async ({ page }) => {
@@ -378,13 +360,13 @@ test.describe.serial("mobile remediation", () => {
     }).throwOnError();
     await signIn(page, owner);
     await page.goto("/messages");
-    const finder = page.locator(".finder").first();
+    const finder = page.getByRole("search").filter({ has: page.getByLabel("Search people, parts and messages") });
     await expect(finder).toBeVisible();
-    const search = finder.locator(".search");
+    const search = finder.locator("label", { has: page.getByRole("searchbox") });
     for (const width of [320, 375, 430, 768]) {
       await resizeTo(page, width);
       await assertNoHorizontalOverflow(page, `/messages @ ${width}`);
-      const content = await finderContentWidth(page);
+      const content = await finderContentWidth(finder);
       if (width === 375) expect((await search.boundingBox())!.width / content).toBeGreaterThanOrEqual(0.9);
     }
     const field = page.getByLabel("Search people, parts and messages");
@@ -399,13 +381,13 @@ test.describe.serial("mobile remediation", () => {
     await page.goto("/checkout");
     await expect(page).toHaveURL(/\/checkout/);
 
-    const aside = page.locator("aside.max-lg\\:hidden");
-    const compact = page.locator("details.ordersum");
+    const aside = page.getByRole("complementary", { name: "Order summary" });
+    const compact = page.locator("details");
 
     await resizeTo(page, 375);
     await expect(aside, "the desktop rail must be gone on a phone").toBeHidden();
     await expect(compact, "the compact summary stands in for it").toBeVisible();
-    const total = await compact.locator(".ordersum__total").innerText();
+    const total = await compact.locator("summary b").innerText();
     expect(total, "the order total must stay on screen @ 375").toMatch(/\$[\d,]+/);
 
     await resizeTo(page, 1440);

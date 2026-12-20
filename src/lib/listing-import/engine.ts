@@ -61,7 +61,7 @@ type Admin = ReturnType<typeof createAdminClient>;
 
 export function sourceLabelFor(row: Pick<ListingImport, "source_adapter" | "source_domain" | "source_mode">): string {
   if (row.source_adapter === "facebook") return "Facebook Marketplace";
-  if (row.source_mode === "paste" || row.source_adapter === "paste") return "your pasted post";
+  if (row.source_mode === "paste" || row.source_adapter === "paste") return "the listing you pasted";
   return row.source_domain ?? "the source page";
 }
 
@@ -226,14 +226,15 @@ async function stepExtract(admin: Admin, row: ListingImport, userId: string): Pr
     focusedSource = {
       ...source,
       title: item.label,
-      text: `The seller is listing ONE item from this post: "${item.label}"${item.priceText ? ` (${item.priceText})` : ""}.\nExtract only that item.\n\n${source.text}`,
+      text: `The seller is listing ONE item from this listing: "${item.label}"${item.priceText ? ` (${item.priceText})` : ""}.\nExtract only that item.\n\n${source.text}`,
     };
   }
 
   // Counted against the importing member's daily model spend (readiness 78).
   const aiOutcome = await extractListing(focusedSource, config, { ownerId: userId });
   if (!aiOutcome.ok) {
-    await fail(admin, row, "extracting", aiOutcome.code);
+    // Why, kept on the import for whoever looks (walk-through 8).
+    await fail(admin, row, "extracting", aiOutcome.code, aiOutcome.detail);
     return;
   }
 
@@ -259,7 +260,7 @@ async function stepExtract(admin: Admin, row: ListingImport, userId: string): Pr
           (match[2] ? parseInt(match[2], 10) : 0);
         extraction.needsReview = [
           ...extraction.needsReview.filter((issue) => issue.field !== "price"),
-          { field: "price", message: `Taken from "${chosen.priceText.trim()}" in your post — confirm.` },
+          { field: "price", message: `Taken from "${chosen.priceText.trim()}" in your listing — confirm.` },
         ];
       }
     }
@@ -406,7 +407,9 @@ export async function advanceListingImport(importId: string, userId: string): Pr
       admin,
       row,
       row.status,
-      row.status === "fetching" ? "source_fetch_failed" : row.status === "extracting" ? "ai_failed" : "media_fetch_failed"
+      row.status === "fetching" ? "source_fetch_failed" : row.status === "extracting" ? "ai_failed" : "media_fetch_failed",
+      // What crashed, kept on the import as well as in the log (walk-through 8).
+      `the ${row.status} step crashed: ${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}`
     );
   }
 

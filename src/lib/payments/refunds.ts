@@ -1,4 +1,4 @@
-import { getPaymentProvider, type RefundResult } from "./provider";
+import { getPaymentProvider, type RefundRefusal, type RefundResult } from "./provider";
 import { mapStripeRefundResult, stripeClient, stripeSecretKey } from "./stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { reportError } from "@/lib/monitoring";
@@ -72,6 +72,21 @@ export type RefundOrderInput = {
    *  and its eligibility under the order lock in the same transaction, and
    *  keys the refund to the case. Ignores requestKey and amountCents. */
   notReceivedCase?: { disputedAt: string };
+  /** The day-10 refund of an unanswered dispute: reserved by
+   *  begin_dispute_sla_refund, which re-checks under the order lock that
+   *  this same case (its disputed_at) is still open, at least `afterDays`
+   *  old and unanswered, and keys the refund to the case. Ignores
+   *  requestKey and amountCents. */
+  disputeSla?: { disputedAt: string; afterDays: number };
+  /** The buyer accepting the refund offer they saw: claim_refund_offer
+   *  checks it still stands for them (its time and amount), reserves its
+   *  refund under `requestKey` and claims it, under the order lock in one
+   *  transaction. Uses amountCents as the offer's amount. A refusal is
+   *  `ineligible` (with the database's `code`) or `waiting`. */
+  offerClaim?: { buyerId: string; offeredAt: string };
+  /** An accepted offer's refund that never started, started again by the
+   *  worker (resume_claimed_refund_offer) under the claim's own request. */
+  resumeClaimedOffer?: true;
   /** The payout deadline's full refund (20261108110000): reserved by
    *  begin_payout_deadline_refund under the order lock, which adopts the
    *  deadline's own refund in flight, waits while any other refund of the
@@ -111,8 +126,21 @@ export type RefundOrderOutcome =
        *  resolved, or tracking arrived): nothing was reserved. */
       ineligible?: true;
       /** Nothing was reserved because another refund of the order is still
-       *  in flight (payoutDeadline): ask again once it has finished. */
+       *  in flight (payoutDeadline), or the card provider refused this
+       *  order's automatic refund a moment ago (`refund_backoff`): ask again
+       *  later. */
       waiting?: true;
+      /** The card provider refused the refund and the database recorded it
+       *  on the order's one open recovery, which tells staff (once when it
+       *  opens, once when automatic attempts stop): the caller sends no
+       *  alert of its own. */
+      recorded?: true;
+      /** Why a guarded reservation refused (offerClaim: `settled`,
+       *  `claimed`, `changed`, `expired`, `not_yours`; any automatic refund:
+       *  `refund_stopped`, with `ineligible`, once the card provider's
+       *  refusals stopped automatic attempts, or `refund_backoff`, with
+       *  `waiting`). */
+      code?: string;
     };
 
 function initiatorLabel(initiator: RefundInitiator): string {
@@ -391,7 +419,37 @@ export async function refundOrder(
   // oversubscribe and the ledger column is never used as a mutex.
   // With a request key, a retry of the same return or offer adopts its live
   // operation rather than reserving a second refund (20261004110000).
-  const { data: begun, error: beginError } = input.notReceivedCase
+  const { data: begun, error: beginError } = input.offerClaim
+    ? await admin.rpc("claim_refund_offer", {
+        p_order: orderId,
+        p_buyer: input.offerClaim.buyerId,
+        p_offered_at: input.offerClaim.offeredAt,
+        p_cents: input.amountCents ?? 0,
+        p_request_key: input.requestKey ?? "",
+        p_reason: reason,
+        p_requested_by: initiatorLabel(initiator),
+        p_actor_role: actorRole(initiator),
+        p_payment_reference: payment.provider_reference,
+      })
+    : input.resumeClaimedOffer
+    ? await admin.rpc("resume_claimed_refund_offer", {
+        p_order: orderId,
+        p_reason: reason,
+        p_requested_by: initiatorLabel(initiator),
+        p_actor_role: actorRole(initiator),
+        p_payment_reference: payment.provider_reference,
+      })
+    : input.disputeSla
+    ? await admin.rpc("begin_dispute_sla_refund", {
+        p_order: orderId,
+        p_disputed_at: input.disputeSla.disputedAt,
+        p_after_days: input.disputeSla.afterDays,
+        p_reason: reason,
+        p_requested_by: initiatorLabel(initiator),
+        p_actor_role: actorRole(initiator),
+        p_payment_reference: payment.provider_reference,
+      })
+    : input.notReceivedCase
     ? await admin.rpc("begin_not_received_refund", {
         p_order: orderId,
         p_disputed_at: input.notReceivedCase.disputedAt,
@@ -444,10 +502,17 @@ export async function refundOrder(
     operation_id?: string;
     ineligible?: boolean;
     waiting?: boolean;
+    code?: string;
   };
   if (!begin.ok && begin.waiting) {
-    // Reserved nothing, on purpose: another refund is still in flight.
-    return { ok: false, waiting: true, error: begin.error ?? "Another refund on this order is still being made." };
+    // Reserved nothing, on purpose: another refund is still in flight, or a
+    // refused automatic refund is waiting out its gap.
+    return {
+      ok: false,
+      waiting: true,
+      error: begin.error ?? "Another refund on this order is still being made.",
+      ...(begin.code ? { code: begin.code } : {}),
+    };
   }
   if (!begin.ok || !begin.operation_id) {
     // The database answered and reserved nothing ("nothing left to refund",
@@ -457,6 +522,7 @@ export async function refundOrder(
       refused: true,
       error: begin.error ?? "The refund could not be started.",
       ...(begin.ineligible ? { ineligible: true as const } : {}),
+      ...(begin.code ? { code: begin.code } : {}),
     };
   }
 
@@ -581,7 +647,7 @@ export async function runRefundOperation(
 async function ensureProviderRefund(
   admin: Admin,
   op: RefundOpRow
-): Promise<{ ok: true } | { ok: false; error: string; pending?: boolean; providerPending?: boolean; refused?: true }> {
+): Promise<{ ok: true } | { ok: false; error: string; pending?: boolean; providerPending?: boolean; refused?: true; recorded?: true }> {
   let wasPending = op.status === "provider_pending";
   if (op.replaces_adjustment_id) {
     const {data: claim, error} = await admin.rpc("claim_refund_replacement_provider", {p_operation: op.id});
@@ -657,8 +723,8 @@ async function ensureProviderRefund(
   }
 
   if (!op.payment_reference) {
-    await failOperation(admin, op, "No payment reference on the operation.");
-    return { ok: false, refused: true, error: "No payment on file for this order." };
+    await failOperation(admin, op, "No payment reference on the operation.", "final");
+    return { ok: false, refused: true, recorded: true, error: "No payment on file for this order." };
   }
 
   let failureReason = "The refund could not be processed.";
@@ -679,9 +745,9 @@ async function ensureProviderRefund(
     }
     if ((result.status === "failed" || result.status === "canceled") && !result.reference) {
       failureReason = result.reason ?? "The provider refused the refund.";
-      await failOperation(admin, op, failureReason);
+      await failOperation(admin, op, failureReason, result.refusal ?? "final");
       // Stripe declined to create a refund: nothing exists to reconcile.
-      return { ok: false, refused: true, error: failureReason };
+      return { ok: false, refused: true, recorded: true, error: failureReason };
     }
     const recorded = await recordProviderObservation(
       admin,
@@ -711,43 +777,26 @@ async function ensureProviderRefund(
   return { ok: false, error: failureReason };
 }
 
-async function failOperation(admin: Admin, op: RefundOpRow, detail: string): Promise<void> {
-  const recoveryKey = `refund-failed:${op.id}`;
-  const { data: recovery, error: recoveryError } = await admin
-    .from("payment_recoveries")
-    .upsert(
-      {
-        order_id: op.order_id,
-        kind: "refund_failed",
-        recovery_key: recoveryKey,
-        amount_cents: op.amount_cents,
-        detail: `${detail} (initiated by ${op.requested_by}: ${op.reason})`,
-        last_seen_at: new Date().toISOString(),
-      },
-      { onConflict: "recovery_key" }
-    )
-    .select("id")
-    .maybeSingle();
-  if (recoveryError || !recovery?.id) throw new Error("Refund failure recovery was not persisted");
+/**
+ * The provider refused the refund before one existed. The database counts
+ * the refusal against the order and its case (refund_operations_refusal_
+ * recorded): it links the operation to the case's one open recovery, with
+ * the count and the latest reason, tells staff once when it opens and once
+ * when automatic attempts stop, and holds back automatic attempts after a
+ * final refusal or the fourth temporary one.
+ */
+async function failOperation(admin: Admin, op: RefundOpRow, detail: string, kind: RefundRefusal): Promise<void> {
   const moved = await transition(admin, op.id, ["requested", "provider_pending"], {
     status: "failed",
-    recovery_id: recovery.id,
+    failure_kind: kind,
     last_error: detail.slice(0, 500),
   });
   if (!moved) {
     const current = await loadOperation(admin, op.id);
-    if (!current || current.status !== "failed" || current.recovery_id !== recovery.id) {
+    if (!current || current.status !== "failed" || !current.recovery_id) {
       throw new Error("Refund failure recovery was not linked to its operation");
     }
   }
-  await sendAdminAlert({
-    kind: "recovery_case_opened",
-    title: "Refund failed — recovery case opened",
-    detail,
-    orderId: op.order_id,
-    amountCents: op.amount_cents,
-    dedupKey: recoveryKey,
-  });
 }
 
 /**
@@ -879,6 +928,11 @@ export async function recordExternalRefund(
     resolveDispute?: boolean;
     /** Stripe refund id (re_…) when the caller has the exact object. */
     refundReference?: string;
+    /** Review finding 4: only a lost card dispute says so, through who asked
+     *  for the refund (`stripe:dispute_lost`). The order's notice and email
+     *  read that, never the reason text. Anything else from Stripe (a
+     *  dashboard refund) stays `stripe:external`. */
+    cause?: "card_dispute_lost" | "external";
   }
 ): Promise<{ applied: boolean; recoveryId?: string }> {
   const { data: payment, error: paymentError } = await admin
@@ -892,7 +946,7 @@ export async function recordExternalRefund(
     p_order_id: input.orderId,
     p_amount_cents: input.amountCents,
     p_reason: input.reason,
-    p_requested_by: "stripe:external",
+    p_requested_by: input.cause === "card_dispute_lost" ? initiatorLabel({ kind: "card_dispute_lost" }) : "stripe:external",
     p_actor_role: "system",
     p_resolve_dispute: input.resolveDispute ?? true,
     // External refunds reach us from Stripe — a dashboard refund or a lost

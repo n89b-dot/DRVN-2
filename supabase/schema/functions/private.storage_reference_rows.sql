@@ -9,7 +9,6 @@ AS $function$
   with refs(source, k, expired) as (
     select 'car_images', private.media_object_key(url), false from public.car_images
     union all select 'listing_images', private.media_object_key(url), false from public.listing_images
-    union all select 'activity_images', private.media_object_key(url), false from public.activity_images
     union all select 'order_item_snapshot_images', private.media_object_key(url), false from public.order_item_snapshot_images
     union all select 'profiles.avatar_url', private.media_object_key(avatar_url), false from public.profiles
     union all select 'cars.cover_image_url', private.media_object_key(cover_image_url), false from public.cars
@@ -27,8 +26,6 @@ AS $function$
       from public.agent_messages am cross join lateral unnest(am.images) i
     union all select 'order_items.commercial_snapshot', unnest(private.json_media_keys(commercial_snapshot)), false
       from public.order_items where strpos(commercial_snapshot::text, '/storage/v1/') > 0
-    union all select 'activity_posts.body', unnest(private.json_media_keys(body)), false
-      from public.activity_posts where strpos(body::text, '/storage/v1/') > 0
   )
   select r.source, split_part(r.k, '/', 1), substr(r.k, length(split_part(r.k, '/', 1)) + 2), bool_and(r.expired)
     from refs r

@@ -93,9 +93,9 @@ describe("getIdentityReviews", () => {
     });
   });
 
-  it("returns an empty page instead of throwing when the read fails", async () => {
+  it("returns an empty page marked failed, instead of throwing, when the read fails", async () => {
     state.tables.product_identity_reviews = { data: null, count: null, error: { message: "timeout" } };
-    await expect(getIdentityReviews("closed", { page: 2 })).resolves.toEqual({ rows: [], total: 0, page: 2, hasMore: false });
+    await expect(getIdentityReviews("closed", { page: 2 })).resolves.toEqual({ rows: [], total: 0, page: 2, hasMore: false, failed: true });
   });
 });
 
@@ -117,15 +117,21 @@ describe("getProductCoverage", () => {
       },
     };
     const coverage = await getProductCoverage();
-    expect(coverage?.listings).toEqual({ withNumber: 10, withBrandAndNumber: 8, eligible: 8, withProduct: 8 });
-    expect(coverage?.products).toEqual({ active: 19, merged: 1 });
-    expect(coverage?.productsOnListingsAndBuilds).toBe(3);
+    if (coverage === "failed" || coverage === null) throw new Error("expected coverage");
+    expect(coverage.listings).toEqual({ withNumber: 10, withBrandAndNumber: 8, eligible: 8, withProduct: 8 });
+    expect(coverage.products).toEqual({ active: 19, merged: 1 });
+    expect(coverage.productsOnListingsAndBuilds).toBe(3);
     expect(state.calls).toContainEqual({ table: "product_grow_runs", method: "eq", args: ["result->>full", "true"] });
   });
 
   it("is null before any full run", async () => {
     state.tables.product_grow_runs = { data: null, error: null };
     await expect(getProductCoverage()).resolves.toBeNull();
+  });
+
+  it("says the read failed, not that nothing was measured", async () => {
+    state.tables.product_grow_runs = { data: null, error: { message: "timeout" } };
+    await expect(getProductCoverage()).resolves.toBe("failed");
   });
 });
 

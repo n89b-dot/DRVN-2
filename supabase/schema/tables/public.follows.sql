@@ -12,7 +12,7 @@ alter table public.follows enable row level security;
 -- Constraints
 alter table public.follows add constraint follows_follower_id_fkey FOREIGN KEY (follower_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
 alter table public.follows add constraint follows_pkey PRIMARY KEY (follower_id, target_type, target_id);
-alter table public.follows add constraint follows_target_type_check CHECK (target_type = ANY (ARRAY['car'::text, 'profile'::text]));
+alter table public.follows add constraint follows_target_type_check CHECK (target_type = 'profile'::text);
 
 -- Indexes
 CREATE INDEX follows_follower_idx ON public.follows USING btree (follower_id, created_at DESC);

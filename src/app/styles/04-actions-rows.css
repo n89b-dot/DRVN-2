@@ -1,7 +1,12 @@
 /* actions rows — part of the Livesheet stylesheet, imported in order by
    src/app/globals.css. Everything here sits in @layer components. */
 @layer components {
-  /* ---------- buttons — bracketed mono, press-in ---------- */
+  /* ---------- buttons — Tuner's pills ----------
+     DESIGN.md, "Shape" and "Colour": anything you press is a pill, 44px
+     tall, in the control type and sentence case. One black pill to a view
+     (`--live`, the next thing to press); every other button is grey. A
+     press gives to 96% in 80ms and springs back on the shared spring. The
+     height is a floor, not padding, so a label that wraps still has room. */
   .btn {
     display: inline-flex;
     align-items: center;
@@ -9,90 +14,105 @@
     flex-wrap: nowrap;
     justify-content: center;
     text-align: center;
-    font-family: var(--mono);
-    font-size: 12px;
-    /* CTAs carry the "do this" ask, so they get one weight step over the
-       ambient mono (tabs, chips, labels stay 400) — at 12px uppercase the
-       regular cut reads faint against filled ink/red fills. */
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    /* Height is the touch floor, not the padding: 12px mono is an 18px line
-       (line-height 1.5), and no on-grid padding pair makes 18 + 2p = 40.
-       min-height holds every variant (mono, ghost 14px sans = 21px line,
-       destructive) at 40; the 8px padding only matters if the label wraps. */
-    min-height: var(--touch);
+    font-family: var(--font-sans);
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+    font-weight: var(--text-control--font-weight);
+    letter-spacing: var(--text-control--letter-spacing);
+    text-transform: none;
+    min-height: var(--touch-control);
     padding: 8px 20px;
-    border-radius: var(--r-ctl);
-    background: var(--ink);
-    color: var(--on-ink);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink);
     transition:
-      transform var(--t-fast) var(--spring),
-      background var(--t-fast) ease;
-  }
-  /* The brackets mark THE action on a surface. On every button they stopped
-     meaning anything ("[ SAVE ]", "[ RESET FILTERS ]"…), so only the live
-     (primary) variant keeps them; ink buttons stay mono caps without. */
-  .btn--live::before {
-    content: "[ ";
-    opacity: 0.5;
-    flex: none;
-  }
-  .btn--live::after {
-    content: " ]";
-    opacity: 0.5;
-    flex: none;
+      transform var(--t-press-back) var(--ease-spring),
+      background var(--t-fade-out) var(--ease-fade),
+      color var(--t-fade-out) var(--ease-fade),
+      box-shadow var(--t-fade-out) var(--ease-fade);
   }
   .btn:hover {
-    background: var(--ink-hover);
+    background: var(--canvas-3);
   }
   .btn:active {
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
   }
+  /* Tick (DESIGN.md, Movement): something done, said where the finger is.
+     The tick draws itself (`--t-tick`) before the words, which say what was
+     done; nothing else moves. */
+  .tick {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .tick path {
+    stroke-dasharray: 24;
+    animation: tick-draw var(--t-tick) var(--ease-settle) both;
+  }
+  /* The small pill (Button size "s"): 32px in the small type, for an
+     action beside larger words (Clear beside Home's sentence). The edge
+     round it is invisible and takes the tap, so its reach is 40px tall. */
+  .btn--s {
+    position: relative;
+    gap: var(--space-1);
+    min-height: var(--space-8);
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+  .btn--s::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--space-1));
+  }
+  /* The large pill (Button size "l"): 56px, for a page's one main action
+     (Buy now, an offer's Accept, the front door's first button). */
+  .btn--l {
+    min-height: var(--touch-large);
+    padding: var(--space-3) var(--space-6);
+    font-size: var(--text-control-17);
+  }
+  /* The one black pill. */
   .btn--live {
-    background: var(--live);
+    background: var(--ink);
+    color: var(--on-ink);
   }
   .btn--live:hover {
-    background: var(--live-hover);
+    background: var(--ink-hover);
   }
   /* A switched-off primary (not a busy one — `loading` keeps the fill while
-     it narrates) reads as unavailable: the 55% salmon looked clickable. */
+     it narrates) is grey, so it never reads as the thing to press. */
   .btn--live:disabled:not([aria-busy]) {
-    background: var(--paper-deep);
-    color: var(--dim);
+    background: var(--canvas-2);
+    color: var(--ink-3);
     opacity: 1;
   }
+  /* Outlined: beside a filled pill, or inside the panel. */
   .btn--ghost {
-    background: var(--ghost-fill);
-    color: var(--ink);
-  }
-  /* Secondary and destructive actions read as words, not stamps: Plex Sans,
-     sentence case as authored. The mono caps voice is kept for the contained
-     actions, so hierarchy shows in the type as well as the fill. */
-  .btn--ghost,
-  .btn--destructive {
-    font-family: var(--sans);
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-    padding: 8px 20px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--hair-strong);
   }
   .btn--ghost:hover {
-    background: var(--ghost-hover);
-  }
-  /* Destructive action (cancel order, delete listing, remove card) — needs to
-     read as serious without competing with `.btn--live`, the one filled-red
-     button already spoken for as "the primary thing to do right now" (buy,
-     accept, list). Outline instead of fill keeps exactly one solid-red button
-     per surface, per the system's "one accent" rule. */
-  .btn--destructive {
     background: transparent;
-    color: var(--live);
-    box-shadow: inset 0 0 0 1.5px var(--live);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
-  .btn--destructive:hover {
-    background: var(--live-tint);
+  /* A grey button on a grey block is drawn white, so its shape still shows
+     (Cancel this order, Report a problem, Try again in an empty state,
+     Answer it in an alert); the black one stays black. Button and
+     ButtonLink both draw `.btn`, so this one rule covers them. */
+  :is(.tile--deep, .undrawn:not(.undrawn--plain), .alert) .btn:not(.btn--live, .btn--ghost) {
+    background: var(--raised);
+  }
+  :is(.tile--deep, .undrawn:not(.undrawn--plain), .alert) .btn:not(.btn--live, .btn--ghost):hover {
+    background: var(--canvas-3);
+  }
+  /* Red is never a button (DESIGN.md, "Colour": deep red is an error, in
+     words). A destructive action is a grey pill whose words say what ends,
+     and the dialog that confirms it says so again. */
+  .btn--destructive {
+    background: var(--canvas-2);
+    color: var(--ink);
   }
 
   /* ---------- offer / work-order rows ---------- */
@@ -101,27 +121,61 @@
     flex-wrap: wrap;
     gap: 8px 16px;
     align-items: center;
-    background: var(--tile);
-    border-radius: var(--r);
+    background: var(--raised);
+    border-radius: var(--r-block);
     padding: 16px 20px;
     transition:
-      transform var(--t-move) var(--spring),
-      opacity var(--t-move) ease,
-      background var(--t-fast) ease;
+      transform var(--t-settle) var(--ease-settle),
+      opacity var(--t-settle) ease,
+      background var(--t-fade-out) ease,
+      scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give (DESIGN.md): a row that is a link gives a little under the finger
+     (98.5%) and springs back. Only the row's own link: never a button
+     beside it. */
+  a.order:active,
+  a.stockrow:active,
+  a.settingrow:active,
+  a.noticerow:active {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
+  }
+  /* ObjectRow `quiet`: one row on a white block, on grey. */
+  .order--quiet {
+    background: var(--canvas-2);
+  }
+  a.order--quiet:hover {
+    background: var(--canvas-3);
   }
   /* 10rem, not 17: in a 320px rail the text column couldn't sit beside a
      56px thumbnail at 17rem, so every rail row stacked photo over title. */
-  .order > *:not(.order__img):not(.order__actions) {
+  /* Every other child is the row's body; a face (Avatar) keeps its size. */
+  .order > *:not(.order__img):not(.order__actions):not(.monogram):not(.order__below) {
     flex: 1 1 10rem;
     min-width: 0;
   }
+  /* ObjectRow `below`: a row's buttons on a line of their own under its
+     text, with the round More pushed to the right end. On a phone the line
+     starts at the row's left edge, under the photo. */
+  .order__below {
+    display: flex;
+    flex: 1 1 100%;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    padding-left: 80px; /* the photo (64px) and the row's gap (16px) */
+  }
+  .order__below > .order__more {
+    margin-left: auto;
+  }
+  /* A row's photo: 4:3, as every part photo is, with the field's corners. */
   .order__img {
     flex: none;
-    width: 56px;
-    height: 44px; /* size */
-    border-radius: var(--r-ctl);
+    width: 64px;
+    height: 48px; /* size */
+    border-radius: var(--radius-field);
     overflow: hidden;
-    background: var(--img-fallback);
+    background: var(--canvas-3);
   }
   .order__img img {
     width: 100%;
@@ -130,22 +184,19 @@
   }
   .order__name {
     font-weight: 600;
-    font-size: 16px;
+    font-size: var(--text-body);
     line-height: 1.35;
   }
+  /* The line under a row's name: small, in the second ink (DESIGN.md,
+     ink-2 is secondary text). */
   .order__meta {
-    /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
-    font-size: 16px;
-    color: var(--dim);
+    font-size: var(--text-small);
+    color: var(--ink-2);
     margin-top: 4px;
-    line-height: 1.55;
+    line-height: 1.45;
     max-width: 62ch;
-  }
-  .order__meta .cd {
-    color: var(--live);
-    font-variant-numeric: tabular-nums;
   }
   .order__actions {
     display: flex;
@@ -155,13 +206,7 @@
     margin-left: auto;
     flex: 0 0 auto;
   }
-  .order__actions .btn {
-    padding: 8px 16px;
-    font-size: 12px;
-  }
-  .order.is-done {
-    background: var(--ok-tint);
-  }
+  /* A finished row keeps its block; the state's colour is on its words. */
   .order.is-done .order__meta {
     color: var(--ok);
   }
@@ -169,207 +214,325 @@
     opacity: 0;
     transform: translateX(24px);
   }
-  .order.is-invalid {
+  /* A line that can't be bought: its photo is faded, its name is grey ink
+     that still passes 4.5:1, and its state word and buttons stay at full
+     strength. Fading the whole row took them under the contrast floor. */
+  .order.is-invalid .order__img {
     opacity: 0.55;
   }
   .order.is-invalid .order__name {
-    color: var(--dim);
+    color: var(--ink-3);
   }
 
-  /* ---------- vehicle presentation (Home + Garage) ----------
-     A car is a primary object: prominent section media, not an order
-     thumbnail, not a hero. `--row` keeps a compact dashboard rhythm on Home;
-     `--card` gives the Garage a generous leading image. */
+  /* ---------- VehicleCard: a car as one whole-row link ----------
+     Nothing is written on a car's photo. `--row` is a raised block: the
+     photo at 4:3, the name at row-title size, a grey line of what is on
+     the car and a bold line of what it offers. `--source` (below) is the
+     car a part came off. */
   .vehicle {
     display: grid;
-    gap: 16px; /* unified card gutter — matches .deck/.mkt/.feedcols */
+    gap: var(--space-4);
     min-width: 0;
   }
   .vehicle__img {
     position: relative;
     display: block;
     width: 100%;
-    aspect-ratio: 3 / 2;
-    border-radius: var(--r-ctl);
     overflow: hidden;
-    background: var(--img-fallback);
   }
   .vehicle__name {
     font-weight: 600;
-    font-size: 16px;
+    font-size: var(--text-body);
     line-height: 1.35;
+    overflow-wrap: anywhere;
   }
-  .vehicle__name--lg {
-    font-size: 20px;
-    line-height: 28px;
+  .vehicle__detail {
+    display: block;
+    margin-top: var(--space-1);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
   }
-  .vehicle__meta {
-    /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
-    font-family: var(--sans);
-    font-variant-numeric: tabular-nums;
-    font-size: 16px;
-    color: var(--dim);
-    margin-top: 4px;
-    line-height: 1.55;
-  }
-  /* The build's pulse on a row — updates posted and followers, drawn as a
-     quiet mono readout beneath the identity, not a badge cluster. Flex so a
-     narrow column wraps between the two facts, never mid-fact. */
-  .vehicle__stats {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 8px;
-    row-gap: 2px;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--dim);
-    margin-top: 8px;
-  }
-  .vehicle__stat {
+  .vehicle__more {
+    color: var(--ink-3);
     white-space: nowrap;
   }
-  .vehicle__statdot {
-    opacity: 0.55;
+  .vehicle__stats {
+    display: block;
+    margin-top: var(--space-1);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-weight: 600;
+    color: var(--ink);
   }
   .vehicle--row {
-    grid-template-columns: clamp(120px, 36%, 176px) 1fr auto;
+    grid-template-columns: 112px minmax(0, 1fr);
     align-items: center;
+    padding: var(--space-2);
+    padding-right: var(--space-4);
+    border-radius: var(--radius-block);
+    background: var(--raised);
+    color: var(--ink);
+  }
+  .vehicle--row .vehicle__img {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-field);
+    background: var(--canvas-3);
   }
   a.vehicle--row:hover .vehicle__name {
-    color: var(--live);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  .vehicle__go {
-    font-family: var(--mono);
-    color: var(--dim);
-    align-self: center;
-  }
-  .vehicle--card {
-    grid-template-columns: minmax(240px, 340px) 1fr;
-    gap: 20px;
-    align-items: start;
-  }
-  .vehicle--card .vehicle__img {
-    aspect-ratio: 16 / 10;
-  }
-  .vehicle__actions {
-    margin-top: 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-  /* Management rows (Garage) — the garage's job is choosing a car to work
-     on, so on phones the car keeps a real 3:2 thumbnail (112px — bigger than
-     an order thumbnail, smaller than a spread) beside identity, state and
-     Manage, and at least two complete rows fit a phone viewport. ≥640px the
-     expressive card anatomy returns. */
-  .vehicle--manage {
-    grid-template-columns: minmax(240px, 340px) 1fr;
-    gap: 20px;
-    align-items: start;
-  }
-  .vehicle--manage .vehicle__img {
-    aspect-ratio: 16 / 10;
-  }
-  /* Inline state flag beside the name — public/private is identity-level
-     information on a management row, not an action. */
-  .vehicle__flag {
-    margin-left: 8px;
-    vertical-align: 3px;
-  }
-  /* Ruled vehicle list — like .rowlist but for the larger vehicle rows. */
-  .vlist {
-    display: flex;
-    flex-direction: column;
-  }
-  .vlist > * + * {
-    border-top: 1px solid var(--rule-soft);
-    padding-top: 16px;
-    margin-top: 16px;
-  }
-  @media (max-width: 640px) {
-    /* The garage card recomposes: image full-width above the identity,
-       rather than a squeezed side-by-side. */
-    .vehicle--card {
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-    /* Phone rows: the photo is a spine, not a thumbnail — it runs the full
-       height of the identity block beside it, however many lines the meta
-       takes, so the row reads as one drawn unit. Type steps down so the
-       meta and stats hold one line each in the narrow column. */
+  @media (min-width: 1024px) {
     .vehicle--row {
-      grid-template-columns: 96px 1fr auto;
-      gap: 12px;
-      align-items: stretch;
+      grid-template-columns: 144px minmax(0, 1fr);
     }
-    .vehicle--row .vehicle__img {
-      aspect-ratio: auto;
-      height: 100%;
-      min-height: 88px;
+  }
+  /* A list of VehicleCard rows: one column on a phone, then as many as fit
+     at 420px or more each (two across on a wide page). */
+  .vehicles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* The car a part came off, on the part page: one raised block holding a
+     small landscape photo (4:3, as every car photo is), a grey line, the
+     car's name and a drawn chevron, and
+     under it the part's fit line. Nothing is written on the photo. */
+  .vehicle-source {
+    display: grid;
+    gap: 8px;
+    padding: 8px 8px 12px;
+    border-radius: var(--radius-block);
+    background: var(--raised);
+  }
+  .vehicle-source:not(:has(.fitline)) {
+    padding-bottom: 8px;
+  }
+  .vehicle-source > .fitline {
+    padding-inline: 8px;
+  }
+  .vehicle--source {
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    color: var(--ink);
+  }
+  .vehicle--source .vehicle__img {
+    width: 76px;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-field);
+    background: var(--canvas-3);
+  }
+  .vehicle__label {
+    display: block;
+    font-size: var(--text-label);
+    line-height: 16px;
+    color: var(--ink-3);
+  }
+  .vehicle--source .vehicle__name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .vehicle--source .vehicle__stats {
+    margin-top: 0;
+    font-weight: 400;
+    color: var(--ink-2);
+  }
+  .vehicle--source .vehicle__go {
+    display: flex;
+    padding-right: 4px;
+    color: var(--ink-3);
+  }
+  @media (min-width: 901px) {
+    .vehicle--source {
+      grid-template-columns: 92px minmax(0, 1fr) auto;
     }
-    .vehicle--row .vehicle__body,
-    .vehicle--row .vehicle__go {
+    .vehicle--source .vehicle__img {
+      width: 92px;
+    }
+  }
+  /* ---------- stock rows: the seller's own parts (ListingRow stock) ----------
+     Each part a white row of its own, not a ruled line in a tile. On a phone
+     the photo sits beside the title, the price and state under it, the car
+     last; from 901px one line, the same columns on every row. */
+  .stockrow {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "img part part"
+      "img price state"
+      ". car car";
+    gap: 4px 16px;
+    align-items: center;
+    padding: 12px 16px 12px 12px;
+    border-radius: var(--r-block);
+    background: var(--raised);
+    transition:
+      background var(--t-fade-out) ease,
+      scale var(--t-press-back) var(--ease-spring);
+  }
+  /* The part's photo square, as the drawing has it. */
+  .stockrow__img {
+    grid-area: img;
+    align-self: start;
+    width: 68px;
+    aspect-ratio: 1;
+    border-radius: var(--radius-field);
+    overflow: hidden;
+    background: var(--canvas-3);
+  }
+  .stockrow__part {
+    grid-area: part;
+    min-width: 0;
+  }
+  .stockrow__part .order__meta {
+    margin-top: 4px;
+  }
+  .stockrow:hover .order__name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .stockrow__car {
+    grid-area: car;
+    min-width: 0;
+    margin: 0;
+  }
+  .stockrow__price {
+    grid-area: price;
+    font-size: var(--text-price-22);
+    font-weight: 600;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+  }
+  /* The column names over the stock rows, from 901px only: the rows'
+     own columns, in the small grey type. */
+  .stockhead {
+    display: none;
+  }
+  .stockrow__state {
+    grid-area: state;
+    justify-self: end;
+  }
+  @media (min-width: 901px) {
+    .stockrow,
+    .stockhead {
+      grid-template-columns: 76px minmax(0, 2fr) minmax(0, 1fr) 7rem 6rem;
+      grid-template-areas: "img part car price state";
+      gap: 0 16px;
+      padding: 12px 24px 12px 12px;
+    }
+    .stockhead {
+      display: grid;
+      padding-block: 0;
+      font-size: var(--text-small);
+      line-height: var(--text-small--line-height);
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+    .stockhead > :nth-child(1) {
+      grid-column: 2;
+    }
+    .stockhead > :nth-child(3) {
+      text-align: right;
+    }
+    .stockrow__img {
       align-self: center;
+      width: 76px;
     }
-    .vehicle--row .vehicle__name {
-      font-size: 15px;
+    .stockrow__price {
+      text-align: right;
     }
-    .vehicle--row .vehicle__meta {
-      font-size: 13.5px;
-      line-height: 1.45;
-      margin-top: 2px;
+  }
+  @media (min-width: 1181px) {
+    .stockrow,
+    .stockhead {
+      gap: 0 24px;
     }
-    .vehicle--row .vehicle__stats {
-      font-size: 10.5px;
-      letter-spacing: 0.06em;
-      margin-top: 4px;
-    }
-    .vehicle--manage {
-      grid-template-columns: 112px 1fr;
-      gap: 16px;
-    }
-    .vehicle--manage .vehicle__img {
-      aspect-ratio: 3 / 2;
-    }
-    .vehicle--manage .vehicle__name--lg {
-      font-size: 17px;
-      line-height: 1.3;
-    }
-    .vehicle--manage .vehicle__meta {
-      font-size: 14px;
-      margin-top: 2px;
-    }
-    .vehicle--manage .vehicle__actions {
-      margin-top: 8px;
-      gap: 8px;
-    }
+  }
+
+  /* ---------- carpill: one of the member's cars as a grey pill (CarPill) ----------
+     The car's own photo in a 40px round, then its full name, which wraps
+     inside the pill. Presses in like a button. */
+  .carpill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    max-width: 100%;
+    min-height: 48px;
+    padding: var(--space-1) var(--space-5) var(--space-1) var(--space-1);
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
+    color: var(--ink);
+    font-size: var(--text-body-15);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    transition:
+      background var(--t-fade-out) ease,
+      transform var(--t-press-back) var(--ease-spring);
+  }
+  .carpill:hover {
+    background: var(--canvas-3);
+  }
+  .carpill:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
+  .carpill__img {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    background: var(--canvas-3);
+  }
+  .carpill__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   /* ---------- rowlist: ruled rows inside a tile ---------- */
   .rowlist {
     display: block;
   }
+  /* A ruled row's photo and its end sit at its top, level with its name,
+     however many lines the row runs to. */
   .rowlist .order,
   .rowlist .jobrow {
     background: transparent;
     border-radius: 0;
     border-top: 1px solid var(--rule-soft);
     padding: 16px 2px;
+    align-items: flex-start;
   }
   .rowlist .order:first-child,
   .rowlist .jobrow:first-child {
     border-top: 0;
     padding-top: 4px;
   }
-  a.order:hover {
+  a.order:hover,
+  button.order:hover {
     background: transparent;
   }
-  .rowlist a.order:hover .order__name {
-    color: var(--live);
+  .rowlist a.order:hover .order__name,
+  .rowlist button.order:hover .order__name {
+    color: var(--ink);
+  }
+  /* A row that is a button (ObjectRow onClick): the whole row, drawn as the
+     other rows are. */
+  button.order {
+    width: 100%;
+    border: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
   }
   .jobrow {
     display: block;
@@ -391,14 +554,42 @@
     color: var(--ink);
   }
   .oround__meta {
-    color: var(--dim);
+    color: var(--ink-3);
     font-variant-numeric: tabular-nums;
   }
   .viaagent {
-    color: var(--dim);
+    color: var(--ink-3);
   }
   .oround__why {
-    color: var(--dim);
+    color: var(--ink-3);
+  }
+  /* In a list the moves are one dotted line: a dot at each move, dots down
+     to the next, no rules between them. */
+  .rowlist .jobrow.oround {
+    position: relative;
+    border-top: 0;
+    padding: 0 0 var(--space-4) var(--space-6);
+  }
+  .rowlist .oround::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+  .rowlist .oround::after {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 20px;
+    bottom: 4px;
+    border-left: 2px dotted var(--ink-3);
+  }
+  .rowlist .oround:last-child::after {
+    display: none;
   }
   @media (min-width: 640px) {
     .oround {
@@ -416,7 +607,7 @@
     }
   }
 
-  /* ---------- activity feed ---------- */
+  /* ---------- dated list (the notifications page) ---------- */
   .feed {
     list-style: none;
     margin: 0;
@@ -427,16 +618,16 @@
     gap: 12px;
     align-items: baseline;
     padding: 12px 0;
-    font-size: 16px;
+    font-size: var(--text-body);
     line-height: 1.55;
   }
   .feed li + li {
     border-top: 1px solid var(--rule-soft);
   }
   .feed time {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--dim);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    color: var(--ink-3);
     flex: none;
     width: 74px;
   }
@@ -458,500 +649,12 @@
       flex: 1 0 100%;
     }
   }
-  .feed .amt {
-    margin-left: auto;
-    /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
-    font-family: var(--sans);
-    font-variant-numeric: tabular-nums;
-    font-size: 16px;
-    color: var(--ink);
-    font-weight: 500;
-  }
-  .feed .amt--live {
-    color: var(--live);
-  }
 
   /* ---------- week strip ---------- */
   .week {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 8px;
-  }
-  .week__day {
-    text-align: center;
-    padding: 12px 4px 12px;
-    border-radius: var(--r-ctl);
-    background: var(--paper-deep);
-  }
-  .week__day .microlabel {
-    display: block;
-    margin-bottom: 4px;
-  }
-  .week__day b {
-    font-size: 20px;
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
-    font-variant-numeric: tabular-nums;
-  }
-  .week__day--hot {
-    background: var(--live);
-    color: var(--on-ink);
-  }
-  .week__day--hot .microlabel {
-    color: var(--on-ink);
-    opacity: 0.8;
-  }
-  .week__day--hot .tag {
-    display: block;
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.14em;
-    margin-top: 4px;
-  }
-
-  /* ---------- THE LEDGER — a ruled data table ----------
-     For the one place a list genuinely is tabular: many short columns the
-     seller scans down (views, watchers, asking, top offer). Everywhere else
-     the ruled row is still the answer — this is not a general-purpose grid. */
-  .ledger {
-    width: 100%;
-    border-collapse: collapse;
-  }
-  .ledger th {
-    font-family: var(--mono);
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--dim);
-    text-align: left;
-    /* A wider gutter than the old 10px: adjacent heads used to fuse into one
-       phrase ("TOP OFFER STATUS"), and the figures beneath needed the same
-       rhythm to read as separate measures. */
-    padding: 0 24px 16px 0;
-    border-bottom: 1px solid var(--rule-mid);
-    white-space: nowrap;
-  }
-  .ledger td {
-    /* Rows carry stacked content — title, sub-line, actions — so they need
-       real height to separate from the next row, not just a rule. */
-    padding: 20px 24px 20px 0;
-    border-top: 1px solid var(--rule-soft);
-    vertical-align: top;
-  }
-  /* The last column already ends at the table edge; a trailing gutter there
-     just strands it away from the plate's own padding. */
-  .ledger th:last-child,
-  .ledger td:last-child {
-    padding-right: 0;
-  }
-  .ledger tbody tr:first-child td {
-    border-top: 0;
-  }
-  /* Tracking one row across six columns is the whole job of a ledger — give
-     the eye a rail. Tone only, matching the rest of the system's hover
-     language, and never on the expanded detail row. */
-  .ledger tbody tr:not(.ledger__detail):hover > td {
-    background: var(--ghost);
-  }
-  /* The hover band eases in and keeps the plate's own radius at both ends —
-     a square flash cutting across the tile's rounded corners read as a
-     rendering glitch, not a hover. */
-  .ledger td {
-    transition: background var(--t-fast) ease;
-  }
-  .ledger tbody tr:not(.ledger__detail) > td:first-child {
-    border-radius: var(--r-ctl) 0 0 var(--r-ctl);
-  }
-  .ledger tbody tr:not(.ledger__detail) > td:last-child {
-    border-radius: 0 var(--r-ctl) var(--r-ctl) 0;
-  }
-  /* the row you're looking at lifts by tone, never by shadow */
-  .ledger tbody tr.is-open > td {
-    background: var(--tile-2);
-  }
-
-  /* ---------- expandable ledger (the seller's listings) ----------
-     The whole row is the disclosure, so it says so with the cursor; the
-     working controls (Edit / Pause / Archive) appear when the row is engaged
-     — hover, keyboard focus, or open — instead of sitting in every row as
-     permanent furniture. Touch layouts keep them visible: there is no hover
-     to reveal them. */
-  .ledger--expand tbody tr:not(.ledger__detail) {
-    cursor: pointer;
-  }
-  /* The row band is the tile's content width, so without an inset the title
-     and the status chip sit hard against its rounded ends — the radius then
-     reads as a clipping artifact rather than a band. Padding on the outer
-     cells (heads too, so the columns stay aligned) gives the corners room to
-     be corners. */
-  .ledger--expand th:first-child,
-  .ledger--expand td:first-child {
-    padding-left: 16px;
-  }
-  .ledger--expand th:last-child,
-  .ledger--expand td:last-child {
-    padding-right: 16px;
-  }
-  /* The row carries one routine action (Edit) and it is always visible —
-     hover-only controls hid the one thing a seller came to the row to do.
-     Lifecycle actions (pause, archive, delete) sit in the opened row. */
-  .ledger__manage {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 16px;
-    margin-top: 16px;
-    padding-top: 12px;
-    border-top: 1px solid var(--rule-soft);
-  }
-
-  /* Sort in the column header, where every product table keeps it. The
-     active column is ink with a live arrow; the others take the arrow only
-     on hover, as an offer. */
-  .ledger__th {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 4px;
-    color: var(--dim);
-    transition: color var(--t-fast) ease;
-  }
-  .ledger__th:hover {
-    color: var(--ink);
-  }
-  .ledger__th .ledger__tharrow {
-    opacity: 0;
-    color: var(--live);
-    transition: opacity var(--t-fast) ease;
-  }
-  .ledger__th:hover .ledger__tharrow {
-    opacity: 0.5;
-  }
-  .ledger__th.is-on {
-    color: var(--ink);
-  }
-  .ledger__th.is-on .ledger__tharrow {
-    opacity: 1;
-  }
-
-  /* A status chip is a stamp — "UNDER / OFFER" across two lines read as a
-     wrapping bug, not a stamp. */
-  .ledger td .chip {
-    white-space: nowrap;
-  }
-  /* Figure columns and the status chip share one first-line box.
-     Left alone, a 17px figure line sat beside a 26px chip: the figures rode
-     ~6px high against the chip, and the second lines beneath them ("2 offers"
-     vs "Expires …") landed on different baselines. That mismatch across three
-     adjacent columns is what reads as an uneven layout. One shared height
-     puts every first line on one centre and every second line on one top. */
-  .ledger--expand .ledger__figure,
-  .ledger--expand tbody td:last-child > .chip {
-    min-height: 26px; /* size */
-    display: flex;
-    align-items: center;
-  }
-  .ledger--expand .ledger__figure {
-    justify-content: flex-end;
-  }
-  .ledger--expand tbody td:last-child > .chip {
-    width: fit-content;
-  }
-
-  /* The second line of a figure column — "2 offers ▸", "Expires 71:39:15".
-     One class for both so they cannot drift apart again. */
-  .ledger__sub {
-    display: block;
-    margin-top: 4px;
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    line-height: 1.3;
-    white-space: nowrap;
-  }
-  .ledger__offershint {
-    color: var(--live);
-  }
-
-  /* The table head disappears below 861px — this row stands in for the
-     column sort at those widths only. */
-  .ledger__sortbar {
-    display: none;
-  }
-  @media (max-width: 860px) {
-    .ledger__sortbar {
-      display: flex;
-      align-items: baseline;
-      gap: 16px;
-      flex-wrap: wrap;
-      padding-bottom: 12px;
-      margin-bottom: 4px;
-      border-bottom: 1px solid var(--rule-mid);
-    }
-  }
-  /* The part column holds free text a seller typed; everything to its right is
-     figures they scan down. Uncapped, one rambling title ("-STOCK, lol, just
-     Cusco front and rear sways…") sets the row height and shoves the numbers
-     out of alignment, so the title clamps to two lines — the full text stays
-     in the link's title attribute and on the listing itself.
-
-     `width: 100%` makes this the one elastic column: in auto table layout
-     every other column then settles at its content width, which pulls the
-     figures into a tight block on the right instead of stranding "$150" and
-     three em-dashes in four sprawling columns of dead space. The eye travels
-     a short distance to compare them, which is the entire point of a ledger. */
-  .ledger__part {
-    width: 100%;
-  }
-  /* One line, like every product table that works (Shopify, Square): a title
-     is a handle, not a paragraph. Ellipsis past 38ch — the full text lives in
-     the tooltip and on the listing. The row then reads as three registers with
-     air between them: title / part number / actions. */
-  .ledger__title {
-    display: block;
-    /* Capped by the viewport as well: at 38ch alone an under-offer row
-       (chip + expiry clock in the last column) pushed the table past its
-       tile, and at 1280px past the page. */
-    max-width: min(38ch, 22vw);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .ledger__part .order__meta {
-    margin-top: 8px;
-  }
-  /* Between the stacked cards and a wide desktop the eight columns don't fit
-     a tile: an under-offer row (offer count + expiry clock) pushed the table
-     ~100px past the page at 1280. The source car is the column a seller
-     scans least — it steps out until there is room — and the small sub-lines
-     under a figure may wrap. */
-  @media (min-width: 861px) and (max-width: 1359px) {
-    .ledger--expand thead th:nth-child(3),
-    .ledger--expand tr.ledger__row > td:nth-child(3) {
-      display: none;
-    }
-    .ledger--expand .ledger__sub {
-      white-space: normal;
-    }
-  }
-  @media (max-width: 860px) {
-    /* Rows stack below this — a percentage width would strand the title in a
-       narrow column of its own. */
-    .ledger__part {
-      width: auto;
-    }
-  }
-
-  .ledger__num {
-    font-family: var(--mono);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-    white-space: nowrap;
-  }
-  .ledger__sort {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    color: inherit;
-    transition: color var(--t-fast) ease;
-  }
-  .ledger__sort:hover {
-    color: var(--ink);
-  }
-  .ledger__sort.is-on {
-    color: var(--ink);
-  }
-  /* The disclosure caret — a drafting tick that turns, not a chevron icon.
-     Sized as a real control (the rail's section disclosure grammar): 32px
-     box, centred glyph, its own hover plate. At 12px of dim mono it was a
-     signpost nobody saw. */
-  .ledger__toggle {
-    color: var(--dim);
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--r-ctl);
-    /* The chevron points left at rest, so it starts rotated to point right —
-       closed — and turns to point down when open. */
-    transition:
-      color var(--t-fast) ease,
-      background var(--t-fast) ease;
-  }
-  .ledger__toggle > svg {
-    transform: rotate(180deg);
-    transition: transform var(--t-move) var(--spring);
-  }
-  .ledger__toggle.is-on > svg {
-    transform: rotate(-90deg);
-  }
-  .ledger__toggle:hover {
-    color: var(--ink);
-    background: var(--ghost-strong);
-  }
-  /* The row is the disclosure, so the tick brightens with the whole row —
-     it reads as "this opens" before the pointer ever reaches it. */
-  .ledger--expand tr:hover .ledger__toggle {
-    color: var(--ink);
-  }
-  .ledger__toggle.is-on {
-    color: var(--live);
-  }
-  .ledger__detail > td {
-    border-top: 0;
-    padding-top: 0;
-  }
-  /* The offer situation on a listing — a decision line and at most two live
-     offers, then a hand-off to /offers. Not the negotiation itself. */
-  .ledgeroffers__line {
-    font-family: var(--mono);
-    font-size: 12px;
-    line-height: 1.6;
-    color: var(--dim);
-    padding: 8px 0 2px;
-  }
-  .ledgeroffers__line b {
-    color: var(--ink);
-    font-weight: 500;
-  }
-  .ledgeroffers {
-    display: grid;
-    margin-top: 8px;
-  }
-  .ledgeroffers__row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 2px;
-    border-top: 1px solid var(--rule-soft);
-    min-height: var(--touch);
-    transition: background var(--t-fast) ease;
-  }
-  .ledgeroffers__row:hover {
-    background: var(--ghost);
-  }
-  .ledgeroffers__row .kv {
-    margin-left: auto;
-  }
-  @media (max-width: 860px) {
-    /* Below this the table stops being scannable and starts being a maze;
-       the ledger becomes ruled rows carrying the same figures as labels. */
-    .ledger,
-    .ledger tbody,
-    .ledger tr,
-    .ledger td {
-      display: block;
-      width: 100%;
-    }
-    .ledger thead {
-      display: none;
-    }
-    .ledger tbody tr {
-      border-top: 1px solid var(--rule-soft);
-      padding: 12px 0;
-    }
-    .ledger tbody tr:first-child {
-      border-top: 0;
-    }
-    .ledger td {
-      border-top: 0;
-      padding: 2px 0;
-    }
-    .ledger__num {
-      text-align: left;
-    }
-    /* Stacked, a row has the width: the title gets two lines instead of an
-       ellipsis after two words, so similar parts can be told apart. */
-    .ledger__title {
-      max-width: none;
-      white-space: normal;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-    }
-    .ledger__num::before {
-      content: attr(data-label) " ";
-      font-family: var(--mono);
-      font-size: 12px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--dim);
-    }
-    /* Stacked, the caret's cell became a stranded one-glyph line above the
-       title. It pins to the row's top corner instead — still the disclosure,
-       now reading as the row's own mark. */
-    .ledger--expand tbody tr {
-      position: relative;
-    }
-    /* The caret's cell only — the opened detail row's single cell is also a
-       first child, and pinning it too floated the offers and Manage block
-       over the next listing. */
-    .ledger--expand tr.ledger__row > td:first-child {
-      position: absolute;
-      top: 6px;
-      right: 4px;
-      left: auto;
-      width: auto;
-      padding: 0;
-    }
-    /* A listing is one compact card, not a column of label/value lines
-       (each row ran ~700px on a phone). Title across the top, the car and
-       the status stamp under it, then the four figures side by side with
-       their labels above — so rows can be compared again. Cells by
-       position: caret, part, car, views, watch, asking, top offer, status. */
-    .ledger--expand tbody tr.ledger__row {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      column-gap: 12px;
-      row-gap: 8px;
-      align-items: start;
-    }
-    .ledger--expand tr.ledger__row > td {
-      padding: 0;
-      width: auto;
-      min-width: 0;
-    }
-    .ledger--expand tr.ledger__row > td:nth-child(2) {
-      grid-column: 1 / -1;
-      padding-right: 32px;
-    }
-    .ledger--expand tr.ledger__row > td:nth-child(3) {
-      grid-column: 1 / span 3;
-      grid-row: 2;
-      align-self: center;
-    }
-    .ledger--expand tr.ledger__row > td:nth-child(8) {
-      grid-column: 4;
-      grid-row: 2;
-      justify-self: end;
-    }
-    .ledger--expand tr.ledger__row > .ledger__num {
-      grid-row: 3;
-    }
-    .ledger--expand tr.ledger__row > .ledger__num::before {
-      display: block;
-      font-size: 10.5px;
-      letter-spacing: 0.1em;
-      margin-bottom: 2px;
-    }
-    .ledger--expand tr.ledger__row .ledger__figure {
-      justify-content: flex-start;
-      min-height: 0;
-    }
-    .ledger--expand tr.ledger__row .ledger__sub {
-      white-space: normal;
-    }
-    /* A card's cells are a grid, not a band: the per-cell hover/open tint
-       painted a patchwork of grey blocks. The open card is marked by its
-       turned caret and the detail beneath it. */
-    .ledger--expand tbody tr.ledger__row > td,
-    .ledger--expand tbody tr.ledger__row:hover > td {
-      background: transparent;
-    }
-    .ledger--expand tr.ledger__detail > td {
-      padding: 0;
-    }
   }
 
   /* ---------- spec tables ---------- */
@@ -961,23 +664,21 @@
   }
   .spec td {
     padding: 12px 0;
-    font-size: 16px;
+    font-size: var(--text-body);
     vertical-align: baseline;
   }
   .spec td:first-child {
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    font-weight: 500;
+    color: var(--ink-3);
     width: 40%;
   }
   .spec td:last-child {
     text-align: right;
-    /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
-    font-size: 16px;
+    font-size: var(--text-body);
   }
   .spec tr + tr td {
     border-top: 1px solid var(--rule-soft);
@@ -1004,9 +705,9 @@
   }
   .feetable thead th {
     padding-top: 0;
-    font-size: 13px;
+    font-size: var(--text-small-13);
     font-weight: 500;
-    color: var(--dim);
+    color: var(--ink-3);
   }
   .feetable tbody tr {
     border-top: 1px solid var(--rule-soft);
@@ -1017,11 +718,297 @@
   .feetable__sub {
     display: block;
     margin-top: 2px;
-    font-size: 13px;
+    font-size: var(--text-small-13);
     font-weight: 400;
-    color: var(--dim);
+    color: var(--ink-3);
   }
   .feetable .feetable__net {
     font-weight: 600;
+  }
+
+  /* DataTable (Tuner 7.3): figures that line up. A real table on the raised
+     surface; numeric columns right-aligned in tabular figures; on a phone
+     each row stacks, every figure under its own label. */
+  .dtable {
+    border-radius: var(--r-block);
+    background: var(--raised);
+    padding: 8px 24px 16px;
+    overflow-x: auto;
+  }
+  .dtable__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-small);
+  }
+  .dtable__caption {
+    padding: 16px 0 8px;
+    text-align: left;
+    font-size: var(--text-title-20-28);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+  .dtable__table th {
+    padding: 12px 12px 12px 0;
+    text-align: left;
+    font-size: var(--text-label);
+    font-weight: 500;
+    color: var(--ink-3);
+    white-space: nowrap;
+    box-shadow: inset 0 -1px 0 var(--hair);
+  }
+  .dtable__table td {
+    padding: 12px 12px 12px 0;
+    vertical-align: top;
+    color: var(--ink);
+    box-shadow: inset 0 -1px 0 var(--hair);
+  }
+  .dtable__table tbody tr:last-child td {
+    box-shadow: none;
+  }
+  .dtable__table .dtable__n {
+    text-align: right;
+    font-variant-numeric: tabular-nums lining-nums;
+    white-space: nowrap;
+  }
+  /* A figure ends at its column's right edge and the next column's words
+     start at their left: room between them, on a screen wide enough to be
+     a table (a phone stacks the cells). */
+  @media (min-width: 641px) {
+    .dtable__table .dtable__n + :not(.dtable__n) {
+      padding-left: 24px;
+    }
+  }
+  .dtable__table .dtable__dim {
+    color: var(--ink-3);
+  }
+  .dtable__table .dtable__act {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .dtable__table tfoot td {
+    font-weight: 600;
+    box-shadow: inset 0 1px 0 var(--ink);
+  }
+  @media (max-width: 640px) {
+    .dtable {
+      padding: 8px 16px;
+    }
+    .dtable__table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .dtable__table tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+      padding: 16px 0;
+      box-shadow: inset 0 -1px 0 var(--hair);
+    }
+    .dtable__table tbody tr:last-child {
+      box-shadow: none;
+    }
+    .dtable__table td,
+    .dtable__table tfoot td {
+      padding: 0;
+      box-shadow: none;
+    }
+    .dtable__table td:first-child,
+    .dtable__table td.dtable__act {
+      grid-column: 1 / -1;
+    }
+    .dtable__table td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      font-size: var(--text-label);
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+    .dtable__table .dtable__n,
+    .dtable__table .dtable__act {
+      text-align: left;
+    }
+  }
+
+  /* QueueRow (Tuner 7.3): a case waiting in a staff queue, on ObjectRow. The
+     reference in grey after the title, the person's words under who and why,
+     and at the right the money, the wait and the state (the row's one dot). */
+  .queuerow__ref {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+  }
+  .queuerow__quote {
+    display: block;
+    max-width: 72ch;
+    margin-top: 4px;
+    font-size: var(--text-small);
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .queuerow__controls {
+    margin-top: 8px;
+  }
+  .queuerow__end {
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+    text-align: right;
+  }
+  .queuerow__money {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .queuerow__age {
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+  }
+  @media (max-width: 640px) {
+    /* On a phone the money, wait and state drop under the words. */
+    .order.queuerow:not(:has(.order__img)) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .order.queuerow:not(:has(.order__img)) .order__actions {
+      grid-column: 1;
+      justify-self: start;
+    }
+    .queuerow__end {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 16px;
+      text-align: left;
+    }
+    }
+
+  /* ---------- SettingRow — one thing in Settings (7.2) ----------
+     Its name, what it is set to now in the second ink, an arrow when it
+     opens. Groups are white blocks of rows; the row open beside the list is
+     grey (only where the list and the open one share the screen). */
+  .settinggroup {
+    display: grid;
+    gap: 8px;
+  }
+  .settinggroup__rows {
+    display: grid;
+    padding: 8px;
+    border-radius: var(--r-block);
+    background: var(--raised);
+  }
+  .settingrow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+    min-height: 48px;
+    padding: 12px 16px;
+    border-radius: var(--r-field);
+    color: var(--ink);
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  .settingrow.is-fixed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settingrow__name {
+    grid-column: 1;
+    font-size: var(--text-body);
+    font-weight: 600;
+  }
+  .settingrow__value {
+    grid-column: 1;
+    font-size: var(--text-small);
+    color: var(--ink-2);
+  }
+  .settingrow__arrow {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 16px;
+    height: 16px;
+    color: var(--ink-3);
+  }
+  /* What a row is set to, or the one thing it does, in place of the arrow. */
+  .settingrow__ctl {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-self: end;
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+    text-align: right;
+  }
+  a.settingrow:hover:not(.is-on) {
+    background: var(--canvas-2);
+  }
+  /* The one open beside the list is chosen: black, as where you are is drawn
+     everywhere, never the grey of a hover. On a phone the list is a page of
+     its own and nothing is marked. */
+  @media (min-width: 641px) {
+    .settingrow.is-on {
+      background: var(--ink);
+      color: var(--on-ink);
+    }
+    .settingrow.is-on :is(.settingrow__value, .settingrow__arrow) {
+      color: var(--on-ink);
+    }
+  }
+
+  /* ---------- NoticeRow — one notification (7.2) ----------
+     The signal dot while unread, on the title's first line; the time on
+     the right; the detail under the title. Rows are parted by straight
+     hairlines. */
+  .noticerow {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+    column-gap: 16px;
+    row-gap: 4px;
+    padding: 16px 0;
+    color: var(--ink);
+    border-bottom: 1px solid var(--hair);
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  .noticerow--last {
+    border-bottom: 0;
+  }
+  .noticerow__mark {
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    height: calc(var(--text-body) * 1.4);
+  }
+  .noticerow__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--signal);
+  }
+  .noticerow__title {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: var(--text-body);
+    line-height: 1.4;
+    font-weight: 500;
+  }
+  .noticerow__when {
+    grid-column: 3;
+    grid-row: 1;
+    font-size: var(--text-small);
+    line-height: calc(var(--text-body) * 1.4);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .noticerow__body {
+    grid-column: 2;
+    font-size: var(--text-small);
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+  a.noticerow:hover .noticerow__title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }

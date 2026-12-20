@@ -6,6 +6,7 @@ import {
   isCanonicalPublicStorageUrl,
   isOwnedDisputeEvidenceRef,
   isOwnedStorageUrl,
+  keepValidGalleryImages,
   keepValidImageUrls,
   ogImageSource,
   parseStorageObject,
@@ -112,7 +113,6 @@ describe("ogImageSource — the share card's fetch allow-list", () => {
   it("N455: passes a signed member photo and a public avatar on our storage; a bare canonical member photo can't be fetched", () => {
     const signed = (bucket: string) => `${ORIGIN}/storage/v1/object/sign/${bucket}/${ME}/car-1/photo.webp?token=abc.def-ghi`;
     expect(ogImageSource(signed("car-images"))).toBe(signed("car-images"));
-    expect(ogImageSource(signed("activity-images"))).toBe(signed("activity-images"));
     expect(ogImageSource(signed("listing-images"))).toBe(signed("listing-images"));
     expect(ogImageSource(photo.replace("car-images", "avatars"))).toBe(photo.replace("car-images", "avatars"));
     expect(ogImageSource(photo)).toBeNull();
@@ -180,3 +180,28 @@ describe("signed member photos come back canonical (N455)", () => {
   });
 });
 
+
+describe("keepValidGalleryImages keeps a photo's size when it is sensible (Tuner 5.1)", () => {
+  const listingPhoto = (name: string) => `${ORIGIN}/storage/v1/object/public/listing-images/${ME}/${name}.webp`;
+  it("keeps both sides, or neither", () => {
+    expect(
+      keepValidGalleryImages(
+        [
+          { url: listingPhoto("a"), alt: " Front ", width: 1600, height: 1200 },
+          { url: listingPhoto("b"), alt: null, width: 1600 },
+          { url: listingPhoto("c"), alt: null, width: "1080", height: "1080" },
+          { url: listingPhoto("d"), alt: null, width: 0, height: 0 },
+          { url: listingPhoto("e"), alt: null },
+        ],
+        12,
+        ME,
+      ),
+    ).toEqual([
+      { url: listingPhoto("a"), alt: "Front", width: 1600, height: 1200 },
+      { url: listingPhoto("b"), alt: null },
+      { url: listingPhoto("c"), alt: null },
+      { url: listingPhoto("d"), alt: null },
+      { url: listingPhoto("e"), alt: null },
+    ]);
+  });
+});

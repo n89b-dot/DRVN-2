@@ -14,7 +14,7 @@ alter table private.photo_signatures enable row level security;
 comment on table private.photo_signatures is 'The signed URL each member photo is shown through in one signing window, shared by every app instance (20261110100000). Bearer links: service role only, through photo_signatures_read/offer.';
 
 -- Constraints
-alter table private.photo_signatures add constraint photo_signatures_bucket_check CHECK (bucket = ANY (ARRAY['car-images'::text, 'listing-images'::text, 'activity-images'::text]));
+alter table private.photo_signatures add constraint photo_signatures_bucket_check CHECK (bucket = ANY (ARRAY['car-images'::text, 'listing-images'::text]));
 alter table private.photo_signatures add constraint photo_signatures_path_check CHECK (length(path) >= 3 AND length(path) <= 512);
 alter table private.photo_signatures add constraint photo_signatures_pkey PRIMARY KEY (bucket, path, signing_window);
 

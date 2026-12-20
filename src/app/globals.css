@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* The Livesheet stylesheet, split by recipe family. Import ORDER is the
+/* The stylesheet, split by recipe family. Import ORDER is the
    cascade — the files are the old single globals.css cut at section
    boundaries, in the same order, so nothing moved. Add a recipe to the file
    of its family; never reorder these imports. */

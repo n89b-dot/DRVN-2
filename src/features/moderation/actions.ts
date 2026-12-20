@@ -17,7 +17,9 @@ import { createClient } from "@/lib/supabase/server";
 
 export type ReportState = { error?: string; ok?: string } | null;
 
-const REPORT_SUBJECTS: ReportSubjectType[] = ["listing", "user", "post", "comment", "car"];
+// Posting is off (December 2026): a post or a reply can no longer be reported,
+// here or in the database (20261208140000).
+const REPORT_SUBJECTS: ReportSubjectType[] = ["listing", "user", "car"];
 
 const REASONS: ReportReason[] = [
   "prohibited_item",
@@ -47,8 +49,7 @@ export async function fileReport(_prev: ReportState, formData: FormData): Promis
   const typed = String(formData.get("detail") ?? "").trim();
   const detail = (context ? `${context}${typed ? `\n${typed}` : ""}` : typed).slice(0, 1000);
 
-  // A post or a reply on one (20260928182300) as well as a listing or a
-  // member, and a build (N53, 20261107220010).
+  // A listing, a member, or a build (N53, 20261107220010).
   if (!REPORT_SUBJECTS.includes(subjectType as ReportSubjectType) || !subjectId) {
     return { error: "Missing what you're reporting." };
   }

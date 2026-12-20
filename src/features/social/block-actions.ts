@@ -33,7 +33,7 @@ export async function blockMember(_prev: BlockState, formData: FormData): Promis
     return { error: "Couldn't block them. Try again." };
   }
   revalidatePath("/settings");
-  return { ok: "Blocked. They can't message you, make offers, ask questions, reply to your posts or follow you, and they aren't told." };
+  return { ok: "Blocked. They can't message you, make offers, ask questions or follow you, and they aren't told." };
 }
 
 export async function unblockMember(_prev: BlockState, formData: FormData): Promise<BlockState> {

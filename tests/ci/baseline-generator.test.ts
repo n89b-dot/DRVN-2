@@ -152,7 +152,7 @@ describe("pg_dump supplies structure and nothing else (N1075)", () => {
     "",
   ].join("\n");
 
-  // The fixture's one constraint of that shape, held by name as the real seven are.
+  // The fixture's one constraint of that shape, held by name as the real six are.
   const HELD = { betweenConstraints: ["public.orders c"] };
 
   it("rewrites as BETWEEN exactly the constraints it holds by name, and stops otherwise", () => {
@@ -160,9 +160,10 @@ describe("pg_dump supplies structure and nothing else (N1075)", () => {
     expect(() => cleanStructure(dump, { betweenConstraints: [] })).toThrow(/Rewritten but not held: public\.orders c\. Held but not rewritten: none\./);
     expect(() => cleanStructure(dump, { betweenConstraints: ["public.orders c", "public.cars cars_text_bounds"] })).toThrow(/Rewritten but not held: none\. Held but not rewritten: public\.cars cars_text_bounds\./);
     expect(() => cleanStructure(dump, { betweenConstraints: ["public.listings c"] })).toThrow(/not exactly the ones the generator holds/);
-    // The real list is the seven the analysis names, and a real dump is held to it by default.
-    expect(BETWEEN_CONSTRAINTS).toHaveLength(7);
-    expect(() => cleanStructure(dump)).toThrow(/Held but not rewritten: public\.activity_posts activity_posts_text_bounds/);
+    // The real list is the seven the analysis names less the post table's, which
+    // went with the table (20261208180000); a real dump is held to it by default.
+    expect(BETWEEN_CONSTRAINTS).toHaveLength(6);
+    expect(() => cleanStructure(dump)).toThrow(/Held but not rewritten: public\.beta_invitations beta_invitations_roles/);
   });
 
   it("drops psql meta-commands, the two create-schema statements, publication membership and the tool's version", () => {

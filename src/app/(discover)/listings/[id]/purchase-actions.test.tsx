@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * R-audit-buybar: the phone's sticky buy bar used to open a new offer even
@@ -32,7 +32,10 @@ const { PurchaseActions } = await import("./purchase-actions");
 let root: Root | null = null;
 let host: HTMLDivElement;
 
-function render(myOffer: { id: string; amountCents: number; counterCents: number | null } | null) {
+function render(
+  myOffer: { id: string; amountCents: number; counterCents: number | null } | null,
+  shipping: { shippingCents?: number; shippingMode?: string } = {}
+) {
   act(() => {
     root ??= createRoot(host);
     root.render(
@@ -43,7 +46,8 @@ function render(myOffer: { id: string; amountCents: number; counterCents: number
         isActive
         paymentsLive={false}
         priceCents={20000}
-        shippingCents={1500}
+        shippingCents={shipping.shippingCents ?? 1500}
+        shippingMode={shipping.shippingMode}
         myOffer={myOffer}
       />
     );
@@ -51,7 +55,7 @@ function render(myOffer: { id: string; amountCents: number; counterCents: number
 }
 
 const buybar = () => {
-  const bar = host.querySelector(".buybar");
+  const bar = host.querySelector('[data-testid="buy-bar"]');
   if (!bar) throw new Error("No buy bar");
   return bar;
 };
@@ -103,4 +107,103 @@ it("with no offer yet, the phone bar's Offer opens the offer form as before", ()
   expect(buybar().querySelector('a[href^="/offers/"]')).toBeNull();
   act(() => offer?.click());
   expect(showModal).toHaveBeenCalled();
+});
+
+describe("the buy bar's shipping line (review item 6)", () => {
+  it("DRVN Shipping is worked out at checkout, never included", () => {
+    render(null, { shippingCents: 0, shippingMode: "drvn" });
+    expect(buybar().textContent).toContain("Shipping calculated at checkout");
+    expect(buybar().textContent).not.toContain("Shipping included");
+  });
+
+  it("flat shipping says its figure, and flat at nothing is included", () => {
+    render(null, { shippingCents: 1500, shippingMode: "flat" });
+    expect(buybar().textContent).toContain("+ $15 shipping");
+    render(null, { shippingCents: 0, shippingMode: "flat" });
+    expect(buybar().textContent).toContain("Shipping included");
+  });
+});
+
+describe("DRVN Shipping takes no offers (round 9, 6)", () => {
+  const buttons = () => [...host.querySelectorAll("button")].map((b) => b.textContent);
+
+  it("neither the page nor the phone bar offers to make one, and it says why", () => {
+    render(null, { shippingCents: 0, shippingMode: "drvn" });
+    expect(buttons()).not.toContain("Make an offer");
+    expect([...buybar().querySelectorAll("button")].map((b) => b.textContent)).not.toContain("Offer");
+    expect(host.textContent).toContain("Offers aren't taken on DRVN Shipping yet");
+    // Buy now and Add to cart still work.
+    expect(buttons()).toEqual(expect.arrayContaining(["Buy now", "Add to cart"]));
+  });
+
+  it("a link back from sign-in to make an offer doesn't open the form", () => {
+    act(() => {
+      root ??= createRoot(host);
+      root.render(
+        <PurchaseActions
+          listingId="listing-1"
+          isLoggedIn
+          isOwn={false}
+          isActive
+          paymentsLive={false}
+          priceCents={20000}
+          shippingCents={0}
+          shippingMode="drvn"
+          resumeAction="offer"
+        />
+      );
+    });
+    expect(showModal).not.toHaveBeenCalled();
+  });
+
+  it("an offer already made on it is still shown", () => {
+    render({ id: "offer-1", amountCents: 17500, counterCents: null }, { shippingCents: 0, shippingMode: "drvn" });
+    expect(host.querySelector('a[href="/offers/offer-1"]')).not.toBeNull();
+  });
+});
+
+describe("the phone bar waits until Buy now has gone up past the top (mockup comparison, part page)", () => {
+  // Where the actions' bottom edge sits, as the page scrolls.
+  let bottom = 0;
+  const real = HTMLDivElement.prototype.getBoundingClientRect;
+
+  beforeEach(() => {
+    bottom = 0;
+    HTMLDivElement.prototype.getBoundingClientRect = function () {
+      return { top: bottom - 120, bottom, left: 0, right: 0, width: 0, height: 120, x: 0, y: bottom - 120, toJSON() {} } as DOMRect;
+    };
+  });
+  afterEach(() => {
+    HTMLDivElement.prototype.getBoundingClientRect = real;
+  });
+
+  const tucked = () => buybar().getAttribute("data-hidden") === "true";
+  const scrollTo = (at: number) =>
+    act(() => {
+      bottom = at;
+      window.dispatchEvent(new Event("scroll"));
+    });
+
+  it("is tucked while Buy now is still below the screen, and on it", () => {
+    bottom = 1020;
+    render(null);
+    expect(tucked()).toBe(true);
+    scrollTo(520);
+    expect(tucked()).toBe(true);
+  });
+
+  it("comes up once Buy now has scrolled off the top, even in one jump from below, and goes when it is back", () => {
+    bottom = 1020;
+    render(null);
+    scrollTo(-2400);
+    expect(tucked()).toBe(false);
+    scrollTo(320);
+    expect(tucked()).toBe(true);
+  });
+
+  it("Buy now is the large pill", () => {
+    render(null);
+    const buy = [...host.querySelectorAll("button")].find((b) => b.textContent === "Buy now");
+    expect(buy?.className).toContain("btn--l");
+  });
 });

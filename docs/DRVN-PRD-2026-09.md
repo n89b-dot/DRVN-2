@@ -1,6 +1,8 @@
 # DRVN Product Requirements — September 2026 direction
 
-> **Status (2026-09-19): current.** This is the product definition DRVN is being built towards. It supersedes `DRVN-PRD-v3.1.md` (retained as design rationale and as-built history). Where the two disagree, this document wins. The work that delivers it is in [`plans/2026-09-direction-build-plan.md`](plans/2026-09-direction-build-plan.md).
+> **SUPERSEDED (2026-12-08):** the current product definition is [DRVN-PRD-2026-12.md](DRVN-PRD-2026-12.md): DRVN launches as a marketplace for car parts, and Explore, the Home feed and posting are removed. This document is retained as history. Requirements the December PRD marks "Carried" are restated there; where the two disagree, December wins.
+>
+> **Status (2026-09-19 to 2026-12-08): was current.** It superseded `DRVN-PRD-v3.1.md`. The work that delivered it is in [`plans/2026-09-direction-build-plan.md`](plans/2026-09-direction-build-plan.md).
 >
 > Living artifacts (private to Neil): Direction — https://claude.ai/artifact/RtxJD7miquRrULqpnkowxw · Build plan — https://claude.ai/artifact/1tSqTJ2YTC5nTDGv1EApqY
 >
@@ -62,6 +64,7 @@ Home, Explore, Marketplace, Garage, Profile, Store, Selling, Agent. Not "Build /
 - Horizontal content shelves. New accent colour. New typeface. Sidebar artwork. (The bottom tab bar left this list on 2026-10-17 — see N-4.)
 - Separate shop entity, catalogue sync, stock, product ratings, brand strips, sale events, bulk edit, stats dashboards.
 - Whole-car sales. Part history across several cars.
+- Names for cars (ruled out 2026-11-28): a car is called by its year, make and model everywhere; there is no name field to fill in, show or search.
 - Build intelligence: Build Mine with AI equivalents, goal planning, similar-build search (ruled out 2026-10-18; comparing two builds is "Compare with my car", which has no AI).
 - Agents messaging other people (they may read their owner's messages for context, never reply). Automatic payment. Agent auto-accept of offers at launch. Open-ended chit-chat with the agent. Dynamic bundles. Admin and analytics agents.
 

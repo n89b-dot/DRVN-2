@@ -42,7 +42,6 @@ export const RATE_LIMITS = {
   photoReportCeiling: { action: "photo-report-all", limit: 30, windowSeconds: 60, failClosed: true },
   makeOffer: { action: "offer", limit: 10, windowSeconds: 60 * 10 },
   askQuestion: { action: "question", limit: 10, windowSeconds: 60 * 10 },
-  addComment: { action: "comment", limit: 20, windowSeconds: 60 * 10 },
   react: { action: "react", limit: 60, windowSeconds: 60 * 5 },
   sendMessage: { action: "message", limit: 40, windowSeconds: 60 * 10 },
   /** A message to the member's own agent (A3c): each one is a model turn,
@@ -84,6 +83,10 @@ export const RATE_LIMITS = {
   signUp: { action: "sign-up", limit: 3, windowSeconds: 60 * 60 },
   signUpEmailCeiling: { action: "sign-up-email", limit: 5, windowSeconds: 60 * 60 },
   signUpNetwork: { action: "sign-up-network", limit: 20, windowSeconds: 60 * 60 },
+  /** "Send it again" on the check-your-email page (7.2), keyed with the
+   *  sign-up ceiling and network rules, so one address is mailed no more
+   *  often in all than sign-up alone allows. */
+  signUpResend: { action: "sign-up-resend", limit: 3, windowSeconds: 60 * 60 },
   /** Typing the password to confirm a deletion or email change (N41), per
    *  member: a borrowed session can't be used to guess the password. */
   reauthenticate: { action: "reauthenticate", limit: 10, windowSeconds: 60 * 15 },
@@ -103,11 +106,13 @@ export const RATE_LIMITS = {
   /** Where no address can be trusted every visitor shares one bucket, so it
    *  is a ceiling on the endpoint as a whole rather than on one person. */
   searchSuggestUnattributed: { action: "search-suggest-shared", limit: 600, windowSeconds: 60 },
-  /** The fitment picker's model list for one make (/api/vehicles/models):
-   *  public and signed-out, and a make never asked for before costs one call
-   *  to the vehicle registry and a write. Keyed like autocomplete. */
-  vehicleModels: { action: "vehicle-models", limit: 60, windowSeconds: 60 },
-  vehicleModelsUnattributed: { action: "vehicle-models-shared", limit: 600, windowSeconds: 60 },
+  /** The car picker's search as you type (/api/vehicles/catalog/search):
+   *  public and signed-out, answered from the list held in memory. Keyed
+   *  like autocomplete. */
+  carSearch: { action: "car-search", limit: 90, windowSeconds: 60 },
+  carSearchUnattributed: { action: "car-search-shared", limit: 600, windowSeconds: 60 },
+  /** Fill in the car from its VIN: each one asks the vehicle registry. */
+  readVin: { action: "read-vin", limit: 20, windowSeconds: 60 * 60 },
   /** "Download my data" (/api/account/export): each request queues a job
    *  that reads everything the member has. */
   accountExport: { action: "account-export", limit: 3, windowSeconds: 60 * 60 },

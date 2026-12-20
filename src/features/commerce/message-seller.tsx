@@ -3,7 +3,15 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import { Button, ButtonLink, Dialog, ResultNote, TextArea } from "@/components/ui";
+import {
+  Button,
+  ButtonLink,
+  Dialog,
+  DialogPanel,
+  DialogTitle,
+  ResultNote,
+  TextArea,
+} from "@/components/ui";
 
 import type { CommerceState } from "./action-types";
 import { messageSeller } from "./message-actions";
@@ -37,7 +45,7 @@ export function MessageSellerButton({
 
   if (!isLoggedIn) {
     return (
-      <ButtonLink href={loginHref} variant="ghost">
+      <ButtonLink href={loginHref}>
         Message seller
       </ButtonLink>
     );
@@ -72,12 +80,12 @@ export function MessageSellerButton({
 
   return (
     <>
-      <Button variant="ghost" onClick={() => setOpen(true)}>
+      <Button onClick={() => setOpen(true)}>
         Message seller
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} label={`Message ${sellerName}`} align="center">
-        <div className="sheet text-left">
-          <span className="microlabel microlabel--ink">Message {sellerName}</span>
+        <DialogPanel className="text-left">
+          <DialogTitle>Message {sellerName}</DialogTitle>
           <form
             className="mt-3 flex flex-col gap-3"
             onSubmit={(event) => {
@@ -101,7 +109,7 @@ export function MessageSellerButton({
               Send
             </Button>
           </form>
-        </div>
+        </DialogPanel>
       </Dialog>
     </>
   );

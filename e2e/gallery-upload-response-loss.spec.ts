@@ -35,7 +35,7 @@ test("a lost committed photo-upload response leaves a recoverable orphan and att
       .insert({
         owner_id: created.data.user.id,
         slug: `gallery-upload-${randomUUID()}`,
-        name: "Upload response recovery",
+        make: "Upload response recovery",
         is_public: true,
       })
       .select("id")
@@ -54,7 +54,7 @@ test("a lost committed photo-upload response leaves a recoverable orphan and att
     );
 
     await page.goto(editPath);
-    const gallery = page.locator("section").filter({ hasText: "Drag (or ↑↓) to reorder" });
+    const gallery = page.getByRole("region", { name: "Photos" });
     await expect(gallery.locator('input[type="file"]')).toBeEnabled();
     await expect(gallery.getByRole("button", { name: /Add the first photos/ })).not.toHaveAttribute("aria-disabled", "true");
     let lostResponse = false;
@@ -91,7 +91,7 @@ test("a lost committed photo-upload response leaves a recoverable orphan and att
     expect((await admin.from("car_images").select("id").eq("car_id", car.data.id)).data).toEqual([]);
 
     await gallery.getByRole("button", { name: "Retry", exact: true }).click();
-    await expect(gallery.locator(".thumb")).toHaveCount(1);
+    await expect(gallery.getByRole("button", { name: /^Photo \d+$/ })).toHaveCount(1);
     const [stagedAfterRetry, attached] = await Promise.all([
       admin.from("staged_uploads").select("id,path,url,consumed_at").eq("owner_id", created.data.user.id),
       admin.from("car_images").select("id,url").eq("car_id", car.data.id),
@@ -107,7 +107,7 @@ test("a lost committed photo-upload response leaves a recoverable orphan and att
       expect.objectContaining({ url: consumed!.url }),
     ]);
     await page.reload();
-    await expect(gallery.locator(".thumb")).toHaveCount(1);
+    await expect(gallery.getByRole("button", { name: /^Photo \d+$/ })).toHaveCount(1);
 
     // Expire only this test's lost-response upload and exercise the real,
     // bearer-gated local worker. It must remove the orphan bytes and ledger

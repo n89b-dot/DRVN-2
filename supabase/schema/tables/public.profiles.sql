@@ -5,7 +5,6 @@ create table public.profiles (
   username text,
   display_name text,
   avatar_url text,
-  bio text,
   location text,
   links jsonb default '[]'::jsonb not null,
   profile_type text default 'user'::text not null,
@@ -26,7 +25,9 @@ create table public.profiles (
   region text,
   agent_mode text default 'act'::text not null,
   payout_details_submitted boolean default false not null,
-  payout_restricted_at timestamp with time zone
+  payout_restricted_at timestamp with time zone,
+  payout_requirements_due boolean,
+  stripe_account_read_at timestamp with time zone
 );
 
 alter table public.profiles enable row level security;
@@ -36,11 +37,13 @@ comment on column public.profiles.username is 'N38 (OS-W34): lowercase a-z, 0-9 
 comment on column public.profiles.main_car_id is 'The car this member actually means. Drives featured car, default banner, car order, Garage focus and the first marketplace vehicle suggestion. Null is ordinary — readers fall back to newest-first.';
 comment on column public.profiles.store_note is 'One short line above the member''s parts grid (P-8). Voice, not policy — max 180 chars, enforced below.';
 comment on column public.profiles.default_offer_floor_pct is 'Seller default (P-9): the lowest share of the asking price they will consider, as a percentage. Prefills the sell form; never changes a live listing.';
-comment on column public.profiles.country is 'ISO-3166-1 alpha-2. Coarse on purpose — Local needs the right ballpark, not a town.';
+comment on column public.profiles.country is 'ISO-3166-1 alpha-2, set in Settings. Coarse on purpose: a country, never a town. Postage and deadlines read the seller''s ship-from address, not this.';
 comment on column public.profiles.region is 'A region within the country (state, county, prefecture). Free text against src/lib/geo/regions.ts.';
 comment on column public.profiles.agent_mode is 'AG-7: how far the member''s agent may go — off, suggest (no mandates), act (20261107170000). Owner-written; no client select grant.';
 comment on column public.profiles.payout_details_submitted is 'Stripe account.details_submitted for the seller''s connected account, written only by the Connect sync (20261108100000).';
 comment on column public.profiles.payout_restricted_at is 'Set when a sale is 14 days old and the seller''s payouts still aren''t enabled; cleared when they are (20261108100000).';
+comment on column public.profiles.payout_requirements_due is 'Stripe lists something currently due or past due on the seller''s connected account. Null until first read from Stripe. Written only by the Connect sync and the account.updated webhook (20261218120000).';
+comment on column public.profiles.stripe_account_read_at is 'When the stored answer about the seller''s Stripe account was asked for; an older answer never overwrites it (20261221230000).';
 
 -- Constraints
 alter table public.profiles add constraint profiles_agent_mode_check CHECK (agent_mode = ANY (ARRAY['off'::text, 'suggest'::text, 'act'::text]));
@@ -53,7 +56,7 @@ alter table public.profiles add constraint profiles_profile_type_check CHECK (pr
 alter table public.profiles add constraint profiles_region_length CHECK (region IS NULL OR length(region) <= 80);
 alter table public.profiles add constraint profiles_region_needs_country CHECK (region IS NULL OR country IS NOT NULL);
 alter table public.profiles add constraint profiles_store_note_length CHECK (store_note IS NULL OR length(store_note) <= 180);
-alter table public.profiles add constraint profiles_text_bounds CHECK (char_length(COALESCE(display_name, ''::text)) <= 80 AND char_length(COALESCE(bio, ''::text)) <= 1000 AND char_length(COALESCE(location, ''::text)) <= 120);
+alter table public.profiles add constraint profiles_text_bounds CHECK (char_length(COALESCE(display_name, ''::text)) <= 80 AND char_length(COALESCE(location, ''::text)) <= 120);
 alter table public.profiles add constraint profiles_username_format CHECK (username IS NULL OR username ~ '^[a-z0-9_]{3,30}$'::text);
 alter table public.profiles add constraint profiles_username_key UNIQUE (username);
 
@@ -70,6 +73,6 @@ CREATE INDEX profiles_username_trgm_idx ON public.profiles USING gin (username p
 grant delete, insert on table public.profiles to anon;
 grant delete, insert on table public.profiles to authenticated;
 grant all on table public.profiles to service_role;
-grant select (id, username, display_name, avatar_url, bio, location, links, profile_type, created_at, updated_at, headline, payouts_enabled, main_car_id, store_note, country, region) on table public.profiles to anon;
-grant select (id, username, display_name, avatar_url, bio, location, links, profile_type, created_at, updated_at, headline, payouts_enabled, import_attested_at, main_car_id, store_note, country, region) on table public.profiles to authenticated;
-grant update (username, display_name, avatar_url, bio, location, links, headline, notification_prefs, import_attested_at, main_car_id, store_note, default_offer_floor_pct, country, region) on table public.profiles to authenticated;
+grant select (id, username, display_name, avatar_url, location, links, profile_type, created_at, updated_at, headline, payouts_enabled, main_car_id, store_note, country) on table public.profiles to anon;
+grant select (id, username, display_name, avatar_url, location, links, profile_type, created_at, updated_at, headline, payouts_enabled, import_attested_at, main_car_id, store_note, country) on table public.profiles to authenticated;
+grant update (username, display_name, avatar_url, location, links, headline, notification_prefs, import_attested_at, main_car_id, store_note, default_offer_floor_pct, country, region) on table public.profiles to authenticated;

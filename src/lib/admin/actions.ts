@@ -15,6 +15,7 @@ import { runMoneyWorkerPass } from "@/lib/money-worker";
 import { ACCOUNT_DELETION_REASON } from "./presentation";
 import { getAdminContext } from "./guard";
 import { refundOrder } from "@/lib/payments/refunds";
+import { completeReturn } from "@/features/commerce/returns";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
@@ -25,12 +26,12 @@ import { copyrightHosts } from "@/lib/copyright/hosts";
 import type { ReportSubjectType } from "@/lib/database.types";
 import {
   closeSiblingReports,
-  notifyReporters,
   outcomeForResolution,
   reporterNotice,
-  type ClosedReport,
   type ReporterOutcome,
 } from "./report-outcome";
+import { carListChanged } from "@/lib/vehicles/catalog";
+import { carTitle } from "@/lib/vehicles/label";
 
 /**
  * Admin mutations. Every action:
@@ -169,8 +170,8 @@ async function notifyAccountState(
     title: state === "suspended" ? "Your account is suspended" : "Your account is restored",
     body:
       state === "suspended"
-        ? `Reason: ${reason}. While it lasts you can't post, reply or make offers, and your listings are paused.`
-        : "You can post, reply and make offers again. Listings paused by the suspension are live again.",
+        ? `Reason: ${reason}. While it lasts you can't list parts, message, ask questions or make offers, and your listings are paused.`
+        : "You can list parts, message, ask questions and make offers again. Listings paused by the suspension are live again.",
     href: null,
     actor_id: null,
   });
@@ -371,6 +372,97 @@ export async function adminReopenDispute(
     return { ok: "Dispute reopened. The earlier decision stays on record." };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Could not reopen the dispute." };
+  }
+}
+
+/**
+ * Round 9, review five (8): support settles an escalated return for the
+ * amount it decided. return.settle runs in the database, audited with it: the
+ * return moves to received with that amount, never more than is left to
+ * refund. The return is then completed the normal way (completeReturn), which
+ * refunds that amount; a refund still being confirmed is finished by the
+ * return worker, like any received return.
+ */
+export async function adminSettleReturn(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { error: "Not found." };
+  if (!isCtx(ctx)) return ctx;
+
+  const orderId = field(formData, "order_id");
+  const returnId = field(formData, "return_id");
+  const reason = field(formData, "reason");
+  const amountRaw = field(formData, "amount");
+  if (!orderId || !returnId) return { error: "Missing return." };
+  if (!reason) return { error: "A reason is required — it goes in the audit log." };
+  const amountCents = Math.round(Number(amountRaw) * 100);
+  if (!amountRaw || !Number.isFinite(amountCents) || amountCents <= 0) {
+    return { error: "Enter the amount the buyer is owed." };
+  }
+
+  try {
+    await auditedAction(
+      ctx.admin,
+      {
+        actorId: ctx.userId,
+        action: "return.settle",
+        subjectType: "return",
+        subjectId: returnId,
+        orderId,
+        reason,
+        metadata: { amountCents },
+      },
+      async () => {
+        throw new Error("return.settle runs in the database.");
+      }
+    );
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not settle the return." };
+  }
+
+  revalidateOrder(orderId);
+  const { data: fresh } = await ctx.admin.from("returns").select("*").eq("id", returnId).maybeSingle();
+  if (!fresh || fresh.status !== "received") {
+    return { ok: "Return settled. Reload to see where it stands." };
+  }
+  const outcome = await completeReturn(ctx.admin, fresh);
+  if (outcome.ok) return { ok: `Return settled: ${formatPrice(amountCents)} refunded to the buyer.` };
+  return {
+    ok: outcome.pending
+      ? `Return settled for ${formatPrice(amountCents)}. The refund is being confirmed with the card provider.`
+      : `Return settled for ${formatPrice(amountCents)}. The refund didn't go through yet; it retries automatically.`,
+  };
+}
+
+/** Round 9, review five (8): support decides an escalated return for the seller. */
+export async function adminRejectReturn(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { error: "Not found." };
+  if (!isCtx(ctx)) return ctx;
+
+  const orderId = field(formData, "order_id");
+  const returnId = field(formData, "return_id");
+  const reason = field(formData, "reason");
+  if (!orderId || !returnId) return { error: "Missing return." };
+  if (!reason) return { error: "A reason is required — it goes in the audit log." };
+
+  try {
+    await auditedAction(
+      ctx.admin,
+      { actorId: ctx.userId, action: "return.reject", subjectType: "return", subjectId: returnId, orderId, reason },
+      async () => {
+        throw new Error("return.reject runs in the database.");
+      }
+    );
+    revalidateOrder(orderId);
+    return { ok: "Return decided for the seller. Both parties are told." };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not decide the return." };
   }
 }
 
@@ -747,13 +839,12 @@ export async function adminResolveIdentityReview(
 }
 
 /**
- * Removes a reported post or reply (admin-11) — the post/comment equivalent
- * of a listing takedown, run from the report's row. The row is deleted (a
- * post has no "removed" state the feeds could honour); its text goes in the
- * audit metadata, the author is told why, the report is marked actioned and
- * the reporter is told it was reviewed.
+ * A car the list doesn't have (20261229120000): name it as the list should
+ * have it, or leave it as typed. The database function checks the admin and a
+ * fresh step-up itself, ties the rows and writes the audit row in one
+ * transaction — this only parses the form.
  */
-export async function adminRemoveReportedContent(
+export async function adminResolveUnlistedCar(
   _prev: AdminActionState,
   formData: FormData
 ): Promise<AdminActionState> {
@@ -761,85 +852,36 @@ export async function adminRemoveReportedContent(
   if (!ctx) return { error: "Not found." };
   if (!isCtx(ctx)) return ctx;
 
-  const reportId = field(formData, "report_id");
+  // As typed: the words are the key, so nothing is trimmed or tidied here.
+  const typedMake = String(formData.get("typed_make") ?? "");
+  const typedModel = String(formData.get("typed_model") ?? "");
+  const decision = field(formData, "decision");
+  const make = field(formData, "list_make");
+  const model = field(formData, "list_model");
   const reason = field(formData, "reason");
-  if (!reportId) return { error: "Missing report." };
-  if (!reason) return { error: "A reason is required — it is shown to the author." };
+  if (!typedMake || !typedModel) return { error: "Missing car." };
+  if (decision !== "list" && decision !== "leave") return { error: "Pick a decision." };
+  if (decision === "list" && (!make || !model)) return { error: "Give the make and the model." };
+  if (!reason) return { error: "A note is required. It goes in the audit log." };
 
-  const { data: report } = await ctx.admin
-    .from("reports")
-    .select("id, subject_type, subject_id, status")
-    .eq("id", reportId)
-    .maybeSingle();
-  if (!report) return { error: "Report not found." };
-  if (report.subject_type !== "post" && report.subject_type !== "comment") {
-    return { error: "Only a reported post or reply is removed from here." };
+  const session = await createClient();
+  const { data, error } = await session.rpc("resolve_unlisted_car", {
+    p_make: typedMake,
+    p_model: typedModel,
+    p_decision: decision,
+    p_reason: reason,
+    ...(decision === "list" && { p_list_make: make, p_list_model: model }),
+  });
+  if (error) {
+    if (error.code === "42501") return { error: "Confirm your authenticator again, then retry." };
+    return { error: error.message };
   }
-  const isPost = report.subject_type === "post";
-
-  // Every report the takedown closed, kept out of the audit record (which
-  // gets the count) so it doesn't grow with the thread.
-  let closed: ClosedReport[] = [];
-  try {
-    const { removed } = await auditedAction(
-      ctx.admin,
-      {
-        actorId: ctx.userId,
-        action: isPost ? "report.remove_post" : "report.remove_comment",
-        subjectType: "report",
-        subjectId: reportId,
-        reason,
-        metadata: { subjectType: report.subject_type, subjectId: report.subject_id },
-      },
-      async () => {
-        // One transaction (20261108130100): every open report on the thing
-        // and, for a post, on all of its replies is closed through a join
-        // before the delete takes the replies with it. Listing the replies
-        // here first was capped at PostgREST's max_rows (1,000), which left
-        // reports on a big thread open and their reporters untold.
-        const { data, error } = await ctx.admin.rpc("take_down_reported_content", {
-          p_actor: ctx.userId,
-          p_report: reportId,
-          p_reason: reason,
-        });
-        if (error) throw new Error(error.message);
-        const result = data as unknown as {
-          removed: { author_id: string };
-          replyCount: number;
-          closed: ClosedReport[];
-        };
-
-        const { error: noteError } = await ctx.admin.from("notifications").insert({
-          user_id: result.removed.author_id,
-          kind: isPost ? "post_removed" : "comment_removed",
-          section: "engagement",
-          title: isPost ? "A post of yours was removed" : "A reply of yours was removed",
-          body: reason,
-          href: null,
-          actor_id: null,
-        });
-        if (noteError) reportError("[admin] removal notification failed", { reportId, noteError });
-        closed = result.closed;
-        return { removed: result.removed, replyCount: result.replyCount, closedReports: result.closed.length };
-      }
-    );
-    // Deleting the post queued its photos (20261107203000, N51); taken-down
-    // content shouldn't stay reachable by link until the daily job.
-    if (isPost) scheduleMediaCleanup(removed.author_id);
-    // The report this ran from is told even if it had already been closed.
-    if (!closed.some((r) => r.id === reportId)) await notifyReporter(ctx.admin, reportId, "removed");
-    try {
-      await notifyReporters(ctx.admin, closed, "removed");
-    } catch (error) {
-      reportError("[admin] reporter notifications failed", { reportId, closed: closed.length, error });
-    }
-    revalidatePath("/admin", "layout");
-    revalidatePath("/home");
-    revalidatePath("/explore");
-    return { ok: isPost ? "Post removed; the author and the reporter were told." : "Reply removed; the author and the reporter were told." };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "Could not remove it." };
-  }
+  revalidatePath("/admin", "layout");
+  if (decision === "leave") return { ok: "Left as typed." };
+  carListChanged();
+  const result = data as { make: string; model: string; modelAdded: boolean };
+  const name = `${result.make} ${result.model}`;
+  return { ok: result.modelAdded ? `${name} is in the list. It shows in everyone's picker within a minute.` : `Tied to ${name}.` };
 }
 
 /**
@@ -883,7 +925,7 @@ export async function adminHideReportedCar(
       async () => {
         const { data: car } = await ctx.admin
           .from("cars")
-          .select("id, owner_id, slug, name")
+          .select("id, owner_id, slug, year, make, model")
           .eq("id", report.subject_id)
           .maybeSingle();
         if (!car) throw new Error("That build is already gone.");
@@ -909,7 +951,7 @@ export async function adminHideReportedCar(
           user_id: car.owner_id,
           kind: "car_hidden",
           section: "engagement",
-          title: `DRVN hid your build ${car.name}`,
+          title: `DRVN hid your ${carTitle(car)}`,
           body: reason,
           href: `/garage/${car.id}/edit`,
           actor_id: null,
@@ -922,7 +964,6 @@ export async function adminHideReportedCar(
     await settleSiblingReports(ctx, [{ type: "car", ids: [car.id] }], reportId, `Hidden: ${reason}`);
     revalidatePath("/admin", "layout");
     revalidatePath(`/cars/${car.slug}`);
-    revalidatePath("/explore");
     return { ok: "Build hidden; the owner and the reporter were told." };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Could not hide that build." };
@@ -965,13 +1006,13 @@ export async function adminUnhideCar(
           .select("car_id");
         if (error) throw new Error(error.message);
         if (!lifted?.length) throw new Error("This build isn't hidden.");
-        const { data: car } = await ctx.admin.from("cars").select("id, owner_id, name").eq("id", carId).maybeSingle();
+        const { data: car } = await ctx.admin.from("cars").select("id, owner_id, year, make, model").eq("id", carId).maybeSingle();
         if (!car) throw new Error("That build is gone.");
         const { error: noteError } = await ctx.admin.from("notifications").insert({
           user_id: car.owner_id,
           kind: "car_restored",
           section: "engagement",
-          title: `${car.name} can be public again`,
+          title: `Your ${carTitle(car)} can be public again`,
           body: "DRVN lifted the hold. It's still private — make it public from Manage when you're ready.",
           href: `/garage/${car.id}/edit`,
           actor_id: null,
@@ -1120,6 +1161,80 @@ export async function adminResolveRecovery(
     return { ok: "Recovery case closed." };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Could not close the case." };
+  }
+}
+
+/**
+ * Tries a refund the card provider refused again (20261223090000). Once its
+ * refusals stopped the order's automatic refund, staff fix the cause and
+ * ask for it again: the database lets the order's clock run again, and
+ * audits it, in one transaction (recovery.retry_refund). Only this does:
+ * closing the case means a person dealt with it and starts nothing again.
+ * The case stays open until the refund goes through or staff close it.
+ */
+export async function adminRetryRefund(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { error: "Not found." };
+  if (!isCtx(ctx)) return ctx;
+  const recoveryId = field(formData, "recovery_id");
+  const orderId = field(formData, "order_id");
+  const note = field(formData, "note");
+  if (!/^[0-9a-f-]{36}$/i.test(recoveryId)) return { error: "Missing recovery case." };
+  if (!note) return { error: "Say what was fixed — it goes in the audit log." };
+  try {
+    await auditedAction(
+      ctx.admin,
+      {
+        actorId: ctx.userId,
+        action: "recovery.retry_refund",
+        subjectType: "payment",
+        subjectId: recoveryId,
+        ...(/^[0-9a-f-]{36}$/i.test(orderId) ? { orderId } : {}),
+        reason: note,
+      },
+      async () => ({})
+    );
+    revalidatePath("/admin", "layout");
+    return { ok: "The refund is tried again on the next pass. The case stays open until it goes through." };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not try the refund again." };
+  }
+}
+
+/**
+ * Releases a checkout whose payment was never created (Round 9). Staff first
+ * confirm in Stripe that no payment exists for the request's correlation id:
+ * reconciliation never takes an empty search as that proof. The database
+ * then refuses the request, releases its orders and parts, closes the case
+ * and audits it in one transaction (recovery.release_uncreated), and refuses
+ * a request with a reference, one already refused, or one under 24 hours
+ * old.
+ */
+export async function adminReleaseUncreatedPayment(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { error: "Not found." };
+  if (!isCtx(ctx)) return ctx;
+  const recoveryId = field(formData, "recovery_id");
+  const note = field(formData, "note");
+  if (!/^[0-9a-f-]{36}$/i.test(recoveryId)) return { error: "Missing recovery case." };
+  if (!note) return { error: "Say what you checked in Stripe — it goes in the audit log." };
+  try {
+    const result = await auditedAction<{ released?: number }>(
+      ctx.admin,
+      { actorId: ctx.userId, action: "recovery.release_uncreated", subjectType: "payment", subjectId: recoveryId, reason: note },
+      async () => ({})
+    );
+    revalidatePath("/admin", "layout");
+    const released = result?.released ?? 0;
+    return { ok: released > 0 ? "Nothing was charged: the checkout is closed and its parts are back on sale." : "Nothing was charged: the checkout is closed." };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not release the checkout." };
   }
 }
 
@@ -1910,7 +2025,7 @@ export async function adminCopyrightTakedown(
 
   const removed = `${result.removedListings.length} listing(s) and ${result.objects.length} photo(s) taken down`;
   return result.stillReferenced.length
-    ? { ok: `${removed}. Still named elsewhere (a post's text or a message), remove by hand: ${result.stillReferenced.join(", ")}` }
+    ? { ok: `${removed}. Still named elsewhere (a message), remove by hand: ${result.stillReferenced.join(", ")}` }
     : { ok: `${removed}, order snapshots included.` };
 }
 

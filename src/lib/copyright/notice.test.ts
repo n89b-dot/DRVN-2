@@ -77,11 +77,11 @@ describe("takedown targets", () => {
   });
 
   it("takes the admin's bare listing ids, and leaves everything else for a person", () => {
-    const post = "https://drvn.app/posts/abc";
-    const result = takedownTargets([LISTING.toUpperCase(), `${post} https://elsewhere.example/x.jpg`], hosts);
+    const carPage = "https://drvn.app/cars/abc";
+    const result = takedownTargets([LISTING.toUpperCase(), `${carPage} https://elsewhere.example/x.jpg`], hosts);
     expect(result.listingIds).toEqual([LISTING]);
     expect(result.mediaUrls).toEqual([]);
-    expect(result.other).toEqual([post, "https://elsewhere.example/x.jpg"]);
+    expect(result.other).toEqual([carPage, "https://elsewhere.example/x.jpg"]);
   });
 
   it("doesn't take a storage-shaped path on the site, or a listing path on storage", () => {

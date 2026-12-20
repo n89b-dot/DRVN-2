@@ -63,7 +63,7 @@ test("offer and opening message survive one committed response loss without dupl
     await page.getByRole("button", { name: "Make an offer" }).click();
     const dialog = page.getByRole("dialog", { name: "Make an offer" });
     const amount = dialog.getByLabel("Your offer");
-    const message = dialog.getByLabel("Message — optional");
+    const message = dialog.getByLabel(/^Message/);
     const body = `Please include the original hardware ${stamp}`;
     await amount.fill("90.00");
     await message.fill(body);

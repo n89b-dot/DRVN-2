@@ -18,16 +18,23 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 const { SuggestingSearchField } = await import("./search-suggest");
 type Group = import("./search-suggest").SearchSuggestGroup;
 
+// Sent in the wrong order on purpose: the field puts parts first, then
+// sellers, then cars, whatever order the endpoint answers in.
 const GROUPS: Group[] = [
+  {
+    kind: "cars",
+    label: "Cars",
+    items: [{ id: "c1", label: "2024 Volkswagen Golf R", sub: null, href: "/cars/track-golf" }],
+  },
+  {
+    kind: "sellers",
+    label: "Sellers",
+    items: [{ id: "s1", label: "Golf Garage", sub: "4 parts for sale", href: "/u/golfgarage" }],
+  },
   {
     kind: "parts",
     label: "Parts",
-    items: [{ id: "p1", label: "APR intake", sub: "$385.00", href: "/parts/apr" }],
-  },
-  {
-    kind: "builds",
-    label: "Builds",
-    items: [{ id: "b1", label: "Track Golf", sub: "2024 Golf R", href: "/cars/track-golf" }],
+    items: [{ id: "p1", label: "APR intake", sub: "$385.00", href: "/listings/apr" }],
   },
 ];
 
@@ -38,9 +45,9 @@ const fetcher = vi.fn(async (q: string) => {
 
 function field(defaultValue?: string) {
   return (
-    <form action="/explore" role="search">
+    <form action="/marketplace" role="search">
       <SuggestingSearchField
-        label="Search DRVN"
+        label="Search parts"
         defaultValue={defaultValue}
         endpoint="/unused"
         fetcher={fetcher}
@@ -217,11 +224,12 @@ describe("SuggestingSearchField", () => {
     expect(fetcher).toHaveBeenCalledWith("go", expect.anything());
     const listbox = container.querySelector("[role=listbox]")!;
     expect(input().getAttribute("aria-controls")).toBe(listbox.id);
-    // Builds are ordered ahead of parts, then the pinned "Search for …" row.
+    // Parts, then sellers, then cars, then the pinned "Search for …" row.
     const options = [...container.querySelectorAll("[role=option]")];
     expect(options.map((option) => option.textContent)).toEqual([
-      "Track Golf2024 Golf R",
       "APR intake$385.00",
+      "Golf Garage4 parts for sale",
+      "2024 Volkswagen Golf R",
       "Search for “go”→",
     ]);
     expect(input().hasAttribute("aria-activedescendant")).toBe(false);
@@ -230,7 +238,7 @@ describe("SuggestingSearchField", () => {
     expect(input().getAttribute("aria-activedescendant")).toBe(options[0].id);
     expect(options[0].getAttribute("aria-selected")).toBe("true");
     await act(async () => { press("ArrowUp"); });
-    expect(input().getAttribute("aria-activedescendant")).toBe(options[2].id);
+    expect(input().getAttribute("aria-activedescendant")).toBe(options[3].id);
     await act(async () => { press("ArrowDown"); });
 
     // Escape closes and keeps the text; ArrowDown reopens on the first option.
@@ -243,7 +251,7 @@ describe("SuggestingSearchField", () => {
     let enter!: KeyboardEvent;
     await act(async () => { enter = press("Enter"); });
     expect(enter.defaultPrevented).toBe(true);
-    expect(push).toHaveBeenCalledWith("/cars/track-golf");
+    expect(push).toHaveBeenCalledWith("/listings/apr");
   });
 
   it("leaves Enter alone when no option is active, so the form submits", async () => {

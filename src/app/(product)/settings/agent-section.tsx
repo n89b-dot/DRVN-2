@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { ActionFooter, Badge, Button, Radio, TileHead } from "@/components/ui";
+import { ActionFooter, Button, FieldGroup, FieldHint, Radio, RowMeta, TextLink } from "@/components/ui";
 import { AGENT_MODE_HINT, AGENT_MODE_LABEL, AGENT_MODES, type AgentMode } from "@/lib/agent/mode";
 
 import { AGENT_MODE_SAVED, announceAgentEvent } from "@/features/agent/chat-events";
@@ -23,8 +22,7 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
   const willStop = mode !== "act" && running > 0;
 
   return (
-    <section id="agent" className="tile">
-      <TileHead label="Agent — how far it may go" end={<Badge>Beta</Badge>} />
+    <div id="agent" className="grid gap-4">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -41,8 +39,7 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
           });
         }}
       >
-        <fieldset className="field">
-          <legend className="microlabel">Your agent</legend>
+        <FieldGroup legend="Your agent">
           <div className="grid gap-1" role="radiogroup" aria-label="Your agent">
             {AGENT_MODES.map((option) => (
               <Radio
@@ -57,31 +54,31 @@ export function AgentSection({ initialMode, running }: { initialMode: AgentMode;
                 label={
                   <>
                     {AGENT_MODE_LABEL[option]}
-                    <span className="order__meta block">{AGENT_MODE_HINT[option]}</span>
+                    <RowMeta as="span" className="block">{AGENT_MODE_HINT[option]}</RowMeta>
                   </>
                 }
               />
             ))}
           </div>
-        </fieldset>
-        <p className="field__hint max-w-[62ch]">
+        </FieldGroup>
+        <FieldHint className="max-w-[62ch]">
           Limits live on each listing: a minimum and target when selling, a private max when buying. Your agent never messages
           anyone else, and you can stop it on any listing from{" "}
-          <Link href="/agent" className="jumplink">
+          <TextLink href="/agent">
             Agent
-          </Link>
+          </TextLink>
           .
-        </p>
+        </FieldHint>
         <ActionFooter
           status={
             result.error ? { kind: "error", message: result.error } : result.ok ? { kind: "ok", message: result.ok } : null
           }
         >
-          <Button type="submit" loading={pending} pendingLabel="Saving…" variant={willStop ? "destructive" : "default"}>
+          <Button type="submit" loading={pending} pendingLabel="Saving…" variant={willStop ? "destructive" : "live"}>
             {willStop ? `Save and stop ${running} running` : "Save agent setting"}
           </Button>
         </ActionFooter>
       </form>
-    </section>
+    </div>
   );
 }

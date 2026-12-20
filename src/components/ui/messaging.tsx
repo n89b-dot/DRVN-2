@@ -1,6 +1,7 @@
 import type { ChangeEventHandler, ReactNode, Ref } from "react";
 
 import { cx } from "@/lib/format";
+import { SectionLabel } from "./section-label";
 
 /**
  * The Livesheet conversation grammar (`.thread` / `.msg` / `.composer`) as
@@ -47,7 +48,7 @@ export function MessageThread({
 export function ThreadDivider({ children }: { children: ReactNode }) {
   return (
     <div className="my-2 flex justify-center">
-      <span className="microlabel">{children}</span>
+      <SectionLabel>{children}</SectionLabel>
     </div>
   );
 }
@@ -89,7 +90,7 @@ export function Message({
         {who}
         {whoEnd}
         {when && (
-          <time dateTime={when} className="ml-2 text-dim">
+          <time dateTime={when} className="ml-2 text-ink-3">
             {whenLabel}
           </time>
         )}
@@ -118,6 +119,7 @@ export function MessageComposer({
   maxLength,
   autoFocus = false,
   pending = false,
+  submitDisabled = false,
   sendLabel = "Send",
   pendingLabel = "Sending…",
   ghost = true,
@@ -139,6 +141,8 @@ export function MessageComposer({
   maxLength?: number;
   autoFocus?: boolean;
   pending?: boolean;
+  /** Holds the send button back while the row is not ready (empty draft). */
+  submitDisabled?: boolean;
   sendLabel?: ReactNode;
   pendingLabel?: ReactNode;
   /** Ghost submit (the thread convention); false = contained `.btn`. */
@@ -168,7 +172,7 @@ export function MessageComposer({
         placeholder={placeholder}
         className={cx("ctl max-w-none flex-1", inputClassName)}
       />
-      <button type="submit" disabled={pending} className={ghost ? "btn btn--ghost" : "btn"}>
+      <button type="submit" disabled={pending || submitDisabled} className={ghost ? "btn btn--ghost" : "btn"}>
         {pending ? pendingLabel : sendLabel}
       </button>
       {after}
@@ -223,7 +227,7 @@ export function MessageRun({
   children: ReactNode;
 }) {
   return (
-    <div className={cx("msgrun", me && "msgrun--me")}>
+    <div className={cx("msgrun", me && "msgrun--me")} data-testid="message-run">
       <span className="msgrun__meta">
         <span className="msgrun__who">{who}</span>
         {when && (
@@ -244,15 +248,20 @@ export function MessageBubble({
   children,
   photos,
   photoAlt = "Photo",
+  sent = false,
 }: {
   children?: ReactNode;
   /** Already-resolved (signed) image URLs; each opens full size. */
   photos?: string[];
   photoAlt?: string;
+  /** Send (DESIGN.md, Movement): the member's own message, sent while they
+   *  watch. It lifts into its place from just below, a little small, on the
+   *  spring. Only for the one just sent, never a thread opened. */
+  sent?: boolean;
 }) {
   const hasPhotos = Boolean(photos && photos.length);
   return (
-    <div className={cx("bubble", hasPhotos && "bubble--photos")}>
+    <div className={cx("bubble", hasPhotos && "bubble--photos", sent && "is-sent")}>
       {hasPhotos && (
         <div className="bubble__photos">
           {photos!.map((src, i) => (

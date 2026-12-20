@@ -1,10 +1,11 @@
 import "server-only";
 
 import { emailTransport, type EmailTransport } from "@/lib/email/send";
-import { renderOrderEmail, type OrderEmailFacts, type OrderEmailKind } from "@/lib/email/order-messages";
+import { refundIncomplete, renderOrderEmail, type OrderEmailFacts, type OrderEmailKind } from "@/lib/email/order-messages";
 import { sendAdminAlert } from "@/lib/admin/alerts";
 import { reportError } from "@/lib/monitoring";
 import { prefEnabled, type NotificationPrefKey } from "@/lib/notification-prefs";
+import { MAX_CART_ITEMS } from "@/lib/cart";
 import { siteUrl } from "@/lib/site";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
@@ -85,16 +86,9 @@ export const ORDER_EMAIL_PREF: Record<OrderEmailKind, NotificationPrefKey | null
   dispatch_reminder: "order_updates",
 };
 
-/** The cancel reason the day-14 refund writes (src/lib/payments/payout-deadline.ts). */
-const PAYOUT_DEADLINE_REASON = /payouts weren't set up within 14 days/i;
-
 /** The reasons DRVN itself writes when it cancels an unpaid order (0007, 0012). A person's reason is never read into an email. */
 const CHECKOUT_TIMEOUT_REASON = /^checkout not completed in time$/i;
 const CHECKOUT_ABANDONED_REASON = /^checkout abandoned$/i;
-/** The reason a lost card dispute writes (src/lib/payments/settlement.ts, recordExternalRefund). */
-const CHARGEBACK_LOST_REASON = /^Card dispute lost \(/;
-/** The dispute reason a card dispute writes (apply_stripe_dispute_event, hold_stripe_dispute). */
-const CARD_DISPUTE_REASON = /^Card dispute /;
 
 /**
  * `retrying` counts rows that will be tried again, a row held for a provider
@@ -102,9 +96,11 @@ const CARD_DISPUTE_REASON = /^Card dispute /;
  * out. `held` is 1 when the pass stopped for a provider fault. `limited` is
  * 1 when it stopped for a rate limit: that row is not in `retrying`, because
  * a rate limit is not the family failing. `repeatedKey` counts emails taken
- * as sent because the provider refused their key as already used.
+ * as sent because the provider refused their key as already used. `waiting`
+ * counts refund emails held because the money isn't back with the buyer yet:
+ * nothing is wrong with email, so they are not in `retrying` either.
  */
-export type OrderEmailTally = { claimed: number; sent: number; skipped: number; retrying: number; failed: number; errors: number; held: number; limited: number; repeatedKey: number };
+export type OrderEmailTally = { claimed: number; sent: number; skipped: number; retrying: number; failed: number; errors: number; held: number; limited: number; repeatedKey: number; waiting: number };
 
 type Claimed = {
   id: string;
@@ -121,9 +117,9 @@ type Claimed = {
 
 async function facts(admin: Admin, row: Pick<Claimed, "order_id" | "recipient_id" | "kind" | "buyer">): Promise<OrderEmailFacts | null> {
   const orderId = row.order_id;
-  const [{ data: order, error }, { data: items }, reminder] = await Promise.all([
-    admin.from("orders").select("id, total_cents, refunded_cents, currency, dispatch_by, carrier, tracking_number, cancel_reason, dispute_reason").eq("id", orderId).maybeSingle(),
-    admin.from("order_items").select("title").eq("order_id", orderId).order("id").limit(20),
+  const [{ data: order, error }, { data: items, error: itemsError }, reminder, payout] = await Promise.all([
+    admin.from("orders").select("id, seller_id, total_cents, refunded_cents, currency, dispatch_by, available_by, is_collection, shipping_cents, carrier, tracking_number, cancel_reason, refund_cause, stripe_dispute_id").eq("id", orderId).maybeSingle(),
+    admin.from("order_items").select("title, price_cents, quantity").eq("order_id", orderId).order("id").limit(MAX_CART_ITEMS),
     row.kind === "payout_setup_reminder"
       ? admin
           .from("payout_setup_reminders")
@@ -134,8 +130,20 @@ async function facts(admin: Admin, row: Pick<Claimed, "order_id" | "recipient_id
           .limit(1)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    // When a delivered order's payout clears: the database stamps it from
+    // the payout setting at delivery. Unread, the email points to the order.
+    row.kind === "order_delivered"
+      ? admin.from("transfer_intents").select("available_at").eq("order_id", orderId).not("available_at", "is", null).order("available_at", { ascending: false }).limit(1).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
-  if (error || !order) return null;
+  // The receipt lists every part and adds them up, so its read must be whole:
+  // an unread order or unread parts retry rather than send short.
+  if (error || !order || itemsError) return null;
+  // The seller's own handling time, for a sale with no dispatch-by date yet.
+  // No row is the database's default (three days); a failed read says no time.
+  const handling = row.kind === "order_sold" && order.seller_id && !(order.is_collection ? order.available_by : order.dispatch_by)
+    ? await admin.from("seller_fulfillment_profiles").select("default_handling_days").eq("seller_id", order.seller_id).maybeSingle()
+    : { data: null, error: null };
   return {
     currency: order.currency,
     saleCount: reminder.data?.sale_count ?? 1,
@@ -146,12 +154,26 @@ async function facts(admin: Admin, row: Pick<Claimed, "order_id" | "recipient_id
     dispatchBy: order.dispatch_by,
     carrier: order.carrier,
     trackingNumber: order.tracking_number,
-    payoutDeadlineRefund: PAYOUT_DEADLINE_REASON.test(order.cancel_reason ?? ""),
+    // Review finding 4: why it was refunded, as DRVN recorded it (orders.
+    // refund_cause, 20261226090000), and whether the bank opened a card
+    // dispute (stripe_dispute_id). Never a reason anyone typed: a seller's
+    // cancel reason could otherwise announce a bank dispute.
+    payoutDeadlineRefund: order.refund_cause === "payout_deadline",
     buyer: row.buyer,
-    chargebackLost: CHARGEBACK_LOST_REASON.test(order.cancel_reason ?? ""),
-    cardDispute: CARD_DISPUTE_REASON.test(order.dispute_reason ?? ""),
+    chargebackLost: order.refund_cause === "card_dispute_lost",
+    // The cause says why; whether the money is back is read from the balance
+    // (refundIncomplete).
+    lateCaptureRefund: order.refund_cause === "late_capture",
+    cardDispute: Boolean(order.stripe_dispute_id),
     refundedCents: order.refunded_cents ?? 0,
     cancelledBecause: CHECKOUT_TIMEOUT_REASON.test(order.cancel_reason ?? "") ? "timeout" : CHECKOUT_ABANDONED_REASON.test(order.cancel_reason ?? "") ? "abandoned" : null,
+    isCollection: order.is_collection === true,
+    availableBy: order.available_by ?? null,
+    handlingDays: handling.error ? undefined : handling.data?.default_handling_days ?? null,
+    handlingUnread: Boolean(handling.error),
+    payoutAt: payout.data?.available_at ?? null,
+    items: (items ?? []).map((item) => ({ title: item.title, cents: (item.price_cents ?? 0) * (item.quantity ?? 1) })),
+    shippingCents: order.shipping_cents ?? 0,
   };
 }
 
@@ -167,6 +189,22 @@ async function complete(admin: Admin, row: Claimed, outcome: "sent" | "retry" | 
   });
   if (error) throw new Error(`Order email outcome not recorded: ${error.code}`);
   return data as string;
+}
+
+/**
+ * An email that will now never be sent: said once, with its order (work
+ * review #147). Every way a row can end failed or refused comes here (third
+ * review, finding 9), so none is only a row in a table.
+ */
+async function neverSent(row: Claimed, status: "failed" | "skipped", reason: string | null, alert: { title?: string; detail?: string } = {}) {
+  reportError("[order-emails] an order email was not sent", { id: row.id, orderId: row.order_id, kind: row.kind, status, reason });
+  await sendAdminAlert({
+    kind: "order_email_failed",
+    title: alert.title ?? (status === "failed" ? "An order email failed after five attempts" : "The email provider refused an order email"),
+    detail: `${row.kind} for order ${row.order_id} (outbox row ${row.id}): ${alert.detail ?? `${reason ?? ""}. The recipient was not emailed; the in-app notice stands.`}`,
+    orderId: row.order_id,
+    dedupKey: `order-email-failed:${row.id}`,
+  });
 }
 
 export async function processOrderEmails(
@@ -189,7 +227,7 @@ export async function processOrderEmails(
     gapMs?: number;
   } = {},
 ): Promise<OrderEmailTally> {
-  const tally: OrderEmailTally = { claimed: 0, sent: 0, skipped: 0, retrying: 0, failed: 0, errors: 0, held: 0, limited: 0, repeatedKey: 0 };
+  const tally: OrderEmailTally = { claimed: 0, sent: 0, skipped: 0, retrying: 0, failed: 0, errors: 0, held: 0, limited: 0, repeatedKey: 0, waiting: 0 };
   let lastSendAt = -Infinity;
   if (!transport) {
     const { data, error } = await admin.rpc("skip_order_emails_email_off");
@@ -215,16 +253,37 @@ export async function processOrderEmails(
           tally.skipped += 1;
           continue;
         }
+        // The wait for the provider's pace comes before the order is read, so
+        // what the email says is true when it is sent.
+        const wait = lastSendAt + gapMs - Date.now();
+        if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
         const loaded = await facts(admin, row);
         if (!loaded) {
           // Never handed to the provider: the retry keeps its window (20261111150000).
-          await complete(admin, row, "retry", { error: "order unreadable", reason: "not_sent" });
-          tally.retrying += 1;
+          const status = await complete(admin, row, "retry", { error: "order unreadable", reason: "not_sent" });
+          if (status === "failed") {
+            tally.failed += 1;
+            await neverSent(row, status, "the order could not be read");
+          } else tally.retrying += 1;
+          continue;
+        }
+        if (refundIncomplete(row.kind, loaded)) {
+          // Second review, finding 11: the refund this email confirms was
+          // taken back by the provider and hasn't been made again. Held, never
+          // handed to the provider, and tried again later; if it is still
+          // unpaid at the last try, an operator is told instead.
+          const status = await complete(admin, row, "retry", { error: "the refund is not complete", reason: "not_sent" });
+          if (status === "failed") {
+            const who = row.buyer ? "buyer" : "seller";
+            tally.failed += 1;
+            await neverSent(row, status, "the refund is not complete", {
+              title: `A ${who} wasn't told about a refund that isn't complete`,
+              detail: `the buyer's payment has not been fully returned, so the email to the ${who} saying it was is not sent. Finish the refund, then tell the ${who}: no other email will.`,
+            });
+          } else tally.waiting += 1;
           continue;
         }
         const message = renderOrderEmail(row.kind, loaded, { origin, guest: row.guest });
-        const wait = lastSendAt + gapMs - Date.now();
-        if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
         lastSendAt = Date.now();
         const outcome = await withTimeout<Awaited<ReturnType<EmailTransport["send"]>>>(
           transport.send({ to: row.email, ...message, idempotencyKey: `order-email/${row.id}` }),
@@ -268,15 +327,7 @@ export async function processOrderEmails(
         else if (status === "failed" || status === "skipped") {
           if (status === "failed") tally.failed += 1;
           else tally.skipped += 1;
-          // An email that will now never be sent: said once, with its order (work review #147).
-          reportError("[order-emails] an order email was not sent", { id: row.id, orderId: row.order_id, kind: row.kind, status, reason: outcome.status === "sent" ? null : outcome.reason });
-          await sendAdminAlert({
-            kind: "order_email_failed",
-            title: status === "failed" ? "An order email failed after five attempts" : "The email provider refused an order email",
-            detail: `${row.kind} for order ${row.order_id} (outbox row ${row.id}): ${outcome.status === "sent" ? "" : outcome.reason}. The recipient was not emailed; the in-app notice stands.`,
-            orderId: row.order_id,
-            dedupKey: `order-email-failed:${row.id}`,
-          });
+          await neverSent(row, status, outcome.status === "sent" ? null : outcome.reason);
         }
       } catch (error) {
         // The lease runs out and the row is claimed again; the idempotency

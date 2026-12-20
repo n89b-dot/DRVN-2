@@ -11,19 +11,23 @@ const mocks = vi.hoisted(() => ({
   cartIds: vi.fn(),
   user: vi.fn(),
   listings: vi.fn(),
+  adminListings: vi.fn(),
+  unpaid: vi.fn(),
   stored: vi.fn(),
   storedFilters: [] as [string, string, unknown][],
   insert: vi.fn(),
   table: [] as Record<string, unknown>[],
   shipFrom: {} as Record<string, unknown>,
   getRates: vi.fn(),
+  profile: vi.fn(),
   allow: vi.fn(),
   reportError: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/abuse-identity", () => ({ abuseIdentity: (_h: unknown, userId?: string) => (userId ? `user:${userId}` : "network:x") }));
-vi.mock("@/lib/cart", () => ({ getCartIds: mocks.cartIds }));
+vi.mock("@/lib/cart", () => ({ getCartIds: mocks.cartIds, MAX_CART_ITEMS: 50 }));
+vi.mock("@/lib/payments/connect", () => ({ sellersNotTakingPayment: mocks.unpaid }));
 vi.mock("@/lib/monitoring", () => ({ reportError: mocks.reportError }));
 vi.mock("@/lib/rate-limit", () => ({
   RATE_LIMITS: { shippingQuote: { action: "shipping-quote", limit: 30, windowSeconds: 600, failClosed: true } },
@@ -36,19 +40,37 @@ vi.mock("@/lib/shipping/provider", () => ({
 }));
 vi.mock("./checkout-shipping", () => ({ hashDestination: () => "dest-hash" }));
 vi.mock("./fulfillment", () => ({
-  loadFulfillmentProfile: async () => ({ address_verified_at: "2026-11-01T00:00:00Z", easypost_end_shipper_id: "es_1" }),
+  loadFulfillmentProfile: mocks.profile,
   shipFromAddress: () => ({ ...mocks.shipFrom }),
 }));
+/** A listings read that resolves through `source`, kept to the ids asked for. */
+function listingsChain(source: () => unknown) {
+  let wanted: string[] | null = null;
+  const answer = () => {
+    const { data, error } = source() as { data: { id: string }[] | null; error: unknown };
+    return { data: data?.filter((row) => !wanted || wanted.includes(row.id)) ?? null, error };
+  };
+  const chain = {
+    select: () => chain,
+    in: (_column: string, ids: string[]) => { wanted = ids; return chain; },
+    eq: () => chain,
+    order: () => chain,
+    then: (r: (v: unknown) => unknown) => Promise.resolve(answer()).then(r),
+  };
+  return chain;
+}
+
+// The visitor's own client: listings are read under their permissions.
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ auth: { getUser: mocks.user } }),
+  createClient: async () => ({
+    auth: { getUser: mocks.user },
+    from: (table: string) => listingsChain(table === "listings" ? mocks.listings : () => ({ data: [], error: null })),
+  }),
 }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
-      if (table === "listings") {
-        const chain = { select: () => chain, in: () => chain, eq: () => chain, then: (r: (v: unknown) => unknown) => Promise.resolve(mocks.listings()).then(r) };
-        return chain;
-      }
+      if (table === "listings") return listingsChain(mocks.adminListings);
       // shipping_rate_quotes: a read (select…limit) or an insert(…).select().
       const read: Record<string, unknown> = {};
       for (const method of ["eq", "is", "gt", "order"]) {
@@ -70,8 +92,9 @@ import { quoteCartShipping } from "./shipping-quote-actions";
 import { quoteRequestFingerprint, reusableQuoteSet } from "./shipping-quote-cache";
 
 const PARCEL = { weightOz: 32, lengthIn: 12, widthIn: 10, heightIn: 6 };
+const LISTING_ID = "11111111-1111-4111-8111-00000000000a";
 const LISTING = {
-  id: "listing-1",
+  id: LISTING_ID,
   title: "Turbo manifold",
   seller_id: "seller-1",
   status: "active",
@@ -81,10 +104,15 @@ const LISTING = {
   width_in: 10,
   height_in: 6,
   currency: "USD",
+  price_cents: 14000,
+  shipping_cents: null,
+  allows_collection: false,
 };
 
-function addressForm() {
+/** The form as the page sends it: the address, and the parts it showed. */
+function addressForm(basket = [LISTING_ID]) {
   const data = new FormData();
+  for (const id of basket) data.append("basket_id", id);
   data.set("ship_line1", "1 Main St");
   data.set("ship_city", "Austin");
   data.set("ship_postcode", "78701");
@@ -128,11 +156,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.storedFilters.length = 0;
   mocks.shipFrom = { name: "Seller", street1: "1 Shop St", city: "Austin", postalCode: "78701", country: "US" };
-  mocks.cartIds.mockResolvedValue(["listing-1"]);
+  mocks.cartIds.mockResolvedValue([LISTING_ID]);
   mocks.user.mockResolvedValue({ data: { user: { id: "buyer-1" } } });
   mocks.listings.mockReturnValue({ data: [LISTING], error: null });
+  mocks.adminListings.mockReturnValue({ data: [LISTING], error: null });
+  mocks.unpaid.mockResolvedValue(new Set());
   mocks.stored.mockResolvedValue({ data: [], error: null });
   mocks.allow.mockResolvedValue(true);
+  mocks.profile.mockResolvedValue({ address_verified_at: "2026-11-01T00:00:00Z", easypost_end_shipper_id: "es_1" });
   mocks.getRates.mockResolvedValue({
     shipmentRef: "shp_new",
     rates: [{ rateRef: "rate_1", carrier: "UPS", service: "Ground", serviceLabel: "UPS Ground", amountCents: 1500, currency: "USD", estDeliveryDays: 4 }],
@@ -143,14 +174,44 @@ beforeEach(() => {
 describe("quoteCartShipping", () => {
   it("rates nothing without a cart to quote for", async () => {
     mocks.cartIds.mockResolvedValue([]);
-    await expect(quoteCartShipping({ groups: [] }, addressForm())).resolves.toEqual({ groups: [] });
+    await expect(quoteCartShipping({ groups: [] }, addressForm())).resolves.toEqual({ groups: [], basket: expect.objectContaining({ lines: [] }) });
     expect(mocks.allow).not.toHaveBeenCalled();
+    expect(mocks.getRates).not.toHaveBeenCalled();
+  });
+
+  it("review finding 1: never rates or names a cart part the visitor can no longer read", async () => {
+    // The seller paused the part and renamed it; only a privileged read sees it.
+    const hidden = { ...LISTING, title: "Secret new title", weight_oz: null };
+    mocks.adminListings.mockReturnValue({ data: [hidden], error: null });
+    mocks.listings.mockReturnValue({ data: [], error: null });
+
+    const result = await quoteCartShipping({ groups: [] }, addressForm());
+
+    expect(result).toEqual({ groups: [], basket: expect.objectContaining({ lines: [] }) });
+    expect(JSON.stringify(result)).not.toContain("Secret new title");
+    expect(mocks.adminListings).not.toHaveBeenCalled();
+    expect(mocks.getRates).not.toHaveBeenCalled();
+  });
+
+  it("review finding 9: a part whose seller can't take payment is neither rated nor shown", async () => {
+    mocks.unpaid.mockResolvedValue(new Set(["seller-1"]));
+    const result = await quoteCartShipping({ groups: [] }, addressForm());
+    expect(result).toEqual({ groups: [], basket: expect.objectContaining({ lines: [] }) });
+    expect(mocks.getRates).not.toHaveBeenCalled();
+    expect(mocks.unpaid).toHaveBeenCalledWith(["seller-1"], { strict: true });
+  });
+
+  it("review finding 9: rates nothing when the basket's eligibility can't be read", async () => {
+    mocks.unpaid.mockRejectedValue(new Error("down"));
+    const result = await quoteCartShipping({ groups: [] }, addressForm());
+    expect(result.groups).toEqual([]);
+    expect(result.error).toBe("We couldn't check your basket. Try again.");
     expect(mocks.getRates).not.toHaveBeenCalled();
   });
 
   it("rates nothing when the cart has no live DRVN Shipping line", async () => {
     mocks.listings.mockReturnValue({ data: [], error: null });
-    await expect(quoteCartShipping({ groups: [] }, addressForm())).resolves.toEqual({ groups: [] });
+    await expect(quoteCartShipping({ groups: [] }, addressForm())).resolves.toEqual({ groups: [], basket: expect.objectContaining({ lines: [] }) });
     expect(mocks.getRates).not.toHaveBeenCalled();
   });
 
@@ -165,7 +226,7 @@ describe("quoteCartShipping", () => {
   it("fails closed: an exhausted or unanswerable quota makes no provider call and writes no rows", async () => {
     mocks.allow.mockResolvedValue(false);
     const result = await quoteCartShipping({ groups: [] }, addressForm());
-    expect(result).toEqual({ groups: [], error: "That's a lot at once — try again in a few minutes." });
+    expect(result).toEqual({ groups: [], basket: expect.anything(), error: "That's a lot at once — try again in a few minutes." });
     expect(mocks.getRates).not.toHaveBeenCalled();
     expect(mocks.insert).not.toHaveBeenCalled();
   });
@@ -197,7 +258,7 @@ describe("quoteCartShipping", () => {
     // Only this buyer's, this destination's, unconsumed and not about to expire.
     expect(mocks.storedFilters).toEqual(
       expect.arrayContaining([
-        ["eq", "listing_id", "listing-1"],
+        ["eq", "listing_id", LISTING_ID],
         ["eq", "destination_hash", "dest-hash"],
         ["eq", "provider", "easypost"],
         ["is", "consumed_order_id", null],
@@ -207,6 +268,61 @@ describe("quoteCartShipping", () => {
     );
     const expiry = mocks.storedFilters.find(([method, column]) => method === "gt" && column === "expires_at");
     expect(new Date(String(expiry?.[2])).getTime()).toBeGreaterThan(Date.now() + 9 * 60_000);
+  });
+});
+
+// Second review, findings 6 and 7: the rates are for the parts the form
+// showed, and the answer says which of those can still be bought.
+describe("quotes the submitted basket", () => {
+  const B = { ...LISTING, id: "11111111-1111-4111-8111-00000000000b", title: "Added since", seller_id: "seller-2" };
+  const FLAT = { ...LISTING, id: "11111111-1111-4111-8111-00000000000f", title: "Coolant cap", seller_id: "seller-3", shipping_mode: "flat", shipping_cents: 800, price_cents: 2000 };
+
+  it("rates ignore a DRVN part added after the form opened", async () => {
+    mocks.cartIds.mockResolvedValue([LISTING_ID, B.id]);
+    mocks.listings.mockReturnValue({ data: [LISTING, B], error: null });
+    // The added part's seller has no ship-from address: rating it would
+    // refuse the whole form.
+    mocks.profile.mockImplementation(async (seller: string) => (seller === "seller-2" ? null : { address_verified_at: "2026-11-01T00:00:00Z" }));
+
+    const result = await quoteCartShipping({ groups: [] }, addressForm());
+
+    expect(result.error).toBeUndefined();
+    expect(result.groups.map((group) => group.listingId)).toEqual([LISTING_ID]);
+    expect(result.basket).toMatchObject({ goodsCents: 14000, drvnLines: [{ id: LISTING_ID }] });
+    expect(mocks.unpaid).toHaveBeenCalledWith(["seller-1"], { strict: true });
+    expect(mocks.profile.mock.calls).toEqual([["seller-1"]]);
+    expect(mocks.getRates).toHaveBeenCalledTimes(1);
+    expect(mocks.insert).toHaveBeenCalledTimes(1);
+  });
+
+  it("a part the form names but the cart doesn't hold is not rated", async () => {
+    mocks.cartIds.mockResolvedValue([B.id]);
+    await expect(quoteCartShipping({ groups: [] }, addressForm())).resolves.toMatchObject({ groups: [], basket: { lines: [] } });
+    expect(mocks.profile).not.toHaveBeenCalled();
+    expect(mocks.getRates).not.toHaveBeenCalled();
+  });
+
+  it("no basket, or a malformed, repeated or oversized one, is refused before anything is read", async () => {
+    const many = Array.from({ length: 51 }, (_, i) => `66666666-6666-4666-8666-${String(i).padStart(12, "0")}`);
+    for (const basket of [[], ["not-a-part"], [LISTING_ID, LISTING_ID], many]) {
+      const result = await quoteCartShipping({ groups: [] }, addressForm(basket));
+      expect(result.error).toContain("Your basket changed since this page loaded");
+    }
+    expect(mocks.listings).not.toHaveBeenCalled();
+    expect(mocks.getRates).not.toHaveBeenCalled();
+  });
+
+  it("a part that dropped out is missing from the answer, and what is left is priced", async () => {
+    mocks.cartIds.mockResolvedValue([LISTING_ID, FLAT.id]);
+    mocks.listings.mockReturnValue({ data: [LISTING, FLAT], error: null });
+    mocks.unpaid.mockResolvedValue(new Set(["seller-1"]));
+
+    const result = await quoteCartShipping({ groups: [] }, addressForm([LISTING_ID, FLAT.id]));
+
+    expect(result).toMatchObject({ groups: [], basket: { goodsCents: 2000, shippingCents: 800, drvnLines: [] } });
+    expect(result.error).toBeUndefined();
+    expect(result.basket?.lines.map((line) => line.id)).toEqual([FLAT.id]);
+    expect(mocks.getRates).not.toHaveBeenCalled();
   });
 });
 

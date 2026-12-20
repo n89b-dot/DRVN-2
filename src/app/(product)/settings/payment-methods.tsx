@@ -10,8 +10,25 @@ import {
   removeSavedCard,
 } from "@/features/commerce/payment-methods";
 import type { CommerceState } from "@/features/commerce/actions";
+import { savedCardName } from "@/lib/payments/card-brand";
 import type { SavedCard } from "@/lib/payments/customers";
-import { Dialog, ObjectRow, Toast } from "@/components/ui";
+import {
+  Button,
+  buttonClass,
+  ConfirmDialog,
+  Dialog,
+  DialogActions,
+  DialogPanel,
+  DialogTitle,
+  FieldError,
+  FieldHint,
+  ObjectRow,
+  RowList,
+  RowMeta,
+  RowTitle,
+  TextLink,
+  Toast,
+} from "@/components/ui";
 
 import { setupAlreadySaved } from "./card-setup";
 
@@ -60,58 +77,64 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
   }
 
   return (
-    <div className="mt-4 border-t border-[color:var(--rule-soft)] pt-4">
-      <span className="microlabel microlabel--ink">Payment methods</span>
-
+    <div className="grid gap-3">
       {cards.length === 0 ? (
-        <p className="field__hint mt-2">
+        <FieldHint>
           No saved cards. Cards you save at checkout appear here.
-        </p>
+        </FieldHint>
       ) : (
-        <div className="rowlist mt-2">
+        <RowList>
           {cards.map((card) => (
             <ObjectRow
               key={card.id}
               actions={
-                <form action={removeAction}>
-                  <input type="hidden" name="payment_method_id" value={card.id} />
-                  <button type="submit" disabled={removing} className="relbtn !static">
-                    Remove
-                  </button>
-                </form>
+                // Asks first (7.2): a removed card has to be typed in again.
+                <ConfirmDialog
+                  title={`Remove ${savedCardName(card)}?`}
+                  consequences="It comes off your saved cards. You can add it again at checkout or here."
+                  confirmLabel="Remove card"
+                  cancelLabel="Keep it"
+                  triggerClassName={buttonClass("quiet")}
+                  triggerDisabled={removing}
+                  formAction={removeAction}
+                  hidden={{ payment_method_id: card.id }}
+                  pending={removing}
+                >
+                  Remove
+                </ConfirmDialog>
               }
             >
               <span className="min-w-0">
-                <span className="order__name block uppercase">
-                  {card.kind === "link" ? "Link" : `${card.brand} •••• ${card.last4}`}
-                </span>
-                <span className="order__meta block truncate">
+                <RowTitle as="span" className="block">
+                  {savedCardName(card)}
+                </RowTitle>
+                <RowMeta as="span" className="block truncate">
                   {card.kind === "link"
                     ? (card.email ?? "Stripe Link wallet")
                     : `Expires ${String(card.expMonth).padStart(2, "0")}/${String(card.expYear).slice(-2)}`}
-                </span>
+                </RowMeta>
               </span>
             </ObjectRow>
           ))}
-        </div>
+        </RowList>
       )}
 
-      <button type="button" onClick={startAdd} disabled={starting} className="jumplink mt-3 text-left">
+      <TextLink onClick={startAdd} disabled={starting} className="text-left">
         {starting ? "Starting…" : "+ Add a card"}
-      </button>
-      <p className="field__hint mt-2">
+      </TextLink>
+      <FieldHint>
         Card details are held by Stripe — DRVN never sees them.
-      </p>
+      </FieldHint>
 
       {setupError && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {setupError}
-        </p>
+        </FieldError>
       )}
       {removeState.error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {removeState.error}
-        </p>
+        </FieldError>
       )}
       {removeState.ok && <Toast key={cards.length} message="Card removed" />}
       {savedToast && <Toast message="Card saved ✓" onDone={() => setSavedToast(false)} />}
@@ -123,8 +146,8 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
         onClose={() => setAdding(false)}
         label="Add a card"
       >
-        <div className="sheet">
-          <span className="microlabel microlabel--ink">Add a card</span>
+        <DialogPanel>
+          <DialogTitle>Add a card</DialogTitle>
           {setupSecret && (
             <AddCardForm
               clientSecret={setupSecret}
@@ -137,7 +160,7 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
               onClose={() => setAdding(false)}
             />
           )}
-        </div>
+        </DialogPanel>
       </Dialog>
     </div>
   );
@@ -209,18 +232,18 @@ function AddCardInner({ onSaved, onClose }: { onSaved: () => void; onClose: () =
     <form onSubmit={save} className="mt-4 grid gap-4">
       <PaymentElement />
       {error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {error}
-        </p>
+        </FieldError>
       )}
-      <div className="sheet__actions">
-        <button type="submit" disabled={submitting || !stripe} className="btn btn--live flex-1">
+      <DialogActions>
+        <Button variant="live" type="submit" disabled={submitting || !stripe} className="flex-1">
           {submitting ? "Saving…" : "Save card"}
-        </button>
-        <button type="button" onClick={onClose} className="btn btn--ghost">
+        </Button>
+        <Button variant="ghost" type="button" onClick={onClose}>
           Close
-        </button>
-      </div>
+        </Button>
+      </DialogActions>
     </form>
   );
 }

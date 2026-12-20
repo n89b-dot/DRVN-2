@@ -18,7 +18,6 @@ export type Profile = {
   /** Synced from Stripe's account state; gates publishing when payments are real. */
   payouts_enabled: boolean;
   headline: string | null;
-  bio: string | null;
   location: string | null;
   links: Json;
   notification_prefs: Json;
@@ -67,8 +66,8 @@ export type Car = {
   id: string;
   owner_id: string;
   slug: string;
-  name: string;
-  make: string | null;
+  /** What the car is called at the least; a car has no separate name. */
+  make: string;
   model: string | null;
   year: number | null;
   color: string | null;
@@ -107,6 +106,8 @@ export type CatalogMake = {
   vdb_id: string | null;
   /** 1 (most common) … 10; null = unknown, ranked last. */
   popularity_decile: number | null;
+  /** Place among the makes the car picker shows first; null = with the rest. */
+  picker_order: number | null;
   source: string;
   source_version: string | null;
   created_at: string;
@@ -125,41 +126,13 @@ export type CatalogModel = {
   source_version: string | null;
   created_at: string;
   updated_at: string;
+  /** Not a name to choose a car by: the car picker leaves it out. */
+  hidden: boolean;
 };
 
 export type CarImage = {
   id: string;
   car_id: string;
-  url: string;
-  alt: string | null;
-  position: number;
-  created_at: string;
-};
-
-export type ActivityPost = {
-  id: string;
-  /** Optional since W-5: a post must be about a car, a tagged part, or both
-   *  — the database enforces the pair, not the composer. */
-  car_id: string | null;
-  author_id: string;
-  /** Optional since the 2026-09 direction (W-1): a quick post is a photo and
-   *  a caption, and inventing a heading would be writing on somebody's
-   *  behalf. Read it through `postHeadline()`, never directly. */
-  title: string | null;
-  intro: string | null;
-  body: Json;
-  video_url: string | null;
-  published_at: string | null;
-  /** Generated column (0057): the user-visible text of `body`, extracted by
-   *  activity_post_search_text() for the Explore search RPCs. Read-only. */
-  search_text: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-export type ActivityImage = {
-  id: string;
-  post_id: string;
   url: string;
   alt: string | null;
   position: number;
@@ -236,6 +209,11 @@ export type ListingImage = {
   alt: string | null;
   position: number;
   created_at: string;
+  /** The photo's size in pixels as the member's browser reported it when it
+   *  was added: both or neither (20261216090000). Only the card's shape reads
+   *  it (`photoShape`); nothing relies on it. */
+  width: number | null;
+  height: number | null;
 };
 
 /** installed | removed. Removal is a state, not a delete (A-2). */
@@ -279,31 +257,14 @@ export type ModItem = {
 
 export type ModOrigin = "aftermarket" | "stock";
 
-export type ActivityReaction = {
-  post_id: string;
-  user_id: string;
-  emoji: string;
-  created_at: string;
-};
-
-export type ActivityComment = {
-  id: string;
-  post_id: string;
-  author_id: string;
-  body: string;
-  created_at: string;
-};
-
 export type Save = {
   user_id: string;
-  /** 'post' since 0037 — a bookmarked build update. */
-  target_type: "listing" | "car" | "profile" | "post";
+  target_type: "listing" | "car" | "profile";
   target_id: string;
   created_at: string;
 };
 
-/** Public "this is great" signal on listings/cars (migration 0037). Posts
- *  express the same gesture through activity_reactions instead. */
+/** Public "this is great" signal on listings/cars (migration 0037). */
 export type Like = {
   user_id: string;
   target_type: "listing" | "car";
@@ -313,7 +274,7 @@ export type Like = {
 
 export type Follow = {
   follower_id: string;
-  target_type: "car" | "profile";
+  target_type: "profile";
   target_id: string;
   created_at: string;
 };
@@ -389,6 +350,12 @@ export type Order = {
   refund_offered_at: string | null;
   /** refund_offered_at + 48 hours, set by the database (20261107210300). */
   refund_offer_expires_at: string | null;
+  /** Why the order was refunded in full, from the refund DRVN recorded,
+   *  never from free text (20261226090000): late_capture (a payment that
+   *  arrived after checkout ended, returned to the buyer), card_dispute_lost,
+   *  payout_deadline, seller_cancel, return or other. Null: not refunded in
+   *  full. Money is read from the amounts, never from this. */
+  refund_cause: string | null;
   /** Frozen when the order became paid (20261107210300): the seller's
    *  dispatch deadline and the latest delivery date (shipping orders), or the
    *  date the item must be available (collection). */
@@ -696,20 +663,6 @@ export type DisputeEvidence = {
 
 // ---------- Fitment (migration 0025) ----------
 
-export type VehicleMake = {
-  id: number;
-  name: string;
-  models_fetched_at: string | null;
-  created_at: string;
-};
-
-export type VehicleModel = {
-  id: number;
-  make_id: number;
-  name: string;
-  created_at: string;
-};
-
 /** The seller's structured fitment claim. Always presented as seller-stated. */
 export type ListingFitment = {
   id: string;
@@ -718,6 +671,9 @@ export type ListingFitment = {
   model: string;
   year_start: number | null;
   year_end: number | null;
+  /** The row of the list its words name, set by the database. Null: not listed. */
+  catalog_make_id: number | null;
+  catalog_model_id: number | null;
   created_at: string;
 };
 
@@ -766,19 +722,6 @@ export type OpsCase = {
   opened_at: string;
   resolved_at: string | null;
   updated_at: string;
-};
-
-/** One pin on a car's showcase image (migration 0045). `label` is a display
- *  snapshot; mod_item_id links the real build entry while it exists. */
-export type CarHotspot = {
-  id: string;
-  car_id: string;
-  image_url: string;
-  x: number;
-  y: number;
-  mod_item_id: string | null;
-  label: string;
-  created_at: string;
 };
 
 /** A kept marketplace state (migration 0044). `params` mirrors the
@@ -924,7 +867,7 @@ export type AdminUser = {
   created_at: string;
 };
 
-export type AdminAuditSubjectType = "order" | "listing" | "user" | "report" | "dispute" | "payment" | "product_review" | "agent" | "copyright_notice" | "export";
+export type AdminAuditSubjectType = "order" | "listing" | "user" | "report" | "dispute" | "payment" | "product_review" | "car_list" | "agent" | "copyright_notice" | "export" | "return";
 
 export type AdminAuditLogEntry = {
   id: number;
@@ -949,9 +892,8 @@ export type ReportReason =
   | "copyright"
   | "other";
 
-/** 'post' and 'comment' since 20260928182300 (a post, or a reply on one);
- *  'car' since 20261107220010 (N53). */
-export type ReportSubjectType = "listing" | "user" | "post" | "comment" | "car";
+/** 'car' since 20261107220010 (N53). */
+export type ReportSubjectType = "listing" | "user" | "car";
 
 export type Report = {
   id: string;
@@ -1154,21 +1096,6 @@ export type PaymentRecovery = {
   resolution_note: string | null;
 };
 
-/** One row of the Explore timeline view (migration 0032) — a UNION of
- *  public cars, published activity posts, and active listings, ordered by
- *  `happened_at`. security_invoker, so RLS on the underlying tables applies. */
-export type FeedEvent = {
-  kind: "car" | "update" | "part";
-  id: string;
-  happened_at: string;
-  /** The car the event hangs off: itself, the post's car, or the listing's
-   *  source car (null for listings without one, and for carless posts). */
-  car_id: string | null;
-  /** Whose event it is — the car's owner, the post's author, the seller.
-   *  Added by 198000 so Local (H-2) can ask the timeline "near me". */
-  owner_id: string;
-};
-
 /** Shape returned by the `purchase_begin` RPC. */
 export type PurchaseBeginResult = {
   orders: {
@@ -1203,6 +1130,8 @@ export type SellerListingStat = {
   soonest_offer_expiry: string | null;
   /** Root questions with no reply pointing at them. */
   unanswered_questions: number;
+  /** The listing's version, from the same read as the rest of the row. */
+  updated_at: string;
   /** Window count of the whole filtered register, repeated on every row. */
   total_count: number;
 };
@@ -1226,10 +1155,6 @@ type DomainRows = {
   account_emails: AccountEmail;
   cars: Car;
   car_images: CarImage;
-  activity_posts: ActivityPost;
-  activity_images: ActivityImage;
-  activity_reactions: ActivityReaction;
-  activity_comments: ActivityComment;
   listings: Listing;
   listing_images: ListingImage;
   mod_items: ModItem;
@@ -1267,14 +1192,11 @@ type DomainRows = {
   admin_alert_outbox: AdminAlertOutboxRow;
   job_config: JobConfig;
   dispute_evidence: DisputeEvidence;
-  vehicle_makes: VehicleMake;
-  vehicle_models: VehicleModel;
   catalog_makes: CatalogMake;
   catalog_models: CatalogModel;
   listing_fitments: ListingFitment;
   listing_part_numbers: ListingPartNumber;
   saved_searches: SavedSearch;
-  car_hotspots: CarHotspot;
   ops_cases: OpsCase;
   part_number_links: PartNumberLink;
   staged_uploads: StagedUpload;

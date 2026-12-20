@@ -120,7 +120,7 @@ test.describe.serial("guest checkout", () => {
     await page.context().clearCookies();
     await page.goto(listingPath);
 
-    await page.getByRole("button", { name: /add to cart/i }).first().click();
+    await page.getByRole("button", { name: "Add to cart", exact: true }).first().click();
     await expect(page.getByText(/in cart|added to cart/i).first()).toBeVisible();
   });
 
@@ -170,7 +170,8 @@ test.describe.serial("guest checkout", () => {
       .eq("id", account!.user_id)
       .maybeSingle();
     expect(profile?.username, "a guest account has no handle until onboarding").toBeNull();
-    expect(profile?.display_name).toBe("Guest Buyer");
+    // The delivery name stays with the order (Round 9): the account gets none.
+    expect(profile?.display_name, "a guest account takes no name from its delivery address").toBeNull();
   });
 
   test("a guest checkout on a member's email is refused, not attached", async ({ page }) => {

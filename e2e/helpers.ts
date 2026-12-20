@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * Shared account/listing plumbing for the regression specs, mirroring the
@@ -58,9 +58,11 @@ export async function signUp(page: Page, user: TestUser) {
   await page.waitForURL(/\/onboarding/);
   await page.getByLabel(/handle|username/i).fill(user.username);
   await page.getByLabel(/display name|keeper name/i).fill(user.displayName);
-  // Onboarding's primary is now "Next: add your car"; "Skip — just browsing"
-  // saves the same profile and lands on /home.
-  await page.getByRole("button", { name: /continue|finish|save|let.s go|just browsing/i }).click();
+  // Onboarding is two steps (7.2): the handle, then the car, where "Skip,
+  // just browsing" lands on /home.
+  await page.getByRole("button", { name: "Next: your car" }).click();
+  await page.waitForURL(/\/onboarding\/car/);
+  await page.getByRole("link", { name: "Skip, just browsing" }).click();
   await page.waitForURL(/\/home/);
 }
 
@@ -95,15 +97,18 @@ export async function watchEscapedRedirects(page: Page): Promise<() => Promise<s
     page.evaluate(() => (window as unknown as { __escapedRedirects?: string[] }).__escapedRedirects ?? []);
 }
 
-/** Adds a car through the garage dialog. Leaves the page on the car's edit view. */
-export async function addCar(page: Page, carName: string) {
+/**
+ * Adds a car through the garage dialog. Leaves the page on the car's edit view.
+ * `carTitle` is typed as the make with no year or model, so the car is called
+ * exactly that everywhere — a title a test can find.
+ */
+export async function addCar(page: Page, carTitle: string) {
   await page.goto("/garage");
   await page.getByRole("button", { name: /add a car|add car/i }).first().click();
   const dialog = page.getByRole("dialog");
-  // The picker is the primary flow (0041); tests name their cars, so take the
-  // manual fallback — always visible at the dialog's foot.
-  await dialog.getByRole("button", { name: /enter it manually/i }).last().click();
-  await dialog.getByLabel(/^name/i).first().fill(carName);
+  // Tests need a car they can tell apart, so it is one that isn't listed.
+  await dialog.getByRole("button", { name: "My car isn’t listed" }).click();
+  await dialog.getByLabel("Make", { exact: true }).fill(carTitle);
   await dialog.getByRole("button", { name: /add to garage/i }).click();
   await expect(page).toHaveURL(/\/garage\/[\w-]+\/edit/);
 }
@@ -131,12 +136,27 @@ export async function attachSellPhoto(page: Page) {
 
 /**
  * /sell's commit button. The form renders the same button twice — in its
- * in-flow footer (`.saverow`) and, below 981px, in the pinned MobileActionBar —
+ * in-flow footer (ActionFooter) and, below 981px, in the pinned MobileActionBar —
  * so at phone widths an unscoped /publish/i matches both. Target the in-flow
  * one, which exists at every width.
  */
 export function sellCommitButton(page: Page) {
-  return page.locator(".saverow").getByRole("button", { name: /publish/i });
+  return page.getByTestId("action-footer").getByRole("button", { name: /publish/i });
+}
+
+/**
+ * Picks a choice on the sell form (6.3d: its choices are radio pills, not
+ * selects), by the field's name and the value it posts; with no value, the
+ * first choice (the first category).
+ */
+export async function chooseOnSellForm(page: Page, name: string, value?: string) {
+  const radios = page.locator(`input[type="radio"][name="${name}"]`);
+  await (value === undefined ? radios.first() : page.locator(`input[type="radio"][name="${name}"][value="${value}"]`)).check();
+}
+
+/** Picks the car a part came off on the sell form, by the car's name. */
+export async function chooseSourceCar(page: Page, carName: string) {
+  await page.getByRole("radio", { name: `From my ${carName}`, exact: true }).check();
 }
 
 /**
@@ -150,8 +170,8 @@ export async function publishListing(
     price: string;
     shipping?: string;
     partNumber?: string;
-    /** Full option label, e.g. `Off my sheet — My Car` */
-    sourceCarLabel?: string;
+    /** The source car's name, e.g. `2024 Lotus Emira` (its choice reads "From my …"). */
+    sourceCar?: string;
     /** DRVN Shipping (integrated labels) with a packed size, instead of a flat rate. */
     drvn?: boolean;
     /** Also offer local pickup. */
@@ -160,11 +180,11 @@ export async function publishListing(
 ): Promise<string> {
   await page.goto("/sell");
   await page.getByLabel(/title/i).fill(opts.title);
-  await page.getByLabel(/^category/i).selectOption({ index: 1 });
+  await chooseOnSellForm(page, "category");
   if (opts.partNumber) await page.getByLabel(/part number/i).fill(opts.partNumber);
   await page.getByLabel(/asking price/i).fill(opts.price);
   if (opts.drvn) {
-    await page.getByLabel(/how it ships/i).selectOption("drvn");
+    await chooseOnSellForm(page, "shipping_mode", "drvn");
     await page.getByLabel(/packed weight/i).fill("32");
     await page.getByLabel(/length \(in\)/i).fill("14");
     await page.getByLabel(/width \(in\)/i).fill("10");
@@ -175,9 +195,7 @@ export async function publishListing(
   if (opts.pickup) {
     await page.locator('input[name="allows_collection"]').check();
   }
-  if (opts.sourceCarLabel) {
-    await page.locator('select[name="source_car_id"]').selectOption({ label: opts.sourceCarLabel });
-  }
+  if (opts.sourceCar) await chooseSourceCar(page, opts.sourceCar);
   await attachSellPhoto(page);
   await sellCommitButton(page).click();
   await expect(page).toHaveURL(/\/listings\/[\w-]+/, { timeout: 20_000 });
@@ -229,27 +247,107 @@ export async function cleanupE2eUsers() {
 }
 
 /**
- * Puts one photo on the post open in the Build Story Composer.
- *
- * W-2 (2026-09): every NEW publish needs a photo, so a spec that publishes
- * has to attach one. The insert menu is used rather than the empty-composer
- * starter chips, because by the time a spec has typed a body the chips are
- * gone.
+ * A press on the middle of `target` reaches it: nothing drawn over it takes
+ * the press. A sheet held inside a parent's stacking order once had part
+ * photos and the top bar drawn over its buttons, which a click by role
+ * would not notice.
  */
-export async function addComposerPhoto(page: Page) {
-  await page.getByRole("button", { name: "+ Add something" }).click();
-  // The menu commits on pointerdown (it preventDefaults so the editor keeps
-  // its selection), and a real click lands on the popover instead.
-  await page.getByRole("menuitem", { name: "Photos" }).dispatchEvent("pointerdown");
-  await page.locator('input[type="file"]').last().setInputFiles({
-    name: "update.png",
-    mimeType: "image/png",
-    buffer: Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-      "base64"
-    ),
-  });
-  // The queue uploads before the block holds a URL; the figure stops saying
-  // "Uploading…" when it has one.
-  await expect(page.getByText("Uploading…")).toHaveCount(0, { timeout: 30_000 });
+export async function expectPressReaches(target: Locator, what: string) {
+  await expect
+    .poll(
+      () =>
+        target.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return Boolean(hit && (hit === el || el.contains(hit)));
+        }),
+      { message: `a press on ${what} reaches it` },
+    )
+    .toBe(true);
+}
+
+/**
+ * The top bar is under an open sheet's scrim: a press on it lands on the
+ * sheet. The bar is the page's banner (its <header>, outside the main).
+ */
+export async function expectTopBarCovered(page: Page) {
+  const bar = page.getByRole("banner");
+  await expect(bar, "the page has one top bar").toHaveCount(1);
+  await expect
+    .poll(() =>
+      bar.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return Boolean(hit && !el.contains(hit));
+      }),
+    { message: "the top bar is under the sheet's scrim" })
+    .toBe(true);
+}
+
+
+/**
+ * After a resize, wait until the layout has settled: fonts loaded, two
+ * frames drawn, and the page's width the same twice running. Then the page
+ * must not be wider than the window, and when it is, the message names
+ * what sticks out (so a picture taken straight after a resize can't hide
+ * one that really is too wide, and can't fail for one that was mid-layout).
+ */
+export async function expectSettledWithin(page: Page, width: number, what: string) {
+  const measure = () =>
+    page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+      return document.documentElement.scrollWidth;
+    });
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const now = await measure();
+      const steady = now === last;
+      last = now;
+      return steady;
+    }, { message: `${what}: the layout settles after the resize`, timeout: 10_000 })
+    .toBe(true);
+  if (last <= width) return;
+  const wide = await page.evaluate((w) => {
+    const out: string[] = [];
+    // Measured on the page, not the window: a focused field can leave the
+    // page scrolled sideways. Inside a box that scrolls or clips, nothing
+    // widens the page.
+    const right = (el: Element) => el.getBoundingClientRect().right + window.scrollX;
+    const clipped = (el: Element) => {
+      for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+        if (getComputedStyle(up).overflowX !== "visible") return true;
+      }
+      return false;
+    };
+    for (const el of document.querySelectorAll("body *")) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && right(el) > w + 1 && !(el.parentElement && right(el.parentElement) > w + 1) && !clipped(el)) {
+        const name = el.getAttribute("aria-label") ?? el.getAttribute("data-testid") ?? (el.textContent ?? "").trim().slice(0, 40);
+        out.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} "${name}" (right ${Math.round(right(el))}px, ${Math.round(r.width)}px wide)`);
+      }
+    }
+    return out.slice(0, 8);
+  }, width);
+  expect(last, `${what} is ${last}px wide at ${width}px; what sticks out: ${wide.join("; ") || "no element: a moved or animated one left the page wide"}`).toBeLessThanOrEqual(width);
+}
+
+/**
+ * Waits until Home's page answers a tap itself, in place. Before that its
+ * choices are links and nothing more, and a tap opens the address as a page
+ * (the tests of that, in home-sentence.spec.ts, do not call this). It is for
+ * tests of what only the page's own answer does: the preview, the movements,
+ * the words that change in place, what Back undoes.
+ *
+ * The band's arrow keys work from the same moment, and change nothing.
+ */
+export async function live(page: Page) {
+  const choices = page.getByRole("group", { name: "Whose parts to show" }).getByRole("link");
+  await expect(async () => {
+    await choices.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(choices.nth(1)).toBeFocused({ timeout: 250 });
+  }, "the band answers").toPass({ timeout: 20_000 });
+  await choices.nth(1).blur();
 }

@@ -1,30 +1,43 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
 import { cx } from "@/lib/format";
+import { useHydrated } from "@/lib/hooks/useHydrated";
+import { turnTheme, useNight } from "@/lib/theme-turn";
 import { ButtonLink } from "./button";
+import { Avatar } from "./primitives";
+import { Wordmark } from "./wordmark";
 import { Icon, type IconName } from "./icons";
 import {
   BAR_ROUTES,
   FAMILY_HREFS,
-  isSellingFamily,
   matchesFamily,
   PRIMARY_NAV,
-  PUBLIC_ROUTES,
-  type NavEntry,
+  SELL_HREF,
+  SELL_SIGNUP_HREF,
   type NavRoute,
 } from "./nav-routes";
 import { SuggestingSearchField } from "./search-suggest";
+import { SectionLabel } from "./section-label";
 
 type IconRoute = NavRoute & { icon: IconName };
 
 /** Re-exported so existing call sites keep importing the register from here. */
 export { BAR_ROUTES };
 
-// Icon-only in the bar at every width — the furniture that stays to hand.
+/** The member the frame names: in the phone menu's head and at the rail's foot. */
+export type ShellMember = { name: string; avatarUrl: string | null };
+
+// Icon-only in the top bar at every width: the furniture that stays to hand.
 const UTILITY_ROUTES: IconRoute[] = [
   { href: "/cart", label: "Cart", note: "Parts waiting for checkout", icon: "cart" },
   { href: "/notifications", label: "Notifications", note: "Offers, sales and activity", icon: "bell" },
@@ -33,22 +46,93 @@ const UTILITY_ROUTES: IconRoute[] = [
 
 const GUEST_UTILITY_ROUTES = UTILITY_ROUTES.filter((route) => route.href === "/cart");
 
-/** Theme — an icon switch, not a labelled control. */
-function ThemeToggle({ night, toggle }: { night: boolean; toggle: () => void }) {
+/** Where every search field sends you, and what suggests under it (PRD
+ *  2026-12 N-2): one search, and it finds parts. */
+const SEARCH_ACTION = "/marketplace";
+const SEARCH_LABEL = "Search parts";
+const SEARCH_ENDPOINT = "/api/search/suggest";
+const SEARCH_ID = "topbar-search";
+
+const onMarketplace = (pathname: string) => pathname === SEARCH_ACTION || pathname.startsWith(`${SEARCH_ACTION}/`);
+
+/** The search form as it is on every page but the Marketplace: no reading of
+ *  the address, so it is in the first HTML of a prerendered page and what a
+ *  visitor types before the page's code arrives is kept. */
+function SearchForm({ className, action = SEARCH_ACTION }: { className: string; action?: string }) {
   return (
-    <button
-      type="button"
-      className="bar__link bar__link--ico bar__theme"
-      onClick={toggle}
-      aria-pressed={night}
-      aria-label={night ? "Switch to light theme" : "Switch to dark theme"}
-      title={night ? "Dark theme" : "Light theme"}
-    >
-      <Icon name={night ? "moon" : "sun"} className="h-4 w-4" />
-    </button>
+    <form action={action} role="search" className={className} id={SEARCH_ID}>
+      <SuggestingSearchField label={SEARCH_LABEL} placeholder={SEARCH_LABEL} endpoint={SEARCH_ENDPOINT} />
+    </form>
   );
 }
 
+/** On the Marketplace the bar is that page's search (N-2, M-1): it shows the
+ *  words being searched, and a new search keeps the category you are in and
+ *  the car and filters already chosen, exactly as the page's own field does.
+ *  `page` is not carried: a new search starts at page one. Keyed on the
+ *  words, so clearing the search on the page clears this field too. */
+function MarketplaceSearchForm({ className, pathname }: { className: string; pathname: string }) {
+  const params = useSearchParams();
+  const q = params.get("q") ?? "";
+  const carried = [...params.entries()].filter(([key, value]) => key !== "q" && key !== "page" && value);
+  return (
+    <form action={pathname} role="search" className={className} id={SEARCH_ID}>
+      {carried.map(([key, value], index) => (
+        <input key={`${key}:${index}`} type="hidden" name={key} value={value} />
+      ))}
+      <SuggestingSearchField
+        key={q}
+        label={SEARCH_LABEL}
+        placeholder={SEARCH_LABEL}
+        defaultValue={q}
+        endpoint={SEARCH_ENDPOINT}
+        clear={q ? "search" : "text"}
+      />
+    </form>
+  );
+}
+
+/** How far a drag has pulled the phone menu back (`dx`, 0 to minus its
+ *  width), or `null` when no drag is under way. On the root, so the menu,
+ *  the page it pushed and the dimming all read it (02-shell.css). */
+function setDrawerPull(dx: number | null, w = 1) {
+  const root = document.documentElement;
+  if (dx === null) {
+    root.classList.remove("drawer-drag");
+    root.style.removeProperty("--drawer-pull");
+    root.style.removeProperty("--drawer-k");
+    return;
+  }
+  root.classList.add("drawer-drag");
+  root.style.setProperty("--drawer-pull", `${dx}px`);
+  root.style.setProperty("--drawer-k", String(1 + dx / w));
+}
+
+/** The bar's one search field. Reading the address suspends on a prerendered
+ *  page, so only the Marketplace's own pages do it, inside a boundary whose
+ *  fallback is the plain form. */
+function BarSearch({ className, pathname }: { className: string; pathname: string }) {
+  if (!onMarketplace(pathname)) return <SearchForm className={className} />;
+  return (
+    <Suspense fallback={<SearchForm className={className} action={pathname} />}>
+      <MarketplaceSearchForm className={className} pathname={pathname} />
+    </Suspense>
+  );
+}
+
+/**
+ * The top bar (PRD 2026-12 N-2, DESIGN.md "Layout": 64px, 56 on a phone).
+ *
+ * Signed in on a wide screen the side menu carries the wordmark, so the bar
+ * is the one search and the furniture: cart, notifications, saved, theme.
+ * Signed out it is the public header: the wordmark alone (F-2), the search,
+ * Marketplace and Sell, the theme, the cart, Sign in and Join DRVN.
+ *
+ * On a phone (900px and down) the bar is the wordmark and icons. The search
+ * is a button that opens the same field over the bar; a page that draws its
+ * own search (the Marketplace, Home) has no button, so a page never shows
+ * two. The menu button opens the phone menu, a drawer from the left.
+ */
 export function LivesheetBar({
   initialNight = false,
   signedIn = true,
@@ -56,21 +140,33 @@ export function LivesheetBar({
   unreadCount = 0,
   offersCount = 0,
   messagesCount = 0,
+  me = null,
 }: {
   initialNight?: boolean;
   signedIn?: boolean;
   /** Rendered as a badge so a filled cart is visible from anywhere. */
   cartCount?: number;
   unreadCount?: number;
-  /** Offers waiting on this user — badges the Offers row in the index. */
+  /** Offers waiting on this user: on the Selling rows in the phone menu. */
   offersCount?: number;
-  /** Unread conversations — badges the Messages row in the index (N-5). */
+  /** Unread conversations: on the Messages row in the phone menu (N-5). */
   messagesCount?: number;
+  /** Who is signed in, for the phone menu's head. */
+  me?: ShellMember | null;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const indexBtnRef = useRef<HTMLButtonElement>(null);
+  // The menu button does nothing until the page is live: it says so, so a
+  // press is not lost without a word (round 9).
+  const live = useHydrated();
+  const [searching, setSearching] = useState(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const searchBtnRef = useRef<HTMLButtonElement>(null);
+  // Where a drag began, how far it has pulled (dx), and how fast it was
+  // last moving (v, px per ms; negative is back towards the edge).
+  const drag = useRef<{ x: number; y: number; t: number; on: boolean; dx: number; v: number; w: number } | null>(null);
+  const eatClick = useRef(false);
   const FOCUSABLE_SEL =
     'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -78,20 +174,10 @@ export function LivesheetBar({
   // <html> from the cookie before first paint, independently of whatever
   // `initialNight` this layout passed in (some layouts, like (legal), pass
   // none at all so they can stay static). useSyncExternalStore reads the DOM
-  // truth after hydration (server snapshot = initialNight during SSR), and
-  // `bumpTheme` re-notifies subscribers when the toggle rewrites the DOM.
-  const themeListeners = useRef(new Set<() => void>());
-  const subscribeTheme = useCallback((cb: () => void) => {
-    const listeners = themeListeners.current;
-    listeners.add(cb);
-    return () => listeners.delete(cb);
-  }, []);
-  const night = useSyncExternalStore(
-    subscribeTheme,
-    () => document.documentElement.dataset.theme === "dark",
-    () => initialNight
-  );
-  const bumpTheme = () => themeListeners.current.forEach((cb) => cb());
+  // truth after hydration (server snapshot = initialNight during SSR); every
+  // theme switch on the page shares one store (lib/theme-turn), so the bar's,
+  // the menu's and Settings' never disagree.
+  const night = useNight(initialNight);
 
   const isActive = (href: string) => {
     // Family members overlap on prefix (/listings vs /listings/<id>), so they
@@ -101,33 +187,50 @@ export function LivesheetBar({
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  const toggleTheme = () => {
-    const next = document.documentElement.dataset.theme === "dark" ? "day" : "night";
-    if (next === "night") {
-      document.documentElement.dataset.theme = "dark";
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
-    document.cookie = `ls-theme=${next}; path=/; max-age=31536000; SameSite=Lax`;
-    bumpTheme();
-  };
+  // The red line crosses with the other theme behind it (lib/theme-turn).
+  const toggleTheme = () => turnTheme();
 
-  // Close the index on navigation — the sheet you asked for is now underneath
-  // it. Adjusted during render (React's reset-on-change pattern) rather than in
-  // an effect, so it never costs an extra paint with the menu still open.
+  // Close the menu and the phone search on navigation: the page you asked for
+  // is now underneath. Adjusted during render (React's reset-on-change
+  // pattern) rather than in an effect, so it never costs an extra paint.
   const [lastPath, setLastPath] = useState(pathname);
   if (pathname !== lastPath) {
     setLastPath(pathname);
     setOpen(false);
+    setSearching(false);
   }
 
-  // Escape closes; the page behind must not scroll while the index is over
-  // it; Tab is trapped inside the panel so it doesn't leak focus to the inert
-  // page underneath; closing restores focus to the button that opened it.
+  // The phone search: opening it puts the caret in the field; Escape or
+  // Close closes it and gives focus back to the button. The button is hidden
+  // while the search is open, so focus goes back once it is shown again,
+  // after the close has been drawn, never before (round 9).
+  const giveBackSearch = useRef(false);
+  const closeSearch = () => {
+    giveBackSearch.current = true;
+    setSearching(false);
+  };
+  useEffect(() => {
+    if (searching || !giveBackSearch.current) return;
+    giveBackSearch.current = false;
+    searchBtnRef.current?.focus();
+  }, [searching]);
+  useEffect(() => {
+    if (!searching) return;
+    document.querySelector<HTMLInputElement>(`#${SEARCH_ID} input:not([type="hidden"])`)?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      closeSearch();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [searching]);
+
+  // Escape closes the menu; the page behind must not scroll while it is
+  // over it; Tab is kept inside it; closing gives focus back to the button.
   useEffect(() => {
     if (!open) return;
 
-    const restoreTo = indexBtnRef.current;
+    const restoreTo = menuBtnRef.current;
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -135,10 +238,10 @@ export function LivesheetBar({
         setOpen(false);
         return;
       }
-      if (e.key !== "Tab" || !panelRef.current) return;
+      if (e.key !== "Tab" || !drawerRef.current) return;
 
       const focusable = Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SEL)
+        drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SEL)
       ).filter((el) => el.offsetParent !== null);
       if (!focusable.length) return;
 
@@ -156,276 +259,306 @@ export function LivesheetBar({
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    panelRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
+    drawerRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
 
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
+      drag.current = null;
+      setDrawerPull(null);
       restoreTo?.focus();
     };
   }, [open]);
 
-  // The index carries whatever the current surface doesn't already show. The
-  // Marketplace family appears as a heading with its four children directly
-  // beneath — Index → Orders is one tap, never Index → Marketplace → Orders.
-  const indexEntries: NavEntry[] = signedIn
-    ? [...PRIMARY_NAV, ...UTILITY_ROUTES.map((route) => ({ kind: "route" as const, ...route }))]
-    : [
-        ...PUBLIC_ROUTES.map((route) => ({ kind: "route" as const, ...route })),
-        ...GUEST_UTILITY_ROUTES.map((route) => ({ kind: "route" as const, ...route })),
-        {
-          kind: "route" as const,
-          href: "/login",
-          label: "Sign in",
-          note: "Back to your garage and listings",
-          icon: "user" as const,
-        },
-      ];
-  const familyHere = isSellingFamily(pathname);
-  const indexRouteCount = indexEntries.filter((e) => e.kind === "route").length;
+  // A drag to the left closes the menu (glasshouse.js, "drag to the left to
+  // close"): the menu and the page it pushed follow the finger; past a third
+  // of the way, or with a flick, it closes, otherwise it springs back. Only
+  // a sideways drag counts, so the menu still scrolls up and down (the
+  // drawer is `touch-action: pan-y`, and a scroll cancels the pointer).
+  const onDrawerPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!open || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const w = drawerRef.current?.getBoundingClientRect().width || 1;
+    drag.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, on: false, dx: 0, v: 0, w };
+  };
+  const onDrawerPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (!d.on) {
+      // Up or down first: a scroll, never a drag.
+      if (Math.abs(dy) >= 8 && Math.abs(dy) > Math.abs(dx)) {
+        drag.current = null;
+        return;
+      }
+      if (Math.abs(dx) < 8) return;
+      d.on = true;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    }
+    const next = Math.max(-d.w, Math.min(0, dx));
+    // Speed from the last move, so a finger that rested before flicking
+    // still flicks.
+    const dt = e.timeStamp - d.t;
+    if (dt > 0) d.v = (next - d.dx) / dt;
+    d.t = e.timeStamp;
+    d.dx = next;
+    setDrawerPull(d.dx, d.w);
+  };
+  const onDrawerPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.on) return;
+    // A flick: back towards the edge, faster than 300px a second, and lifted
+    // within a moment of the last move.
+    const flick = e.type === "pointerup" && d.dx < -24 && d.v < -0.3 && e.timeStamp - d.t < 100;
+    // A drag is not a press on whatever lies under the finger.
+    eatClick.current = true;
+    setTimeout(() => {
+      eatClick.current = false;
+    }, 0);
+    setDrawerPull(null);
+    if (d.dx < -d.w / 3 || flick) setOpen(false);
+  };
+
+  const utilities = signedIn ? UTILITY_ROUTES : GUEST_UTILITY_ROUTES;
+  const sellHref = signedIn ? SELL_HREF : SELL_SIGNUP_HREF;
+  const closed = open ? undefined : -1;
 
   return (
     <>
-      <header className="bar">
-        <div className="bar__inner">
-          <Link className="bar__logo" href={signedIn ? "/home" : "/"} aria-label="DRVN home">
-            DRVN<em>.</em> <span className="microlabel">Builds and parts</span>
+      <header className={cx("topbar", searching && "is-searching")} data-signed-in={signedIn ? "true" : "false"}>
+        <div className="topbar__in">
+          <Link className="bar__logo topbar__brand" href={signedIn ? "/home" : "/"} aria-label="DRVN home">
+            <Wordmark />
           </Link>
 
-          {/* N-2: one search field on every page, not just Explore — the bar
-              is the same everywhere, including Explore and the Marketplace,
-              which also carry their own scoped search below it. It submits
-              to /explore, the federated view, so searching from the bar
-              never makes you choose a scope first. */}
-          <form action="/explore" role="search" className="bar__search">
-            <SuggestingSearchField
-              label="Search DRVN"
-              placeholder="Search DRVN"
-              endpoint="/api/explore/suggest"
-            />
-          </form>
+          {/* N-2: one search, and it finds parts. Wide screens show the
+              field; a phone opens it from the button below. */}
+          <BarSearch className="topbar__search" pathname={pathname} />
 
-          <nav className="bar__nav" aria-label="Primary">
-            {/* Signed-out visitors keep text links; signed-in navigation is the rail. */}
-            {!signedIn &&
-              PUBLIC_ROUTES.map((route) => (
+          {!signedIn && (
+            <nav className="topbar__links" aria-label="Primary">
+              <Link
+                href="/marketplace"
+                className={cx("topbar__link", isActive("/marketplace") && "is-here")}
+                aria-current={isActive("/marketplace") ? "page" : undefined}
+              >
+                Marketplace
+              </Link>
+              <Link href={sellHref} className="topbar__link">
+                Sell
+              </Link>
+            </nav>
+          )}
+
+          <div className="topbar__acts">
+            <button
+              ref={searchBtnRef}
+              type="button"
+              className="topbar__ico topbar__searchbtn"
+              onClick={() => setSearching(true)}
+              aria-expanded={searching}
+              aria-controls={SEARCH_ID}
+              aria-label={SEARCH_LABEL}
+            >
+              <Icon name="search" className="h-6 w-6" />
+            </button>
+            {/* Guests can fill a cart and check out, so the cart is theirs
+                too; notifications and saved need an account. */}
+            {utilities.map((route) => {
+              const badge = route.href === "/cart" ? cartCount : route.href === "/notifications" ? unreadCount : 0;
+              return (
                 <Link
                   key={route.href}
                   href={route.href}
-                  className={cx("bar__link", "bar__link--text", isActive(route.href) && "is-active")}
-                  aria-current={isActive(route.href) ? "page" : undefined}
+                  className={cx("topbar__ico", isActive(route.href) && "is-here")}
+                  aria-label={badge > 0 ? `${route.label} (${badge})` : route.label}
+                  title={route.label}
                 >
-                  {route.label}
+                  <Icon name={route.icon} className="h-6 w-6" />
+                  {badge > 0 && (
+                    <span className="topbar__count" aria-hidden="true">
+                      {badge > 9 ? "9+" : badge}
+                    </span>
+                  )}
                 </Link>
-              ))}
-
-            {/* N-3. A Post button, not a create menu: there are two things
-                to make and one of them ("List a part") already lives in the
-                rail, so a menu would be a menu of one. */}
-            {signedIn && (
-              /* It opens the quick post, which lives on Home (H-3). */
-              <ButtonLink href="/home#quick-post" variant="live" className="bar__post">
-                Post
-              </ButtonLink>
-            )}
-
-            {/* Guests can fill a cart and check out, so the cart is theirs
-                too; notifications and saved need an account. */}
-            {(signedIn ? UTILITY_ROUTES : GUEST_UTILITY_ROUTES).map((route) => {
-                const badge =
-                  route.href === "/cart"
-                    ? cartCount
-                    : route.href === "/notifications"
-                      ? unreadCount
-                      : 0;
-                return (
-                  <Link
-                    key={route.href}
-                    href={route.href}
-                    className={cx(
-                      "bar__link",
-                      "bar__link--ico",
-                      isActive(route.href) && "is-active",
-                    )}
-                    aria-label={badge > 0 ? `${route.label} (${badge})` : route.label}
-                    title={route.label}
-                  >
-                    <Icon name={route.icon} className="h-4 w-4" />
-                    {badge > 0 && (
-                      <span className="barbadge" aria-hidden="true">
-                        {badge > 9 ? "9+" : badge}
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
-
-            <ThemeToggle night={night} toggle={toggleTheme} />
-
+              );
+            })}
+            <button
+              type="button"
+              className="topbar__ico topbar__theme"
+              onClick={toggleTheme}
+              aria-pressed={night}
+              aria-label={night ? "Switch to light theme" : "Switch to dark theme"}
+              title={night ? "Dark theme" : "Light theme"}
+            >
+              <Icon name={night ? "sun" : "moon"} className="h-6 w-6" />
+            </button>
             {!signedIn && (
               <>
-                <Link
-                  href="/login"
-                  className={cx("bar__link", "bar__link--text", isActive("/login") && "is-active")}
-                >
+                <Link href="/login" className={cx("topbar__link topbar__signin", isActive("/login") && "is-here")}>
                   Sign in
                 </Link>
-                <Link href="/signup" className="btn btn--live bar__cta">
-                  Join DRVN
-                </Link>
+                {/* Grey here: the page under it has its own black button.
+                    Not on /signup itself, whose form is the join (7.2). */}
+                {!isActive("/signup") && (
+                  <ButtonLink href="/signup" className="topbar__join">
+                    Join DRVN
+                  </ButtonLink>
+                )}
               </>
             )}
-          </nav>
+            <button
+              ref={menuBtnRef}
+              type="button"
+              className={cx("topbar__ico topbar__menubtn", open && "is-open")}
+              onClick={() => setOpen((o) => !o)}
+              aria-disabled={live ? undefined : true}
+              aria-expanded={open}
+              aria-controls="phone-menu"
+              aria-haspopup="dialog"
+              aria-label={open ? "Close the menu" : "Open the menu"}
+            >
+              <Icon name="menu" className="h-6 w-6" />
+            </button>
+          </div>
 
           <button
-            ref={indexBtnRef}
             type="button"
-            className={cx("indexbtn", open && "is-open")}
-            onClick={() => setOpen((o) => !o)}
-            aria-expanded={open}
-            aria-controls="sheet-index"
-            aria-haspopup="dialog"
-            aria-label={open ? "Close the index" : "Open the index"}
-            style={{ minHeight: 40, minWidth: 40 }}
+            className="topbar__ico topbar__searchclose"
+            onClick={closeSearch}
+            aria-label="Close search"
           >
-            <span className="indexbtn__rules" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-            <span className="indexbtn__label">{open ? "Close" : "Index"}</span>
+            <Icon name="close" className="h-6 w-6" />
           </button>
         </div>
       </header>
 
-      {/* THE INDEX — a second sheet unrolled over the page */}
-      <div className={cx("indexwrap", open && "is-open")} id="sheet-index" aria-hidden={!open}>
+      {/* The phone menu: a drawer from the left that pushes the page aside
+          and dims it. A press on the page, Escape, a drag to the left or a
+          new page closes it. */}
+      <div
+        className={cx("navdrawer", open && "is-open")}
+        aria-hidden={!open}
+        inert={!open}
+        onPointerDown={onDrawerPointerDown}
+        onPointerMove={onDrawerPointerMove}
+        onPointerUp={onDrawerPointerEnd}
+        onPointerCancel={onDrawerPointerEnd}
+        onClickCapture={(e) => {
+          if (!eatClick.current) return;
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        onDragStart={(e) => e.preventDefault()}
+      >
+        <div className="navdrawer__scrim" onClick={() => setOpen(false)} />
         <div
-          className="indexsheet"
-          ref={panelRef}
+          className="navdrawer__panel"
+          id="phone-menu"
+          ref={drawerRef}
           role="dialog"
           aria-modal="true"
-          aria-label="Navigation index"
+          aria-label="Menu"
         >
-          <div className="wrap">
-            <div className="index__head">
-              <span className="microlabel">Menu</span>
-              {/* A section count is furniture to a visitor with three rows. */}
-              {signedIn && <span className="microlabel">{indexRouteCount} sections</span>}
-            </div>
-            <div className="dimline-h" aria-hidden="true" />
+          {/* One row at the top: who you are (or the DRVN mark), then the
+              menu's own way out. Close is for a touch screen reader that
+              can't reach the bar's button behind the menu; closing gives
+              focus back to that button (the effect above). */}
+          <div className="navdrawer__head">
+            {signedIn && me ? (
+              <Link href="/profile" className="navdrawer__me" tabIndex={closed} prefetch={open ? null : false}>
+                <Avatar size="sm" src={me.avatarUrl} name={me.name} />
+                <b>{me.name}</b>
+              </Link>
+            ) : (
+              <Link href={signedIn ? "/home" : "/"} className="bar__logo navdrawer__brand" tabIndex={closed}>
+                <Wordmark />
+              </Link>
+            )}
+            <button type="button" className="topbar__ico navdrawer__ico" onClick={() => setOpen(false)} aria-label="Close the menu" tabIndex={closed}>
+              <Icon name="close" className="h-6 w-6" />
+            </button>
+          </div>
 
-            {/* N-2 at compact widths: the bar has no room for the search
-                field there, so it leads the menu instead of disappearing.
-                It's a phone's only global search outside Explore, and the
-                panel is full width, so it suggests exactly like the bar's;
-                it submits to the same federated /explore. */}
-            {/* Mounted only while the menu is open: the closed panel stays in
-                the document, and a field in it would still take a Tab stop. */}
-            {open && (
-              <form action="/explore" role="search" className="index__search">
-                <SuggestingSearchField
-                  label="Search DRVN"
-                  placeholder="Search builds, parts, people"
-                  endpoint="/api/explore/suggest"
-                />
+          {!signedIn && (
+            <div className="navdrawer__acts">
+              <ButtonLink href="/signup" variant="live" tabIndex={closed}>
+                Join DRVN
+              </ButtonLink>
+              <ButtonLink href={SELL_SIGNUP_HREF} tabIndex={closed}>
+                Sell my parts
+              </ButtonLink>
+            </div>
+          )}
+
+          <nav className="navdrawer__list" aria-label="All sections">
+            {(signedIn
+              ? PRIMARY_NAV.flatMap((entry) => (entry.kind === "route" ? [entry] : []))
+              : [
+                  { kind: "route" as const, href: "/marketplace", label: "Marketplace", note: "", icon: "market" as const },
+                  { kind: "route" as const, href: "/cart", label: "Cart", note: "", icon: "cart" as const },
+                  { kind: "route" as const, href: "/login", label: "Sign in", note: "", icon: "user" as const },
+                ]
+            ).map((entry) => {
+              const here = isActive(entry.href);
+              const child = "child" in entry && entry.child && entry.href !== "/selling";
+              const badge = entry.href === "/offers" ? offersCount : entry.href === "/messages" ? messagesCount : 0;
+              return (
+                <Link
+                  key={entry.href}
+                  href={entry.href}
+                  className={cx("navrow", child && "navrow--child", here && "is-here")}
+                  aria-current={here ? "page" : undefined}
+                  aria-label={
+                    badge > 0
+                      ? entry.href === "/messages"
+                        ? `${entry.label}, ${badge} conversation${badge === 1 ? "" : "s"} with unread messages`
+                        : `${entry.label}, ${badge} needing your attention`
+                      : undefined
+                  }
+                  tabIndex={closed}
+                  // The closed menu stays in the document, so its rows would
+                  // be prefetched on every page view; they prefetch once open.
+                  prefetch={open ? null : false}
+                >
+                  {!child && <Icon name={entry.icon} className="navrow__ico" />}
+                  <span className="navrow__label">{entry.label}</span>
+                  {badge > 0 && (
+                    <span className="navrow__count" aria-hidden="true">
+                      {badge > 9 ? "9+" : badge}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* The foot never scrolls (the list above it does), so the theme,
+              and Sign out when signed in, are always on screen. The moon is
+              the members' only theme control (DESIGN.md), the same button as
+              the bar's on a desktop. List a part is in the bar at the bottom,
+              so it is not here. */}
+          <div className="navdrawer__foot">
+            {signedIn && (
+              <form action="/logout" method="post">
+                {/* Settings says the same words. */}
+                <button type="submit" className="navrow navrow--quiet" tabIndex={closed}>
+                  <span className="navrow__label">Sign out</span>
+                </button>
               </form>
             )}
-
-            {/* N-3 at compact widths: the bar has no room for the Post button
-                there, so it leads the menu instead of disappearing. */}
-            {signedIn && (
-              <ButtonLink
-                href="/home#quick-post"
-                variant="live"
-                className="index__post"
-                tabIndex={open ? undefined : -1}
-                onClick={() => setOpen(false)}
-              >
-                Post
-              </ButtonLink>
-            )}
-
-            <nav className="index__rows" aria-label="All sections">
-              {indexEntries.map((entry, i) => {
-                if (entry.kind === "group") {
-                  return (
-                    <p
-                      key={`group-${entry.label}`}
-                      className={cx("indexgroup", familyHere && "is-family")}
-                      style={{ ["--i" as string]: i }}
-                    >
-                      <span className="indexgroup__label">{entry.label}</span>
-                      <span className="indexgroup__note">{entry.note}</span>
-                    </p>
-                  );
-                }
-
-                const here = isActive(entry.href);
-                const badge =
-                  entry.href === "/offers"
-                    ? offersCount
-                    : entry.href === "/messages"
-                      ? messagesCount
-                      : 0;
-                return (
-                  <Link
-                    key={entry.href}
-                    href={entry.href}
-                    className={cx("indexrow", entry.child && "indexrow--child", here && "is-here")}
-                    style={{ ["--i" as string]: i }}
-                    aria-current={here ? "page" : undefined}
-                    tabIndex={open ? undefined : -1}
-                    // The closed index still sits in the DOM, so every row was
-                    // viewport-prefetched on every page view, doubling what the
-                    // rail already prefetches. Rows prefetch once it is open.
-                    prefetch={open ? null : false}
-                  >
-                    <span className="indexrow__ico" aria-hidden="true">
-                      <Icon name={entry.icon} className="h-4 w-4" />
-                    </span>
-                    <span className="indexrow__label">{entry.label}</span>
-                    <span className="indexrow__note">{entry.note}</span>
-                    {here ? (
-                      <span className="indexrow__end chip chip--live">Here</span>
-                    ) : (
-                      badge > 0 && (
-                        <span
-                          className="indexrow__end chip chip--live"
-                          aria-label={`${badge} needing your attention`}
-                        >
-                          {badge > 9 ? "9+" : badge}
-                        </span>
-                      )
-                    )}
-                  </Link>
-                );
-              })}
-            </nav>
-
-            <div className="index__foot">
-              <button
-                type="button"
-                className="indexlight"
-                onClick={toggleTheme}
-                aria-pressed={night}
-                tabIndex={open ? undefined : -1}
-              >
-                <Icon name={night ? "moon" : "sun"} className="h-4 w-4" />
-                Theme <b>{night ? "Dark" : "Light"}</b>
-              </button>
-              {/* Signing out used to live only at the bottom of Settings. */}
-              {signedIn && (
-                <form action="/logout" method="post">
-                  <button type="submit" className="indexlight" tabIndex={open ? undefined : -1}>
-                    Log out
-                  </button>
-                </form>
-              )}
-              <Link href={signedIn ? "/sell" : "/signup"} className="btn btn--live" tabIndex={open ? undefined : -1}>
-                {signedIn ? "List a part" : "Join DRVN"}
-              </Link>
-            </div>
+            <button
+              type="button"
+              className="topbar__ico navdrawer__ico"
+              onClick={toggleTheme}
+              aria-pressed={night}
+              aria-label={night ? "Switch to light theme" : "Switch to dark theme"}
+              title={night ? "Dark theme" : "Light theme"}
+              tabIndex={closed}
+            >
+              <Icon name={night ? "sun" : "moon"} className="h-6 w-6" />
+            </button>
           </div>
         </div>
       </div>
@@ -433,18 +566,56 @@ export function LivesheetBar({
   );
 }
 
-/** Livesheet page footer — mono microlabels on a mid rule. */
+/** One column of a site footer: a grey label over its links. */
+export type FootColumn = { label: string; links: { href: string; label: string }[] };
+
+/**
+ * The footer under a page: DRVN, and the links that page needs.
+ *
+ * With `columns` it is the site's footer (the front door, the legal pages):
+ * the columns of links side by side (two across on a phone), then `left`
+ * and `right` on the ruled line under them. On a phone each link is a full
+ * touch target tall. A link goes only to a page that exists.
+ */
 export function Foot({
   left,
   right,
+  columns,
 }: {
   left: string;
   right?: React.ReactNode;
+  columns?: FootColumn[];
 }) {
+  if (columns?.length) {
+    return (
+      <footer className="foot foot--columns">
+        <nav className="foot__cols" aria-label="Site">
+          {columns.map((column) => (
+            <div key={column.label} className="foot__col">
+              <SectionLabel as="p">{column.label}</SectionLabel>
+              <ul className="foot__links">
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href} className="foot__link" prefetch={false}>
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <div className="foot__base">
+          <SectionLabel>{left}</SectionLabel>
+          {right ? <SectionLabel>{right}</SectionLabel> : null}
+        </div>
+      </footer>
+    );
+  }
   return (
     <footer className="foot">
-      <span className="microlabel">{left}</span>
-      {right ? <span className="microlabel">{right}</span> : null}
+      <SectionLabel>{left}</SectionLabel>
+      {right ? <SectionLabel>{right}</SectionLabel> : null}
     </footer>
   );
 }

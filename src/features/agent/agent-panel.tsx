@@ -1,10 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { unstable_rethrow, usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { Badge, ButtonLink, SidePanel, SkeletonRows, useSidePanel } from "@/components/ui";
+import {
+  Badge,
+  ButtonLink,
+  FieldHint,
+  SidePanel,
+  SkeletonRows,
+  TextLink,
+  useSidePanel,
+} from "@/components/ui";
 
 import { AgentChat } from "./agent-chat";
 import { AGENT_CHAT_CLEARED, AGENT_MODE_SAVED, useAgentEvent } from "./chat-events";
@@ -16,8 +23,8 @@ export type AgentAboutRef = { kind: "listing" | "car"; id: string };
 
 /**
  * The agent beside the page on desktop (A3c design 02): the same thread as
- * /agent in a non-modal SidePanel, opened from the rail's Agent row or an
- * object's "Ask your agent". It loads when first opened and keeps its place
+ * /agent in a non-modal SidePanel, opened from the Selling page ("Your
+ * agent", PRD 2026-12 AG-8) or an object's "Ask your agent". It loads when first opened and keeps its place
  * while closed. Rendered by the layouts only when the chat step is open.
  */
 export function AgentPanel() {
@@ -99,15 +106,15 @@ export function PanelThread({ aboutRef }: { aboutRef: AgentAboutRef | null }) {
 
   if (disabled) {
     return (
-      <p className="field__hint mt-4">
+      <FieldHint className="mt-4">
         {disabled}{" "}
-        <Link href="/settings#agent" className="jumplink">
+        <TextLink href="/settings/agent">
           Change it →
-        </Link>
-      </p>
+        </TextLink>
+      </FieldHint>
     );
   }
-  if (failed) return <p className="field__hint mt-4">Couldn&apos;t open your agent here. Try the full page.</p>;
+  if (failed) return <FieldHint className="mt-4">Couldn&apos;t open your agent here. Try the full page.</FieldHint>;
   if (!messages) return <SkeletonRows rows={3} />;
   return <AgentChat initial={messages} about={about} jobs={jobs} userId={userId} />;
 }

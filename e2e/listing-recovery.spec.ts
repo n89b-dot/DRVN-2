@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
 import { cleanupFixtureUser, fixtureAdmin } from "./fixtures";
-import { attachSellPhoto } from "./helpers";
+import { attachSellPhoto, chooseOnSellForm } from "./helpers";
 
 test("listing create, publish and delete retries converge after committed responses are lost", async ({ page }) => {
   test.skip(
@@ -52,7 +52,7 @@ test("listing create, publish and delete retries converge after committed respon
     await page.waitForURL(/\/home/);
     await page.goto("/sell");
     await page.getByLabel("Title").fill(title);
-    await page.getByLabel("Category", { exact: true }).selectOption("performance");
+    await chooseOnSellForm(page, "category", "performance");
     await page.getByLabel("Asking price").fill("125.00");
     // Publishing the draft later needs a photo (setListingStatus applies
     // createListing's rule). Uploaded before the response-loss route below.
@@ -95,16 +95,19 @@ test("listing create, publish and delete retries converge after committed respon
     expect(created.data[0].status).toBe("draft");
 
     await page.goto("/listings");
-    // Lifecycle actions live in the listing's disclosed detail row
-    // (tr.ledger__detail#offers-<id>), not the summary row. Opening is
-    // idempotent, so it also re-resolves the row after a refresh.
-    const detail = page.locator(`#offers-${created.data[0].id}`);
-    const openDetail = async () => {
-      const toggle = page.locator("tr.ledger__row").filter({ hasText: title }).locator(".ledger__toggle");
-      if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
-      await expect(detail).toBeVisible();
+    // Lifecycle actions live in the row's round More (7.2b); each choice
+    // closes it, so each step opens it again, which also re-resolves the
+    // row after a refresh.
+    const choose = async (action: string) => {
+      await page.getByRole("button", { name: `More for ${title}` }).click();
+      await page.getByRole("menu", { name: `More for ${title}` }).getByRole("menuitem", { name: new RegExp(`^${action}`) }).click();
     };
-    await openDetail();
+    const offers = async (action: string) => {
+      await page.getByRole("button", { name: `More for ${title}` }).click();
+      const item = page.getByRole("menu", { name: `More for ${title}` }).getByRole("menuitem", { name: new RegExp(`^${action}`) });
+      await expect(item).toBeVisible();
+      await page.keyboard.press("Escape");
+    };
     let loseStatus = true;
     await page.route("**/listings*", async (route) => {
       if (
@@ -118,34 +121,33 @@ test("listing create, publish and delete retries converge after committed respon
       }
       return route.continue();
     });
-    await detail.getByRole("button", { name: /^\[?\s*Publish\s*\]?$/ }).click();
+    await choose("Publish");
     await expect.poll(async () => {
       const result = await admin.from("listings").select("status").eq("id", created.data[0].id).single();
       if (result.error) throw result.error;
       return result.data.status;
     }).toBe("active");
-    await expect(detail.getByRole("button", { name: /^\[?\s*Publish\s*\]?$/ })).toBeEnabled();
-    await detail.getByRole("button", { name: /^\[?\s*Publish\s*\]?$/ }).click();
-    await openDetail();
-    await expect(detail.getByRole("button", { name: /^\[?\s*Pause\s*\]?$/ })).toBeVisible();
+    // The lost answer is said; the row still offers what it offered, and the
+    // replay converges.
+    await choose("Publish");
+    await page.reload();
+    await offers("Pause");
 
     // Pause and reactivation are desired-state writes. Losing each committed
     // response leaves the control retryable, and the replay converges.
     loseStatus = true;
-    await detail.getByRole("button", { name: /^\[?\s*Pause\s*\]?$/ }).click();
+    await choose("Pause");
     await expect.poll(async () => (await admin.from("listings").select("status").eq("id", created.data[0].id).single()).data?.status).toBe("paused");
-    await expect(detail.getByRole("button", { name: /^\[?\s*Pause\s*\]?$/ })).toBeEnabled();
-    await detail.getByRole("button", { name: /^\[?\s*Pause\s*\]?$/ }).click();
-    await openDetail();
-    await expect(detail.getByRole("button", { name: /^\[?\s*Relist\s*\]?$/ })).toBeVisible();
+    await choose("Pause");
+    await page.reload();
+    await offers("Relist");
 
     loseStatus = true;
-    await detail.getByRole("button", { name: /^\[?\s*Relist\s*\]?$/ }).click();
+    await choose("Relist");
     await expect.poll(async () => (await admin.from("listings").select("status").eq("id", created.data[0].id).single()).data?.status).toBe("active");
-    await expect(detail.getByRole("button", { name: /^\[?\s*Relist\s*\]?$/ })).toBeEnabled();
-    await detail.getByRole("button", { name: /^\[?\s*Relist\s*\]?$/ }).click();
-    await openDetail();
-    await expect(detail.getByRole("button", { name: /^\[?\s*Pause\s*\]?$/ })).toBeVisible();
+    await choose("Relist");
+    await page.reload();
+    await offers("Pause");
 
     let loseDelete = true;
     await page.route("**/listings*", async (route) => {
@@ -163,7 +165,7 @@ test("listing create, publish and delete retries converge after committed respon
       }
       return route.continue();
     });
-    await detail.getByRole("button", { name: /^\[?\s*Delete\s*\]?$/ }).click();
+    await choose("Delete");
     const dialog = page.getByRole("dialog", { name: "Delete this listing?" });
     await dialog.getByRole("button", { name: "Delete permanently" }).click();
     await expect.poll(async () => {
@@ -189,7 +191,7 @@ test("listing create, publish and delete retries converge after committed respon
     const deniedTitle = `Rate denied ${stamp}`;
     await page.goto("/sell");
     await page.getByLabel("Title").fill(deniedTitle);
-    await page.getByLabel("Category", { exact: true }).selectOption("performance");
+    await chooseOnSellForm(page, "category", "performance");
     await page.getByLabel("Asking price").fill("75.00");
     for (let attempt = 0; attempt < 2; attempt += 1) {
       await page.getByRole("button", { name: "Save draft" }).click();

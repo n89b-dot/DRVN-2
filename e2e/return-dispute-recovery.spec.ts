@@ -57,7 +57,13 @@ test("dispute and return controls stay retryable after failed Server Action requ
       }, { times: 1 });
     };
 
-    const amount = page.getByLabel("Refund amount");
+    // Offer a refund is the top's black button; the amount is in its dialog.
+    // (Pressed until its dialog opens: a press before the page is live does nothing.)
+    await expect(async () => {
+      await page.getByRole("button", { name: "Offer a refund", exact: true }).click({ timeout: 2_000 });
+      await expect(page.getByRole("dialog", { name: "Offer a refund" })).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    const amount = page.getByRole("dialog", { name: "Offer a refund" }).getByLabel("Refund amount");
     await amount.fill("25.00");
     await failNextAction();
     await page.getByRole("button", { name: /offer this refund/i }).click();
@@ -79,7 +85,7 @@ test("dispute and return controls stay retryable after failed Server Action requ
     await propose.click();
     // Once a return is running the proposal form is replaced by the return's
     // own panel (orders/[id]/page.tsx hides it), so its confirmation goes too.
-    await expect(page.getByText("awaiting shipment", { exact: true })).toBeVisible();
+    await expect(page.getByText("To be sent back", { exact: true })).toBeVisible();
     const returns = await admin.from("returns").select("id,status").eq("order_id", order.data.id);
     if (returns.error) throw returns.error;
     expect(returns.data).toHaveLength(1);

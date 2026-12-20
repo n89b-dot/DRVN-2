@@ -1,6 +1,5 @@
 "use server";
 
-import { createHash } from "node:crypto";
 import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
@@ -17,6 +16,9 @@ import { schedulePublicPhotoSync } from "@/lib/media-public-copies";
 import { keepValidGalleryImages } from "@/lib/media-url";
 import { RATE_LIMITS, allowAction, rateLimitMessage } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { STILL_HELD, holdLapsed } from "@/lib/checkout-hold";
+import { releaseLapsedHolds } from "@/lib/payments/reservation-expiry";
 import { capture } from "@/lib/analytics";
 import { consumeListingImport } from "@/lib/listing-import/consume";
 import type { ListingStatus } from "@/lib/database.types";
@@ -31,7 +33,9 @@ import {
 import { PAYOUTS_NOT_READY_CODE } from "@/lib/payments/payout-readiness";
 
 import { MAX_SHIPPING_CENTS, PAYOUTS_REQUIRED, PHOTO_REQUIRED, listingWriteRefusal } from "./listing-refusal";
-import { saveListingAgent } from "@/features/agent/actions";
+import { saveListingAgentForRequest, type ListingAgentOutcome } from "@/features/agent/actions";
+import { creationPayloadHash, editPayloadHash } from "./payload-hash";
+import type { EditCheck as RecoveredEdit } from "./edit-recovery";
 
 export type SellState = {
   error?: string;
@@ -39,10 +43,17 @@ export type SellState = {
   /** After an edit saves: the listing's new version, so the next save from
    *  the same form isn't refused as stale (RR-05). */
   version?: string;
+  /** The listing's agent as that save left it, so the next save from the same
+   *  form carries the version and the agent it was told about together. Absent
+   *  when that isn't known. */
+  agentStamp?: string;
   /** How an edit ended (R2-01). `unknown` means the save may have committed
    *  and its answer was lost — the form keeps the draft and its request id,
    *  and checks rather than claiming nothing changed. */
   outcome?: ListingEditOutcome;
+  /** Publishing was refused because payouts aren't set up: the form shows
+   *  the way to Payouts beside the words. */
+  needsOnboarding?: boolean;
 };
 
 export type ListingEditOutcome = "saved" | "conflict" | "rejected" | "unknown";
@@ -61,7 +72,17 @@ async function requireUser() {
  * (the agent beta is on). The agent's minimum is the listing's own minimum —
  * one number, written to the private floor and the mandate alike.
  */
-type ListingAgentInput = { on: boolean; targetCents: number | null; style: "firm" | "balanced" | "flexible"; acknowledgeBinding: boolean };
+type ListingAgentInput = {
+  on: boolean;
+  targetCents: number | null;
+  style: "firm" | "balanced" | "flexible";
+  acknowledgeBinding: boolean;
+  /** The listing's seller agent as the form found it (listing_agent_snapshot), or "none" on a new listing. */
+  expectedStamp: string;
+};
+
+/** A stamp the form carries back: "none", or the database's md5 of the agent rows. */
+const AGENT_STAMP = /^(none|[0-9a-f]{32})$/;
 
 function readListingAgent(formData: FormData, floor: number | null, price: number): ListingAgentInput | { error: string } | null {
   if (formData.get("agent_present") !== "1") return null;
@@ -71,20 +92,59 @@ function readListingAgent(formData: FormData, floor: number | null, price: numbe
   const styleRaw = String(formData.get("agent_style") ?? "balanced");
   const style = styleRaw === "firm" || styleRaw === "flexible" ? styleRaw : "balanced";
   const acknowledgeBinding = formData.get("agent_ack") === "on";
-  if (!on) return { on, targetCents: null, style, acknowledgeBinding };
+  const expectedStamp = String(formData.get("agent_stamp") ?? "");
+  if (!AGENT_STAMP.test(expectedStamp)) return { error: "Reload the listing form and try again." };
+  if (!on) return { on, targetCents: null, style, acknowledgeBinding, expectedStamp };
   if (floor === null) return { error: "Set a minimum: your agent never goes below it." };
   if (targetCents !== null && (!Number.isFinite(targetCents) || targetCents < floor || targetCents > price)) {
     return { error: "Set the target between your minimum and your asking price." };
   }
   if (!acknowledgeBinding) return { error: "Confirm that your agent's counters are binding offers to sell." };
-  return { on, targetCents, style, acknowledgeBinding };
+  return { on, targetCents, style, acknowledgeBinding, expectedStamp };
 }
 
-async function applyListingAgent(listingId: string, agent: ListingAgentInput | null, floor: number | null) {
-  if (!agent) return null;
-  const result = await saveListingAgent({ listingId, on: agent.on, minimumCents: floor, targetCents: agent.targetCents, style: agent.style, acknowledgeBinding: agent.acknowledgeBinding });
+/**
+ * What the save's request hash says about the agent: the choice exactly as
+ * sent, so the same request id with another choice is refused as a different
+ * save (review finding 5). Null when the form drew no agent block.
+ */
+function agentForHash(agent: ListingAgentInput | null, floor: number | null) {
+  return agent && {
+    on: agent.on,
+    minimumCents: floor,
+    targetCents: agent.targetCents,
+    style: agent.style,
+    acknowledgeBinding: agent.acknowledgeBinding,
+    expectedStamp: agent.expectedStamp,
+  };
+}
+
+/**
+ * The agent step of a listing save, bound to that save's request (review
+ * finding 5): done once and recorded, so a resent form answers from the
+ * record; refused, with nothing changed, if the agent or the listing moved on
+ * since the form opened. `listingVersion` is the version this save itself
+ * committed, never one read later for an old choice.
+ */
+async function applyListingAgent(
+  request: { requestId: string; payloadHash: string; creation: boolean; listingVersion: string },
+  listingId: string,
+  agent: ListingAgentInput | null,
+  floor: number | null,
+): Promise<ListingAgentOutcome> {
+  if (!agent) return {};
+  const result = await saveListingAgentForRequest({
+    ...request,
+    listingId,
+    expectedStamp: agent.expectedStamp,
+    on: agent.on,
+    minimumCents: floor,
+    targetCents: agent.targetCents,
+    style: agent.style,
+    acknowledgeBinding: agent.acknowledgeBinding,
+  });
   if (result.error) reportError("[sell] listing agent not saved", { listingId, error: result.error });
-  return result.error ? { error: result.error, stillPaused: Boolean(result.stillPaused) } : null;
+  return result;
 }
 
 /** Shared field parsing for create and update. */
@@ -301,17 +361,16 @@ export async function createListing(_prev: SellState, formData: FormData): Promi
   const modItemId = String(formData.get("mod_item_id") ?? "");
   if (modItemId && !uuid.test(modItemId)) return { error: "The source build line is invalid." };
   const importId = String(formData.get("import_id") ?? "");
-  const payloadHash = createHash("sha256")
-    .update(JSON.stringify({
-      asDraft,
-      fields: parsed.fields,
-      fitments: parsed.fitments,
-      altNumbers: parsed.altNumbers,
-      images,
-      modItemId,
-      importId,
-    }))
-    .digest("hex");
+  const payloadHash = creationPayloadHash({
+    asDraft,
+    fields: parsed.fields,
+    fitments: parsed.fitments,
+    altNumbers: parsed.altNumbers,
+    images,
+    modItemId,
+    importId,
+    agent: agentForHash(agent, parsed.fields.offer_floor_cents),
+  });
   const claimed = await supabase.rpc("claim_listing_creation", {
     p_request: requestId,
     p_payload_hash: payloadHash,
@@ -375,6 +434,7 @@ export async function createListing(_prev: SellState, formData: FormData): Promi
     listing_id?: string;
     completed?: boolean;
     replayed?: boolean;
+    listing_version?: string | null;
   } | null;
   const listingId = saveResult?.listing_id;
   if (!listingId || !uuid.test(listingId) || saveResult?.completed !== true) {
@@ -422,8 +482,17 @@ export async function createListing(_prev: SellState, formData: FormData): Promi
 
   // The listing is committed; its agent follows. A refusal here doesn't undo
   // the listing — the edit page says so and keeps the block to retry.
-  const agentError = asDraft ? null : await applyListingAgent(listingId, agent, parsed.fields.offer_floor_cents);
-  if (agentError) redirect(`/listings/${listingId}/edit?agent=failed`);
+  // Bound to the version this creation wrote, as the save recorded it and as a
+  // replay returns it, never one read here (second review, finding 2): a
+  // listing edited since no longer matches, so the old choice is refused.
+  if (!asDraft && agent) {
+    const listingVersion = saveResult.listing_version;
+    if (!listingVersion) reportError("[sell] new listing's version not recorded", { listingId });
+    const after: ListingAgentOutcome = listingVersion
+      ? await applyListingAgent({ requestId, payloadHash, creation: true, listingVersion }, listingId, agent, parsed.fields.offer_floor_cents)
+      : { error: "unrecorded", unknown: true };
+    if (after.error) redirect(`/listings/${listingId}/edit?agent=${after.stale || after.unknown ? "check" : after.refused ?? "failed"}`);
+  }
   if (asDraft) redirect(`/listings/${listingId}/edit?saved=draft`);
   redirect(`/listings/${listingId}`);
 }
@@ -482,16 +551,19 @@ export async function updateListing(_prev: SellState, formData: FormData): Promi
   // Ownership, status (sold/reserved/removed), the live-listing photo rule
   // and the version are all decided inside the transaction — not by a read
   // here that a replay of an already-committed edit would trip over.
-  const payloadHash = createHash("sha256")
-    .update(JSON.stringify({
-      listing: id,
-      expected,
-      fields: parsed.fields,
-      images,
-      fitments: parsed.fitments,
-      altNumbers: parsed.altNumbers,
-    }))
-    .digest("hex");
+  const payloadHash = editPayloadHash({
+    listing: id,
+    expected,
+    fields: parsed.fields,
+    images,
+    fitments: parsed.fitments,
+    altNumbers: parsed.altNumbers,
+    agent: agentForHash(agent, parsed.fields.offer_floor_cents),
+    publish: formData.get("publish") === "1",
+  });
+
+  const freed = await freeLapsedHold(supabase, user.id, id);
+  if (freed.error) return { error: freed.error, outcome: "rejected" };
 
   // One transaction: the listing, its photos, fitment and alternate part
   // numbers all change, or none of them do — and the outcome is recorded
@@ -557,16 +629,58 @@ export async function updateListing(_prev: SellState, formData: FormData): Promi
   for (const url of result.removed_image_urls ?? []) await deleteMediaIfUnreferenced(url, false, user.id);
 
   revalidateListingEdit(id, parsed.fields.source_car_id);
-  const agentError = await applyListingAgent(id, agent, parsed.fields.offer_floor_cents);
+
+  // Publish on a draft (round 9, findings 10 and 15): the same request makes
+  // live exactly the version this save wrote, or nothing, and the agent's
+  // limits are set once it is live (the agent acts only on a live listing).
+  if (formData.get("publish") === "1") {
+    const published = await changeListingStatus(supabase, user.id, id, "active", { version: result.updated_at, fromDraft: true });
+    // A replay of a publish whose answer was lost: the first attempt may
+    // already have made it live, which is no longer a draft at that version.
+    // Said as what is in place (round 9, finding 11), never "not published".
+    const alreadyLive = published.error && result.replayed ? await listingIsLive(supabase, user.id, id) : false;
+    if (published.error && !alreadyLive) {
+      return {
+        error: `Saved as a draft, but not published: ${published.error}`,
+        needsOnboarding: published.needsOnboarding,
+        version: result.updated_at,
+        outcome: "saved",
+      };
+    }
+    // A replay whose first attempt already published (review finding 5):
+    // bound to the draft version this save wrote, which the publish has since
+    // replaced, so the step answers from what the first attempt recorded and
+    // never sets the agent again from this old form.
+    const agentAfter = await applyListingAgent(
+      { requestId, payloadHash, creation: false, listingVersion: alreadyLive ? result.updated_at : published.version ?? result.updated_at },
+      id, agent, parsed.fields.offer_floor_cents,
+    );
+    return {
+      ok: agentAfter.stale || agentAfter.unknown
+        ? "Published. It's on the market now. Open the listing to check your agent's settings."
+        : agentAfter.error && !agentAfter.refused
+          ? `Published. It's on the market now, but your agent's limits weren't set: ${agentAfter.error}`
+          : `Published. It's on the market now.${agentAfter.error ? ` ${agentAfter.error}` : ""}`,
+      version: published.version ?? result.updated_at,
+      agentStamp: agentAfter.stamp,
+      outcome: "saved",
+    };
+  }
+
+  const agentAfter = await applyListingAgent(
+    { requestId, payloadHash, creation: false, listingVersion: result.updated_at },
+    id, agent, parsed.fields.offer_floor_cents,
+  );
   return {
     // A paused agent that couldn't resume still had its limits saved; the
     // message says that, not that nothing was saved (readiness 71).
-    ok: agentError
-      ? agentError.stillPaused
-        ? `Listing updated. ${agentError.error}`
-        : `Listing updated, but your agent's limits weren't saved: ${agentError.error}`
-      : "Listing updated.",
+    ok: !agentAfter.error
+      ? "Listing updated."
+      : agentAfter.stillPaused || agentAfter.stale || agentAfter.unknown || agentAfter.refused
+        ? `Listing updated. ${agentAfter.error}`
+        : `Listing updated, but your agent's limits weren't saved: ${agentAfter.error}`,
     version: result.updated_at,
+    agentStamp: agentAfter.stamp,
     outcome: "saved",
   };
 }
@@ -619,16 +733,43 @@ async function readListingEdit(
  * first attempt can't still land, which is why the form resubmits the same
  * request id — a replay, never a second edit.
  */
-export async function checkListingEdit(
-  listingId: string,
-  requestId: string
-): Promise<{ outcome: "saved"; version: string } | { outcome: "not_found" | "unavailable" }> {
-  const { supabase } = await requireUser();
+async function listingIsLive(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, id: string): Promise<boolean> {
+  const { data, error } = await supabase.from("listings").select("status").eq("id", id).eq("seller_id", userId).maybeSingle();
+  if (error) reportError("[sell] replayed publish's listing unread", { id, error });
+  return data?.status === "active";
+}
+
+export async function checkListingEdit(listingId: string, requestId: string, readAgent = false): Promise<RecoveredEdit> {
+  const { supabase, user } = await requireUser();
   if (!UUID.test(listingId) || !UUID.test(requestId)) return { outcome: "unavailable" };
   const check = await readListingEdit(supabase, listingId, requestId);
   if (check.outcome !== "saved") return check;
   revalidateListingEdit(listingId, null);
-  return { outcome: "saved", version: check.result.updated_at! };
+  // What is in place now, besides the edit (round 9, finding 11): the same
+  // request may have published it and set the agent's limits, or stopped
+  // before either. Read, never written.
+  const [listingRes, mandateRes] = await Promise.all([
+    supabase.from("listings").select("status").eq("id", listingId).eq("seller_id", user.id).maybeSingle(),
+    readAgent
+      ? supabase
+          .from("agent_mandates")
+          .select("status")
+          .eq("owner_id", user.id)
+          .eq("listing_id", listingId)
+          .eq("scope", "seller")
+          .in("status", ["active", "paused"])
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (listingRes.error) reportError("[sell] recovered edit's listing unread", { listingId, error: listingRes.error });
+  if (mandateRes.error) reportError("[sell] recovered edit's agent limits unread", { listingId, error: mandateRes.error });
+  return {
+    outcome: "saved",
+    version: check.result.updated_at!,
+    live: listingRes.error || !listingRes.data ? null : listingRes.data.status === "active",
+    agent: !readAgent || mandateRes.error ? null : mandateRes.data ? (mandateRes.data.status === "active" ? "on" : "paused") : "off",
+  };
 }
 
 const SETTABLE_STATUSES: ListingStatus[] = ["draft", "active", "paused", "sold", "archived"];
@@ -663,14 +804,50 @@ export async function setListingStatus(
   if (status === "archived") return withdrawListing(_prev, formData);
 
   const { supabase, user } = await requireUser();
+  const expectedRaw = String(formData.get("expected_updated_at") ?? "").trim();
+  const expected = expectedRaw && !Number.isNaN(Date.parse(expectedRaw)) ? expectedRaw : null;
+  // Nothing goes live without the version the seller was looking at: a
+  // newer one, saved elsewhere since, never goes live in its place.
+  if (status === "active" && !expected) return { error: "This list is out of date. Reload it, then try again." };
+  const changed = await changeListingStatus(supabase, user.id, id, status, status === "active" ? { version: expected! } : null);
+  if (changed.error) return { error: changed.error, needsOnboarding: changed.needsOnboarding };
+  return {
+    ok:
+      status === "active"
+        ? "Live — it's on the market."
+        : status === "paused"
+          ? "Paused and hidden from the market."
+          : `Moved to ${status}.`,
+  };
+}
 
+/**
+ * A listing's status change, with every rule for going live. `bound` ties
+ * it to the version a save just wrote, and to a draft (round 9, finding
+ * 10): publishing a draft makes live exactly what was saved, or nothing. A
+ * change that matched no row says so; it is never reported as done.
+ */
+async function changeListingStatus(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  id: string,
+  status: ListingStatus,
+  bound: { version: string; fromDraft?: boolean } | null
+): Promise<{ error?: string; needsOnboarding?: boolean; version?: string }> {
+  const freed = await freeLapsedHold(supabase, userId, id);
+  if (freed.error) return { error: freed.error };
   const { data: existing } = await supabase
     .from("listings")
     .select("id, status, price_cents")
     .eq("id", id)
-    .eq("seller_id", user.id)
+    .eq("seller_id", userId)
     .maybeSingle();
   if (!existing) return { error: "Listing not found." };
+  const changedSince = "It changed since this was saved — reload to see the latest, then try again.";
+  if (bound?.fromDraft && existing.status !== "draft") return { error: changedSince };
+  // Already so (a retry after a lost answer): done, and nothing written, so
+  // no new version takes the place of the one the seller's page shows.
+  if (existing.status === status) return {};
   // A draft can hold a price no card could be charged; it can't go live with it.
   if (status === "active" && existing.status !== "active" && !chargeWithinBounds(existing.price_cents)) {
     return { error: LISTING_PRICE_OUT_OF_BOUNDS_MESSAGE };
@@ -707,18 +884,23 @@ export async function setListingStatus(
   }
 
   // Same gate as createListing: going live requires a payable seller.
-  if (status === "active" && !(await sellerCanPublish(user.id))) {
+  if (status === "active" && !(await sellerCanPublish(userId))) {
     return {
       error: "Publishing needs payouts set up first, so a sale has somewhere to send your money.",
       needsOnboarding: true,
     };
   }
 
-  const { error } = await supabase
+  let write = supabase
     .from("listings")
     .update({ status })
     .eq("id", id)
-    .eq("seller_id", user.id);
+    .eq("seller_id", userId)
+    .eq("status", existing.status);
+  // The database compares the version exactly: a save since makes this
+  // match nothing, and nothing goes live.
+  if (bound) write = write.eq("updated_at", bound.version);
+  const { data: written, error } = await write.select("updated_at").maybeSingle();
   if (error) {
     // The database holds the same rules (20261107210000): payouts and a
     // photo to go live, whatever this action checked a moment ago.
@@ -732,7 +914,7 @@ export async function setListingStatus(
     if (!refusal) reportError("[sell] listing status change failed", { id, status, error });
     return { error: refusal ?? "Couldn't change the listing. Try again." };
   }
-
+  if (!written) return { error: changedSince };
 
   revalidatePath("/sell");
   revalidatePath("/listings");
@@ -741,14 +923,24 @@ export async function setListingStatus(
   // header bumps it, so the form must re-render with the new one.
   revalidatePath(`/listings/${id}/edit`);
   revalidatePath("/marketplace");
-  return {
-    ok:
-      status === "active"
-        ? "Live — it's on the market."
-        : status === "paused"
-          ? "Paused and hidden from the market."
-          : `Moved to ${status}.`,
-  };
+  return { version: written.updated_at };
+}
+
+/**
+ * A checkout holding the seller's part past its time is over: the part is
+ * given back before the seller's change, which the database refuses on a
+ * reserved one. Their own listing only. An unread one changes nothing here;
+ * the write that follows decides.
+ */
+async function freeLapsedHold(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  id: string
+): Promise<{ error?: string }> {
+  const { data: listing } = await supabase.from("listings").select("status, reserved_until").eq("id", id).eq("seller_id", userId).maybeSingle();
+  if (!listing || !holdLapsed(listing)) return {};
+  const { held } = await releaseLapsedHolds(createAdminClient(), { listingIds: [id] });
+  return held.length ? { error: STILL_HELD } : {};
 }
 
 export async function deleteListing(
@@ -758,6 +950,9 @@ export async function deleteListing(
   const { supabase, user } = await requireUser();
   const id = String(formData.get("id") ?? "");
   if (!id) return { error: "Missing listing." };
+
+  const freed = await freeLapsedHold(supabase, user.id, id);
+  if (freed.error) return { error: freed.error };
 
   // Order history references listings; 0007 made that FK ON DELETE SET NULL with
   // a title snapshot, so removing a sold listing no longer breaks receipts.
@@ -801,6 +996,8 @@ export async function withdrawListing(
   const { supabase, user } = await requireUser();
   const id = String(formData.get("id") ?? "");
   if (!id) return { error: "Missing listing." };
+  const freed = await freeLapsedHold(supabase, user.id, id);
+  if (freed.error) return { error: freed.error };
   const { data, error } = await supabase.rpc("withdraw_listing", { p_listing: id });
   if (error) {
     if (error.code === "LW423") return { error: "This listing is mid-checkout or sold — the order decides it now." };

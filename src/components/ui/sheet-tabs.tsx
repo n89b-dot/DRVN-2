@@ -2,17 +2,22 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { onStaffConsole } from "@/lib/motion/arrive";
+
+import { ChosenPiece } from "./chosen-piece";
+
 export type SheetTab = {
   key: string;
   label: string;
-  /** Rendered as a mono suffix; `live` paints it in the signal colour. */
+  /** Rendered after the label. `live` keeps the meaning only: a count is never red. */
   count?: number | null;
   live?: boolean;
   panel: React.ReactNode;
 };
 
 /**
- * Real tabs — panel switching, not scroll anchoring.
+ * Real tabs — panel switching, not scroll anchoring. Tuner draws them as one
+ * grey segmented pill whose black piece slides to the chosen tab.
  *
  * Why URL-backed (`?view=…`) rather than plain client state: these are public,
  * server-rendered pages whose whole purpose is to be linked to. "Look at the
@@ -30,6 +35,10 @@ export type SheetTab = {
  * crawlers and in-page find see the whole sheet. Inactive panels use the
  * `hidden` attribute, which makes them properly inert for assistive tech.
  *
+ * A chosen tab's panel rises into place (DESIGN.md, Movement: Turn to).
+ * The panel a page opens on does not (the page itself arrives), and neither
+ * does one on the staff console, which keeps still.
+ *
  * Note on the pre-tab `#about` / `#activity` anchors: a fragment is never sent
  * to the server, so it cannot select a panel during SSR, and reading it on the
  * client to correct the selection would mean a cascading re-render on every
@@ -39,12 +48,17 @@ export type SheetTab = {
 export function SheetTabs({
   tabs,
   initialTab,
+  defaultTab,
   paramName = "view",
   label,
   onChange,
 }: {
   tabs: SheetTab[];
   initialTab?: string;
+  /** The tab the page opens on when its address names none (the first, unless
+   *  given). Choosing it drops the parameter; any other tab is kept in the
+   *  address, so a refresh or a shared link opens the tab that was chosen. */
+  defaultTab?: string;
   paramName?: string;
   label: string;
   /** Told the new key on every switch — for a page whose surroundings
@@ -52,15 +66,18 @@ export function SheetTabs({
   onChange?: (key: string) => void;
 }) {
   const keys = tabs.map((t) => t.key);
-  const fallback = keys[0];
+  const fallback = defaultTab && keys.includes(defaultTab) ? defaultTab : keys[0];
   const [active, setActive] = useState(() =>
     initialTab && keys.includes(initialTab) ? initialTab : fallback
   );
+  /** The panel a press has turned to, which rises. */
+  const [turned, setTurned] = useState<string | null>(null);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const select = useCallback(
     (key: string, { focus = false }: { focus?: boolean } = {}) => {
       setActive(key);
+      if (key !== active) setTurned(onStaffConsole() ? null : key);
       onChange?.(key);
 
       const url = new URL(window.location.href);
@@ -86,7 +103,7 @@ export function SheetTabs({
         if (top > window.innerHeight * 0.4) strip.scrollIntoView({ block: "start" });
       }
     },
-    [fallback, paramName, onChange]
+    [active, fallback, paramName, onChange]
   );
 
   // Initial render can land with the active tab past the strip's clipped
@@ -114,6 +131,7 @@ export function SheetTabs({
   return (
     <>
       <div className="tabstrip" role="tablist" aria-label={label}>
+        <ChosenPiece />
         {tabs.map((tab) => {
           const isActive = tab.key === active;
           return (
@@ -131,7 +149,6 @@ export function SheetTabs({
               }}
               onClick={() => select(tab.key)}
               onKeyDown={onKeyDown}
-              className="fbtn"
             >
               {tab.label}
               {tab.count != null && tab.count > 0 && (
@@ -150,6 +167,7 @@ export function SheetTabs({
           aria-labelledby={`tab-${tab.key}`}
           tabIndex={0}
           hidden={tab.key !== active}
+          className={tab.key === active && tab.key === turned ? "tabpanel--turned" : undefined}
         >
           {tab.panel}
         </div>

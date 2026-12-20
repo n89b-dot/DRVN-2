@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dealEvents, defaultDealKey, effectiveOfferStatus, inboxDeals, offerDeal, orderDeal, shortTitle, sortDeals, type OfferDealRow, type OrderDealRow } from "./deals";
+import { composerAbout, dealEvents, defaultDealKey, effectiveOfferStatus, inboxDeals, offerDeal, orderDeal, shortTitle, sortDeals, type OfferDealRow, type OrderDealRow } from "./deals";
 
 const ME = "me";
 const THEM = "them";
@@ -84,6 +84,22 @@ describe("offerDeal", () => {
     expect(offerDeal({ ...countered, buyer_id: ME, seller_id: THEM }, ME, NOW)).toMatchObject({ label: "Countered $1,300", tone: "move" });
   });
 
+  it("says where it stands without the amount, for the card that draws the amount beside it (6.4c)", () => {
+    expect(offerDeal(offer(), ME, NOW)).toMatchObject({ state: "Offer", label: "Offer $1,200" });
+    expect(offerDeal(offer({ buyer_id: ME, seller_id: THEM }), ME, NOW)).toMatchObject({ state: "You offered" });
+    const countered = offer({ status: "countered", counter_amount_cents: 130000 });
+    expect(offerDeal(countered, ME, NOW).state).toBe("You countered");
+    expect(offerDeal(offer({ status: "accepted" }), ME, NOW).state).toBeUndefined();
+  });
+
+  it("names only the part on the composer's About line, with the state when two deals share a part (6.4c)", () => {
+    const open = offerDeal(offer({ title: "Big brake kit" } as Partial<OfferDealRow>), ME, NOW);
+    expect(composerAbout([open])).toEqual([{ key: open.key, label: "Big brake kit" }]);
+    const paid = orderDeal(order({ title: "Big brake kit" } as Partial<OrderDealRow>), ME);
+    expect(composerAbout([open, paid]).map((d) => d.label)).toEqual(["Big brake kit · Offer", "Big brake kit · Ship it"]);
+    expect(composerAbout([open, paid]).some((d) => d.label.includes("$"))).toBe(false);
+  });
+
   it("reads an overdue open offer as expired before the worker catches up", () => {
     const stale = offer({ expires_at: "2026-09-27T00:00:00Z" });
     expect(effectiveOfferStatus(stale, NOW)).toBe("expired");
@@ -144,6 +160,11 @@ describe("dealEvents", () => {
     expect(asSeller.at(-1)).toBe("You withdrew the listing, so the offer ended");
     expect(asBuyer.at(-1)).toBe("Kaito withdrew the listing, so the offer ended");
     expect(dealEvents([], [offer({ status: "withdrawn" })], ME, "Tommy", NOW).at(-1)?.text).toBe("withdrew the offer");
+    // Round 9: a change to how the part ships ends it on the seller's move too.
+    const reshipped = offer({ status: "withdrawn", ended_reason: "shipping_changed", updated_at: "2026-09-27T12:00:00Z" });
+    expect(dealEvents([], [reshipped], ME, "Tommy", NOW).map((e) => `${e.actor ?? ""} ${e.text}`.trim()).at(-1)).toBe(
+      "You changed how the part ships, so the offer ended"
+    );
   });
 
   it("marks a counter waiting on the reader as live", () => {

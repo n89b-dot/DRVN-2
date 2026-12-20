@@ -1,4 +1,4 @@
-import { createDiscoveryFixture } from "./fixtures";
+import { createDiscoveryFixture, fixtureAdmin } from "./fixtures";
 import { expect, test, type Page } from "@playwright/test";
 
 import {
@@ -55,7 +55,7 @@ async function assertNoHorizontalOverflow(page: Page) {
 
 /** SYS-02 acceptance: the head has spent its runway inside 45% of the viewport. */
 async function assertHeadBudget(page: Page, height: number) {
-  const h1 = page.locator(".pagehead h1").first();
+  const h1 = page.getByRole("main").getByRole("heading", { level: 1 }).first();
   await expect(h1).toBeVisible();
   const box = await h1.boundingBox();
   expect(box!.y + box!.height, "task h1 must end within 45% of the viewport").toBeLessThan(
@@ -79,12 +79,15 @@ for (const tier of PHONE_TIERS) {
 
       // Discovery controls: search, Refine, Sort — all present, all on the
       // compact toolbar, all real touch targets.
-      const search = page.getByLabel(/search parts/i);
+      // The page's own field; the bar's, with the same label, is not drawn
+      // on a phone.
+      const search = page.getByRole("main").getByRole("search").getByLabel(/search parts/i);
       await expect(search).toBeVisible();
       const refine = page.getByRole("button", { name: /filters/i });
       await expect(refine).toBeVisible();
       expect((await refine.boundingBox())!.height).toBeGreaterThanOrEqual(40);
-      await expect(page.locator('select[name="sort"]')).toBeVisible();
+      // The sticky row's sort; the results' own is drawn from 1024px.
+      await expect(page.getByRole("combobox", { name: "Sort results", exact: true })).toBeVisible();
 
       // The desktop sort chips stay retired on compact — one sort control.
       await expect(page.locator('div[role="group"][aria-label="Sort results"]')).toBeHidden();
@@ -92,12 +95,12 @@ for (const tier of PHONE_TIERS) {
       // Inventory beats chrome: the first listing card starts inside the
       // first viewport at the 390/430 tiers (SYS-03 acceptance), and within
       // 1.5 viewports even at 320×568.
-      const firstCard = page.locator(".mosaic .mcell").first();
-      if (await firstCard.count()) {
-        const box = await firstCard.boundingBox();
-        const budget = tier === "compactShort" ? vp.height * 1.5 : vp.height;
-        expect(box!.y, "first listing must begin within the viewport budget").toBeLessThan(budget);
-      }
+      // No cards is a failure: the discovery fixture lists parts.
+      const firstCard = page.getByRole("list", { name: "Parts for sale", exact: true }).getByRole("listitem").first();
+      await expect(firstCard, "the marketplace must show a part card").toBeVisible();
+      const box = await firstCard.boundingBox();
+      const budget = tier === "compactShort" ? vp.height * 1.5 : vp.height;
+      expect(box!.y, "first listing must begin within the viewport budget").toBeLessThan(budget);
     });
 
     test("marketplace: refine sheet discards a cancelled draft and restores focus", async ({ page }) => {
@@ -126,25 +129,27 @@ for (const tier of PHONE_TIERS) {
 
       // Wait out the route's loading skeleton first — evaluate() doesn't
       // auto-wait the way locators do.
-      await page.locator(".pdp__rail .num-giant").waitFor();
+      await page.getByTestId("listing-rail").getByTestId("asking-price").waitFor();
 
       // One atomic measurement pass — sequential boundingBox() reads flaked
       // when an image settled (or failed) between reads and shifted layout.
       const order = await page.evaluate(() => {
-        const rail = document.querySelector(".pdp__rail");
-        if (!rail) return null;
+        const rail = document.querySelector("[data-testid=listing-rail]");
+        const content = document.querySelector("[data-testid=listing-content]");
+        if (!rail || !content) return null;
         const y = (el: Element | null | undefined) =>
           el ? el.getBoundingClientRect().top + window.scrollY : null;
         const buttons = [...rail.querySelectorAll("button")];
         const buy = buttons.find((b) => /buy now/i.test(b.textContent ?? ""));
-        const watching = [...rail.querySelectorAll("*")].find(
+        // The watcher count is one of the part's facts, below the rail.
+        const watching = [...content.querySelectorAll("*")].find(
           (el) => el.children.length === 0 && /^watching$/i.test((el.textContent ?? "").trim())
         );
-        const dispatch = [...rail.querySelectorAll(".spec-note")].find((el) =>
+        const dispatch = [...rail.querySelectorAll("p")].find((el) =>
           /expected to dispatch/i.test(el.textContent ?? "")
         );
         return {
-          price: y(rail.querySelector(".num-giant")),
+          price: y(rail.querySelector("[data-testid=asking-price]")),
           buy: y(buy),
           buyHeight: buy ? buy.getBoundingClientRect().height : null,
           watching: y(watching),
@@ -158,18 +163,19 @@ for (const tier of PHONE_TIERS) {
       expect(order!.buyHeight!).toBeGreaterThanOrEqual(40);
       expect(order!.price!).toBeLessThan(order!.buy!);
       // The fixture's one watcher is public (listing_watch_counts, R2-09),
-      // so "Watching" is drawn for a guest and sits after the actions. The
-      // dispatch note is always part of the record.
+      // so "Watching" is drawn for a guest, among the part's facts after the
+      // actions. The dispatch note is always part of the seller's block.
       expect(order!.watching, "a guest sees the public watcher count").not.toBeNull();
       expect(order!.buy!).toBeLessThan(order!.watching!);
-      await expect(page.locator(".pdp__rail").getByText("1 watching")).toBeVisible();
+      // Under the label "Watching" the value is just the number.
+      await expect(page.getByTestId("listing-content").locator("dt", { hasText: /^Watching$/ }).locator("+ dd")).toHaveText("1");
       expect(order!.dispatch, "the dispatch note must render").not.toBeNull();
       expect(order!.buy!).toBeLessThan(order!.dispatch!);
 
       // The sticky buybar takes over once the in-rail actions scroll out of
       // view, and the page reserves clearance for it.
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      const buybar = page.locator(".buybar");
+      const buybar = page.getByTestId("buy-bar");
       await expect(buybar).toBeVisible();
       await expect(buybar).not.toHaveAttribute("data-hidden", "true");
       const bodyPad = await page.evaluate(() =>
@@ -185,31 +191,31 @@ for (const tier of PHONE_TIERS) {
 // ---------------------------------------------------------------------------
 
 test.describe("anatomy transitions land on documented thresholds", () => {
-  test("PDP buybar retires exactly at the 981px split", async ({ page }) => {
+  test("the part page's buy bar retires exactly where the phone's frame ends (900/901)", async ({ page }) => {
     await page.goto(discovery.listingPath);
     await expect(page).toHaveURL(/\/listings\/[\w-]+/);
 
-    for (const width of [979, 980]) {
+    for (const width of [899, 900]) {
       await page.setViewportSize({ width, height: 900 });
-      await expect(page.locator(".buybar")).toBeAttached();
+      await expect(page.getByTestId("buy-bar")).toBeAttached();
       expect(
-        await page.locator(".buybar").evaluate((el) => getComputedStyle(el).display)
+        await page.getByTestId("buy-bar").evaluate((el) => getComputedStyle(el).display)
       ).not.toBe("none");
     }
-    await page.setViewportSize({ width: 981, height: 900 });
-    expect(await page.locator(".buybar").evaluate((el) => getComputedStyle(el).display)).toBe(
+    await page.setViewportSize({ width: 901, height: 900 });
+    expect(await page.getByTestId("buy-bar").evaluate((el) => getComputedStyle(el).display)).toBe(
       "none"
     );
   });
 
-  test("register rail exists only above 1080px", async ({ page }) => {
-    // Signed-out shells never show the rail; this probes the compact bar's
-    // index trigger instead, which must exist ≤1080 and go ≥1081.
+  test("the phone menu exists only at 900px and down", async ({ page }) => {
+    // Signed-out shells never show the side menu; this probes the phone
+    // menu's button instead, which must exist ≤900 and go ≥901.
     await page.goto("/marketplace");
-    await page.setViewportSize({ width: 1080, height: 900 });
-    await expect(page.locator(".indexbtn")).toBeVisible();
-    await page.setViewportSize({ width: 1081, height: 900 });
-    await expect(page.locator(".indexbtn")).toBeHidden();
+    await page.setViewportSize({ width: 900, height: 900 });
+    await expect(page.getByRole("button", { name: "Open the menu", exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 901, height: 900 });
+    await expect(page.getByRole("button", { name: "Open the menu", exact: true })).toBeHidden();
     for (const width of [639, 640, 641]) {
       await page.setViewportSize({ width, height: 900 });
       await assertNoHorizontalOverflow(page);
@@ -237,13 +243,13 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
       title: partA,
       price: "180",
       shipping: "12",
-      sourceCarLabel: `Off my sheet — ${carNames[0]}`,
+      sourceCar: `${carNames[0]}`,
     });
     listingB = await publishListing(page, {
       title: partB,
       price: "420",
       shipping: "25",
-      sourceCarLabel: `Off my sheet — ${carNames[0]}`,
+      sourceCar: `${carNames[0]}`,
     });
     expect(listingA).toMatch(/^\/listings\//);
     expect(listingB).toMatch(/^\/listings\//);
@@ -271,28 +277,23 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     }
   });
 
-  // The garage rebuild (Aug 2026) replaced dense management rows with build
-  // sheets, folded on phones. SYS-04's intent — every car manageable, tools
-  // reachable without hunting — now means: all three sheets render, and the
-  // first sheet's full three-tool rail (44px targets) sits inside the first
-  // viewport. The sheet anatomy itself is covered in mobile-layout.spec.
-  test("garage: first sheet's management rail inside the first viewport", async ({ page }) => {
+  // SYS-04's intent — every car manageable, its tools reachable without
+  // hunting — on the Garage's cards (G-7): all three cards render, and the
+  // first card's List a part and Manage sit inside the first viewport. The
+  // card's anatomy is covered in mobile-layout.spec.
+  test("garage: the first card's List a part and Manage inside the first viewport", async ({ page }) => {
     await signIn(page, seller);
-    // /garage opens on the main car; the sheet list is ?car=all.
-    await page.goto("/garage?car=all");
-    const sheets = page.locator(".gsheet");
-    await expect(sheets).toHaveCount(3);
+    await page.goto("/garage");
+    // Each card is an article named by its car's heading.
+    const cards = page.getByRole("article", { name: new RegExp(carNames.join("|")) });
+    await expect(cards).toHaveCount(3);
 
-    const rail = sheets.first().locator(".gsheet__rail a");
-    await expect(rail).toHaveCount(3);
-    for (const tool of await rail.all()) {
+    const first = cards.first();
+    for (const tool of [first.getByRole("link", { name: "List a part", exact: true }), first.getByRole("link", { name: "Manage →" })]) {
       await expect(tool).toBeVisible();
       const box = await tool.boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(40);
-      expect(
-        box!.y + box!.height,
-        "first sheet's tools must fit the first viewport"
-      ).toBeLessThan(VIEWPORTS.phone.height);
+      expect(box!.y + box!.height, "the first card's tools must fit the first viewport").toBeLessThan(VIEWPORTS.phone.height);
     }
   });
 
@@ -310,30 +311,34 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     // signed-in visitor straight back to /home.
     await page.context().clearCookies();
 
-    // Seller: the attention stack lives on Selling now (H-6) — Home is the
-    // feed and what's around it; a seller's to-dos are where they went to work.
+    // Seller: the attention stack lives on Selling (H-6) — Home is parts to
+    // buy; a seller's to-dos are where they went to work.
     await signIn(page, seller);
     await page.goto("/selling");
     // The card's own label — the page's subtitle says "what needs you" too,
     // and it is hidden at this width.
     const needsYou = page.locator("main").getByText("Needs you", { exact: true }).first();
     await expect(needsYou).toBeVisible();
-    const offerRow = page.locator("main").getByRole("link", { name: /offers? waiting on you/i }).first();
+    // The count in words is itself the way in (review finding 20): the
+    // phrase links to the offers they received, the ones it counted.
+    const offerRow = page.locator("main").getByRole("link", { name: /^\d+ offers? waiting on you$/i }).first();
     await expect(offerRow).toBeVisible();
+    await expect(offerRow).toHaveAttribute("href", "/offers?role=received");
     expect((await offerRow.boundingBox())!.y).toBeLessThan(VIEWPORTS.phone.height);
 
-    // …the offers index flags the row…
-    await page.goto("/offers");
+    // …the offers index it opens flags the row…
+    await offerRow.click();
+    await expect(page).toHaveURL(/\/offers\?role=received$/);
     await expect(page.locator("main").getByText(/needs you/i).first()).toBeVisible();
 
     // …and the thread leads with the decision, above the conversation.
-    await page.locator('a[href^="/offers/"]', { hasText: partB }).first().click();
+    await page.getByRole("list", { name: "Offers" }).getByRole("link").filter({ hasText: partB }).first().click();
     await expect(page).toHaveURL(/\/offers\/[\w-]+/);
     const accept = page.getByRole("button", { name: /accept \$/i }).first();
     await expect(accept).toBeVisible();
     // The conversation lives in Messages now (one thread per person,
     // 33dd259); the offer page links to it below the decision.
-    const conversation = page.getByRole("link", { name: /open the conversation|^message .+→/i }).first();
+    const conversation = page.getByRole("link", { name: /^(open the conversation|message) →$/i }).first();
     await expect(conversation).toBeVisible();
     const acceptBox = await accept.boundingBox();
     const conversationBox = await conversation.boundingBox();
@@ -349,7 +354,7 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     test.setTimeout(120_000);
     await signIn(page, buyer);
     await page.goto(listingA);
-    await page.getByRole("button", { name: /add to cart/i }).click();
+    await page.getByRole("button", { name: "Add to cart", exact: true }).click();
     // No toast since 3daf293: the button turns into the cart link.
     await expect(page.getByRole("link", { name: /in cart.*view cart/i })).toBeVisible();
     await page.goto("/cart");
@@ -391,13 +396,13 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
       // and the thread composer is conversation-native (SYS-08).
       await page.goto("/orders");
       const row = page.locator('a[href^="/orders/"]').first();
-      await expect(row.locator(".ordernext")).toBeVisible();
+      await expect(row.getByTestId("order-next-action")).toBeVisible();
 
       await row.click();
       await page.waitForURL(/\/orders\/[\w-]+/);
       const orderId = new URL(page.url()).pathname.split("/")[2];
       await page.goto(`/messages/${orderId}`);
-      const composer = page.locator(".chatbox");
+      const composer = page.getByTestId("chat-composer");
       await expect(composer).toBeVisible();
       expect(await composer.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
       const input = composer.getByPlaceholder(/^Message /);
@@ -406,44 +411,93 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
       ).toBeGreaterThanOrEqual(16);
       await input.fill("Matrix check — does this fit the MX car?");
       await composer.getByRole("button", { name: /send/i }).click();
-      // Server action + router.refresh on a cold production route can take a
-      // while — the default 10s flaked.
-      await expect(page.getByText(/does this fit the MX car/i).first()).toBeVisible({
+      // The box empties only once the send is stored, and the conversation
+      // with it. The text alone was found in the box itself while sending (a
+      // controlled textarea carries its value as text), so the history visit
+      // below raced the send: before it was stored the order id had no
+      // conversation and stayed put; after, it redirected. Server action +
+      // router.refresh on a cold production route can take a while — the
+      // default 10s flaked.
+      await expect(input).toHaveValue("", { timeout: 30_000 });
+      // In the conversation: once stored, the message is also the inbox
+      // list's preview, and on a phone the list is hidden.
+      await expect(page.getByTestId("conversation").getByText(/does this fit the MX car/i)).toBeVisible({
         timeout: 30_000,
       });
 
-      // History mode retires the composer and offers the way back.
+      // History mode retires the composer and offers the way back. The order
+      // id now has a conversation, so this goes through its redirect, which
+      // keeps `before`.
       await page.goto(`/messages/${orderId}?before=${encodeURIComponent(new Date().toISOString())}`);
-      await expect(page.locator(".chatbox")).toHaveCount(0);
+      await expect(page).toHaveURL(
+        (url) => url.pathname !== `/messages/${orderId}` && url.searchParams.has("before"),
+      );
+      await expect(page.getByTestId("chat-composer")).toHaveCount(0);
       await expect(page.getByRole("link", { name: /back to the latest to reply/i })).toBeVisible();
     } else {
       throw new Error("checkout reached neither the payment review nor an order");
     }
   });
 
-  // N77 (OS-W33, Neil's ruling): partB has had an offer, so the ledger
+  // N77 (OS-W33, Neil's ruling): partB has had an offer, so My listings
   // withdraws it instead of deleting it — the record and its offer history
-  // stay, archived.
-  test("seller withdraws a listing with offers from the ledger, keeping its record", async ({ page }) => {
+  // stay. Withdraw is the one name (7.2b): the row then reads "Withdrawn".
+  test("seller withdraws a listing with offers from its More, keeping its record", async ({ page }) => {
     await signIn(page, seller);
     await page.goto("/listings");
-    // Lifecycle actions live in the listing's disclosed detail row.
-    const toggle = page.locator("tr.ledger__row", { hasText: partB }).first().locator(".ledger__toggle");
-    await toggle.click();
-    const detail = page.locator(`#${await toggle.getAttribute("aria-controls")}`);
-    await expect(detail.getByRole("button", { name: /^delete$/i })).toHaveCount(0);
-    await detail.getByRole("button", { name: /^withdraw$/i }).click();
+    await page.getByRole("button", { name: `More for ${partB}` }).click();
+    const menu = page.getByRole("menu", { name: `More for ${partB}` });
+    await expect(menu.getByRole("menuitem", { name: /^delete/i })).toHaveCount(0);
+    await menu.getByRole("menuitem", { name: /^withdraw/i }).click();
 
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: /withdraw listing/i }).click();
+    await dialog.getByRole("button", { name: "Withdraw it" }).click();
     await expect(dialog).toBeHidden();
 
-    // Kept, archived: it is in the Archived register, not gone.
+    // Kept, withdrawn: it is under Withdrawn, not gone.
     await expect
       .poll(async () => {
         await page.goto("/listings?register=archived");
-        return page.locator("tr.ledger__row", { hasText: partB }).count();
+        return page.getByRole("listitem").filter({ hasText: partB }).filter({ hasText: "Withdrawn" }).count();
       }, { timeout: 30_000 })
       .toBeGreaterThan(0);
+  });
+
+  // Signed in, the marketplace offers "Parts for my <car>": a long car name
+  // must wrap inside the screen, not push the page wider (Tuner 2.1).
+  test("marketplace, signed in with a long car name: nothing wider than the screen", async ({ page }) => {
+    test.setTimeout(120_000);
+    const longCar = makeUser("mx-longcar", stamp);
+    await signUp(page, longCar);
+    await addCar(page, "Alfa Romeo");
+    const carId = new URL(page.url()).pathname.match(/^\/garage\/([\w-]+)\/edit/)![1];
+    // The shortcut is offered only for a car the catalogue knows, and a car
+    // typed in by hand has no catalogue identity: give this one a catalogue
+    // model with a long name.
+    const admin = fixtureAdmin();
+    const model = `Giulia Quadrifoglio Verde Carbon Edition ${stamp}`;
+    const known = await admin.from("catalog_makes").select("id").eq("name", "Alfa Romeo").maybeSingle().throwOnError();
+    const makeId: number =
+      known.data?.id ?? (await admin.from("catalog_makes").insert({ name: "Alfa Romeo" }).select("id").single().throwOnError()).data.id;
+    const modelId: number = (
+      await admin.from("catalog_models").insert({ make_id: makeId, name: model }).select("id").single().throwOnError()
+    ).data.id;
+    try {
+      await admin
+        .from("cars")
+        .update({ make: "Alfa Romeo", model, catalog_make_id: makeId, catalog_model_id: modelId })
+        .eq("id", carId)
+        .throwOnError();
+      for (const tier of PHONE_TIERS) {
+        await page.setViewportSize(VIEWPORTS[tier]);
+        await page.goto("/marketplace");
+        await expect(page.getByRole("button", { name: /^Parts for my Alfa Romeo Giulia Quadrifoglio/ })).toBeVisible();
+        await assertNoHorizontalOverflow(page);
+      }
+    } finally {
+      await admin.from("cars").delete().eq("id", carId).throwOnError();
+      await admin.from("catalog_models").delete().eq("id", modelId).throwOnError();
+      if (!known.data) await admin.from("catalog_makes").delete().eq("id", makeId).throwOnError();
+    }
   });
 });

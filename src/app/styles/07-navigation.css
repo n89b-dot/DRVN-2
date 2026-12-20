@@ -1,121 +1,137 @@
 /* navigation — part of the Livesheet stylesheet, imported in order by
    src/app/globals.css. Everything here sits in @layer components. */
 @layer components {
-  /* ---------- tab strip — real tabs, .fbtn vocabulary ----------
-     Panel-switching tabs (car sheet, profile). Reuses the segmented control
-     already used by Explore and the marketplace rather than inventing a second
-     look, and keeps the radius on the tile scale (--r-ctl) instead of a fully
-     rounded capsule. Selection is ink, not signal red: red stays reserved for
-     things happening now. */
-  /* Page tabs read as navigation: Sans labels on a ruled baseline, the
-     current one inked with an accent underline. The filled mono blocks they
-     replaced looked like a row of buttons, and on a phone five of them ran
-     off-screen — hiding the Parts tab, which is the member's store. */
+  /* ---------- the chosen piece ----------
+     The black under the chosen chip or tab (`ChosenPiece`). It slides to the
+     new choice on the shared spring; with reduced movement it is a cut (the
+     global rule in 10-unlayered-motion.css). Its row is its positioning
+     parent, so it rides along when the row wraps or scrolls. */
+  .chosen-piece {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    pointer-events: none;
+    visibility: hidden;
+  }
+  .has-piece > .chosen-piece {
+    visibility: visible;
+  }
+  .chosen-piece.is-live {
+    transition:
+      transform var(--t-slide) var(--ease-spring),
+      width var(--t-slide) var(--ease-spring),
+      height var(--t-slide) var(--ease-spring),
+      border-radius var(--t-slide) var(--ease-spring);
+  }
+
+  /* ---------- tab strip — real tabs ----------
+     Panel-switching tabs (car sheet, profile, the console). Tuner draws them
+     as one grey segmented pill: the tabs have no fill of their own and the
+     black piece slides under the chosen one, which takes the light words.
+     On a phone the pill stays inside the page's edge and scrolls sideways
+     when its tabs are wider than the screen. */
   .tabstrip {
+    position: relative;
+    isolation: isolate;
     display: flex;
-    gap: 2px 16px;
-    flex-wrap: wrap;
+    gap: 2px;
+    width: fit-content;
+    max-width: 100%;
     margin: 24px 0 24px;
-    border-bottom: 1px solid var(--rule-mid);
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-padding-inline: 4px; /* a focused end tab stops inside the padding */
     /* SheetTabs scrolls the strip to the top on a phone tab change; this
        keeps it clear of the sticky bar. */
     scroll-margin-top: 88px;
   }
+  .tabstrip::-webkit-scrollbar {
+    display: none;
+  }
+  .tabstrip > .chosen-piece {
+    z-index: 0;
+  }
   .tabstrip [role="tab"] {
-    font-family: var(--sans);
-    font-size: 15px;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-    background: transparent;
-    box-shadow: none;
-    border-radius: 0;
-    padding: 12px 0 12px;
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex: none;
+    white-space: nowrap;
     min-height: var(--touch);
-    margin-bottom: -1px;
-    color: var(--dim);
-    border-bottom: 2px solid transparent;
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    font-family: var(--font-sans);
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+    font-weight: var(--text-control--font-weight);
+    letter-spacing: var(--text-control--letter-spacing);
+    color: var(--ink-2);
+    transition:
+      transform var(--t-press-back) var(--ease-spring),
+      color var(--t-fade) var(--ease-fade);
   }
   .tabstrip [role="tab"]:hover {
     color: var(--ink);
   }
-  .tabstrip [role="tab"][aria-selected="true"] {
-    background: transparent;
-    color: var(--ink);
-    border-bottom-color: var(--live);
+  .tabstrip [role="tab"]:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
   }
+  .tabstrip [role="tab"][aria-selected="true"] {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .tabstrip.has-piece [role="tab"][aria-selected="true"] {
+    background: transparent;
+  }
+  /* A count is a quiet number in the tab's own colour, never red. */
   .tabstrip .n {
-    margin-left: 4px;
-    opacity: 0.75;
-    font-size: 13px;
     font-variant-numeric: tabular-nums;
   }
-  /* Counts only turn red when the number really is live/new. */
-  .tabstrip .n--live {
-    color: var(--live);
-    opacity: 1;
-  }
-  /* Five tabs with counts fit a 358px phone column at this size, so the
-     whole strip — Parts included — is visible without scrolling. */
-  @media (max-width: 640px) {
-    .tabstrip {
-      column-gap: 16px;
-    }
+  /* On a narrow phone the tabs tighten so five fit inside the page's edge
+     at 390 wide (your own profile's Overview · Garage · Parts · Reviews ·
+     Saved, as drawn); on a narrower phone the last scrolls. */
+  @media (max-width: 479px) {
     .tabstrip [role="tab"] {
-      font-size: 14px;
-    }
-    .tabstrip .n {
-      font-size: 12px;
-      margin-left: 4px;
-    }
-  }
-  /* A phone gets one navigation axis, not a two-row chip wall. The strip holds
-     its line and scrolls sideways instead — the same recipe `.filters--scroll`
-     already uses for chip rows, so the two read as one vocabulary. Wrapping
-     "The build / For sale / Activity / Gallery" onto a second row pushed the
-     panel itself below the fold, which is the content the tabs exist to reach.
-     Desktop keeps wrapping: at that width there is nothing to wrap. */
-  @media (max-width: 760px) {
-    .tabstrip {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
-      /* Bleed to the page gutter so the row continues off-sheet rather than
-         stopping short, and so the trailing tab can scroll fully clear of the
-         edge. `--gutter` comes from .wrap; outside one it falls back to 0. */
-      margin-left: calc(var(--gutter, 0px) * -1);
-      margin-right: calc(var(--gutter, 0px) * -1);
-      /* 2px vertical keeps focus rings off the scroll container's shear line. */
-      padding: 2px var(--gutter, 0px);
-      scroll-padding-left: var(--gutter, 0px);
-      scroll-padding-right: var(--gutter, 0px);
-    }
-    .tabstrip::-webkit-scrollbar {
-      display: none;
-    }
-    .tabstrip [role="tab"] {
-      flex: none;
-      white-space: nowrap;
+      padding: 8px;
+      font-size: var(--text-body-15);
     }
   }
 
+  /* Turn to: the panel of the tab just chosen rises into place. */
+  .tabpanel--turned {
+    animation: turn-to var(--t-turn-to) var(--ease-settle) backwards;
+  }
   [role="tabpanel"]:focus-visible {
-    outline: 2px solid var(--live);
+    outline: 2px solid var(--ink);
     outline-offset: 3px;
   }
 
   /* ---------- Selling family nav — a contained local plate ----------
-     Selling · My Listings · Offers · Orders · Payouts on one recessed bar;
+     Selling · My listings · Offers · Orders · Payouts on one recessed bar;
      the sheet you're reading is raised onto the tile surface with the live
      tick. One contiguous plate, never ink-filled chips, so it can't be
      mistaken for a filter row — and quieter than the global bar above it.
      This is the only definition: an older ruled-strip version used to sit
      here with a second block near the end of the file overriding most of it.
 
-     Where it shows: wherever the rail doesn't already list the family. At
-     ≥1081px the signed-in rail carries the same five destinations (expanded,
-     or as the 68px icon rail), so the plate stands down rather than printing
-     the navigation twice (rule below, beside the rail). On phones it scrolls
+     Where it shows: wherever the side menu doesn't already list the family.
+     Only the open side menu with Selling unfolded carries the same
+     destinations, so only beside it does the plate stand down (02-shell.css,
+     "the three arrangements"); the folded menu shows Selling as one icon.
+     On phones it scrolls
      away with the page — a sticky plate under the bar held ~270px of an
      844px screen — and five members (plus an Offers badge) scroll sideways
      under the shared edge fade instead of being squeezed into 375px. */
@@ -125,111 +141,95 @@
     margin: clamp(4px, 1vw, 8px) 0 0;
   }
   .familynav__rows {
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: stretch;
-    gap: 8px;
+    gap: 2px;
     min-width: 0;
-    padding: 8px;
-    background: var(--paper-deep);
-    border-radius: var(--r-ctl);
+    padding: 4px;
+    background: var(--canvas-2);
+    border-radius: var(--radius-pill);
     overflow-x: auto;
     scrollbar-width: none;
+    scroll-padding-inline: 4px; /* a focused end section stops inside the padding */
   }
   .familynav__rows::-webkit-scrollbar {
     display: none;
   }
+  /* A row that scrolls drops its end padding once scrolled to the end; this
+     keeps a sliver past the last section, so its focus ring isn't cut. */
+  .familynav__rows::after {
+    content: "";
+    flex: none;
+    width: 1px;
+  }
+  .familynav__rows > .chosen-piece {
+    z-index: 0;
+  }
   .familynav__item {
     position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     flex: none;
     white-space: nowrap;
-    min-height: 40px;
-    padding: 0 20px;
-    border-radius: calc(var(--r-ctl) - 4px);
-    font-family: var(--mono);
-    font-size: 11.5px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
+    min-height: var(--touch);
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+    font-weight: var(--text-control--font-weight);
+    letter-spacing: var(--text-control--letter-spacing);
+    color: var(--ink-2);
     transition:
-      color var(--t-fast) ease,
-      background var(--t-fast) ease;
+      transform var(--t-press-back) var(--ease-spring),
+      color var(--t-fade) var(--ease-fade);
   }
   .familynav__item:hover {
     color: var(--ink);
   }
+  .familynav__item:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
   .familynav__item.is-here {
-    background: var(--tile);
-    color: var(--ink);
+    background: var(--ink);
+    color: var(--on-ink);
   }
-  /* The live tick under the current sheet. */
-  .familynav__item.is-here::after {
-    content: "";
-    position: absolute;
-    left: 18px;
-    right: 18px;
-    bottom: 5px;
-    height: 2px;
-    border-radius: 1px;
-    background: var(--live);
+  .familynav__rows.has-piece > .familynav__item.is-here {
+    background: transparent;
   }
-  .familynav__n {
-    font-size: 10px;
-    letter-spacing: 0.06em;
-    color: var(--live);
-  }
+  /* On a phone the five are chips (7.2): each its own grey pill, the one
+     you are on black, 8px apart, scrolling sideways under the edge fade
+     when they don't fit. No counts: what waits on you is said on the page. */
   @media (max-width: 640px) {
     .familynav {
       justify-content: flex-start;
       margin-top: 4px;
     }
     .familynav__rows {
-      flex: 1 1 100%;
-      gap: 2px;
-      padding: 4px;
+      gap: 8px;
+      padding: 0;
+      background: transparent;
+      border-radius: 0;
+      scroll-padding-inline: 0;
     }
-    /* Members share spare width when they fit and scroll when they don't —
-       the touch floor holds at 40px either way. */
     .familynav__item {
-      flex: 1 0 auto;
-      min-height: var(--touch);
-      padding: 0 12px;
-      font-size: 11px;
-      letter-spacing: 0.06em;
+      flex: none;
+      padding: 8px 16px;
+      background: var(--canvas-2);
+      color: var(--ink);
     }
-    .familynav__item.is-here::after {
-      left: 10px;
-      right: 10px;
-      bottom: 6px;
-    }
-  }
-
-  /* ---------- settings section register ----------
-     Above `md` this is the sticky vertical rail beside the sheet. Below it
-     the rail stands down for `.sectionjump` — a native select naming the
-     current section. The compact sideways strip it replaces showed two and a
-     half of eight sections at 390px, so the rest were undiscoverable. */
-  .sectionnav {
-    display: none;
   }
   @media (min-width: 768px) {
     /* Doubled class: the picker is a `.field`, whose own display rule sits
        later in this layer. */
     .field.sectionjump {
       display: none;
-    }
-    .sectionnav {
-      display: flex;
-      position: sticky;
-      top: 80px;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .sectionnav > * {
-      display: block;
     }
   }
 
@@ -244,34 +244,43 @@
   .jumprow .microlabel {
     flex: none;
   }
+  /* A text link is words with a fine underline, in the type around it and
+     in sentence case (DESIGN.md: nothing is in capitals). The line darkens
+     to the ink on hover. */
   .jumplink {
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-family: var(--font-sans);
+    font-weight: 500;
     color: var(--ink);
-    border-bottom: 1px solid var(--dimline);
-    padding-bottom: 2px;
+    text-decoration: underline;
+    text-decoration-color: var(--hair-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
     transition:
-      color var(--t-fast) ease,
-      border-color var(--t-fast) ease;
+      color var(--t-fade-out) ease,
+      text-decoration-color var(--t-fade-out) ease;
   }
   .jumplink:hover {
-    color: var(--live);
-    border-color: var(--live);
+    color: var(--ink);
+    text-decoration-color: var(--ink);
   }
-
-  /* ---------- BUILD SHEET — ruled rows, no boxes ---------- */
-  .bsec {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    margin-top: 32px;
-    padding-bottom: 12px;
+  /* The quieter one, for a secondary action beside a field or a row. */
+  .jumplink--quiet {
+    color: var(--ink-2);
   }
-  .bsec:first-of-type {
-    margin-top: 8px;
+  /* A link of its own at the touch floor (TextLink `press`): the box is
+     40px tall and its words sit in the middle, and the negative margin gives
+     the height back, so the line it sits on is as tall as before. */
+  .jumplink--press {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    margin-block: calc((1lh - var(--touch)) / 2);
+  }
+  /* The smallest: a way to report, under everything else. */
+  .jumplink--fine {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-weight: 400;
   }
   .bline {
     display: grid;
@@ -279,68 +288,39 @@
     gap: 4px 16px;
     align-items: baseline;
     padding: 16px 0;
-    border-top: 1px solid var(--rule-soft);
+    border-top: 1px solid var(--hair);
   }
+  /* What a data row names: a grey line in sentence case. */
   .bline__label {
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.13em;
-    text-transform: uppercase;
-    color: var(--dim);
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--ink-3);
   }
   .bline__val {
-    font-size: 16px;
+    font-size: var(--text-body);
     font-weight: 600;
     letter-spacing: -0.01em;
     line-height: 1.35;
   }
   .bline__note {
     grid-column: 2;
-    font-size: 16px;
-    color: var(--dim);
-    line-height: 1.55;
+    font-size: var(--text-small);
+    color: var(--ink-2);
+    line-height: 1.45;
     max-width: 64ch;
+  }
+  /* A row's quiet button sits in the row's last column; anywhere else it
+     takes its place like any other control. */
+  .bline .relbtn {
+    grid-row: 1;
+    grid-column: 4;
   }
   .bline .chip {
     justify-self: end;
     align-self: center;
     grid-row: 1;
     grid-column: 3;
-  }
-
-  /* ---------- order pipeline dots ---------- */
-  .pipe {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .pipe .pip {
-    width: 9px;
-    height: 9px; /* size */
-    border-radius: 50%;
-    background: var(--paper-deep);
-    position: relative;
-  }
-  .pipe .pip.is-on {
-    background: var(--live);
-  }
-  .pipe .pip + .pip::before {
-    content: "";
-    position: absolute;
-    right: 100%;
-    top: 4px;
-    width: 14px;
-    height: 1px;
-    background: var(--dimline);
-    margin-right: 4px;
-  }
-  .pipe .lbl {
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.1em;
-    color: var(--dim);
-    margin-left: 8px;
-    text-transform: uppercase;
   }
 
   /* ---------- FINDER — the search line ----------
@@ -350,7 +330,7 @@
      tile fill on the paper; Enter submits, there is no Search button), then
      Filters and Sort beside it, the Rarible/Etsy idiom of controls placed
      next to the field rather than around it. One recipe serves the
-     marketplace, category sheets, Explore and the console queues. */
+     marketplace, category sheets and the console queues. */
   .finder {
     display: grid;
     gap: clamp(8px, 1.2vw, 16px);
@@ -364,11 +344,8 @@
     gap: 8px;
     align-items: center;
   }
-  /* Inside the plate the query field sits on the recessed tone — on --tile
-     it would vanish into its own plate — and takes all the width the row
-     offers. */
+  /* The query field takes all the width the row offers. */
   .finder .search {
-    background: var(--tile);
     /* 170px basis keeps the submit on the same row down to 375px viewports
        (finder content at 375 is ~307px: 170 + 8 gap + ~123 button). At 240px
        the button wrapped to its own full row on every phone; at 320 it still
@@ -384,6 +361,8 @@
     min-width: 0;
   }
   .finder__refine {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-wrap: wrap;
     gap: 8px 8px;
@@ -414,17 +393,32 @@
     flex: none;
     margin-right: 8px;
   }
+  /* FilterGroup `question`: the row asks, in the page's own voice. */
+  .filters__question {
+    align-self: center;
+    margin-right: 8px;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 500;
+    color: var(--ink);
+  }
 
   /* ---------- search field ---------- */
+  /* Every search field is a field (DESIGN.md: fields are canvas-2) in the
+     pill's shape: grey, a lighter grey under the pointer, white with a
+     black ring while you type — as the top bar's. */
   .search {
     display: flex;
     align-items: center;
     gap: 8px;
-    background: var(--tile);
-    border-radius: var(--r-ctl);
+    background: var(--canvas-2);
+    border-radius: var(--radius-pill);
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      box-shadow var(--t-fade-out) var(--ease-fade);
     padding: 12px 20px;
-    font-family: var(--sans);
-    font-size: 15px;
+    font-family: var(--font-sans);
+    font-size: var(--text-body-15);
     /* Wide enough that the placeholder — the only documentation of what's
        searchable — never clips. */
     width: min(560px, 100%);
@@ -436,14 +430,23 @@
     font: inherit;
     color: var(--ink);
     width: 100%;
+    text-overflow: ellipsis;
   }
   .search input::placeholder {
-    color: var(--dim);
+    color: var(--ink-3);
+  }
+  /* As a field's: darker on the hovered grey, to keep 4.5 to 1. */
+  .search:hover:not(:focus-within) input::placeholder {
+    color: var(--ink-2);
   }
   /* One focus ring, on the pill — not a box drawn inside it — and no
      browser-blue clear glyph. */
+  .search:hover:not(:focus-within) {
+    background-color: var(--canvas-3);
+  }
   .search:focus-within {
-    box-shadow: 0 0 0 2px var(--ink);
+    background-color: var(--raised);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .search input:focus,
   .search input:focus-visible {
@@ -455,18 +458,34 @@
     -webkit-appearance: none;
     appearance: none;
   }
+  /* The field's own clear (SearchClear): a quiet cross at its end, only
+     while there is text. 40px to touch, pulled into the plate's padding. */
+  .search__clear {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: -8px -12px -8px 0;
+    border-radius: var(--radius-pill);
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .search__clear:hover {
+    color: var(--ink);
+  }
+  .search:has(input:placeholder-shown) .search__clear {
+    display: none;
+  }
   /* Under 16px iOS zooms the page into a focused field — the compact input
      stays at the threshold; only the placeholder (never typed into) steps
      down, and truncates with an ellipsis instead of clipping mid-word. */
-  .search input {
-    text-overflow: ellipsis;
-  }
   @media (max-width: 639px) {
     .search {
-      font-size: 16px;
+      font-size: var(--text-control);
     }
     .search input::placeholder {
-      font-size: 14px;
+      font-size: var(--text-small);
     }
   }
 
@@ -477,25 +496,67 @@
     gap: 12px;
     flex-wrap: wrap;
     padding: 24px 0 40px;
-    border-top: 1px solid var(--rule-mid);
+    border-top: 1px solid var(--hair);
     margin-top: 24px;
   }
-
-  /* ---------- hero media ---------- */
-  .hero-media {
-    position: relative;
-    border-radius: var(--r);
-    overflow: hidden;
-    background: var(--img-fallback);
-    aspect-ratio: 16 / 8.5;
+  /* The site's footer: columns of links, a short note, then the ruled line. */
+  .foot--columns {
+    display: grid;
+    justify-content: stretch;
+    gap: 32px;
+    border-top: 0;
+    padding-top: 40px;
   }
-  .hero-media img,
-  .hero-media video {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  .foot__cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 24px 20px;
+  }
+  .foot__links {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .foot__link {
+    font-size: var(--text-small);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .foot__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .foot__base {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 24px;
+    border-top: 1px solid var(--hair);
+  }
+  @media (max-width: 639px) {
+    .foot__cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* A finger, not a pointer: each link a full touch target tall. */
+    .foot__links {
+      gap: 0;
+      margin-top: 4px;
+    }
+    .foot__link {
+      display: flex;
+      align-items: center;
+      min-height: var(--touch);
+    }
+    /* A page's own foot ("← Back to the marketplace", "All offers →"): the
+       same, without changing its line (walk-through 14). */
+    .foot a:not(.foot__link) {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--touch);
+    }
   }
 
   /* ---------- toast — the sheet speaks back ---------- */
@@ -511,13 +572,140 @@
     pointer-events: none;
     background: var(--ink);
     color: var(--on-ink);
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    font-weight: 600;
+    letter-spacing: -0.01em;
     padding: 12px 20px;
-    border-radius: var(--r-ctl);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-float);
+    /* Sized by its words up to the cap: placed at left 50%, it would
+       otherwise wrap at half the screen. */
+    width: max-content;
     max-width: min(60ch, 92vw);
     text-align: center;
+  }
+
+  /* ---------- Breadcrumb: where a page sits ("Marketplace / Performance") ----------
+     The earlier links grey, the last (the nearest way back) black. */
+  .crumbs__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+  .crumbs__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--ink-3);
+  }
+  /* The last link is the nearest way back: ink. A `here` after it is
+     where the reader is, and stays grey, as does every slash. */
+  .crumbs__item:last-child .crumbs__link {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  /* A trail above a title that already says where you are: all grey. */
+  .crumbs--quiet .crumbs__item:last-child .crumbs__link {
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+  /* Underlined as a TextLink is, so the trail reads as links (the order
+     page's "Orders" is one). */
+  .crumbs__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    color: inherit;
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-decoration-color: var(--hair-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color var(--t-fade-out) ease;
+  }
+  .crumbs__sep {
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+  /* Where the reader is, after the links (`here`): grey, not a link. */
+  .crumbs__here {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+  .crumbs__link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* FormSectionNav: a long form's sections as a band under the top bar, on
+     a Ruler. A name is grey until its section is done, then ink; the needle
+     stands under the one on screen. It sticks under the top bar (64px, 56px
+     on a phone) on the page's own colour, edge to edge across the column,
+     and scrolls with the page on a short screen. While it sticks, a field
+     taken into view (by Tab, or a jump) stops clear of it and of a floating
+     commit bar at the foot. */
+  .secnav {
+    position: sticky;
+    top: 64px;
+    z-index: 40;
+    min-width: 0; /* a grid item that scrolls its row, never the page */
+    margin: 0 calc(var(--gutter, 16px) * -1);
+    padding: 12px var(--gutter, 16px) 0;
+    background: var(--canvas);
+  }
+  .secnav__row {
+    display: flex;
+    gap: 32px;
+  }
+  .secnav__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    font-size: var(--text-control);
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+    color: var(--ink-3);
+    transition: color var(--t-fade-out) ease;
+  }
+  /* In ink: the section you are in (the needle stands under it too), one
+     that is filled in, and one under the pointer. */
+  .secnav__link:hover,
+  .secnav__link[aria-current],
+  .secnav__link[data-done] {
+    color: var(--ink);
+  }
+  html:has(.secnav) {
+    scroll-padding-top: 148px;
+    scroll-padding-bottom: 96px;
+  }
+  @media (max-width: 900px) {
+    .secnav {
+      top: 56px;
+      padding-top: 8px;
+    }
+    .secnav__row {
+      gap: 24px;
+    }
+    html:has(.secnav) {
+      scroll-padding-top: 128px;
+      scroll-padding-bottom: 88px;
+    }
+  }
+  @media (max-height: 560px) {
+    .secnav {
+      position: static;
+    }
+    html:has(.secnav) {
+      scroll-padding-top: 80px;
+      scroll-padding-bottom: 16px;
+    }
   }
 }

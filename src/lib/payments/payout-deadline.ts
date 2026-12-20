@@ -1,4 +1,5 @@
 import { refundOrder } from "./refunds";
+import { sellerPayableNow } from "./connect-refresh";
 import { PAYOUT_SETUP_DEADLINE_DAYS } from "./payout-readiness";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { reportError } from "@/lib/monitoring";
@@ -39,6 +40,8 @@ export type PayoutDeadlineSummary = {
   paused: number;
   claimed: number;
   refunded: number;
+  /** Let go: Stripe, read again, says the seller is payable (Round 9). */
+  released: number;
   /** Refund still being confirmed at the provider, or the part not yet back. */
   retrying: number;
   failed: number;
@@ -75,6 +78,7 @@ export async function processPayoutDeadlines(
     paused: claim.paused ?? 0,
     claimed: claim.claimed ?? 0,
     refunded: 0,
+    released: 0,
     retrying: 0,
     failed: 0,
   };
@@ -82,6 +86,31 @@ export async function processPayoutDeadlines(
   for (const order of claim.orders ?? []) {
     try {
       if (order.status === "paid") {
+        // Round 9: the claim came from the stored flag, which an older
+        // Stripe event can have set. Stripe is asked again before any sale
+        // is cancelled; payable now lets the sale go, and an account that
+        // can't be read cancels nothing this pass.
+        const payable = await sellerPayableNow(admin, order.order_id);
+        if (payable === null) {
+          summary.retrying += 1;
+          continue;
+        }
+        if (payable) {
+          const { data: release, error: releaseError } = await admin.rpc("release_payout_deadline_claim", { p_order: order.order_id });
+          if (releaseError) throw new Error(`Payout deadline release failed: ${releaseError.message}`);
+          const answer = (release ?? {}) as { released?: boolean; reason?: string };
+          if (answer.released) {
+            summary.released += 1;
+            continue;
+          }
+          // Stripe says payable: nothing is cancelled this pass, whatever the
+          // release answered, unless the deadline's refund is already under
+          // way (on its way, or made and short), which is finished.
+          if (answer.reason !== "refund_in_flight" && answer.reason !== "refund_made") {
+            summary.retrying += 1;
+            continue;
+          }
+        }
         const outcome = await refundOrder(admin, {
           orderId: order.order_id,
           reason: `Cancelled: the seller's payouts weren't set up within ${PAYOUT_SETUP_DEADLINE_DAYS} days of the sale`,
@@ -102,8 +131,9 @@ export async function processPayoutDeadlines(
             summary.refunded += 1;
             continue;
           }
-          // refundOrder opened a recovery case for a provider failure
-          // (which alerts); this is the sweep's own trail.
+          // A card provider's refusal is on the order's one recovery (which
+          // tells staff, and stops automatic attempts after a final refusal
+          // or the fourth temporary one); this is the sweep's own trail.
           summary.failed += 1;
           reportError("[payout-deadline] refund failed", { orderId: order.order_id, error: outcome.error });
           continue;

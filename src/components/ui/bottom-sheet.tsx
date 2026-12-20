@@ -1,12 +1,14 @@
 "use client";
 import { lockModal, unlockModal, isTopModal } from "./modal-stack";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { motion } from "motion/react";
 
 import { cx } from "@/lib/format";
 import { springs, transitions } from "@/lib/motion";
+
+import { Icon } from "./icons";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -47,6 +49,7 @@ export function BottomSheet({
   className,
   children,
   closeLabel = "Done",
+  title,
 }: {
   open: boolean;
   onClose: () => void;
@@ -66,6 +69,9 @@ export function BottomSheet({
   /** Label of the phone-only dismiss control. `null` when the sheet's own
    *  content already ends in a Done/Cancel, so the two never stack. */
   closeLabel?: string | null;
+  /** The sheet's head: its name, with a round × at the right that closes
+   *  it, in place of the dismiss word under the content. */
+  title?: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -84,6 +90,7 @@ export function BottomSheet({
   }, [inlineFrom]);
 
   const sheetActive = open && isCompact;
+  const wrapRef = useRef<HTMLDivElement>(null);
 
   // The sheet's children must stay mounted while closed (their form fields
   // keep submitting with the parent form), so AnimatePresence-style
@@ -134,7 +141,7 @@ export function BottomSheet({
     if (!panel) return;
     lockModal(panel);
     document.addEventListener("keydown", handleKeyDown);
-    // Focus the panel itself, not its first field — a combo field opens its
+    // Focus the panel itself, not its first field — a search field opens its
     // option list on focus, so field-first focus dropped a list over the
     // sheet the moment it opened. The dialog receives focus; Tab reaches
     // the first field.
@@ -147,8 +154,28 @@ export function BottomSheet({
     };
   }, [sheetActive, handleKeyDown]);
 
+  // While it is a sheet, it is drawn in the browser's top layer (a manual
+  // popover), above everything on the page whatever its parents do. A
+  // parent that makes its own stacking context (a transform, an opacity, a
+  // z-index) held the old `position: fixed; z-index: 90` inside it, so the
+  // part photos later on the page drew over the sheet and the top bar sat
+  // above its scrim. The element stays where it is in the DOM, so its
+  // fields stay in their form; and a popover adds no role, so the inline
+  // composition is still plain layout. Focus, Escape and the scrim's click
+  // are this component's own, as before.
+  const shown = (open || present) && isCompact;
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap || typeof wrap.showPopover !== "function") return;
+    const showing = wrap.matches(":popover-open");
+    if (shown && !showing) wrap.showPopover();
+    else if (!shown && showing) wrap.hidePopover();
+  }, [shown]);
+
   return (
     <div
+      ref={wrapRef}
+      popover={isCompact ? "manual" : undefined}
       className={cx(
         "bsheet",
         (open || present) && "is-open",
@@ -192,12 +219,20 @@ export function BottomSheet({
         onClick={(event) => event.stopPropagation()}
         className={cx("bsheet__panel", className)}
       >
+        {title != null && isCompact && (
+          <div className="bsheet__head">
+            <h2 className="bsheet__title">{title}</h2>
+            <button type="button" onClick={onClose} className="bsheet__x" aria-label={`Close ${label}`}>
+              <Icon name="close" className="h-5 w-5" />
+            </button>
+          </div>
+        )}
         {children}
-        {isCompact && closeLabel !== null && (
+        {isCompact && closeLabel !== null && title == null && (
           <button
             type="button"
             onClick={onClose}
-            className="relbtn !static mx-auto mt-1 block min-h-10"
+            className="relbtn !static mx-auto mt-1 flex w-fit"
             aria-label={`Close ${label}`}
           >
             {closeLabel}

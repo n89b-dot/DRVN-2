@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { ActionFooter, Button, Select, TextField, TileHead } from "@/components/ui";
+import { ActionFooter, Badge, Button, FieldError, FieldHint, Select, TextField } from "@/components/ui";
 import {
   saveFulfillmentProfile,
   type FulfillmentState,
@@ -44,23 +44,16 @@ export function ShippingSection({
   );
 
   return (
-    <section id="shipping" className="tile">
-      <TileHead
-        label="Shipping — where your parts ship from"
-        end={
-          initial?.verified ? (
-            <span className="chip chip--ok">Address verified</span>
-          ) : initial ? (
-            <span className="chip">Not verified</span>
-          ) : undefined
-        }
-      />
-      <p className="field__hint mt-2 max-w-[62ch]">
+    <div className="grid gap-4">
+      {initial ? (
+        <p>{initial.verified ? <Badge tone="ok">Address verified</Badge> : <Badge tone="muted">Not verified</Badge>}</p>
+      ) : null}
+      <FieldHint className="max-w-[62ch]">
         Private to you — buyers never see this address. It&apos;s what shipping
         rates and labels are calculated from
         {integratedShipping ? "" : " once DRVN Shipping is available"}.
-      </p>
-      <form action={action} className="mt-4 grid gap-3">
+      </FieldHint>
+      <form action={action} className="grid gap-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField
             id="ship-from-name"
@@ -74,7 +67,8 @@ export function ShippingSection({
           />
           <TextField
             id="ship-company"
-            label="Company (optional)"
+            label="Company"
+            optional
             name="company"
             defaultValue={initial?.company ?? ""}
             autoComplete="organization"
@@ -94,7 +88,8 @@ export function ShippingSection({
         />
         <TextField
           id="ship-street2"
-          label="Apt, suite, unit (optional)"
+          label="Apt, suite, unit"
+          optional
           name="street2"
           defaultValue={initial?.street2 ?? ""}
           autoComplete="address-line2"
@@ -173,18 +168,18 @@ export function ShippingSection({
           />
         </div>
         {state.error && (
-          <p role="alert" aria-live="polite" className="field__err">
+          <FieldError aria-live="polite">
             {state.error}
-          </p>
+          </FieldError>
         )}
         <ActionFooter
           status={state.ok ? { kind: "ok", message: state.ok } : null}
         >
-          <Button type="submit" loading={pending} pendingLabel="Saving…">
+          <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…">
             Save shipping details
           </Button>
         </ActionFooter>
       </form>
-    </section>
+    </div>
   );
 }

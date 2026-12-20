@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { Button, Dialog } from "@/components/ui";
+import { Button, Dialog, FieldError, FieldSuccess, TextLink } from "@/components/ui";
 
 import { addPurchaseToCar } from "./add-to-car-actions";
 
-export type AddToCarTarget = { id: string; name: string };
+export type AddToCarTarget = { id: string; title: string };
 
 /**
  * C-1's control: "Add to a car in your garage", per purchased item.
@@ -29,7 +28,7 @@ export function AddToCar({
   cars: AddToCarTarget[];
   /** The car this item is already on, when it was added before — the row
    *  then names it instead of offering the button again. */
-  addedTo?: { name: string; slug: string } | null;
+  addedTo?: { title: string; slug: string } | null;
 }) {
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -42,33 +41,33 @@ export function AddToCar({
   // Once the row does name the car, the way to it sits beside the answer.
   if (done) {
     return (
-      <p role="status" className="field__ok !block">
+      <FieldSuccess role="status" className="!block">
         {done}
         {addedTo && (
           <>
             {" "}
-            <Link href={`/cars/${addedTo.slug}`} className="jumplink">
-              On {addedTo.name} →
-            </Link>
+            <TextLink href={`/cars/${addedTo.slug}`}>
+              On {addedTo.title} →
+            </TextLink>
           </>
         )}
-      </p>
+      </FieldSuccess>
     );
   }
   if (addedTo) {
     return (
-      <Link href={`/cars/${addedTo.slug}`} className="jumplink">
-        On {addedTo.name} →
-      </Link>
+      <TextLink href={`/cars/${addedTo.slug}`}>
+        On {addedTo.title} →
+      </TextLink>
     );
   }
   // No garage yet: say so, and point at where a car is added, instead of
   // rendering nothing beside a part that could go on one.
   if (!cars.length) {
     return (
-      <Link href="/garage" className="jumplink">
+      <TextLink href="/garage">
         Add a car first →
-      </Link>
+      </TextLink>
     );
   }
 
@@ -97,7 +96,7 @@ export function AddToCar({
     <>
       {only ? (
         <Button variant="ghost" onClick={() => add(only.id)} loading={pending} pendingLabel="Adding…">
-          Add to {only.name}
+          Add to {only.title}
         </Button>
       ) : (
         <Button variant="ghost" onClick={() => setOpen(true)}>
@@ -105,19 +104,19 @@ export function AddToCar({
         </Button>
       )}
       {error && (
-        <p role="alert" className="field__err">
+        <FieldError>
           {error}
-        </p>
+        </FieldError>
       )}
       <Dialog open={open} onClose={() => setOpen(false)} label={`Add ${title} to a car`}>
         <h2 className="text-section">Which car did it go on?</h2>
-        <p className="text-body text-dim">
+        <p className="text-body text-ink-3">
           It joins that car&apos;s build sheet, recorded as bought on DRVN.
         </p>
         <div className="mt-4 grid gap-2">
           {cars.map((car) => (
             <Button key={car.id} variant="ghost" onClick={() => add(car.id)} loading={pending}>
-              {car.name}
+              {car.title}
             </Button>
           ))}
         </div>

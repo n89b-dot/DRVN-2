@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 
-import { ObjectRow } from "@/components/ui";
+import { StatusChip } from "@/components/commerce";
+import { ObjectRow, RowList } from "@/components/ui";
+import { dateSaid } from "@/lib/format";
 import { adminResolveIdentityReview } from "@/lib/admin/actions";
 import type { IdentityReviewRow } from "@/lib/admin/product-identity";
 
@@ -55,14 +57,14 @@ function productLine(p: IdentityReviewRow["products"][number]) {
  */
 export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
   return (
-    <div className="rowlist mt-4">
+    <RowList className="mt-4">
       {rows.map((r) => (
         <ObjectRow
           key={r.id}
           title={
             <span className="flex flex-wrap items-baseline gap-2">
-              <span className={r.status === "open" ? "chip chip--live" : "chip"}>{KIND_LABEL[r.kind]}</span>
-              <span className="font-mono text-micro">{r.number ?? "—"}</span>
+              {KIND_LABEL[r.kind]}
+              <span className="text-label text-ink-3">{r.number ?? "—"}</span>
             </span>
           }
           meta={
@@ -75,7 +77,7 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
               {r.record && (
                 <span className="block">
                   {r.record.href ? (
-                    <Link href={r.record.href} className="hover:text-live">
+                    <Link href={r.record.href} className="hover:text-ink">
                       {r.record.label}
                     </Link>
                   ) : (
@@ -84,12 +86,10 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
                 </span>
               )}
               <span className="block">
-                Filed {new Date(r.createdAt).toLocaleDateString()}
+                Filed {dateSaid(r.createdAt)}
                 {r.status !== "open" && (
                   <>
-                    {" "}
-                    · {STATUS_LABEL[r.status]}
-                    {r.resolvedAt ? ` ${new Date(r.resolvedAt).toLocaleDateString()}` : ""}
+                    {r.resolvedAt ? ` · decided ${dateSaid(r.resolvedAt)}` : ""}
                     {r.resolutionNote ? ` — “${r.resolutionNote}”` : ""}
                   </>
                 )}
@@ -100,9 +100,9 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
             r.status === "open" ? (
               <ActionDialog
                 action={adminResolveIdentityReview}
+                cannotUndo
                 title={r.kind === "brandless_number" ? "Dismiss this review" : "Decide product identity"}
                 trigger={r.kind === "brandless_number" ? "Dismiss" : "Decide"}
-                triggerClassName="relbtn !static"
                 hidden={r.kind === "brandless_number" ? { review_id: r.id, decision: "dismiss" } : { review_id: r.id }}
                 confirmNote={
                   r.kind === "brandless_number"
@@ -112,10 +112,12 @@ export function IdentityReviewList({ rows }: { rows: IdentityReviewRow[] }) {
                 fields={decisionFields(r.kind)}
                 submitLabel={r.kind === "brandless_number" ? "Dismiss" : "Record decision"}
               />
-            ) : undefined
+            ) : (
+              <StatusChip tone={r.status === "merged" ? "ok" : "quiet"}>{STATUS_LABEL[r.status]}</StatusChip>
+            )
           }
         />
       ))}
-    </div>
+    </RowList>
   );
 }

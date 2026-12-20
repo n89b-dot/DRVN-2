@@ -1,3 +1,4 @@
+import { Agent, setGlobalDispatcher } from "undici";
 import type { NextConfig } from "next";
 
 import { deployEnvProblem, isIndexable } from "./src/lib/deployment";
@@ -25,9 +26,28 @@ const host = supabaseHost();
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
 const isolatedLocal = process.env.E2E_TEST_PROJECT_REF === "local-drvn-remediation" && ["127.0.0.1", "localhost"].includes(host || "") && supabaseUrl?.port === "54321";
 
+// Development only. Node 26 (newer than the 22 CI runs) speaks HTTP/2 to
+// Supabase over one shared connection and never replaces it once it breaks, so
+// every page then waits out its retries (about 7 s) until the server restarts.
+// Ordinary HTTP/1.1 connections are replaced when they break.
+if (process.env.NODE_ENV === "development") {
+  setGlobalDispatcher(new Agent({ allowH2: false }));
+}
+
 const nextConfig: NextConfig = {
   // Isolated production benchmarks can coexist with the development server.
   distDir: process.env.DRVN_NEXT_DIST_DIR || ".next",
+  // Development only: other addresses this dev server may be opened at, such
+  // as the Mac's own on the Wi-Fi, to see the app on a phone. Without it the
+  // page draws there and no button works.
+  allowedDevOrigins: process.env.DRVN_DEV_ORIGINS?.split(",").filter(Boolean),
+  experimental: {
+    // Development only. Next sends React's debugging data for every page and
+    // form over the hot-reload connection and waits for it, so once that
+    // connection drops (a phone locks, a laptop sleeps) each page change and
+    // sign-in hangs until a reload. Off, the data travels with the page.
+    reactDebugChannel: false,
+  },
   // Listing-importer server deps that must stay native `require`s rather than
   // being bundled into server components: playwright-core is resolved
   // dynamically (optional rendering fallback — src/lib/listing-import/fetch/
@@ -39,7 +59,9 @@ const nextConfig: NextConfig = {
   // The read is marked turbopackIgnore so the tracer doesn't pull in the whole
   // project; these globs ship the actual documents with the route instead.
   outputFileTracingIncludes: {
-    "/docs/md/[slug]": ["./docs/**/*.md", "./design-mockups/livesheet/design.md"],
+    "/docs/md/[slug]": ["./docs/**/*.md", "./DESIGN.md"],
+    // The share images read Inter Tight by a name they build (src/lib/fonts/og).
+    "/**/opengraph-image*": ["./src/lib/fonts/og/*.woff"],
   },
 
   images: {

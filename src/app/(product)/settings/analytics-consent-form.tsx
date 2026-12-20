@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { ActionFooter, Button, Checkbox, TileHead } from "@/components/ui";
+import { ActionFooter, Button, Checkbox, TextLink } from "@/components/ui";
 
 import {
   saveAnalyticsConsent,
@@ -21,8 +20,7 @@ export function AnalyticsConsentForm({ initialEnabled }: { initialEnabled: boole
   const [pending, startTransition] = useTransition();
 
   return (
-    <section id="privacy" className="tile">
-      <TileHead label="Privacy — what this browser shares" />
+    <div className="grid gap-4">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -56,7 +54,7 @@ export function AnalyticsConsentForm({ initialEnabled }: { initialEnabled: boole
                 : null
           }
         >
-          <Button type="submit" loading={pending} pendingLabel="Saving…">
+          <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…">
             Save privacy preference
           </Button>
         </ActionFooter>
@@ -64,16 +62,16 @@ export function AnalyticsConsentForm({ initialEnabled }: { initialEnabled: boole
       {/* The signed-in shell has no page foot, so the policies a member
           agreed to are linked here, beside the one privacy choice. */}
       <div className="mt-4 flex flex-wrap gap-4">
-        <Link href="/privacy" className="jumplink">
+        <TextLink href="/privacy">
           Privacy policy →
-        </Link>
-        <Link href="/terms" className="jumplink">
+        </TextLink>
+        <TextLink href="/terms">
           Terms of service →
-        </Link>
-        <Link href="/protection" className="jumplink">
+        </TextLink>
+        <TextLink href="/protection">
           Buyer &amp; seller protection →
-        </Link>
+        </TextLink>
       </div>
-    </section>
+    </div>
   );
 }

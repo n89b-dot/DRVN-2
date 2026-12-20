@@ -16,6 +16,7 @@ import { cx } from "@/lib/format";
 import { surface } from "@/lib/motion";
 
 import { Icon } from "./icons";
+import { SearchClear } from "./search-clear";
 
 /**
  * SuggestingSearchField — the `.search` plate with grouped autocomplete
@@ -46,7 +47,7 @@ import { Icon } from "./icons";
 export type SearchSuggestItem = {
   id: string;
   label: string;
-  /** Dim supporting text after the label (a vehicle, a price, a handle). */
+  /** Dim supporting text after the label (a price, how many parts a seller has). */
   sub: string | null;
   href: string;
 };
@@ -59,10 +60,11 @@ export type SearchSuggestGroup = {
 
 const DEBOUNCE_MS = 150;
 
-/** Buyable results before chatter: parts are the only thing a suggestion can
- *  sell, and on a phone they used to sit below the popover's cut, under
- *  three updates. Unlisted kinds keep the endpoint's order after these. */
-const GROUP_ORDER = ["builds", "parts", "accounts", "updates"];
+/** What can be bought first (PRD 2026-12 N-2): parts, then the members who
+ *  sell them, then cars. The endpoint sends them in this order too; this
+ *  list holds the order whatever arrives. Unlisted kinds keep the
+ *  endpoint's order after these. */
+const GROUP_ORDER = ["parts", "sellers", "cars"];
 
 /** Phones get two per group so every group fits the popover without a
  *  hidden scroll; wider screens take what the endpoint sends. */
@@ -83,8 +85,13 @@ export function SuggestingSearchField({
   endpoint,
   minQuery = 2,
   fetcher,
+  clear = "text",
   className,
 }: {
+  /** The field's own cross, drawn while there is text: `"text"` empties
+   *  the field; `"search"` also sends the form, where the field shows the
+   *  search in use (the bar on the Marketplace). */
+  clear?: "text" | "search";
   /** Accessible name — required; the placeholder is documentation, not a label. */
   label: string;
   name?: string;
@@ -278,7 +285,7 @@ export function SuggestingSearchField({
           // Uncontrolled: the attribute follows the text, the text itself is
           // never written by React (see the component note).
           defaultValue={query}
-          placeholder={placeholder}
+          placeholder={placeholder ?? " "}
           aria-label={label}
           role="combobox"
           aria-expanded={open}
@@ -300,6 +307,7 @@ export function SuggestingSearchField({
           }}
           onKeyDown={onKeyDown}
         />
+        <SearchClear submit={clear === "search"} />
       </label>
       <AnimatePresence>
         {open && (

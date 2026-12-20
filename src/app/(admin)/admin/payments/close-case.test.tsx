@@ -19,6 +19,9 @@ vi.mock("next/link", () => ({ default: ({ children }: { children: ReactNode }) =
 vi.mock("@/lib/admin/queries", () => ({
   getPaymentsOps: async () => ({
     recoveries: [{ id: "rec-1", kind: "reversal_failed", status: "open", order_id: null, amount_cents: 2500, detail: null, created_at: "2026-11-01T00:00:00Z", last_seen_at: "2026-11-01T00:00:00Z", orderTitle: "Order" }],
+    openRecoveryTotal: 1,
+    searched: { recoveries: 1, intents: 0, carry: 0, refundOps: 0 },
+    totals: { pipeline: 0, stuckTransfers: 0, stuckCarryPayouts: 0, refundOps: 0, failingRefunds: 0, alertBacklog: 0 },
     stuckIntents: [], stuckCarryPayouts: [], refundOps: [], alertBacklog: [], recentEvents: [],
   }),
 }));

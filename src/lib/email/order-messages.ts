@@ -8,7 +8,14 @@
  * subject. Each ends with one line saying why it was sent and where the
  * settings are. Guests get no link of ours: they are pointed to the order link
  * they were emailed when they paid (the existing guest access flow).
+ *
+ * The HTML is the one email template (./layout.ts, 7.3d); the plain text
+ * says the same words.
  */
+
+import { escapeHtml, mailHtml, statementOf, type MailBlock, type MailRow } from "./layout";
+
+export { escapeHtml };
 
 export type OrderEmailKind =
   | "order_sold"
@@ -44,13 +51,40 @@ export type OrderEmailFacts = {
   buyer: boolean;
   /** True when the "refund" is a card dispute the buyer's bank decided against the sale: the bank returns the money, DRVN does not. */
   chargebackLost: boolean;
+  /** True for a payment that arrived after its checkout had ended (orders.refund_cause late_capture). Only the buyer is emailed. */
+  lateCaptureRefund?: boolean;
   /** True when the dispute on the order is a card dispute raised through the buyer's bank, not a problem reported on DRVN. */
   cardDispute: boolean;
   /** Everything refunded on the order so far. */
   refundedCents: number;
   /** Why DRVN itself cancelled the order, when it did; null when a person did, whose reason is never quoted. */
   cancelledBecause: "timeout" | "abandoned" | null;
+  /** The buyer collects it from the seller: nothing is dispatched or tracked. */
+  isCollection?: boolean;
+  /** For a collection: the day the seller should make it available by (orders.available_by). */
+  availableBy?: string | null;
+  /** The seller's own handling time in business days (seller_fulfillment_profiles), when known. */
+  handlingDays?: number | null;
+  /** The seller's handling time couldn't be read: the email names no time rather than guess one. */
+  handlingUnread?: boolean;
+  /** For a delivered order's seller: when its payout clears, as the database stamped it from the payout setting (transfer_intents.available_at). */
+  payoutAt?: string | null;
+  /** The receipt's lines: each part and its price. */
+  items?: { title: string | null; cents: number }[];
+  /** What the buyer paid for shipping. */
+  shippingCents?: number;
 };
+
+/**
+ * Third review, finding 8: an order's recorded cause says why it was
+ * refunded, never that the money is still back: a provider can fail a refund
+ * after it settled, which takes its cents off the order again. So every email
+ * about a whole refund DRVN makes waits for the balance. A card dispute the
+ * bank decided is the bank's money to return, not a refund of ours.
+ */
+export function refundIncomplete(kind: OrderEmailKind, facts: Pick<OrderEmailFacts, "chargebackLost" | "refundedCents" | "totalCents">): boolean {
+  return kind === "order_refunded" && !facts.chargebackLost && facts.refundedCents < facts.totalCents;
+}
 
 export type RenderedEmail = { subject: string; text: string; html: string };
 
@@ -58,10 +92,6 @@ export type RenderedEmail = { subject: string; text: string; html: string };
 export function oneLine(value: string | null | undefined, max = 80): string {
   const flat = String(value ?? "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
-}
-
-export function escapeHtml(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 export function orderRef(orderId: string): string {
@@ -82,26 +112,63 @@ function what(facts: OrderEmailFacts): string {
   return facts.itemCount > 1 ? `${title} and ${facts.itemCount - 1} more` : title;
 }
 
-type Body = { subject: string; lines: string[] };
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+/** "within three business days": the seller's own handling time, or the database's default of 3 (orders' dispatch-by rule: at least 1, at most 10). */
+function within(days: number | null | undefined): string {
+  const n = Math.min(Math.max(Math.round(days ?? 3), 1), 10);
+  return `within ${NUMBER_WORDS[n]} business ${n === 1 ? "day" : "days"}`;
+}
+
+/** " by Dec 3", " within three business days", or nothing when the seller's time couldn't be read. */
+function when(by: string | null, facts: OrderEmailFacts): string {
+  if (by) return ` by ${by}`;
+  return facts.handlingUnread ? "" : ` ${within(facts.handlingDays)}`;
+}
+
+/** The receipt's lines: each part, shipping, the total. */
+function receiptRows(facts: OrderEmailFacts): MailRow[] {
+  const items = (facts.items ?? []).map((item) => ({ label: oneLine(item.title, 60) || "Your part", value: money(item.cents, facts.currency) }));
+  const shipping = facts.isCollection
+    ? { label: "Collection", value: "Free" }
+    : { label: "Shipping", value: (facts.shippingCents ?? 0) > 0 ? money(facts.shippingCents ?? 0, facts.currency) : "Free" };
+  return [...items, shipping, { label: "Total", value: money(facts.totalCents, facts.currency), strong: true }];
+}
+
+/** `rows` sit after the first line: the receipt's parts, shipping and total. */
+type Body = { subject: string; lines: string[]; rows?: MailRow[] };
 
 function body(kind: OrderEmailKind, facts: OrderEmailFacts): Body {
   const ref = orderRef(facts.orderId);
   const item = what(facts);
   switch (kind) {
     case "order_sold": {
+      const sold = `${item} sold for ${money(facts.totalCents, facts.currency)} (order ${ref}).`;
+      if (facts.isCollection) {
+        const by = day(facts.availableBy ?? null);
+        return {
+          subject: `Sold: ${item}`,
+          lines: [sold, `Have it ready for pickup${when(by, facts)}, and mark it ready on the order.`],
+        };
+      }
       const by = day(facts.dispatchBy);
       return {
         subject: `Sold: ${item}`,
-        lines: [
-          `${item} sold for ${money(facts.totalCents, facts.currency)} (order ${ref}).`,
-          by ? `Dispatch it by ${by}, and add the tracking on the order.` : "Dispatch it within three business days, and add the tracking on the order.",
-        ],
+        lines: [sold, `Dispatch it${when(by, facts)}, and add the tracking on the order.`],
       };
     }
     case "order_paid":
+      // Nothing here promises a dispatch email: the buyer can turn those off.
       return {
         subject: `Your receipt for order ${ref}`,
-        lines: [`You paid ${money(facts.totalCents, facts.currency)} for ${item} (order ${ref}).`, "The seller dispatches it next; we'll email you when they do."],
+        lines: [
+          // The parts and the total are the lines under it: said once.
+          "Here's what you paid:",
+          facts.isCollection
+            ? "The seller makes it available for pickup next, and the order shows when it's ready."
+            : "The seller dispatches it next, and the order shows when it's on its way.",
+        ],
+        rows: receiptRows(facts),
       };
     case "order_shipped": {
       const tracking = [oneLine(facts.carrier, 40), oneLine(facts.trackingNumber, 60)].filter(Boolean).join(" ");
@@ -110,11 +177,16 @@ function body(kind: OrderEmailKind, facts: OrderEmailFacts): Body {
         lines: [`${item} has been dispatched (order ${ref}).`, tracking ? `Tracking: ${tracking}.` : "The seller hasn't added tracking."],
       };
     }
-    case "order_delivered":
+    case "order_delivered": {
+      const clears = day(facts.payoutAt ?? null);
       return {
-        subject: `Delivered: ${item}`,
-        lines: [`${item} has been delivered (order ${ref}).`, "Your payout follows the payout schedule shown on the order."],
+        subject: facts.isCollection ? `Collected: ${item}` : `Delivered: ${item}`,
+        lines: [
+          facts.isCollection ? `${item} was collected (order ${ref}).` : `${item} has been delivered (order ${ref}).`,
+          clears ? `Your payout for it clears ${clears}.` : "Your payout follows the payout schedule shown on the order.",
+        ],
       };
+    }
     case "receipt_auto_confirmed":
       return {
         subject: `Order ${ref} is confirmed as received`,
@@ -142,10 +214,20 @@ function body(kind: OrderEmailKind, facts: OrderEmailFacts): Body {
           };
     case "admin_action":
       return {
-        subject: `An update from DRVN on order ${ref}`,
-        lines: [`DRVN support updated order ${ref} (${item}).`, "Open the order to see what changed."],
+        subject: `DRVN support changed order ${ref}`,
+        lines: [`DRVN support made a change to order ${ref} (${item}).`, "Open the order to see what changed."],
       };
     case "order_refunded":
+      // No caller can say money is back that isn't.
+      if (refundIncomplete(kind, facts)) throw new Error("The refund is not complete");
+      // Review finding 3: a payment that arrived after checkout had ended,
+      // returned. There was never a sale to refund.
+      if (facts.lateCaptureRefund) {
+        return {
+          subject: `Your payment for order ${ref} was refunded`,
+          lines: [`Your payment for ${item} arrived after checkout ended.`, "It was returned to the card you used; banks usually show it within 5–10 business days."],
+        };
+      }
       // A card dispute the bank decided for the buyer is recorded as a refund,
       // but DRVN sends no money: the bank already took it back (work review
       // #147). Nobody is told a refund is on its way.
@@ -224,27 +306,33 @@ function body(kind: OrderEmailKind, facts: OrderEmailFacts): Body {
  * `guest` is a buyer without an account, who gets no link from us.
  */
 export function renderOrderEmail(kind: OrderEmailKind, facts: OrderEmailFacts, { origin, guest }: { origin: string; guest: boolean }): RenderedEmail {
-  const { subject, lines } = body(kind, facts);
+  const { subject, lines, rows } = body(kind, facts);
   const orderUrl = `${origin}/orders/${facts.orderId}`;
-  const settingsUrl = `${origin}/settings#notifications`;
+  const settingsUrl = `${origin}/settings/notifications`;
   const action = guest
     ? "To see your order, use the order link we emailed you when you paid."
     : `See the order: ${orderUrl}`;
   const why = guest
     ? "You're getting this because it's about an order you placed on DRVN."
     : `You're getting this because it's about an order of yours on DRVN. Notification settings: ${settingsUrl}`;
-  const text = [...lines, "", action, "", "— DRVN", "", why].join("\n");
-  const html = [
-    '<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:15px;line-height:1.5;color:#15191d;max-width:560px">',
-    ...lines.map((line) => `<p style="margin:0 0 12px">${escapeHtml(line)}</p>`),
-    guest
-      ? `<p style="margin:0 0 12px">${escapeHtml(action)}</p>`
-      : `<p style="margin:0 0 12px"><a href="${escapeHtml(orderUrl)}">See the order</a></p>`,
-    '<p style="margin:16px 0 12px">— DRVN</p>',
-    guest
-      ? `<p style="margin:0;font-size:13px;color:#5d6670">${escapeHtml(why)}</p>`
-      : `<p style="margin:0;font-size:13px;color:#5d6670">You're getting this because it's about an order of yours on DRVN. <a href="${escapeHtml(settingsUrl)}">Notification settings</a></p>`,
-    "</div>",
-  ].join("\n");
-  return { subject: oneLine(subject, 120), text, html };
+  const [first, ...rest] = lines;
+  const rowText = rows ? ["", ...rows.map((row) => `${row.label}: ${row.value}`), ""] : [];
+  const text = [first, ...rowText, ...rest, "", action, "", "— DRVN", "", why].join("\n");
+  const line = oneLine(subject, 120);
+  const blocks: MailBlock[] = [
+    { p: first },
+    ...(rows ? [{ rows }] : []),
+    ...rest.map((p) => ({ p })),
+    guest ? { p: action } : { button: { label: "See the order", href: orderUrl } },
+  ];
+  const html = mailHtml({
+    subject: line,
+    preview: first,
+    statement: statementOf(line),
+    blocks,
+    footer: guest
+      ? [why]
+      : ["You're getting this because it's about an order of yours on DRVN. ", { label: "Notification settings", href: settingsUrl }],
+  });
+  return { subject: line, text, html };
 }

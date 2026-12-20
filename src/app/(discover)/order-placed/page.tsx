@@ -1,9 +1,26 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
-import { Alert, Foot, ObjectRow } from "@/components/ui";
-import { readGuestOrders } from "@/lib/guest-checkout";
+import { OrderNext, orderSteps } from "@/components/commerce";
+import {
+  Alert,
+  Block,
+  ButtonLink,
+  Foot,
+  Note,
+  ObjectRow,
+  PageFrame,
+  PageHead,
+  PageSub,
+  Readout,
+  RowList,
+  RowTitle,
+  SectionLabel,
+  Statement,
+  SummaryLine,
+  TileHead,
+} from "@/components/ui";
+import { readGuestReceiptForOrder, readGuestReceipts } from "@/lib/guest-checkout";
 import { formatPrice } from "@/lib/payments/fee";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -17,9 +34,10 @@ export const metadata = { title: "Order placed - DRVN" };
  * their money went through — the worst possible moment to demand an account.
  * This is the receipt for the checkout this browser just completed.
  *
- * Access is the HMAC-signed guest cookie, and it grants exactly the orders
- * named in it: the read is by `id IN (…)` from that cookie, so a forged or
- * replayed value resolves to nothing. Orders RLS is untouched — this route
+ * Access is one checkout's HMAC-signed receipt, and it grants exactly the
+ * orders named in it: the read is by `id IN (…)` from that cookie, so a forged
+ * or replayed value resolves to nothing. `?order=` picks which receipt; without
+ * it, the newest. Orders RLS is untouched — this route
  * reads through the admin client precisely because it must NOT widen what a
  * client role can see.
  *
@@ -29,9 +47,9 @@ export const metadata = { title: "Order placed - DRVN" };
 export default async function OrderPlacedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ placed?: string; processing?: string; skipped?: string }>;
+  searchParams: Promise<{ placed?: string; processing?: string; skipped?: string; order?: string | string[] }>;
 }) {
-  const { processing, skipped } = await searchParams;
+  const { processing, skipped, order } = await searchParams;
 
   const supabase = await createClient();
   const {
@@ -40,13 +58,15 @@ export default async function OrderPlacedPage({
   // A signed-in buyer has a real orders surface; this page is not for them.
   if (user) redirect("/orders");
 
-  const orderIds = await readGuestOrders();
-  if (!orderIds.length) redirect("/marketplace");
+  const orderIds = order === undefined
+    ? (await readGuestReceipts())[0]
+    : typeof order === "string" ? await readGuestReceiptForOrder(order) : null;
+  if (!orderIds) redirect("/marketplace");
 
   const admin = createAdminClient({ signPhotos: true }); // N455: shows listing photos
   const { data: orders } = await admin
     .from("orders")
-    .select("id, status, total_cents, currency, ship_name, is_collection")
+    .select("id, status, subtotal_cents, shipping_cents, total_cents, currency, ship_name, is_collection")
     .in("id", orderIds)
     .order("created_at", { ascending: false });
 
@@ -73,42 +93,45 @@ export default async function OrderPlacedPage({
   }
 
   const total = orders.reduce((sum, o) => sum + o.total_cents, 0);
+  const parts = orders.reduce((sum, o) => sum + o.subtotal_cents, 0);
+  const shipping = orders.reduce((sum, o) => sum + o.shipping_cents, 0);
   const stillSettling = processing === "1" || orders.some((o) => o.status === "pending");
 
   return (
-    <div className="wrap wrap--narrow pb-10">
-      <Rv as="header" className="pagehead">
-        <span className="microlabel">
-          {orders.length === 1 ? "Your order" : `${orders.length} orders`}
-        </span>
-        <h1>
-          {stillSettling ? (
-            <>
-              Payment <span className="live-word">confirming.</span>
-            </>
-          ) : (
-            <>
-              That&apos;s <span className="live-word">yours.</span>
-            </>
-          )}
-        </h1>
-        <p className="sub">
+    <PageFrame width="narrow" className="pb-10">
+      <PageHead>
+        <SectionLabel>{orders.length === 1 ? "Your order" : `${orders.length} orders`}</SectionLabel>
+        {stillSettling ? (
+          <Statement>
+            <strong>Payment</strong> confirming.
+          </Statement>
+        ) : (
+          <Statement>That&apos;s yours.</Statement>
+        )}
+        <PageSub keep>
           {stillSettling
             ? "Your payment is still settling. We'll email you the moment it's confirmed — nothing else is needed from you."
             : "Paid and confirmed. The seller has been told to get it packed."}
-        </p>
-      </Rv>
+        </PageSub>
+      </PageHead>
 
-      {/* The one thing a guest needs to know: how they get back in. */}
-      <div className="nextaction">
-        <span className="microlabel">Next</span>
-        <p className="nextaction__what">Check your email</p>
-        <p className="spec-note">
-          An email link is on its way. It opens this order — dispatch updates, tracking and
-          messages to the seller all live there. Opening it also finishes setting up your
-          DRVN account, so you never need a password.
-        </p>
-      </div>
+      {/* The one thing a guest needs to know: how they get back in. Nothing
+          here is black: the next thing is in their email, not on this page. */}
+      <OrderNext
+        className="mb-6"
+        label={<SectionLabel>Next</SectionLabel>}
+        steps={orderSteps(stillSettling ? "pending" : "paid", { collection: orders.every((o) => o.is_collection) })}
+        stepsLabel={orders.length === 1 ? "Where your order is" : "Where your orders are"}
+        note={
+          <>
+            An email link is on its way. It opens this order — dispatch updates, tracking and
+            messages to the seller all live there. Opening it also finishes setting up your
+            DRVN account, so you never need a password.
+          </>
+        }
+      >
+        <strong>Check your email</strong>
+      </OrderNext>
 
       {skipped && (
         <Alert tone="live" className="mb-6" title={<>Some parts couldn&apos;t be included</>}>
@@ -116,14 +139,11 @@ export default async function OrderPlacedPage({
         </Alert>
       )}
 
-      <Rv className="tile">
-        <div className="tile__head">
-          <span className="microlabel microlabel--ink">What you bought</span>
-          <span className="microlabel">
+      <Block>
+        <TileHead label="What you bought" end={<SectionLabel>
             Ref {orders.map((o) => o.id.slice(0, 8).toUpperCase()).join(" · ")}
-          </span>
-        </div>
-        <div className="rowlist">
+          </SectionLabel>} />
+        <RowList>
           {(items ?? []).map((item) => (
             <ObjectRow
               key={item.id}
@@ -131,35 +151,38 @@ export default async function OrderPlacedPage({
                 src: item.listing_id ? cover.get(item.listing_id) : undefined,
                 alt: item.title ?? "Part",
               }}
+              actions={<b>{formatPrice(item.price_cents)}</b>}
             >
               <span className="min-w-0">
-                <span className="order__name block truncate">{item.title ?? "Part"}</span>
-                <span className="order__meta block">{formatPrice(item.price_cents)}</span>
+                <RowTitle as="span" className="cartline__name">{item.title ?? "Part"}</RowTitle>
               </span>
             </ObjectRow>
           ))}
-        </div>
-        <div className="mt-3">
-          <div className="sheet__row sheet__total">
-            <span>You paid</span>
-            <b>{formatPrice(total)}</b>
-          </div>
+        </RowList>
+      </Block>
+
+      {/* What it came to, said once, with its parts under it. Nothing here is
+          black: the next thing is in the guest's email, not on this page. */}
+      <Block className="mt-4">
+        {/* "You paid" once the payment is confirmed; until then it isn't true yet. */}
+        <SectionLabel className="block">{stillSettling ? "Total" : "You paid"}</SectionLabel>
+        <Readout cents={total} size="m" />
+        <div className="mt-4">
+          <SummaryLine label="Parts" value={formatPrice(parts)} />
+          <SummaryLine label="Shipping" value={orders.every((o) => o.is_collection) ? "Collecting — no shipping" : shipping > 0 ? formatPrice(shipping) : "Free"} />
         </div>
         {orders[0].ship_name && !orders[0].is_collection && (
-          <p className="spec-note">Going to {orders[0].ship_name}.</p>
+          <Note>Going to {orders[0].ship_name}.</Note>
         )}
-      </Rv>
-
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link href="/marketplace" className="btn btn--ghost">
+        <ButtonLink href="/marketplace" className="mt-4">
           Keep browsing
-        </Link>
-      </div>
+        </ButtonLink>
+      </Block>
 
       <Foot
         left="DRVN — parts for modified cars"
         right={<Link href="/protection">How buyer protection works →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

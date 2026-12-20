@@ -2,6 +2,7 @@ import "server-only";
 
 import { reportError } from "@/lib/monitoring";
 import { adminReadClient } from "./guard";
+import { carTitle } from "@/lib/vehicles/label";
 
 /**
  * The product identity review list (B1, 20261020120000). grow_products()
@@ -62,7 +63,14 @@ export type IdentityReviewRow = {
   resolvedAt: string | null;
 };
 
-export type IdentityReviewsResult = { rows: IdentityReviewRow[]; total: number; page: number; hasMore: boolean };
+export type IdentityReviewsResult = {
+  rows: IdentityReviewRow[];
+  total: number;
+  page: number;
+  hasMore: boolean;
+  /** The read failed: the page says so rather than "nothing to decide". */
+  failed?: true;
+};
 
 /** The latest full grow_products run: the coverage it reached. */
 export type ProductCoverage = {
@@ -77,7 +85,8 @@ type Json = Record<string, unknown>;
 const num = (value: unknown) => (typeof value === "number" ? value : Number(value ?? 0) || 0);
 const obj = (value: unknown): Json => (value && typeof value === "object" ? (value as Json) : {});
 
-export async function getProductCoverage(): Promise<ProductCoverage | null> {
+/** The latest full run's coverage; null before any full run; "failed" when the read failed. */
+export async function getProductCoverage(): Promise<ProductCoverage | null | "failed"> {
   const { data, error } = await (await adminReadClient())
     .from("product_grow_runs")
     .select("ran_at, result")
@@ -88,7 +97,7 @@ export async function getProductCoverage(): Promise<ProductCoverage | null> {
     .maybeSingle();
   if (error) {
     reportError("[admin] product coverage read failed", error);
-    return null;
+    return "failed";
   }
   if (!data) return null;
   const coverage = obj(obj(data.result).coverage);
@@ -129,7 +138,7 @@ export async function getIdentityReviews(
   const { data, count, error } = await builder;
   if (error) {
     reportError("[admin] identity reviews read failed", error);
-    return { rows: [], total: 0, page, hasMore: false };
+    return { rows: [], total: 0, page, hasMore: false, failed: true };
   }
   const reviews = data ?? [];
 
@@ -147,7 +156,7 @@ export async function getIdentityReviews(
       ? a.from("listings").select("id, title").in("id", listingIds)
       : Promise.resolve({ data: [] as { id: string; title: string }[] }),
     modIds.length
-      ? a.from("mod_items").select("id, product, cars!inner(name, owner_id)").in("id", modIds)
+      ? a.from("mod_items").select("id, product, cars!inner(year, make, model, owner_id)").in("id", modIds)
       : Promise.resolve({ data: [] }),
   ]);
   const productById = new Map((products.data ?? []).map((p) => [p.id, p]));
@@ -159,7 +168,7 @@ export async function getIdentityReviews(
   }
   const listingTitle = new Map((listings.data ?? []).map((l) => [l.id, l.title]));
   const modById = new Map(
-    ((mods.data ?? []) as unknown as { id: string; product: string | null; cars: { name: string; owner_id: string } }[]).map(
+    ((mods.data ?? []) as unknown as { id: string; product: string | null; cars: { year: number | null; make: string; model: string | null; owner_id: string } }[]).map(
       (m) => [m.id, m]
     )
   );
@@ -172,7 +181,7 @@ export async function getIdentityReviews(
     } else if (r.mod_item_id) {
       const mod = modById.get(r.mod_item_id);
       record = mod
-        ? { label: `Build line: ${mod.product ?? "part"} on ${mod.cars.name}`, href: `/admin/users/${mod.cars.owner_id}` }
+        ? { label: `Build line: ${mod.product ?? "part"} on ${carTitle(mod.cars)}`, href: `/admin/users/${mod.cars.owner_id}` }
         : { label: "Build line (deleted)", href: null };
     }
     return {

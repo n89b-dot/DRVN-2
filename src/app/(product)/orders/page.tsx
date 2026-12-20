@@ -2,27 +2,46 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Fragment } from "react";
 
-import { Rv } from "@/components/livesheet";
 import {
   Alert,
+  AttentionText,
+  Block,
   ButtonLink,
+  CurrentFilter,
   EmptyState,
+  FactText,
+  FilterGroup,
+  FilterLink,
   Foot,
+  Narrowing,
   ObjectRow,
-  SellingNav,
+  PageFrame,
+  PageHead,
+  PageSub,
   Pagination,
+  RowList,
+  RowMeta,
+  RowTitle,
+  Said,
+  SellingNav,
+  Statement,
+  TextLink,
   TileHead,
 } from "@/components/ui";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { loadOffersNeedingAttention } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
-import { OrderPipeline } from "@/components/commerce";
+import { StatusChip, statusWord } from "@/components/commerce";
+import { cx, dayIn } from "@/lib/format";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import {
+  finishCheckoutHref,
   GROUP_LABELS,
+  isLate,
   isRawStatus,
   isStateGroup,
   nextAction,
+  nextActionIsYours,
   STATE_GROUPS,
 } from "./next-action";
 import { ReceivedButton } from "./[id]/fulfilment";
@@ -30,6 +49,8 @@ import { reportError } from "@/lib/monitoring";
 import { adjustmentsByOrder } from "@/lib/payments/adjustments";
 import { orderCarry, readSellerCarry } from "@/lib/payments/carry";
 import { sellerProceeds } from "@/lib/payments/proceeds";
+import { ORDER_PARTY_SELECT } from "@/lib/order-columns";
+import { lateCaptureState } from "@/lib/payments/order-refund-state";
 
 export const metadata = { title: "Orders - DRVN" };
 
@@ -48,29 +69,40 @@ function withParams(
   return query ? `${base}?${query}` : base;
 }
 
-/** Drops checkouts that were never paid for: still at the payment step,
- *  failed, or cancelled because checkout ran out of time (0012's sweep). */
-function hideUnpaidCheckouts<Q extends { not(column: "status", operator: "in", value: string): Q; or(filters: string): Q }>(query: Q): Q {
+type StatusFilterable<Q> = { not(column: "status", operator: "in", value: string): Q; or(filters: string): Q };
+
+/** A checkout that ended before anyone paid: payment_failed (walked away
+ *  from, or ended before payment), or cancelled because checkout ran out of
+ *  time (0012's sweep). */
+const ENDED_UNPAID_CANCEL = 'status.neq.cancelled,cancel_reason.is.null,cancel_reason.neq."checkout not completed in time"';
+
+/** Drops checkouts that were never paid for: still at the payment step, or
+ *  ended unpaid. */
+function hideUnpaidCheckouts<Q extends StatusFilterable<Q>>(query: Q): Q {
+  return query.not("status", "in", "(pending,requires_action,payment_failed)").or(ENDED_UNPAID_CANCEL);
+}
+
+/** Walk-through issue 3: a buyer's checkout that ended unpaid isn't a
+ *  purchase. One still waiting for payment stays, to finish. Review finding
+ *  3: one whose payment arrived after it ended is kept, so the buyer can see
+ *  that payment being returned (orders.refund_cause, recorded by DRVN). */
+function hideEndedCheckouts<Q extends StatusFilterable<Q>>(query: Q): Q {
   return query
-    .not("status", "in", "(pending,requires_action,payment_failed)")
-    .or('status.neq.cancelled,cancel_reason.is.null,cancel_reason.neq."checkout not completed in time"');
+    .or("status.neq.payment_failed,refund_cause.eq.late_capture")
+    .or(`${ENDED_UNPAID_CANCEL},refund_cause.eq.late_capture`);
 }
 
 /** Milestone dates shown per row — every one that's actually set. There is
  *  no separate "paid at" column on orders (only the status transition), so
  *  "Placed" doubles as the paid milestone once the order is past pending. */
-function milestones(order: {
+function milestones(zone: string | null, order: {
   status: string;
   created_at: string;
   shipped_at: string | null;
   delivered_at: string | null;
   completed_at: string | null;
 }) {
-  const fmt = (iso: string) =>
-    new Date(iso).toLocaleDateString(undefined, {
-      day: "numeric",
-      month: "short",
-    });
+  const fmt = (iso: string) => dayIn(iso, zone);
   const stamps: { label: string; date: string }[] = [
     { label: "Placed", date: fmt(order.created_at) },
   ];
@@ -120,23 +152,37 @@ export default async function OrdersPage({
   const from = (page - 1) * PAGE_SIZE;
 
   const supabase = await getPageClient();
+  const zone = await readerTimeZone();
   const user = await getViewer();
   if (!user) redirect("/login");
 
-  // Orders sits in the Selling family, so with no explicit view a seller
-  // lands on their sales — reached from the Selling nav or the rail, the
-  // buyer's view was the wrong half of the page. Members who have never
-  // listed a part keep purchases as the default. An explicit ?view= always
+  // With no view asked for, Orders opens on the side the member's newest
+  // order is on (walk-through issue 4: a member who also sells paid for a
+  // part and found only old sales here), and on Purchases straight after a
+  // checkout. A checkout that ended unpaid doesn't count. With no orders
+  // yet, a member who lists parts opens on Sales (Orders sits in the
+  // Selling family) and anyone else on Purchases. An explicit ?view= always
   // wins, and both chips carry one.
   let view: "sales" | "purchases";
   if (viewParam === "sales" || viewParam === "purchases") view = viewParam;
+  else if (placed || processing) view = "purchases";
   else {
-    const { count: listingCount } = await supabase
-      .from("listings")
-      .select("id", { count: "exact", head: true })
-      .eq("seller_id", user.id)
-      .limit(1);
-    view = (listingCount ?? 0) > 0 ? "sales" : "purchases";
+    const newest = (column: "buyer_id" | "seller_id") => {
+      const mine = supabase.from("orders").select("created_at").eq(column, user.id).order("created_at", { ascending: false }).limit(1);
+      // The same purchases the list shows; a sale is any order not ended unpaid.
+      return (column === "buyer_id" ? hideEndedCheckouts(mine) : mine.not("status", "in", "(payment_failed)"))
+        .then(({ data }) => (data?.[0]?.created_at as string | undefined) ?? null);
+    };
+    const [bought, sold] = await Promise.all([newest("buyer_id"), newest("seller_id")]);
+    if (bought || sold) view = bought && (!sold || bought >= sold) ? "purchases" : "sales";
+    else {
+      const { count: listingCount } = await supabase
+        .from("listings")
+        .select("id", { count: "exact", head: true })
+        .eq("seller_id", user.id)
+        .limit(1);
+      view = (listingCount ?? 0) > 0 ? "sales" : "purchases";
+    }
   }
 
   const roleColumn = view === "purchases" ? "buyer_id" : "seller_id";
@@ -149,7 +195,9 @@ export default async function OrdersPage({
     // Counterparty names, listing titles and each item's frozen photo ride
     // along as embeds — they were a second, dependent round.
     .select(
-      "*, buyer:profiles!orders_buyer_id_fkey(id, display_name, username), seller:profiles!orders_seller_id_fkey(id, display_name, username), order_items(*, listings(id, title), order_item_snapshot_images(url, position))",
+      // The parties' columns only: members read a buyer's delivery details
+      // through order_delivery_details, never as columns (round 9, finding 7).
+      `${ORDER_PARTY_SELECT}, buyer:profiles!orders_buyer_id_fkey(id, display_name, username), seller:profiles!orders_seller_id_fkey(id, display_name, username), order_items(*, listings(id, title), order_item_snapshot_images(url, position))` as const,
       { count: "exact" }
     )
     .eq(roleColumn, user.id);
@@ -161,14 +209,10 @@ export default async function OrdersPage({
   // seller a "Waiting on the buyer to pay" order. Sellers see paid orders;
   // an explicit ?status= still shows everything (the operational escape hatch).
   if (view === "sales" && !rawStatus) ordersQuery = hideUnpaidCheckouts(ordersQuery);
+  if (view === "purchases" && !rawStatus) ordersQuery = hideEndedCheckouts(ordersQuery);
 
-  // The offers counts that fed the promo card are gone — the family nav puts
-  // Offers one click away on every surface, so a card duplicating navigation
-  // inside page content had nothing left to do. The attention count is still
-  // read, but now only to badge the nav.
   const [
     { data: orders, count, error: ordersError },
-    offersCount,
     { count: needsDispatchCount },
     { count: viewTotal },
   ] = await Promise.all([
@@ -176,7 +220,6 @@ export default async function OrdersPage({
       .order("created_at", { ascending: false })
       .order("position", { referencedTable: "order_items.order_item_snapshot_images" })
       .range(from, from + PAGE_SIZE - 1),
-    loadOffersNeedingAttention(supabase, user.id),
     supabase
       .from("orders")
       .select("id", { count: "exact", head: true })
@@ -189,11 +232,13 @@ export default async function OrdersPage({
         .from("orders")
         .select("id", { count: "exact", head: true })
         .eq(roleColumn, user.id);
-      return view === "sales" ? hideUnpaidCheckouts(all) : all;
+      return view === "sales" ? hideUnpaidCheckouts(all) : hideEndedCheckouts(all);
     })(),
   ]);
 
   if (ordersError) reportError("[orders] failed to load orders", ordersError);
+  // Computed here, not in JSX — `new Date()`, the purity lint's house pattern.
+  const nowMs = new Date().getTime();
 
   const rows = orders ?? [];
   const isSale = view === "sales";
@@ -262,10 +307,10 @@ export default async function OrdersPage({
   };
 
   const OrderRow = ({ order }: { order: (typeof rows)[number] }) => {
-    const action = nextAction(order, isSale);
+    const action = nextAction(order, isSale, nowMs);
     // The one milestone worth a list row: the latest thing that happened.
     // The full stamp history belongs on the order, not on every line here.
-    const stamps = milestones(order);
+    const stamps = milestones(zone, order);
     const latest = stamps[stamps.length - 1];
 
     const lines = (items ?? []).filter((i) => i.order_id === order.id);
@@ -274,43 +319,64 @@ export default async function OrdersPage({
     const cover = lines.map((i) => coverByItem.get(i.id)).find(Boolean);
 
     // The shared dense row: the part's photo leads, then what the order
-    // wants next, the part, who and when, and the pipeline as a strip.
+    // wants next, the part across the full width, who and when, and its
+    // state with the amount on a line of their own (on a phone the amount
+    // beside the title had squeezed it to two words). Where it is in full
+    // is the order's own page; the row says it in a word.
     return (
       <ObjectRow
         // An unpaid purchase has one thing to do — pay — so its row goes
-        // straight to checkout (which sends a paid order back here).
-        href={!isSale && order.status === "pending" ? `/orders/${order.id}/checkout` : `/orders/${order.id}`}
+        // straight to checkout (which sends a paid order back here): an
+        // accepted offer's own page, or the cart's checkout resumed, as the
+        // order's page links it.
+        href={!isSale && order.status === "pending" ? finishCheckoutHref(order) : `/orders/${order.id}`}
+        itemKey={order.id}
         media={{ src: cover, alt: leadTitle }}
-        className="order--under"
-        actions={
-          <span className="kv font-medium">
-            {isSale ? payoutLabel(order) : formatPrice(order.total_cents)}
-          </span>
-        }
       >
         <span className="min-w-0">
           {/* What this order wants next LEADS the row (SYS — orders triage by
-              next action, not by record): the ask, then the item. */}
+              next action, not by record): the ask, then the item. In ink with
+              a dot when it is yours to do, grey with a ring when it is theirs. */}
           {action && (
-            <span className="ordernext !mt-0">
+            <span
+              className={cx("ordernext !mt-0", !nextActionIsYours(order, isSale, nowMs) && "ordernext--wait")}
+              data-testid="order-next-action"
+            >
               <span className="ordernext__mark" aria-hidden="true" />
               {action}
             </span>
           )}
-          <span className="order__name mt-1 block truncate">
+          <RowTitle as="span" className="mt-1 block line-clamp-2">
             {leadTitle}
             {lines.length > 1 && (
-              <span className="text-dim"> + {lines.length - 1} more</span>
+              <span className="text-ink-3"> + {lines.length - 1} more</span>
             )}
-          </span>
-          <span className="order__meta block">
+          </RowTitle>
+          <RowMeta as="span" className="block">
             {isSale
               ? `Buyer — ${name(order.buyer_id, order.buyer_label)}`
               : `Seller — ${name(order.seller_id, order.seller_label)}`}
-            {latest && ` · ${latest.label} ${latest.date}`}
-          </span>
-          <span className="mt-2 block">
-            <OrderPipeline status={order.status} progressStatus={order.pre_dispute_status} />
+            {/* The stamp moves down whole ("Placed Nov 24"), never split. */}
+            {latest && (
+              <>
+                {" · "}
+                <span className="whitespace-nowrap">{`${latest.label} ${latest.date}`}</span>
+              </>
+            )}
+          </RowMeta>
+          <span className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            {lateCaptureState(order) ? (
+              // A payment that arrived after checkout ended, returned: said
+              // by the money, never "Not paid".
+              <StatusChip tone={lateCaptureState(order) === "refunded" ? "quiet" : "warn"}>
+                {lateCaptureState(order) === "refunded" ? "Refunded" : "Refund pending"}
+              </StatusChip>
+            ) : (
+              <StatusChip status={order.status} late={isLate(order, nowMs)} />
+            )}
+            <FactText className="font-medium">
+              {isSale ? payoutLabel(order) : formatPrice(order.total_cents)}
+            </FactText>
           </span>
         </span>
       </ObjectRow>
@@ -318,35 +384,43 @@ export default async function OrdersPage({
   };
 
   return (
-    <div className="wrap">
-      <SellingNav current="orders" offersCount={offersCount} />
-      <Rv as="header" className="pagehead pagehead--task">
-        <span className="microlabel">
-          Transactions
-          {(needsDispatchCount ?? 0) > 0 && (
-            <>
-              {" · "}
-              <Link
-                href={withParams("/orders", params, {
-                  view: "sales",
-                  status: "paid",
-                  state: undefined,
-                  page: undefined,
-                })}
-                className="microlabel--live underline decoration-dotted underline-offset-4"
-              >
-                {needsDispatchCount} to dispatch
-              </Link>
-            </>
-          )}
-        </span>
-        <h1>
-          Track what&apos;s <span className="live-word">in flight.</span>
-        </h1>
-        <p className="sub">
-          Purchases and sales, with dispatch and delivery dates as they land.
-        </p>
-      </Rv>
+    <PageFrame>
+      <SellingNav current="orders" />
+      <PageHead
+        task
+        eyebrow={
+          <>
+            Transactions
+            {(needsDispatchCount ?? 0) > 0 && (
+              <>
+                {" · "}
+                <TextLink
+                  href={withParams("/orders", params, {
+                    view: "sales",
+                    status: "paid",
+                    state: undefined,
+                    page: undefined,
+                  })}
+                  tone="inline"
+                  className="decoration-dotted underline-offset-4"
+                >
+                  <AttentionText>
+                    {/* Said as sales: it shows over Purchases too. */}
+                    <Said words={`${needsDispatchCount}`}>
+                      {needsDispatchCount} {needsDispatchCount === 1 ? "sale" : "sales"} to dispatch
+                    </Said>
+                  </AttentionText>
+                </TextLink>
+              </>
+            )}
+          </>
+        }
+      >
+        <Statement>
+          <strong>Track what&apos;s</strong> in flight.
+        </Statement>
+        <PageSub>Purchases and sales, with dispatch and delivery dates as they land.</PageSub>
+      </PageHead>
       {processing && !placed && (
         <Alert tone="ok" ico="✓" title="Payment received" className="mb-6">
           The bank is confirming it. There&apos;s nothing else to do — your orders update once it
@@ -366,150 +440,139 @@ export default async function OrdersPage({
           badge, and duplicating navigation inside page content only made the
           two disagree. */}
 
-      <div
-        className="filters filters--stack filters--scroll"
-        role="group"
-        aria-label="Order view"
-      >
-        <span className="microlabel filters__label">Show</span>
+      <FilterGroup label="Show" ariaLabel="Order view" stack scroll>
         {(["sales", "purchases"] as const).map((v) => (
-          <Link
-            key={v}
-            href={withParams("/orders", params, { view: v, page: undefined })}
-            className={`fbtn ${view === v ? "is-on" : ""}`}
-            aria-current={view === v ? "true" : undefined}
-          >
+          <FilterLink selected={view === v} key={v} href={withParams("/orders", params, { view: v, page: undefined })}>
             {v === "sales" ? "Sales" : "Purchases"}
-          </Link>
+          </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
 
       {((viewTotal ?? 0) > 0 || state || rawStatus) && (
-      <div
-        className="filters filters--sub filters--scroll"
-        role="group"
-        aria-label="Filter orders by state"
-      >
-        <span className="microlabel filters__label">State</span>
-        <Link
-          href={withParams("/orders", params, {
+      <FilterGroup label="State" ariaLabel="Filter orders by state" sub scroll>
+        <FilterLink selected={!state && !rawStatus} href={withParams("/orders", params, {
             state: undefined,
             status: undefined,
             page: undefined,
-          })}
-          className={`fbtn ${!state && !rawStatus ? "is-on" : ""}`}
-          aria-current={!state && !rawStatus ? "true" : undefined}
-        >
+          })}>
           All
-        </Link>
+        </FilterLink>
         {GROUP_LABELS.map((g) => (
-          <Link
-            key={g.key}
-            href={withParams("/orders", params, {
+          <FilterLink selected={state === g.key && !rawStatus} key={g.key} href={withParams("/orders", params, {
               state: g.key,
               status: undefined,
               page: undefined,
-            })}
-            className={`fbtn ${state === g.key && !rawStatus ? "is-on" : ""}`}
-            aria-current={state === g.key && !rawStatus ? "true" : undefined}
-          >
+            })}>
             {g.label}
-          </Link>
+          </FilterLink>
         ))}
         {/* The operational escape hatch: once you're in a group, its raw
             states are addressable individually rather than only from a URL
             you had to know to type. */}
         {state &&
           STATE_GROUPS[state].map((s) => (
-            <Link
-              key={s}
-              href={withParams("/orders", params, {
+            <FilterLink selected={rawStatus === s} key={s} href={withParams("/orders", params, {
                 status: s,
                 page: undefined,
-              })}
-              className={`fbtn ${rawStatus === s ? "is-on" : ""}`}
-              aria-current={rawStatus === s ? "true" : undefined}
-            >
-              {s.replace(/_/g, " ")}
-            </Link>
+              })}>
+              {statusWord(s)}
+            </FilterLink>
           ))}
         {rawStatus && !state && (
-          <span className="fbtn is-on" aria-current="true">
-            {rawStatus.replace(/_/g, " ")}
-          </span>
+          <CurrentFilter>{statusWord(rawStatus)}</CurrentFilter>
         )}
-      </div>
+      </FilterGroup>
       )}
 
-      {rows.length > 0 ? (
-        <Rv className="tile tile--deep" stagger={1}>
-          <TileHead
-            label={
-              <>
-                {total === 1 ? "1 order" : `${total} orders`}
-                {total > PAGE_SIZE && (
-                  <>
-                    {" · "}
-                    showing {firstOnPage}–{lastOnPage}
-                  </>
-                )}
-              </>
+      <Narrowing keep="orders">
+        {ordersError ? (
+          // A read that failed is said, not drawn as an empty list: "No sales
+          // yet" when there are sales would be wrong about the member's money.
+          <Alert
+            role="alert"
+            title="Your orders didn't load"
+            after={
+              <ButtonLink variant="live" href={withParams("/orders", params, {})}>
+                Try again
+              </ButtonLink>
             }
-          />
-          <div className="rowlist">
-            {rows.map((o) => (
-              <Fragment key={o.id}>
-                <OrderRow order={o} />
-                {view === "purchases" && o.status === "shipped" && (
-                  <div className="flex items-center justify-between gap-3 border-t border-[color:var(--rule-soft)] px-1 py-2">
-                    <span className="order__meta">Has this arrived?</span>
-                    <ReceivedButton orderId={o.id} />
-                  </div>
-                )}
-              </Fragment>
-            ))}
-          </div>
-        </Rv>
-      ) : (
-        <EmptyState
-          mark="⇄"
-          title={
-            state || rawStatus
-              ? "Nothing in this state"
+          >
+            This page couldn&apos;t read them just now. Your orders themselves aren&apos;t affected.
+          </Alert>
+        ) : rows.length > 0 ? (
+          // A white block: the rows are the page's content, not a summary
+          // beside it (they had looked grey beside Offers' white).
+          <Block>
+            <TileHead
+              label={
+                <>
+                  {total === 1 ? "1 order" : `${total} orders`}
+                  {total > PAGE_SIZE && (
+                    <>
+                      {" · "}
+                      showing {firstOnPage}–{lastOnPage}
+                    </>
+                  )}
+                </>
+              }
+            />
+            <RowList>
+              {rows.map((o) => (
+                <Fragment key={o.id}>
+                  <OrderRow order={o} />
+                  {view === "purchases" && o.status === "shipped" && (
+                    // Known by its order, so it leaves, glides and rises with its row.
+                    <div data-key={`${o.id}:arrived`} className="flex items-center justify-between gap-3 border-t border-[color:var(--rule-soft)] px-1 py-2">
+                      <RowMeta as="span">Has this arrived?</RowMeta>
+                      {/* Grey here: a list can hold several. */}
+                      <ReceivedButton orderId={o.id} quiet />
+                    </div>
+                  )}
+                </Fragment>
+              ))}
+            </RowList>
+          </Block>
+        ) : (
+          <EmptyState
+            icon="box"
+            title={
+              state || rawStatus
+                ? "Nothing in this state"
+                : view === "purchases"
+                  ? "No purchases yet"
+                  : "No sales yet"
+            }
+            action={
+              state || rawStatus ? (
+                <ButtonLink
+                  variant="ghost"
+                  href={withParams("/orders", params, {
+                    state: undefined,
+                    status: undefined,
+                    page: undefined,
+                  })}
+                >
+                  Show all orders
+                </ButtonLink>
+              ) : view === "purchases" ? (
+                <ButtonLink variant="ghost" href="/marketplace">
+                  Browse the marketplace
+                </ButtonLink>
+              ) : (
+                <ButtonLink variant="ghost" href="/listings">
+                  My listings
+                </ButtonLink>
+              )
+            }
+          >
+            {state || rawStatus
+              ? "No orders match this filter right now."
               : view === "purchases"
-                ? "No purchases yet"
-                : "No sales yet"
-          }
-          action={
-            state || rawStatus ? (
-              <ButtonLink
-                variant="ghost"
-                href={withParams("/orders", params, {
-                  state: undefined,
-                  status: undefined,
-                  page: undefined,
-                })}
-              >
-                Show all orders
-              </ButtonLink>
-            ) : view === "purchases" ? (
-              <ButtonLink variant="ghost" href="/marketplace">
-                Browse the marketplace
-              </ButtonLink>
-            ) : (
-              <ButtonLink variant="ghost" href="/listings">
-                My listings
-              </ButtonLink>
-            )
-          }
-        >
-          {state || rawStatus
-            ? "No orders match this filter right now."
-            : view === "purchases"
-              ? "Buy a part or have an offer accepted and it'll show up here."
-              : "When a buyer checks out one of your parts, the order lands here with what to do next."}
-        </EmptyState>
-      )}
+                ? "Buy a part or have an offer accepted and it'll show up here."
+                : "When a buyer checks out one of your parts, the order lands here with what to do next."}
+          </EmptyState>
+        )}
+      </Narrowing>
 
       <Pagination
         page={page}
@@ -528,6 +591,6 @@ export default async function OrdersPage({
         left="DRVN — payouts release once delivery is confirmed"
         right={<Link href="/protection">How buyer protection works →</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

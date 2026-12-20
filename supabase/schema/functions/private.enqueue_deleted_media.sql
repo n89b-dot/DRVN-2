@@ -14,7 +14,7 @@ declare
   v_prefix text;
 begin
   -- Cleanup authority comes from the deleted row's real owner, never from a
-  -- URL: a post's text could name anyone's upload. Only objects in that
+  -- URL: a row could name anyone's upload. Only objects in that
   -- owner's own folder, on our own storage origin, are queued; with no
   -- recorded origin nothing is (fail closed, like member writes).
   select value into v_origin from public.job_config where key = 'media_storage_origin';
@@ -32,15 +32,6 @@ begin
       -- pins left on it); the cascade would drop it unqueued.
       union all select image_url from public.car_hotspots where car_id = old.id
     ) s;
-  elsif tg_table_name = 'activity_posts' then
-    v_reason := 'post_deleted';
-    v_owner := old.author_id;
-    -- The post's photos, and every media URL its body names in any shape
-    -- or spelling.
-    select array_agg(u) into v_urls from (
-      select url as u from public.activity_images where post_id = old.id
-      union all select unnest(private.json_media_urls(old.body))
-    ) s;
   elsif tg_table_name = 'listings' then
     v_reason := 'listing_deleted';
     v_owner := old.seller_id;
@@ -56,7 +47,7 @@ begin
        where left(u, length(v_prefix)) = v_prefix
     ) keys
    where k is not null
-     and split_part(k, '/', 1) in ('avatars', 'car-images', 'activity-images', 'listing-images')
+     and split_part(k, '/', 1) in ('avatars', 'car-images', 'listing-images')
      and split_part(k, '/', 2) = v_owner::text
   on conflict (bucket, path) do update
     set enqueued_at = now(), attempts = 0, next_attempt_at = now(), last_error = null, reason = excluded.reason,

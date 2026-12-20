@@ -1,9 +1,12 @@
 import type { ShippingDetails } from "@/features/commerce/action-types";
 import type { Json } from "@/lib/database.types";
-import { getCartIds } from "@/lib/cart";
+import { getCartIds, MAX_CART_ITEMS } from "@/lib/cart";
 import { cartCheckoutRequestKey } from "@/lib/checkout-key";
-import { readGuestOrders } from "@/lib/guest-checkout";
+import { holdLapsed, statusNow } from "@/lib/checkout-hold";
+import { readGuestReceiptForOrder, readGuestReceipts } from "@/lib/guest-checkout";
+import { sellersNotTakingPayment } from "@/lib/payments/connect";
 import { platformFeeCents } from "@/lib/payments/fee";
+import { sameOrders } from "@/lib/same-orders";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -58,13 +61,19 @@ export type CartSummary = {
  */
 export async function loadInFlightCheckout(
   userId: string | null,
-  /** OS-W17: only these orders (one checkout attempt's basket, resumed by
-   *  order on another device). Still scoped to the signed-in buyer. */
-  onlyOrderIds?: string[]
+  /** Review finding 10: exactly one checkout attempt's orders. Its basket
+   *  and totals are those orders' and nothing else's, so two unfinished
+   *  checkouts are never added together. A member's must be theirs; a
+   *  guest's must be exactly one of this browser's signed receipts. */
+  onlyOrderIds: string[],
+  /** The parts that checkout reserved: each must be read back. */
+  listingIds: string[] = []
 ): Promise<CartSummary | null> {
-  const guestOrderIds = userId ? [] : await readGuestOrders();
-  if (!userId && !guestOrderIds.length) return null;
-  if (onlyOrderIds && !onlyOrderIds.length) return null;
+  const wanted = [...new Set(onlyOrderIds)];
+  if (!wanted.length) return null;
+  if (!userId) {
+    if (!sameOrders((await readGuestReceiptForOrder(wanted[0])) ?? [], wanted)) return null;
+  }
 
   const admin = createAdminClient({ signPhotos: true }); // N455: shows listing photos
   // Cart orders only: an accepted offer's pending order is finished on its
@@ -72,29 +81,35 @@ export async function loadInFlightCheckout(
   let query = admin
     .from("orders")
     .select("id, subtotal_cents, shipping_cents, total_cents, platform_fee_cents, seller_id")
-    .eq("status", "pending")
+    .in("id", wanted)
+    .in("status", ["pending", "requires_action"])
     .is("origin_offer_id", null);
-  query = userId ? query.eq("buyer_id", userId) : query.in("id", guestOrderIds);
-  if (onlyOrderIds) query = query.in("id", onlyOrderIds);
+  if (userId) query = query.eq("buyer_id", userId);
 
-  const { data: orders } = await query;
-  if (!orders?.length) return null;
+  const { data: orders, error: ordersError } = await query;
+  // Every order of the attempt, or none of it: a part-read attempt would
+  // show a basket and total that isn't the one being paid for.
+  if (ordersError || orders?.length !== wanted.length) return null;
 
-  const { data: items } = await admin
+  const { data: items, error: itemsError } = await admin
     .from("order_items")
     .select("id, order_id, listing_id, title, price_cents, shipping_cents")
     .in("order_id", orders.map((o) => o.id));
-  if (!items?.length) return null;
+  if (itemsError || !items?.length) return null;
+  // Second review, finding 5: a basket with a line missing isn't the one
+  // being paid for.
+  if (!orders.every((order) => orderLinesAddUp(order, items.filter((item) => item.order_id === order.id)))) return null;
+  if (!listingIds.every((id) => items.some((item) => item.listing_id === id))) return null;
 
-  const listingIds = (items ?? [])
+  const itemListingIds = (items ?? [])
     .map((i) => i.listing_id)
     .filter((id): id is string => Boolean(id));
   const [{ data: images }, { data: sellers }] = await Promise.all([
-    listingIds.length
+    itemListingIds.length
       ? admin
           .from("listing_images")
           .select("listing_id, url, position")
-          .in("listing_id", listingIds)
+          .in("listing_id", itemListingIds)
           .order("position")
       : Promise.resolve({ data: [] }),
     admin
@@ -149,8 +164,21 @@ export async function loadInFlightCheckout(
   };
 }
 
+/** An order's lines come to the order's own figures. */
+export function orderLinesAddUp(
+  order: { subtotal_cents: number; shipping_cents: number; total_cents: number },
+  lines: { price_cents: number; shipping_cents: number | null }[]
+): boolean {
+  return (
+    lines.length > 0 &&
+    lines.reduce((sum, line) => sum + line.price_cents, 0) === order.subtotal_cents &&
+    lines.reduce((sum, line) => sum + (line.shipping_cents ?? 0), 0) === order.shipping_cents &&
+    order.subtotal_cents + order.shipping_cents === order.total_cents
+  );
+}
+
 /**
- * OS-W17 (N85): what a signed-in buyer's in-flight checkout was started
+ * OS-W17 (N85): what a buyer's in-flight checkout was started
  * with, so a reload can show the same delivery details and resume the same
  * payment with one press. Null when there's nothing live to resume.
  */
@@ -160,11 +188,32 @@ export type CheckoutResume = {
   quoteIds: Record<string, string>;
 };
 
-export async function loadCheckoutResume(
-  userId: string | null,
-  rawKey: string | null
-): Promise<CheckoutResume | null> {
-  if (!userId || !rawKey) return null;
+/** One live cart checkout attempt: its orders, and what it was started with. */
+export type LiveCartAttempt = {
+  orderIds: string[];
+  /** The parts those orders reserved. */
+  listingIds: string[];
+  resume: CheckoutResume;
+};
+
+/** A guest's live checkout, proven by this browser's receipt for it. */
+export type LiveGuestAttempt = LiveCartAttempt & { buyerId: string; idempotencyKey: string };
+
+/**
+ * Review finding 11: what looking up a checkout attempt found. `missing`: no
+ * attempt (nothing to resume). `ended`: every order of it is over (`paid`:
+ * because all of them were paid). `error`: a failed read, a malformed attempt, or one that is part live and part
+ * over — nothing safe to resume, and nothing to redirect to either.
+ */
+export type AttemptLookup<Attempt = LiveCartAttempt> =
+  | { state: "live"; attempt: Attempt }
+  | { state: "missing" }
+  | { state: "ended"; paid?: true }
+  | { state: "error" };
+
+/** The signed-in buyer's checkout this browser started (its remembered key). */
+export async function loadCheckoutResume(userId: string | null, rawKey: string | null): Promise<AttemptLookup> {
+  if (!userId || !rawKey) return { state: "missing" };
   const admin = createAdminClient();
   const { data: attempt, error } = await admin
     .from("purchase_attempts")
@@ -172,8 +221,9 @@ export async function loadCheckoutResume(
     .eq("checkout_request_key", cartCheckoutRequestKey(userId, rawKey))
     .eq("buyer_id", userId)
     .maybeSingle();
-  if (error || !attempt) return null;
-  return (await liveResume(admin, userId, attempt))?.resume ?? null;
+  if (error) return { state: "error" };
+  if (!attempt) return { state: "missing" };
+  return liveResume(admin, userId, attempt);
 }
 
 const ORDER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -211,28 +261,62 @@ export async function findOwnCartAttemptForOrder(
 /** OS-W17: what "Finish checkout" on `orderId` resumes on this device — its
  *  attempt's live orders and the details it was started with. Null when the
  *  order isn't the buyer's, isn't a cart checkout, or is no longer live. */
-export async function loadCheckoutResumeForOrder(
-  userId: string | null,
-  orderId: string | null
-): Promise<{ resume: CheckoutResume; orderIds: string[] } | null> {
-  if (!userId || !isOrderId(orderId)) return null;
+export async function loadCheckoutResumeForOrder(userId: string | null, orderId: string | null): Promise<AttemptLookup> {
+  if (!userId || !isOrderId(orderId)) return { state: "missing" };
   const admin = createAdminClient();
   const { data: attempt, error } = await findOwnCartAttemptForOrder(admin, userId, orderId);
-  if (error || !attempt) return null;
+  if (error) return { state: "error" };
+  if (!attempt) return { state: "missing" };
   return liveResume(admin, userId, attempt);
 }
+
+/**
+ * Second review, findings 8 and 9: the guest checkout `orderId` belongs to.
+ * This browser's signed receipt is checked before anything is read, and the
+ * attempt must be the receipt's whole checkout: the same orders, one buyer,
+ * all live, none an accepted offer. The order id only selects.
+ */
+export async function loadGuestCheckoutForOrder(orderId: unknown): Promise<AttemptLookup<LiveGuestAttempt>> {
+  if (!isOrderId(orderId)) return { state: "missing" };
+  const receipt = await readGuestReceiptForOrder(orderId);
+  if (!receipt) return { state: "missing" };
+  const admin = createAdminClient();
+  const { data: order, error: orderError } = await admin.from("orders").select("buyer_id").eq("id", orderId).maybeSingle();
+  if (orderError) return { state: "error" };
+  if (!order?.buyer_id) return { state: "missing" };
+  const { data: attempt, error } = await admin
+    .from("purchase_attempts")
+    .select("idempotency_key, result, checkout_context")
+    .eq("buyer_id", order.buyer_id)
+    // A member's checkout has a request key, and is reopened signed in.
+    .is("checkout_request_key", null)
+    .contains("result", { orders: [{ order_id: orderId }] })
+    .maybeSingle();
+  if (error) return { state: "error" };
+  if (!attempt) return { state: "missing" };
+  const lookup = await liveResume(admin, order.buyer_id, attempt);
+  if (lookup.state !== "live") return lookup;
+  if (!sameOrders(lookup.attempt.orderIds, receipt)) return { state: "error" };
+  return {
+    state: "live",
+    attempt: { ...lookup.attempt, buyerId: order.buyer_id, idempotencyKey: attempt.idempotency_key },
+  };
+}
+
+const LIVE_ORDER_STATUSES = ["pending", "requires_action"];
+const UNPAID_ENDINGS = ["payment_failed", "cancelled"];
 
 async function liveResume(
   admin: ReturnType<typeof createAdminClient>,
   userId: string,
   attempt: { checkout_context: Json | null; result: Json }
-): Promise<{ resume: CheckoutResume; orderIds: string[] } | null> {
+): Promise<AttemptLookup> {
   const context = attempt.checkout_context;
-  if (!context || typeof context !== "object" || Array.isArray(context) || context.version !== 1) return null;
+  if (!context || typeof context !== "object" || Array.isArray(context) || context.version !== 1) return { state: "error" };
   const shipping = context.shipping;
   const quotes = context.quoteIds;
-  if (!shipping || typeof shipping !== "object" || Array.isArray(shipping)) return null;
-  if (!quotes || typeof quotes !== "object" || Array.isArray(quotes)) return null;
+  if (!shipping || typeof shipping !== "object" || Array.isArray(shipping)) return { state: "error" };
+  if (!quotes || typeof quotes !== "object" || Array.isArray(quotes)) return { state: "error" };
   const text = (value: unknown) => (typeof value === "string" ? value : null);
   const resumeShipping: ShippingDetails = {
     name: text(shipping.name) ?? "",
@@ -250,74 +334,181 @@ async function liveResume(
   );
 
   const result = attempt.result;
-  const orderIds =
+  const reserved =
     result && typeof result === "object" && !Array.isArray(result) && Array.isArray(result.orders)
       ? result.orders.flatMap((order) =>
           order && typeof order === "object" && !Array.isArray(order) && typeof order.order_id === "string"
-            ? [order.order_id]
+            ? [{ orderId: order.order_id, listingIds: Array.isArray(order.listing_ids) ? order.listing_ids : [] }]
             : []
         )
       : [];
-  if (!orderIds.length) return null;
-  const { data: live } = await admin
+  const orderIds = reserved.map((order) => order.orderId);
+  const listingIds = reserved.flatMap((order) => order.listingIds).filter((id): id is string => typeof id === "string");
+  const ids = [...new Set(orderIds)];
+  if (!ids.length || ids.length !== orderIds.length) return { state: "error" };
+  // Review finding 10: the whole attempt, checked together. Every order must
+  // be the buyer's own cart order; all live resumes it, all over has ended,
+  // anything else is not safe to resume.
+  const { data: orders, error } = await admin
     .from("orders")
-    .select("id")
+    .select("id, status, origin_offer_id")
     .eq("buyer_id", userId)
-    .in("status", ["pending", "requires_action"])
-    .in("id", orderIds);
-  return live?.length
-    ? { resume: { shipping: resumeShipping, quoteIds }, orderIds: live.map((order) => order.id) }
-    : null;
+    .in("id", ids);
+  if (error || !Array.isArray(orders) || orders.length !== ids.length) return { state: "error" };
+  if (orders.some((order) => order.origin_offer_id !== null)) return { state: "error" };
+  const live = orders.filter((order) => LIVE_ORDER_STATUSES.includes(order.status));
+  if (!live.length) {
+    return orders.some((order) => UNPAID_ENDINGS.includes(order.status)) ? { state: "ended" } : { state: "ended", paid: true };
+  }
+  if (live.length !== ids.length) return { state: "error" };
+  return { state: "live", attempt: { orderIds: ids, listingIds, resume: { shipping: resumeShipping, quoteIds } } };
 }
+
+/**
+ * Review finding 12: a part the buyer's own unfinished order holds. A `cart`
+ * hold is a cart checkout (finished at checkout, or let go); an `offer` hold
+ * is an accepted offer — a separate agreement, finished on its own page and
+ * never released by the cart.
+ */
+export type CheckoutHold = {
+  kind: "cart" | "offer";
+  orderId: string;
+  /** Where it is finished. */
+  href: string;
+  /** The title its order item froze (the buyer's own record). */
+  title: string | null;
+  /** When the hold on the part ends, when the database says (N97). */
+  reservedUntil: string | null;
+};
 
 /**
  * OS-W17 (N85): the listings the buyer's own unfinished checkouts hold, so
  * the cart can say "your checkout is holding this" instead of "someone else
- * has this reserved". Maps listing id → where to finish paying for it.
+ * has this reserved". Maps listing id → the hold, newest order first.
  */
-export async function loadOwnCheckoutHolds(userId: string | null): Promise<Map<string, string>> {
-  const guestOrderIds = userId ? [] : await readGuestOrders();
-  const holds = new Map<string, string>();
+export async function loadOwnCheckoutHolds(userId: string | null): Promise<Map<string, CheckoutHold>> {
+  const guestOrderIds = userId ? [] : (await readGuestReceipts()).flat();
+  const holds = new Map<string, CheckoutHold>();
   if (!userId && !guestOrderIds.length) return holds;
 
   const admin = createAdminClient();
   let query = admin
     .from("orders")
-    .select("id, origin_offer_id, order_items(listing_id)")
+    .select("id, origin_offer_id, order_items(listing_id, title, listings(reserved_until))")
     .in("status", ["pending", "requires_action"]);
   query = userId ? query.eq("buyer_id", userId) : query.in("id", guestOrderIds);
-  const { data, error } = await query;
+  // Newest first: the checkout a come-back resumes is the latest one.
+  const { data, error } = await query.order("created_at", { ascending: false });
   if (error || !data) return holds;
   for (const order of data) {
-    // A signed-in buyer's cart checkout resumes by its order, so the link
-    // works whether or not this device started it. A guest's resumes from
-    // this device's checkout-key cookie.
-    const href = order.origin_offer_id
+    const kind = order.origin_offer_id ? "offer" : "cart";
+    // A cart checkout is finished by its order, so the link opens that one
+    // whatever else is in the cart. A member's works on any device; a
+    // guest's, only with this browser's receipt for it.
+    const href = kind === "offer"
       ? `/orders/${order.id}/checkout`
       : userId
         ? `/checkout?order=${order.id}`
-        : "/checkout";
+        : `/checkout?guestOrder=${order.id}`;
     for (const item of order.order_items ?? []) {
-      if (item.listing_id) holds.set(item.listing_id, href);
+      if (!item.listing_id || holds.has(item.listing_id)) continue;
+      const listing = Array.isArray(item.listings) ? item.listings[0] : item.listings;
+      // An accepted offer's checkout is refused once its hold is past its end
+      // (freeze_accepted_offer_checkout), so it holds nothing for them. A
+      // cart checkout can still be finished until the part is given back.
+      if (kind === "offer" && holdLapsed({ status: "reserved", reserved_until: listing?.reserved_until })) continue;
+      holds.set(item.listing_id, {
+        kind,
+        orderId: order.id,
+        href,
+        title: item.title ?? null,
+        reservedUntil: listing?.reserved_until ?? null,
+      });
     }
   }
   return holds;
 }
 
-export async function loadCartSummary(): Promise<CartSummary> {
+/** A listing row as checkout reads it under the buyer's own permissions. */
+const CHECKOUT_LISTING_COLUMNS =
+  "id, title, price_cents, shipping_cents, allows_collection, shipping_mode, currency, status, reserved_until, seller_id, weight_oz, length_in, width_in, height_in" as const;
+
+/**
+ * Review finding 9: the one definition of what a checkout can buy, used by
+ * the checkout page's summary, the shipping quotes, the fulfilment plan and
+ * the reservation. A part is eligible when the buyer can read it, it is
+ * active (or held by a checkout past its time, which `releaseLapsedHolds` gives
+ * back before it is reserved), it isn't their own, and its seller can take payment. Read with the
+ * visitor's own client (review finding 1). A failed read throws: checkout
+ * stops rather than guess (the database checks again when it reserves).
+ */
+export async function readCheckoutListings(
+  reader: Awaited<ReturnType<typeof createClient>>,
+  ids: string[],
+  buyerId: string | null
+) {
+  const requested = [...new Set(ids)];
+  if (!requested.length) return { eligible: [], unavailable: [] as { id: string; title: string }[] };
+  const { data, error } = await reader.from("listings").select(CHECKOUT_LISTING_COLUMNS).in("id", requested);
+  if (error) throw new Error("Could not read the checkout's parts");
+  const rows = new Map((data ?? []).map((listing) => [listing.id, listing]));
+  // Their own cart checkout, though past its time, is still finished as itself.
+  const ownHolds = (data ?? []).some((listing) => holdLapsed(listing)) ? await loadOwnCheckoutHolds(buyerId) : null;
+  const live = (data ?? []).filter(
+    (listing) => statusNow(listing) === "active" && listing.seller_id !== buyerId && !ownHolds?.has(listing.id)
+  );
+  const unpaid = await sellersNotTakingPayment(live.map((listing) => listing.seller_id), { strict: true });
+  const eligible = requested.flatMap((id) => {
+    const listing = rows.get(id);
+    return listing && live.includes(listing) && !unpaid.has(listing.seller_id) ? [listing] : [];
+  });
+  const included = new Set(eligible.map((listing) => listing.id));
+  return {
+    eligible,
+    // Never "deleted": an unreadable listing may only be paused (finding 1).
+    unavailable: requested
+      .filter((id) => !included.has(id))
+      .map((id) => ({ id, title: rows.get(id)?.title ?? "An unavailable part" })),
+  };
+}
+
+/** Review finding 10: what was shown is not what can be bought now. */
+export const BASKET_CHANGED_MESSAGE =
+  "Your basket changed since this page loaded. Review your cart, then check out again. Nothing was charged.";
+
+/**
+ * Review finding 10: the parts the checkout page showed, as its form carries
+ * them. The one reading of them, for the shipping rates and the reservation
+ * alike (second review, finding 6). Null when the form carries none. An id
+ * here proves nothing: callers keep only those in the visitor's own cart.
+ */
+export function submittedBasket(formData: FormData): { ids: string[] | null; error?: string } {
+  const raw = formData.getAll("basket_id");
+  if (!raw.length) return { ids: null };
+  const ids = raw.map(String);
+  if (ids.length > MAX_CART_ITEMS || new Set(ids).size !== ids.length || !ids.every(isOrderId)) {
+    return { ids: null, error: BASKET_CHANGED_MESSAGE };
+  }
+  return { ids };
+}
+
+export type CheckoutListing = Awaited<ReturnType<typeof readCheckoutListings>>["eligible"][number];
+
+/**
+ * The basket a fresh checkout buys: the cart's eligible parts
+ * (`readCheckoutListings`). Throws when eligibility can't be read.
+ */
+export async function loadCartSummary(buyerId: string | null): Promise<CartSummary> {
   const ids = await getCartIds();
   const supabase = await createClient();
+  return summarizeBasket(supabase, await readCheckoutListings(supabase, ids, buyerId));
+}
 
-  const { data: listings } = ids.length
-    ? await supabase
-        .from("listings")
-        .select(
-          "id, title, price_cents, shipping_cents, allows_collection, shipping_mode, currency, status, seller_id"
-        )
-        .in("id", ids)
-    : { data: [] };
-
-  const active = (listings ?? []).filter((l) => l.status === "active");
+/** The lines and totals of parts already read as eligible. */
+export async function summarizeBasket(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  { eligible: active, unavailable }: Awaited<ReturnType<typeof readCheckoutListings>>
+): Promise<CartSummary> {
   const listingIds = active.map((l) => l.id);
   const sellerIds = [...new Set(active.map((l) => l.seller_id))];
 
@@ -345,13 +536,6 @@ export async function loadCartSummary(): Promise<CartSummary> {
 
   const goodsCents = active.reduce((sum, l) => sum + l.price_cents, 0);
   const shippingCents = active.reduce((sum, l) => sum + (l.shipping_cents ?? 0), 0);
-
-  // Ids present in the cookie but missing from the query result are hard
-  // deleted, not just inactive — they still belong in "unavailable" rather
-  // than vanishing from the summary entirely.
-  const returnedIds = new Set((listings ?? []).map((l) => l.id));
-  const deleted = ids.filter((id) => !returnedIds.has(id)).map((id) => ({ id, title: "Deleted listing" }));
-
   const collectionCapable = active.filter((l) => l.allows_collection).length;
 
   return {
@@ -365,12 +549,7 @@ export async function loadCartSummary(): Promise<CartSummary> {
       coverUrl: cover.get(l.id) ?? null,
       allowsCollection: l.allows_collection,
     })),
-    unavailable: [
-      ...(listings ?? [])
-        .filter((l) => l.status !== "active")
-        .map((l) => ({ id: l.id, title: l.title })),
-      ...deleted,
-    ],
+    unavailable,
     goodsCents,
     shippingCents,
     totalCents: goodsCents + shippingCents,

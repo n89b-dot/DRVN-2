@@ -40,6 +40,13 @@ begin
       p_actor_role, false, p_dispute_outcome, p_payment_reference);
   end if;
 
+  -- Stripe's newest answer, as stored, says the seller can be paid: the sale
+  -- is not cancelled. The next pass reads Stripe again and lets the claim go.
+  if exists (select 1 from public.profiles p where p.id = o.seller_id and p.payouts_enabled) then
+    return jsonb_build_object('ok', false, 'waiting', true, 'code', 'payable',
+      'error', 'The seller can be paid now; this sale is not cancelled.');
+  end if;
+
   -- Any other refund still in flight: wait for it.
   if exists (select 1 from public.refund_operations ro
              where ro.order_id = p_order

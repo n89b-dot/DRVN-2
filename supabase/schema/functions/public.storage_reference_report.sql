@@ -33,7 +33,7 @@ AS $function$
   unreferenced as (
     select o.bucket_id as bucket, o.name::text as path
       from storage.objects o
-     where o.bucket_id in ('avatars', 'car-images', 'activity-images', 'listing-images',
+     where o.bucket_id in ('avatars', 'car-images', 'listing-images',
                            'dispute-evidence', 'message-photos', 'agent-chat-photos')
        and not exists (select 1 from refs r where r.bucket = o.bucket_id and r.path = o.name)
        -- An upload not yet attached to anything is expected; the media

@@ -41,7 +41,7 @@ export function buildContentSecurityPolicy({ nonce, supabaseOrigin, development,
     "font-src 'self' data:",
     `img-src 'self' data: blob: ${supabaseOrigin}`,
     ["connect-src 'self'", supabaseOrigin, supabaseOrigin.replace(/^http/, "ws"), ...STRIPE_CONNECT].join(" "),
-    ["frame-src https://www.youtube-nocookie.com", ...STRIPE_FRAMES].join(" "),
+    ["frame-src", ...STRIPE_FRAMES].join(" "),
     "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
     ...(allowInsecure ? [] : ["upgrade-insecure-requests"]),
     // report-to for the Reporting API (Chromium); report-uri for the rest —

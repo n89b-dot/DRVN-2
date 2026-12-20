@@ -9,7 +9,7 @@ const claim = { ...source, year_start: 2017, year_end: 2020 };
 describe("shopping evidence", () => {
   it("requires a known year for bounded claims and never lets provenance override a conflict", () => {
     expect(explainMatch({ ...source, year: null }, [claim], source).kind).toBe("year_needed");
-    expect(matchFitmentClaims([{ ...source, name: "My Golf", year: null }], [claim])).toBeNull();
+    expect(matchFitmentClaims([{ ...source, year: null }], [claim])).toBeNull();
     expect(explainMatch({ ...source, year: 2018 }, [claim], source).kind).toBe("seller_stated");
     expect(explainMatch({ ...source, year: 2022 }, [claim], source).kind).toBe("outside_years");
   });
@@ -38,7 +38,7 @@ describe("saved and return state", () => {
     expect(readSavedSearch({ _version: "99", q: "coilovers" })).toBeNull();
   });
   it("allows only shopping return destinations and retains their criteria", () => {
-    for (const path of ["https://evil.test", "//evil.test", "/marketplace\\evil.test", "/settings", "/marketplace/invented"]) expect(shoppingReturn(path)).toBeNull();
+    for (const path of ["https://evil.test", "//evil.test", "/marketplace\\evil.test", "/settings", "/marketplace/invented", "/explore", "/explore?q=seats"]) expect(shoppingReturn(path)).toBeNull();
     const path = "/marketplace/engine?max=500&vehicle=1-2&vyear=2018&sort=price_asc&page=2";
     const href = listingHref("part-id", path);
     expect(new URL(href, "https://drvn.invalid").searchParams.get("from")).toContain("page=2");

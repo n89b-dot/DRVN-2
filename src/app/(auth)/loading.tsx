@@ -1,5 +1,6 @@
-import { SkeletonPage } from "@/components/ui/skeleton";
+import { SkeletonPage } from "@/components/ui";
 
+/** Sign-in and its steps are short forms: the form's shape (Tuner 7.3f). */
 export default function Loading() {
-  return <SkeletonPage />;
+  return <SkeletonPage label="Loading" shape="form" />;
 }

@@ -13,7 +13,9 @@ import { recordStagedUpload } from "@/lib/media-staging";
  * storage placement and the staging ledger.
  */
 
-export type UploadedImage = { url: string; path: string; file: File };
+/** `width` and `height`: the stored photo's size, when the photo route
+ *  reported it (Tuner 5.1). Evidence uploads straight from the browser have none. */
+export type UploadedImage = { url: string; path: string; file: File; width?: number; height?: number };
 
 export type UploadFailure = { file: File; reason: string; retryable: boolean };
 
@@ -27,9 +29,10 @@ export type UploadImagesResult = { uploaded: UploadedImage[]; failed: UploadFail
  * the database refuses browser uploads into any of them. Dispute evidence is
  * deliberately not in this list — it is kept exactly as uploaded, as a record.
  */
-const SERVER_NORMALIZED_BUCKETS = ["avatars", "car-images", "activity-images", "listing-images", "message-photos", "agent-chat-photos"];
+const SERVER_NORMALIZED_BUCKETS = ["avatars", "car-images", "listing-images", "message-photos", "agent-chat-photos"];
 
 import { PHOTO_SHRINK, SERVER_UPLOAD_MAX_BYTES, serverUploadMaxBytes, shrinkFor } from "@/lib/upload-limits";
+import { photoSize } from "@/lib/photo-shape";
 
 export { SERVER_UPLOAD_MAX_BYTES };
 
@@ -259,11 +262,11 @@ export async function uploadImages({
       } catch {
         return { failed: { file, ...publicPhotoFailureReason(file.name, 0, undefined, bucket) } };
       }
-      const result = (await response.json().catch(() => null)) as { url?: string; path?: string; error?: string } | null;
+      const result = (await response.json().catch(() => null)) as { url?: string; path?: string; error?: string; width?: unknown; height?: unknown } | null;
       if (!response.ok || !result?.url || !result.path) {
         return { failed: { file, ...publicPhotoFailureReason(file.name, response.ok ? 0 : response.status, result?.error, bucket) } };
       }
-      return { uploaded: { url: result.url, path: result.path, file } };
+      return { uploaded: { url: result.url, path: result.path, file, ...photoSize(result.width, result.height) } };
     }
     // Only private buckets that keep original bytes (evidence) upload straight
     // from the browser. The client is

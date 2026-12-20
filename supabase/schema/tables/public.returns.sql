@@ -20,10 +20,18 @@ create table public.returns (
   label_deduction_cents integer default 0 not null,
   refund_operation_id uuid,
   created_at timestamp with time zone default now() not null,
-  updated_at timestamp with time zone default now() not null
+  updated_at timestamp with time zone default now() not null,
+  destination_postal_code text,
+  destination_city text,
+  destination_state text,
+  destination_country text,
+  destination_set_at timestamp with time zone
 );
 
 alter table public.returns enable row level security;
+
+-- Comments
+comment on column public.returns.destination_postal_code is 'Where the return was authorized to go: the seller''s return address, else ship-from, kept from authorization (20261222010000).';
 
 -- Constraints
 alter table public.returns add constraint account_deletion_hold_watch TRIGGER DEFERRABLE INITIALLY DEFERRED;

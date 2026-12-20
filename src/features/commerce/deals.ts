@@ -48,9 +48,12 @@ export type OfferDealRow = {
   expires_at: string | null;
   /** Moves so far (negotiation v2); every move names the round it was made at. */
   round_count?: number;
-  /** Why DRVN ended it rather than a party: 'listing_withdrawn' (N77). */
+  /** Why DRVN ended it rather than a party: 'listing_withdrawn' (N77) or
+   *  'shipping_changed' (the seller changed how the part ships). */
   ended_reason?: string | null;
   title: string;
+  /** The listing's asking price: a seller's counter goes no higher. */
+  asking_cents?: number | null;
   image?: string | null;
 };
 
@@ -79,6 +82,9 @@ export type Deal = {
   status: string;
   /** Where it stands, from your side: "Ship it", "Countered $6,200". */
   label: string;
+  /** The same without its amount, where the amount is drawn beside it (the
+   *  deal card): "Countered". Only an offer's label carries an amount. */
+  state?: string;
   tone: DealTone;
   /** Still in progress (open offer, unfinished order). */
   active: boolean;
@@ -122,7 +128,7 @@ export function orderDeal(order: OrderDealRow, me: string): Deal {
       if (buying) action = { label: "Pay now", href: `/orders/${order.id}/checkout` };
       break;
     case "payment_failed":
-      label = "Payment failed";
+      label = "Not paid";
       break;
     case "paid":
       if (order.is_collection) {
@@ -213,15 +219,18 @@ export function offerDeal(offer: OfferDealRow, me: string, now = Date.now()): De
   const href = `/offers/${offer.id}`;
   const counter = offer.counter_amount_cents;
   let label: string;
+  let state: string | undefined;
   let tone: DealTone = "quiet";
 
   switch (status) {
     case "open":
-      label = buying ? `You offered ${formatPrice(offer.amount_cents)}` : `Offer ${formatPrice(offer.amount_cents)}`;
+      state = buying ? "You offered" : "Offer";
+      label = `${state} ${formatPrice(offer.amount_cents)}`;
       tone = buying ? "quiet" : "move";
       break;
     case "countered":
-      label = buying ? `Countered ${formatPrice(counter ?? offer.amount_cents)}` : `You countered ${formatPrice(counter ?? offer.amount_cents)}`;
+      state = buying ? "Countered" : "You countered";
+      label = `${state} ${formatPrice(counter ?? offer.amount_cents)}`;
       tone = buying ? "move" : "quiet";
       break;
     case "accepted":
@@ -251,6 +260,7 @@ export function offerDeal(offer: OfferDealRow, me: string, now = Date.now()): De
     amountCents: counter ?? offer.amount_cents,
     status,
     label,
+    ...(state ? { state } : {}),
     tone,
     active: status === "open" || status === "countered",
     href,
@@ -281,6 +291,17 @@ export function enquiryDeal(row: EnquiryDealRow, me: string): Deal {
     action: null,
     at: row.at,
   };
+}
+
+/** The composer's "About" line names the part only: where the deal stands
+ *  and its amount are the deal card's (6.4c, said once). Two deals on the
+ *  same part keep their state, so the choice can tell them apart. */
+export function composerAbout(deals: Deal[]): { key: string; label: string }[] {
+  return deals.map((deal) => {
+    const title = shortTitle(deal.title);
+    const twin = deals.some((other) => other !== deal && shortTitle(other.title) === title);
+    return { key: deal.key, label: twin ? `${title} · ${deal.state ?? deal.label}` : title };
+  });
 }
 
 /** Your move first, then anything still in progress, then newest. */
@@ -407,7 +428,9 @@ export function dealEvents(
       events.push(
         f.ended_reason === "listing_withdrawn"
           ? { key: `${dealKey}:withdrawn`, at: f.updated_at, dealKey, actor: seller, text: "withdrew the listing, so the offer ended", live: false }
-          : { key: `${dealKey}:withdrawn`, at: f.updated_at, dealKey, actor: buyer, text: "withdrew the offer", live: false },
+          : f.ended_reason === "shipping_changed"
+            ? { key: `${dealKey}:withdrawn`, at: f.updated_at, dealKey, actor: seller, text: "changed how the part ships, so the offer ended", live: false }
+            : { key: `${dealKey}:withdrawn`, at: f.updated_at, dealKey, actor: buyer, text: "withdrew the offer", live: false },
       );
     }
     if (status === "expired") {

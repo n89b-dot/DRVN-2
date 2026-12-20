@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { AuthIntentDialog, Toast } from "@/components/ui";
+import { AuthIntentDialog, FieldError, HiddenField, Icon, TextLink } from "@/components/ui";
 
 import { marketplaceHref } from "@/lib/marketplace/state";
 import type { SavedSearchState } from "./saved-search-actions";
@@ -30,7 +30,10 @@ export function SaveSearchButton({
   const resumed = useRef(false);
   const [askAuth, setAskAuth] = useState(false);
   useEffect(() => {
-    if (signedIn && resume && !resumed.current) { resumed.current = true; formRef.current?.requestSubmit(); }
+    // The page may hold a copy for the phone and one for wider screens; only
+    // the one on screen saves, so a search returned to is saved once.
+    const form = formRef.current;
+    if (signedIn && resume && !resumed.current && form && form.getClientRects().length > 0) { resumed.current = true; form.requestSubmit(); }
   }, [signedIn, resume]);
   useEffect(() => {
     if (!resume || !state.ok) return;
@@ -41,7 +44,7 @@ export function SaveSearchButton({
     }
   }, [resume, state.ok]);
   if (Object.keys(params).length === 0) return null;
-  if (!signedIn) return <><button type="button" className="jumplink" onClick={() => setAskAuth(true)}>Save search</button><AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="save_search" returnPath={marketplaceHref(params)} /></>;
+  if (!signedIn) return <><TextLink onClick={() => setAskAuth(true)} press>Save search</TextLink><AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="save_search" returnPath={marketplaceHref(params)} /></>;
 
   return (
     <form ref={formRef} className="inline-flex items-center gap-2" onSubmit={event => {
@@ -59,16 +62,20 @@ export function SaveSearchButton({
       });
     }}>
       {Object.entries(params).map(([key, value]) => (
-        <input key={key} type="hidden" name={`p_${key}`} value={value} />
+        <HiddenField key={key} name={`p_${key}`} value={value} />
       ))}
-      <button type="submit" className="jumplink" disabled={pending}>
-        {pending ? "Saving…" : "Save search"}
-      </button>
-      {state.ok && <Toast message={state.ok} />}
-      {state.error && (
-        <span role="alert" className="text-micro text-live">
-          {state.error}
+      <TextLink type="submit" disabled={pending || Boolean(state.ok)} press>
+        {/* Tick (DESIGN.md, Movement): saved, said where it was pressed. */}
+        {state.ok && <Icon name="check" className="tick" />}
+        {pending ? "Saving…" : state.ok ? "Search saved" : "Save search"}
+      </TextLink>
+      {state.ok && (
+        <span className="sr-only" role="status">
+          {state.ok}
         </span>
+      )}
+      {state.error && (
+        <FieldError as="span">{state.error}</FieldError>
       )}
     </form>
   );

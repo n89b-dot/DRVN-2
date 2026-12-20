@@ -359,8 +359,8 @@
     ],
     "proving_tests": [
       {
-        "file": "src/app/(auth)/layout.test.tsx",
-        "name": "auth layout landmarks › renders exactly one main landmark, around the page content"
+        "file": "src/app/(auth)/frame.test.tsx",
+        "name": "the sign-in frame's landmarks › renders exactly one main, around the page, with the aside outside it"
       }
     ],
     "inferred": false,
@@ -400,10 +400,6 @@
         "name": "N30: card likes, questions and seller ratings come counted from the database, past 1,000"
       },
       {
-        "file": "src/features/activity/load-engagement.test.ts",
-        "name": "N56: counts every reaction and reply past 1,000 instead of the rows it fetched"
-      },
-      {
         "file": "src/app/(admin)/admin/export/route.test.ts",
         "name": "orders export (N133) › exports all 2,500 orders, past the 1,000-row cap, each exactly once"
       }
@@ -433,12 +429,8 @@
     ],
     "proving_tests": [
       {
-        "file": "src/lib/feed-followed.test.ts",
-        "name": "N31: the database joins the follows — no follow list is read and no id list is sent"
-      },
-      {
         "file": "supabase/tests/social_retrieval_guard.sql",
-        "name": "N31: the Following feed read % rows"
+        "name": "Saved %: paged % (expected %)"
       }
     ],
     "inferred": false,
@@ -601,10 +593,6 @@
     ],
     "proving_tests": [
       {
-        "file": "src/features/activity/actions.test.ts",
-        "name": "what reactions and replies refresh (N58) › ignores a path the browser sends with a reply"
-      },
-      {
         "file": "src/lib/revalidate.test.ts",
         "name": "no action revalidates a path read from its arguments or form (N58)"
       }
@@ -633,10 +621,6 @@
       }
     ],
     "proving_tests": [
-      {
-        "file": "supabase/tests/social_retrieval_guard.sql",
-        "name": "N60: paging read % updates in % pages; expected 61 in 2"
-      },
       {
         "file": "src/lib/page-cursor.test.ts",
         "name": "page cursors (OS-W22) › pages a list far past every old cap completely, each row once"
@@ -668,11 +652,11 @@
     "proving_tests": [
       {
         "file": "supabase/tests/social_retrieval_guard.sql",
-        "name": "N61: a deleted update left saves or notifications behind"
+        "name": "N61: a deleted part left saves, likes or notifications behind"
       },
       {
         "file": "supabase/tests/social_retrieval_guard.sql",
-        "name": "N61: a deleted build left saves, follows, likes or notifications behind"
+        "name": "N61: a deleted build left saves, likes or notifications behind"
       }
     ],
     "inferred": false,

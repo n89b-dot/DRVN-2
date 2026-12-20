@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   VEHICLESDB,
+  CATALOGUE_SEEDS,
+  catalogueSeedSql,
   coverageLines,
   curatedCoverageSql,
   generationSeedSql,
@@ -50,6 +52,22 @@ describe("vehicle catalogue on a new database (N667, report five #119)", () => {
     expect(sql).toMatch(/update public\.cars c\s+set generation_id = c\.generation_id/);
     expect(sql).not.toMatch(/create table|create or replace function|create trigger|raise exception|\bcommit\b/i);
     expect(() => generationSeedSql("select 1;")).toThrow(/curated seed/);
+  });
+
+  it("re-runs what DRVN fills in by hand for the car picker, and not the schema", () => {
+    const sql = catalogueSeedSql();
+    expect(sql).toMatch(/update public\.catalog_makes m\s+set picker_order/);
+    expect(sql).toMatch(/update public\.catalog_models mo\s+set picker_order/);
+    expect(sql).not.toMatch(/alter table|create |drop |delete |truncate|\bcommit\b/i);
+    expect(() => catalogueSeedSql([path.join(repo, "package.json")])).toThrow(/catalogue seed/);
+    expect(sql).toMatch(/set hidden = true/);
+    // Within one seed: no model twice in one make, and no place twice.
+    for (const seed of CATALOGUE_SEEDS) {
+      const rows = [...catalogueSeedSql([seed]).matchAll(/\('((?:[^']|'')+)', '((?:[^']|'')+)', (\d+)\)/g)].map(([, make, model, place]) => ({ model: `${make}/${model}`, place: `${make}/${place}` }));
+      expect(rows.length).toBeGreaterThan(200);
+      expect(new Set(rows.map((row) => row.model)).size).toBe(rows.length);
+      expect(new Set(rows.map((row) => row.place)).size).toBe(rows.length);
+    }
   });
 
   it("ranks makes by how many popular models they have", () => {

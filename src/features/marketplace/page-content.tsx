@@ -1,14 +1,26 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { Alert, FilterGroup, FilterLink, Foot, PageHead } from "@/components/ui";
+import {
+  Alert,
+  Breadcrumb,
+  Deck,
+  Foot,
+  PageFrame,
+  PageSub,
+  SkeletonCardGrid,
+  Statement,
+  TextLink,
+} from "@/components/ui";
 import { fetchListings } from "@/lib/marketplace/query";
 import { CATEGORY_REDIRECTS, categoryHref, hasMarketplaceSearch, marketplaceHref, marketplacePath, normalizeMarketplaceState, type RawMarketplaceParams } from "@/lib/marketplace/state";
 import { getCategory } from "@/lib/marketplace/taxonomy";
 import { getPageClient, getPublicPageClient, getViewer } from "@/lib/supabase/page-context";
 import { ActiveFilters } from "@/app/(discover)/marketplace/active-filters";
-import { CategoryNav, CategorySheet, CategorySidebarList } from "@/app/(discover)/marketplace/category-nav";
+import { CategoryPicker } from "@/app/(discover)/marketplace/category-picker";
+import { CategorySheet } from "@/app/(discover)/marketplace/category-sheet";
 import { FilterBar } from "@/app/(discover)/marketplace/filter-bar";
+import { SortSelect } from "@/app/(discover)/marketplace/sort-select";
 import { MarketplaceResults } from "./results";
 import { VehicleControl } from "./vehicle-control";
 import { resolveVehicleFilter } from "@/lib/vehicles/catalog";
@@ -18,6 +30,7 @@ import { agentStepOpen } from "@/lib/agent/beta";
 import { resolveAiConfig } from "@/lib/ai/config";
 import { orderCars } from "@/lib/cars/order";
 import { createPublicClient } from "@/lib/supabase/public";
+import { carTitle } from "@/lib/vehicles/label";
 
 /** Every marketplace route composes the same controls and result states. */
 export async function MarketplacePageContent({ raw, categorySlug, subcategorySlug }: {
@@ -65,7 +78,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
   // VehicleControl.
   const garagePromise = user
     ? Promise.all([
-        supabase.from("cars").select("id, name, make, model, year, created_at, catalog_make_id, catalog_model_id").eq("owner_id", user.id),
+        supabase.from("cars").select("id, make, model, year, created_at, catalog_make_id, catalog_model_id").eq("owner_id", user.id),
         supabase.from("profiles").select("main_car_id").eq("id", user.id).maybeSingle(),
       ]).then(([{ data }, { data: profile }]) =>
         orderCars(data ?? [], profile?.main_car_id).map(car => ({ ...car, isMain: car.id === profile?.main_car_id }))
@@ -79,7 +92,8 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
   const countsClient = createPublicClient({ maxAge: 60, kinds: ["listings"] });
   const brandPromise = Promise.resolve(countsClient.rpc("marketplace_brand_counts"))
     .then(({ data, error }) => (error ? [] : ((data ?? []) as { brand: string; total: number }[])));
-  const categoryPromise = Promise.resolve(countsClient.rpc("marketplace_category_counts")).then(categoryResult => categoryResult.error ? undefined : (categoryResult.data ?? []).reduce<Record<string, number>>((counts, row) => {
+  // Read only where it is used: an unfiltered view's total.
+  const categoryCounts = () => Promise.resolve(countsClient.rpc("marketplace_category_counts")).then(categoryResult => categoryResult.error ? undefined : (categoryResult.data ?? []).reduce<Record<string, number>>((counts, row) => {
     counts[row.category] = (counts[row.category] ?? 0) + Number(row.total);
     if (row.subcategory) counts[`${row.category}/${row.subcategory}`] = Number(row.total);
     counts.all = (counts.all ?? 0) + Number(row.total);
@@ -92,7 +106,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
   const pagePromise = fetchListings(supabase, filters, user?.id, {
     garage: garagePromise,
     selection: vehiclePromise,
-    ...(hasMarketplaceSearch(filters) ? {} : { total: categoryPromise.then((counts) => (counts ? counts[totalKey] ?? 0 : undefined)) }),
+    ...(hasMarketplaceSearch(filters) ? {} : { total: categoryCounts().then((counts) => (counts ? counts[totalKey] ?? 0 : undefined)) }),
   });
   // The condition choices offered are the ones with parts in them: a filter
   // whose options always return nothing is worse than no option. Read from
@@ -105,118 +119,153 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
       const sample = await countsClient.rpc("marketplace_browse_rows", {}).select("condition").limit(1000);
       return sample.error ? undefined : [...new Set((sample.data ?? []).flatMap(row => row.condition ? [row.condition] : []))];
     });
-  // The sidebar's category list is handed to a client component as a prop,
-  // where a Suspense boundary left BOTH its placeholder and its resolved
-  // list in the document. The counts are one small grouped query already in
-  // flight, so the list simply waits for them with everything else here.
-  const [vehicle, garage, brands, allCategoryCounts, conditions] = await Promise.all([
+  // The category counts feed only the page's total (above); nothing on the
+  // categories shows a count.
+  const [vehicle, garage, brands, conditions] = await Promise.all([
     vehiclePromise,
     garagePromise,
     brandPromise,
-    categoryPromise,
     conditionPromise,
   ]);
-  // The counts are for everything listed, not for this search — shown beside
-  // a search they promise parts that aren't there, so they only show without one.
-  const searching = hasMarketplaceSearch(filters);
-  const categoryCounts = searching ? undefined : allCategoryCounts;
-  const garageChoices = (garage ?? []).flatMap(car => car.catalog_make_id ? [{ label: car.name, vehicle: `${car.catalog_make_id}${car.catalog_model_id ? `-${car.catalog_model_id}` : ""}`, year: car.year ? String(car.year) : "", isMain: car.isMain }] : []);
+  const garageChoices = (garage ?? []).flatMap(car => car.catalog_make_id ? [{ label: carTitle(car), vehicle: `${car.catalog_make_id}${car.catalog_model_id ? `-${car.catalog_model_id}` : ""}`, year: car.year ? String(car.year) : "", isMain: car.isMain }] : []);
   const leaf = category?.subcategories.find(s => s.slug === filters.subcategory);
-  const title = leaf?.label ?? category?.label ?? "Marketplace";
+  const title = leaf?.label ?? category?.label;
+  const vehicleLabel = vehicle ? [filters.vyear, vehicle.label].filter(Boolean).join(" ") : undefined;
+  // The results' head in words (M-13, Neil 13 Dec 2026): a count only once
+  // a vehicle is chosen (MarketplaceResults).
+  const heading = filters.q ? `“${filters.q}”${title ? ` in ${title}` : ""}` : title ?? "Parts for sale";
+  const pickerProps = { category, subcategory: leaf?.slug, filters };
+  // Save search sits on the results' head; on a phone, on a category page,
+  // it sits at the end of the grey trail instead, since the results' head
+  // is not drawn there. The two copies are never on screen together.
+  const saveSearch = (where: "head" | "trail") => (hasMarketplaceSearch(filters) || category) ? <SaveSearchButton key={`saved-search:${where}:${marketplaceHref(filters)}`} resume={raw.action === "save_search"} signedIn={Boolean(user)} params={Object.fromEntries(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])))} /> : null;
+  const savable = Boolean(hasMarketplaceSearch(filters) || category);
 
   return (
-    <div className="wrap marketplace-page">
-      {category && (
-        <nav aria-label="Breadcrumb" className="marketplace-breadcrumb">
-          <ol>
-            <li><Link href={categoryHref(filters)}>Marketplace</Link></li>
-            <li>{leaf ? <Link href={categoryHref(filters, category.slug)}>{category.label}</Link> : <span aria-current="page">{category.label}</span>}</li>
-            {leaf && <li><span aria-current="page">{leaf.label}</span></li>}
-          </ol>
-        </nav>
-      )}
-      <PageHead className="pagehead--task marketplace-head" title={title} sub={!category ? "Find parts for modified cars. See the car a part came off, when the seller links one." : undefined} reveal={false}>
-        {/* Signed out, the loudest thing in the header is "Join DRVN" — say
-            plainly that shopping doesn't need it: guest checkout is open
-            (OS-W31), capped at two live holds per device and network. */}
-        {!user && (
-          <p className="marketplace-head__visitor">
-            No account needed to buy · Payment held until it arrives ·{" "}
-            <Link href="/protection" className="jumplink">Buyer protection</Link>
-          </p>
-        )}
-      </PageHead>
-      {missing && (
-        <Alert ico="?" title={<>There&apos;s no category called &ldquo;{missing.replace(/-/g, " ")}&rdquo;</>} className="mb-6">
-          {category ? `Here's everything in ${category.label} instead` : "Here's every part for sale instead"} — or choose a category.
-        </Alert>
-      )}
-      {/* On phones there is no sidebar, so a category's part types are a
-          wrapping chip row under its title (wrapping, never a sideways
-          shelf). Wider screens have the sidebar and the tiles. */}
-      {category && (
-        <FilterGroup ariaLabel={`${category.label} part types`} sub className="marketplace-subcats sm:!hidden">
-          <FilterLink href={categoryHref(filters, category.slug)} selected={!leaf}>
-            All
-          </FilterLink>
-          {/* Only the types with parts in them (and the one you're on). */}
-          {category.subcategories.filter(sub => !allCategoryCounts || sub.slug === leaf?.slug || (allCategoryCounts[`${category.slug}/${sub.slug}`] ?? 0) > 0).map(sub => (
-            <FilterLink key={sub.slug} href={categoryHref(filters, category.slug, sub.slug)} selected={sub.slug === leaf?.slug}>
-              {sub.label}
-            </FilterLink>
-          ))}
-        </FilterGroup>
-      )}
-      {/* M-3. From 1024px this is a two-column sheet: the filters down the
-          left, everything else beside them. The filter fields never leave
-          the search form — the form and its wrappers go `display: contents`
-          at that width, so the panel becomes a cell of THIS grid while
-          staying a child of the form that submits it. One set of fields,
-          no second copy of the state, no `form=` attributes to forget. */}
-      <div className="marketplace-layout">
-      <FilterBar
-        key={`filters:${marketplaceHref(filters)}`}
-        action={basePath}
-        filters={filters}
-        showFitToggle={Boolean(user)}
-        brands={brands}
-        conditions={conditions}
-        browse={<CategorySheet currentCategory={category?.slug} currentSubcategory={leaf?.slug} filters={filters} />}
-        sidebar={<CategorySidebarList counts={categoryCounts} category={category} subcategory={leaf?.slug} filters={filters} />}
-      />
-      <ActiveFilters basePath={basePath} filters={filters} vehicleLabel={vehicle ? [filters.vyear, vehicle.label].filter(Boolean).join(" ") : undefined} />
-      {/* A4: a search that reads like a sentence can become filters (signed in, model on). */}
-      {user && sentenceSearch && <SentenceFilters sentence={filters.q!} />}
-      <Suspense fallback={<CategoryNav category={category} subcategory={leaf?.slug} filters={filters} compact={hasMarketplaceSearch(filters) || Boolean(leaf)} />}>
-        {categoryPromise.then(counts => <CategoryNav counts={searching ? undefined : counts} category={category} subcategory={leaf?.slug} filters={filters} compact={hasMarketplaceSearch(filters) || Boolean(leaf)} />)}
-      </Suspense>
-      <section className="deck" aria-label="Marketplace results">
-        <Suspense key={marketplaceHref(filters)} fallback={<div role="status" className="marketplace-grid is-loading" aria-label="Loading parts">{Array.from({ length: 8 }, (_, i) => <div key={i} className="marketplace-card" aria-hidden="true"><span className="gbox block !h-auto !w-full aspect-[4/3]" /><span className="gbar my-4 !w-3/4" /></div>)}</div>}>
-        {pagePromise.then(page => (
-        <MarketplaceResults
-          page={page}
-          basePath={basePath}
-          params={filters}
-          isLoggedIn={Boolean(user)}
-          viewerId={user?.id ?? null}
-          emptyTitle={category ? `No ${title.toLowerCase()} listed right now` : "No parts listed right now"}
-          emptyBody="Parts arrive as owners release them from their builds. Browse another category or check back soon."
-          /* The vehicle picker rides on the count's row: on a phone it was a
-             fourth row of controls above the first part. */
-          headEnd={
-            <span className="marketplace-results-head__end">
-              {/* Save search belongs to the result set it saves — beside the
-                  count, not floating alone above it like a heading. */}
-              {(hasMarketplaceSearch(filters) || category) && <SaveSearchButton key={`saved-search:${marketplaceHref(filters)}`} resume={raw.action === "save_search"} signedIn={Boolean(user)} params={Object.fromEntries(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])))} />}
-              <VehicleControl key={`vehicle-${filters.vehicle}-${filters.vyear}`} filters={filters} selection={vehicle} garage={garageChoices} />
-            </span>
-          }
-        />
-        ))}
-        </Suspense>
-      </section>
+    <PageFrame>
+      {/* One column on a phone; from 1024px the categories and filters are
+          a column on the left and the rest sits beside them. The left
+          column draws no box below 1024px (`contents`), so the form's
+          sticky row is held for the whole page. */}
+      {/* The second row takes the height the left column needs beyond the
+          header's, so a short result (nothing found) never opens a gap
+          under the header. */}
+      <div className="grid grid-cols-1 min-[1024px]:grid-cols-[304px_minmax(0,1fr)] min-[1024px]:grid-rows-[auto_1fr] min-[1024px]:gap-x-10">
+        <header className="pt-4 min-[1024px]:col-start-2 min-[1024px]:pb-6 min-[1024px]:pt-8">
+          {/* The statement: "Marketplace", and on a category page the grey
+              "Marketplace" (and the category, on a part type) are the way
+              back, with where you are in black. */}
+          {/* On a phone the whole trail at 40px took four lines on a part
+              type: there only where you are is large, at the phone's page
+              size, with the way back above it as a small grey link. */}
+          {category ? (
+            <>
+              <div className="mb-2 flex items-center justify-between gap-4 min-[640px]:hidden">
+                <Breadcrumb
+                  quiet
+                  label="Back up"
+                  className="min-w-0"
+                  crumbs={[
+                    { href: categoryHref(filters), label: "Marketplace" },
+                    ...(leaf ? [{ href: categoryHref(filters, category.slug), label: category.label }] : []),
+                  ]}
+                />
+                {saveSearch("trail")}
+              </div>
+              <Statement size="s" className="[overflow-wrap:anywhere] min-[640px]:hidden">{title}</Statement>
+              <Statement size="page" className="max-[639px]:hidden">
+                <Link href={categoryHref(filters)}>Marketplace</Link>{" "}
+                {leaf && <><Link href={categoryHref(filters, category.slug)}>{category.label}</Link>{" "}</>}
+                <strong>{title}</strong>
+              </Statement>
+            </>
+          ) : (
+            <Statement size="page">Marketplace</Statement>
+          )}
+          {/* Below 640px the title goes straight to the search, so the parts
+              start high on a phone; one short line still says that every
+              order is covered, signed in or out (M-1). */}
+          {!category && (
+            <PageSub keep className="mt-3 max-w-[640px] max-[639px]:hidden">
+              Used parts for modified cars, from the people who ran them. Every order is covered by{" "}
+              <TextLink href="/protection">buyer protection</TextLink>.
+            </PageSub>
+          )}
+          {/* Signed out, the loudest thing in the header is "Join DRVN": say
+              plainly that shopping doesn't need it. Guest checkout is open
+              (OS-W31), capped at two live holds per device and network. */}
+          {!user && <PageSub keep className="mt-2 max-[639px]:hidden">No account needed to buy · Payment held until it arrives</PageSub>}
+          <PageSub keep className="mt-2 min-[640px]:hidden">
+            Every order is covered by <TextLink href="/protection">buyer protection</TextLink>
+          </PageSub>
+        </header>
+        <div className="contents min-[1024px]:col-start-1 min-[1024px]:row-span-2 min-[1024px]:row-start-1 min-[1024px]:block min-[1024px]:pt-8">
+          <div className="grid gap-6 max-[1023px]:contents">
+            <FilterBar
+              key={`filters:${marketplaceHref(filters)}`}
+              action={basePath}
+              filters={filters}
+              showFitToggle={Boolean(user)}
+              brands={brands}
+              conditions={conditions}
+              browse={
+                <CategorySheet chosen={Boolean(category)} label={title ?? "All parts"} slug={category?.slug} clearHref={categoryHref(filters)}>
+                  <CategoryPicker {...pickerProps} />
+                </CategorySheet>
+              }
+              sidebar={<CategoryPicker {...pickerProps} titled />}
+            />
+          </div>
+        </div>
+        <div className="min-w-0 min-[1024px]:col-start-2">
+          {missing && (
+            <Alert ico="?" title={<>There&apos;s no category called &ldquo;{missing.replace(/-/g, " ")}&rdquo;</>} className="mb-6">
+              {category ? `Here's everything in ${category.label} instead` : "Here's every part for sale instead"}: or choose a category.
+            </Alert>
+          )}
+          {/* M-1: the main car is offered, never applied. */}
+          <VehicleControl key={`vehicle-${filters.vehicle}-${filters.vyear}`} filters={filters} selection={vehicle} garage={garageChoices} />
+          {/* With nothing found and no vehicle chosen, "Clear filters" is
+              the empty state's own button, so the chips leave theirs out. */}
+          <Suspense key={`chips:${marketplaceHref(filters)}`} fallback={<ActiveFilters basePath={basePath} filters={filters} />}>
+            {pagePromise.then(page => (
+              <ActiveFilters basePath={basePath} filters={filters} clear={!(page.status === "success" && page.total === 0 && !filters.vehicle)} />
+            ))}
+          </Suspense>
+          {/* A4: a search that reads like a sentence can become filters (signed in, model on). */}
+          {user && sentenceSearch && <SentenceFilters sentence={filters.q!} />}
+          <Deck as="section" aria-label="Marketplace results">
+            <Suspense key={marketplaceHref(filters)} fallback={<SkeletonCardGrid label="Loading parts" cards={8} />}>
+              {pagePromise.then(page => (
+                <MarketplaceResults
+                  page={page}
+                  basePath={basePath}
+                  params={filters}
+                  isLoggedIn={Boolean(user)}
+                  viewerId={user?.id ?? null}
+                  heading={heading}
+                  headingRepeatsTitle={Boolean(title) && !filters.q}
+                  // Nothing chosen: a phone draws no heading over the parts.
+                  quietOnPhone={!title && !filters.q}
+                  headEndOnPhone={savable && !category}
+                  vehicleLabel={vehicleLabel}
+                  emptyTitle={category ? `No ${(title ?? "parts").toLowerCase()} listed right now` : "No parts listed right now"}
+                  emptyBody="Parts arrive as owners release them from their builds. Browse another category or check back soon."
+                  headEnd={
+                    // On the right, with a heading beside it or none.
+                    <span className="ml-auto flex flex-wrap items-center gap-2">
+                      {savable && <span className={category ? "max-[639px]:hidden" : undefined}>{saveSearch("head")}</span>}
+                      {/* From 1024px the sort sits here; below, in the sticky row. */}
+                      <SortSelect value={filters.sort} filters={filters} className="max-[1023px]:!hidden" />
+                    </span>
+                  }
+                />
+              ))}
+            </Suspense>
+          </Deck>
+        </div>
       </div>
       <Foot left="DRVN — marketplace" right={<><Link href={categoryHref(filters)}>All parts</Link><span aria-hidden="true"> · </span><Link href="/terms">Shopping policies</Link></>} />
-    </div>
+    </PageFrame>
   );
 }

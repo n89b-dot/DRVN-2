@@ -83,18 +83,18 @@ test("admin user, report and case commands recover, persist and enforce permissi
     takedown = page.getByRole("dialog", { name: `Remove “${listingTitle}”` });
     await takedown.getByLabel(/Reason/).fill(removalReason);
     await takedown.getByRole("button", { name: "Remove listing" }).click();
-    await expect(page.locator("output.toast").filter({ hasText: "Listing removed" })).toBeVisible();
-    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText("removed");
+    await expect(page.getByRole("status").filter({ hasText: "Listing removed" })).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText(/removed/i);
     await page.reload();
-    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText("removed");
+    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText(/removed/i);
     await page.getByRole("row").filter({ hasText: listingTitle }).getByRole("button", { name: "Restore" }).click();
     const restore = page.getByRole("dialog", { name: `Restore “${listingTitle}”` });
     await restore.getByLabel(/Reason/).fill(`Restored after review ${stamp}`);
     await restore.getByRole("button", { name: "Restore listing" }).click();
-    await expect(page.locator("output.toast").filter({ hasText: "Listing restored" })).toBeVisible();
-    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText("paused");
+    await expect(page.getByRole("status").filter({ hasText: "Listing restored" })).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText(/paused/i);
     await page.reload();
-    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText("paused");
+    await expect(page.getByRole("row").filter({ hasText: listingTitle })).toContainText(/paused/i);
 
     await page.goto(`/admin/users/${targetId}`);
     await page.getByRole("button", { name: /Suspend/ }).click();
@@ -114,21 +114,21 @@ test("admin user, report and case commands recover, persist and enforce permissi
     await expect(suspend.getByLabel(/Reason/)).toHaveValue(suspensionReason);
     await page.unroute(`**/admin/users/${targetId}`);
     await page.reload();
-    await expect(page.getByText("suspended", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Suspended", { exact: true }).first()).toBeVisible();
     await expect(page.locator('section[aria-label="Account"]').getByText(suspensionReason, { exact: false })).toBeVisible();
     await page.getByRole("button", { name: "Add note" }).click();
     const note = page.getByRole("dialog", { name: "Internal note" });
     const noteText = `Follow-up evidence ${stamp}`;
     await note.getByRole("textbox", { name: "Note", exact: true }).fill(noteText);
     await note.getByRole("button", { name: "Record note" }).click();
-    await expect(page.locator("output.toast").filter({ hasText: "Note recorded" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Note recorded" })).toBeVisible();
     await page.reload();
     await expect(page.locator('section[aria-label="Admin history"]').getByText(noteText, { exact: false })).toBeVisible();
 
     await page.goto("/admin/reports");
     await expect(page.getByText(`Admin-visible ${stamp}`)).toBeVisible();
     await page.goto("/admin/cases?kind=report");
-    const caseRow = page.locator(".jobrow").filter({ hasText: `fixture ${stamp}` });
+    const caseRow = page.getByTestId("case-row").filter({ hasText: `fixture ${stamp}` });
     await caseRow.getByRole("button", { name: "Claim" }).click();
     await expect(caseRow.getByRole("status")).toContainText("Claimed");
     await caseRow.getByRole("button", { name: "Label" }).click();
@@ -147,16 +147,16 @@ test("admin user, report and case commands recover, persist and enforce permissi
     await expect(caseRow.getByLabel("Labels")).toHaveValue("fraud, urgent");
     await page.unroute("**/admin/cases**");
     await page.reload();
-    await expect(page.locator(".jobrow").filter({ hasText: `fixture ${stamp}` })).toContainText("fraud, urgent");
+    await expect(page.getByTestId("case-row").filter({ hasText: `fixture ${stamp}` })).toContainText("fraud, urgent");
 
     await page.goto("/admin/reports");
-    const reportRow = page.locator(".jobrow").filter({ hasText: `Admin-visible ${stamp}` });
+    const reportRow = page.getByTestId("report-row").filter({ hasText: `Admin-visible ${stamp}` });
     await reportRow.getByRole("button", { name: "Resolve" }).click();
     const resolution = page.getByRole("dialog", { name: "Resolve report" });
     await resolution.getByLabel("Outcome").selectOption("dismissed");
     await resolution.getByLabel("Resolution note").fill(`Reviewed ${stamp}`);
     await resolution.locator("button[type=submit]").click();
-    await expect(page.locator("output.toast").filter({ hasText: "Report dismissed" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Report dismissed" })).toBeVisible();
     await expect(page.getByRole("tabpanel", { name: /Open/ }).getByText(`Admin-visible ${stamp}`)).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole("tabpanel", { name: /Open/ }).getByText(`Admin-visible ${stamp}`)).toHaveCount(0);
@@ -164,27 +164,26 @@ test("admin user, report and case commands recover, persist and enforce permissi
     await expect(page.getByText(`Admin-visible ${stamp}`)).toBeVisible();
 
     await page.goto("/admin/payments");
-    const recoveryRow = page.locator(".jobrow").filter({ hasText: `Financial fixture ${stamp}` });
+    const recoveryRow = page.getByTestId("recovery-case").filter({ hasText: `Financial fixture ${stamp}` });
     await recoveryRow.getByRole("button", { name: "Close case" }).click();
     const closeRecovery = page.getByRole("dialog", { name: "Close recovery case" });
     const recoveryNote = `Local write-off exercise ${stamp}`;
     await closeRecovery.getByLabel("Outcome").selectOption("written_off");
     await closeRecovery.getByLabel("What happened").fill(recoveryNote);
     await closeRecovery.locator("button[type=submit]").click();
-    await expect(page.locator("output.toast").filter({ hasText: "Recovery case closed" })).toBeVisible();
-    await expect(page.locator(".jobrow").filter({ hasText: `Financial fixture ${stamp}` })).toHaveCount(0);
+    await expect(page.getByRole("status").filter({ hasText: "Recovery case closed" })).toBeVisible();
+    await expect(page.getByTestId("recovery-case").filter({ hasText: `Financial fixture ${stamp}` })).toHaveCount(0);
     await page.reload();
     await page.getByText(/closed case/).click();
     await expect(page.getByText(recoveryNote, { exact: false })).toBeVisible();
 
     await admin.from("admin_users").update({ role: "viewer" }).eq("user_id", actorId);
+    // A view-only login is told so once and sees no controls (7.3a); the
+    // server's own refusal is covered in src/lib/admin/guard.test.ts.
     await page.goto(`/admin/users/${targetId}`);
-    await page.getByRole("button", { name: /Unsuspend/ }).click();
-    const unsuspend = page.getByRole("dialog", { name: /Lift suspension/ });
-    await unsuspend.getByLabel(/Reason/).fill(`Viewer attempted ${stamp}`);
-    await unsuspend.locator("button[type=submit]").click();
-    await expect(unsuspend.getByRole("alert")).toContainText("Read-only access");
-    await expect(unsuspend.getByLabel(/Reason/)).toHaveValue(`Viewer attempted ${stamp}`);
+    await expect(page.getByText("This is a view-only account", { exact: false })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Unsuspend/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add note" })).toHaveCount(0);
     const profile = await admin.from("profiles").select("suspended_at").eq("id", targetId).single();
     expect(profile.data?.suspended_at).not.toBeNull();
   } finally {

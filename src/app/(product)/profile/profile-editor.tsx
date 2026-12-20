@@ -2,9 +2,20 @@
 
 import { useId, useRef, useState } from "react";
 
-import { Avatar, Button, Dialog, FormField, Media, ResultNote, TextArea, TextField } from "@/components/ui";
+import {
+  Avatar,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogPanel,
+  DialogTitle,
+  FormField,
+  HiddenField,
+  PlainInput,
+  ResultNote,
+  TextField,
+} from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
-import { initialsFrom } from "@/components/profile/helpers";
 import { uploadImages } from "@/lib/media-upload";
 
 import { updateProfile, type ActionState } from "../garage/actions";
@@ -13,13 +24,15 @@ type ProfileLink = { label: string; url: string };
 
 export function ProfileEditor({
   userId,
+  revision,
   profile,
 }: {
   userId: string;
+  /** The loaded profile's updated_at: a save is refused over any other. */
+  revision: string;
   profile: {
     display_name: string;
     headline: string;
-    bio: string;
     location: string;
     avatar_url: string | null;
     links: ProfileLink[];
@@ -71,15 +84,15 @@ export function ProfileEditor({
 
   return (
     <>
-      <Button variant="ghost" onClick={() => setOpen(true)}>
+      <Button size="s" onClick={() => setOpen(true)}>
         Edit profile
       </Button>
 
       {/* Shared Dialog primitive: dialog role, Escape, focus trap, scroll
           lock — the hand-rolled sheetwrap had none of the four. */}
       <Dialog open={open} onClose={() => setOpen(false)} label="Profile details">
-        <div className="sheet max-h-[85vh] overflow-y-auto text-left">
-            <span className="microlabel microlabel--ink">Profile details</span>
+        <DialogPanel className="max-h-[85vh] overflow-y-auto text-left">
+            <DialogTitle>Profile details</DialogTitle>
             <form
               action={(fd) => {
                 setSubmitted(true);
@@ -88,14 +101,11 @@ export function ProfileEditor({
               onChange={() => setSubmitted(false)}
               className="mt-4"
             >
-              <input type="hidden" name="avatar_url" value={avatarUrl ?? ""} />
+              <HiddenField name="avatar_url" value={avatarUrl ?? ""} />
+              <HiddenField name="profile_revision" value={state.revision ?? revision} />
               <FormField id={fid("avatar")} label="Avatar" error={avatarError}>
                 <div className="flex items-center gap-4">
-                  {avatarUrl ? (
-                    <Media src={avatarUrl} alt="Your avatar" className="h-16 w-16 shrink-0 rounded-ctl" role="avatar" />
-                  ) : (
-                    <Avatar size="lg" initials={initialsFrom(profile.display_name)} />
-                  )}
+                  <Avatar size="lg" src={avatarUrl} alt="Your avatar" name={profile.display_name} />
                   <Button
                     variant="ghost"
                     onClick={() => avatarFileRef.current?.click()}
@@ -104,14 +114,7 @@ export function ProfileEditor({
                   >
                     Change photo
                   </Button>
-                  <input
-                    id={fid("avatar")}
-                    ref={avatarFileRef}
-                    type="file"
-                    accept="image/*"
-                    hidden
-                    onChange={(e) => handleAvatarFile(e.target.files)}
-                  />
+                  <PlainInput id={fid("avatar")} ref={avatarFileRef} type="file" accept="image/*" hidden onChange={(e) => handleAvatarFile(e.target.files)} />
                 </div>
               </FormField>
               <TextField id={fid("display_name")} label="Display name" name="display_name" defaultValue={profile.display_name} required className="max-w-none" />
@@ -124,20 +127,19 @@ export function ProfileEditor({
                 className="max-w-none"
               />
               <TextField id={fid("location")} label="Location" name="location" defaultValue={profile.location} className="max-w-none" />
-              <TextArea id={fid("bio")} label="Bio" name="bio" defaultValue={profile.bio} rows={3} />
               <TextField id={fid("link_website")} label="Website" name="link_website" defaultValue={linkValue("website")} placeholder="https://…" className="max-w-none" />
               <TextField id={fid("link_instagram")} label="Instagram" name="link_instagram" defaultValue={linkValue("instagram")} placeholder="https://instagram.com/…" className="max-w-none" />
               <TextField id={fid("link_youtube")} label="YouTube" name="link_youtube" defaultValue={linkValue("youtube")} placeholder="https://youtube.com/…" className="max-w-none" />
               <ResultNote error={state.error} ok={saved ? "Profile saved" : null} />
               {/* Dialog primitive already appends its own Close button below —
                   a second one here duplicated it. */}
-              <div className="sheet__actions">
+              <DialogActions>
                 <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…" className="flex-1">
                   Save profile
                 </Button>
-              </div>
+              </DialogActions>
             </form>
-        </div>
+        </DialogPanel>
       </Dialog>
     </>
   );

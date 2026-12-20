@@ -5,14 +5,18 @@ import type { ListingCardData } from "@/components/ui";
 import {
   buildGarageFitmentIndex,
   explainMatch,
-  type MatchEvidence,
+  firstFit,
+  FITMENT_ROW_LIMIT,
   type GarageCar,
+  type PartFit,
 } from "@/lib/marketplace/fitment";
 import { reportError } from "@/lib/monitoring";
+import { statusNow } from "@/lib/checkout-hold";
 import { searchListingPage } from "@/lib/marketplace/search/typesense";
 import { resolveVehicleFilter, type VehicleFilterSelection } from "@/lib/vehicles/catalog";
 import { vehicleLabel } from "@/lib/vehicles/label";
 import { normalizeMarketplaceState, type ListingFilters, type ListingSort } from "./state";
+import { photoShape, type PhotoShape } from "@/lib/photo-shape";
 export type { ListingFilters, ListingSort } from "./state";
 
 type ListingPageContext = {
@@ -103,6 +107,9 @@ type HydratableListingRow = {
   source_car_id?: string | null;
   /** Non-active rows render their state as the card's ink flag. */
   status?: string | null;
+  /** Read with `status` where a reserved part is shown, so a hold past its
+   *  time isn't (checkout-hold.ts). */
+  reserved_until?: string | null;
 };
 
 /**
@@ -114,61 +121,58 @@ type HydratableListingRow = {
  */
 export async function hydrateListingCards(
   supabase: SupabaseClient<Database>,
-  rows: HydratableListingRow[]
+  rows: HydratableListingRow[],
+  /** Filled with the public cars the parts came off, as read here, for a
+   *  caller that also needs their make and model (Home's fit line), so it
+   *  never reads them twice (round 9, 34). */
+  sourceCarsRead?: Map<string, { make: string | null; model: string | null }>
 ): Promise<ListingCardData[]> {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
   const sellerIds = [...new Set(rows.map((r) => r.seller_id).filter(Boolean))] as string[];
   const sourceCarIds = [...new Set(rows.map((r) => r.source_car_id).filter(Boolean))] as string[];
 
-  const [
-    { data: images },
-    watchCounts,
-    { data: sellerProfiles },
-    { data: sellerReviews },
-    { data: sourceCars },
-    { data: activeCounts },
-  ] = await Promise.all([
+  // Only what the card shows (M-14): no seller rating, no count of the
+  // seller's parts and no watchers, so none of them is read (round 9, 34).
+  const [{ data: images }, { data: sellerProfiles }, { data: sourceCars }] = await Promise.all([
       // The cover only. A card shows one photo, and this used to read every
       // photo of every listing on the page (up to a dozen each) and keep the
       // first. Both save paths number a listing's photos from 0
       // (save_listing_creation, update_listing_atomic), so the cover is the
-      // row at position 0.
+      // row at position 0. The whole row, for the photo's size (Tuner 5.1):
+      // naming width and height would break every card on a database that
+      // has not had 20261216090000 yet; `*` reads them where they are.
       supabase
         .from("listing_images")
-        .select("listing_id, url, position")
+        .select("*")
         .in("listing_id", ids)
         .eq("position", 0)
         // At most one row a listing.
         .limit(ids.length),
-      fetchWatchCounts(supabase, ids),
       sellerIds.length
         ? supabase
             .from("profiles")
             .select("id, display_name, username, avatar_url")
             .in("id", sellerIds)
         : Promise.resolve({ data: [] }),
-      // Every review, counted and averaged by the database: fetching the
-      // rows stopped at 1,000 across the page's sellers (N30).
-      sellerIds.length
-        ? supabase.rpc("seller_review_summaries", { p_sellers: sellerIds })
-        : Promise.resolve({ data: [] }),
-      // The source car is always loaded: every card names the car the part
-      // came off, which is the marketplace's whole premise — and links to
-      // the build when it's public.
+      // The car the part came off, named and linked on the card, but only
+      // when that car is public: a private car is never named, to anyone
+      // (the part page holds the same rule). Read for public cars only, so a
+      // client that can see every car (the sign-in pages' admin read) still
+      // never names a private one.
       sourceCarIds.length
-        ? supabase.from("cars").select("id, year, make, model, slug, is_public").in("id", sourceCarIds)
-        : Promise.resolve({ data: [] }),
-      // M-5's "N for sale": one RPC for every seller on the page rather than
-      // a count query per card.
-      sellerIds.length
-        ? supabase.rpc("seller_active_counts", { p_sellers: sellerIds })
+        ? supabase.from("cars").select("id, year, make, model, slug, is_public").in("id", sourceCarIds).eq("is_public", true)
         : Promise.resolve({ data: [] }),
     ]);
 
-  const coverByListing = new Map<string, string>();
+  type Cover = { url: string; shape: PhotoShape };
+  const coverOf = (image: { url: string; width?: number | null; height?: number | null }): Cover => ({
+    url: image.url,
+    shape: photoShape(image.width, image.height),
+  });
+  const coverByListing = new Map<string, Cover>();
   for (const image of images ?? []) {
-    if (!coverByListing.has(image.listing_id)) coverByListing.set(image.listing_id, image.url);
+    if (!coverByListing.has(image.listing_id)) coverByListing.set(image.listing_id, coverOf(image));
   }
   // A listing with photos but none at position 0: its first photo was
   // removed without the rest being renumbered (a copyright takedown deletes
@@ -178,47 +182,32 @@ export async function hydrateListingCards(
   if (uncovered.length) {
     const { data: rest } = await supabase
       .from("listing_images")
-      .select("listing_id, url, position")
+      .select("*")
       .in("listing_id", uncovered)
       .order("position")
       // A few listings' photos at most; the first of each is all that is used.
       .limit(1000);
     for (const image of rest ?? []) {
-      if (!coverByListing.has(image.listing_id)) coverByListing.set(image.listing_id, image.url);
+      if (!coverByListing.has(image.listing_id)) coverByListing.set(image.listing_id, coverOf(image));
     }
   }
 
-  const ratingBySeller = new Map(
-    ((sellerReviews ?? []) as { seller_id: string; review_count: number; rating_avg: number }[]).map((row) => [
-      row.seller_id,
-      { avg: Number(row.rating_avg), n: Number(row.review_count) },
-    ])
-  );
-  const activeBySeller = new Map(
-    ((activeCounts ?? []) as { seller_id: string; total: number }[]).map((row) => [
-      row.seller_id,
-      Number(row.total),
-    ])
-  );
-
   const sellerById = new Map(
-    (sellerProfiles ?? []).map((p) => {
-      const agg = ratingBySeller.get(p.id);
-      return [
-        p.id,
-        {
-          name: p.display_name ?? (p.username ? `@${p.username}` : "Seller"),
-          username: p.username,
-          avatar_url: p.avatar_url,
-          active_count: activeBySeller.get(p.id) ?? 0,
-          rating: agg ? agg.avg.toFixed(1) : null,
-          review_count: agg?.n ?? 0,
-        },
-      ] as const;
-    })
+    (sellerProfiles ?? []).map(
+      (p) =>
+        [
+          p.id,
+          {
+            name: p.display_name ?? (p.username ? `@${p.username}` : "Seller"),
+            username: p.username,
+            avatar_url: p.avatar_url,
+          },
+        ] as const
+    )
   );
 
-  const sourceById = new Map((sourceCars ?? []).map((c) => [c.id, c]));
+  const sourceById = new Map((sourceCars ?? []).filter((c) => c.is_public).map((c) => [c.id, c]));
+  for (const [id, car] of sourceById) sourceCarsRead?.set(id, { make: car.make, model: car.model });
 
   return rows.map((r) => {
     const source = r.source_car_id ? sourceById.get(r.source_car_id) : null;
@@ -232,7 +221,8 @@ export async function hydrateListingCards(
       shipping_mode: r.shipping_mode === "flat" || r.shipping_mode === "drvn" || r.shipping_mode === "pickup_only" ? r.shipping_mode : undefined,
       condition: r.condition,
       location: r.location,
-      cover_url: coverByListing.get(r.id) ?? null,
+      cover_url: coverByListing.get(r.id)?.url ?? null,
+      cover_shape: coverByListing.get(r.id)?.shape ?? "wide",
       part_number: r.part_number,
       brand: r.brand ?? null,
       part_miles: r.part_miles ?? null,
@@ -240,14 +230,18 @@ export async function hydrateListingCards(
       // The seller's own first line, not a generated summary — a card that
       // paraphrases is a card that can be wrong.
       summary: firstLine(r.description),
-      watch_count: watchCounts?.get(r.id),
       seller: r.seller_id ? (sellerById.get(r.seller_id) ?? null) : null,
       seller_id: r.seller_id ?? null,
       source_car_name: sourceName || null,
-      source_car_slug: source?.is_public && sourceName ? source.slug : null,
-      status_flag: r.status && r.status !== "active" ? r.status : null,
+      source_car_slug: sourceName ? (source?.slug ?? null) : null,
+      status_flag: flagNow(r),
     };
   });
+}
+
+function flagNow(row: HydratableListingRow): string | null {
+  const status = statusNow({ status: row.status, reserved_until: row.reserved_until });
+  return status && status !== "active" ? status : null;
 }
 
 function parseSort(value: string | undefined): ListingSort {
@@ -300,7 +294,10 @@ export const COUNT_CAP = 10_000;
  *  exactly. */
 export const SEARCH_CAP = 1_000;
 
-const CARD_COLUMNS = "id, title, description, created_at, published_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id";
+/** What a part card is read from: Marketplace, Home, the front door and the
+ *  sign-in pages read the same fields, so every card says the same things
+ *  (delivery and pickup among them, M-14). */
+export const CARD_COLUMNS = "id, title, description, created_at, published_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -386,7 +383,7 @@ export async function fetchListings(
   const args = marketplaceArgs(filters);
 
   const garagePromise = context?.garage ?? (viewerId
-    ? Promise.resolve(supabase.from("cars").select("name, make, model, year").eq("owner_id", viewerId)).then(({ data }) => data ?? [])
+    ? Promise.resolve(supabase.from("cars").select("make, model, year").eq("owner_id", viewerId)).then(({ data }) => data ?? [])
     : Promise.resolve([] as GarageCar[]));
   const selectionPromise = context?.selection ?? (filters.vehicle ? resolveVehicleFilter(filters.vehicle) : Promise.resolve(null));
 
@@ -521,7 +518,7 @@ async function fetchListingsByOffset(
   // The RPC applies filters in SQL. Garage/catalog reads only decorate cards,
   // so run them alongside retrieval, reusing the page's reads when supplied.
   const garagePromise = context?.garage ?? (viewerId
-    ? Promise.resolve(supabase.from("cars").select("name, make, model, year").eq("owner_id", viewerId)).then(({ data }) => data ?? [])
+    ? Promise.resolve(supabase.from("cars").select("make, model, year").eq("owner_id", viewerId)).then(({ data }) => data ?? [])
     : Promise.resolve([] as GarageCar[]));
   const selectionPromise = context?.selection ?? (filters.vehicle ? resolveVehicleFilter(filters.vehicle) : Promise.resolve(null));
   const knownTotalPromise = context?.total ?? Promise.resolve(undefined);
@@ -594,44 +591,35 @@ async function decorateListings(
   // The viewer's saves and likes over this page plus public like/question
   // counts, so each card's engagement strip renders pre-fired. All bounded
   // by the page's ids (a page is at most PAGE_SIZE parts).
-  const viewerSavesPromise = Promise.resolve(viewerId
-    ? supabase
-        .from("saves")
-        .select("target_id")
-        .eq("user_id", viewerId)
-        .eq("target_type", "listing")
-        .in("target_id", ids)
-    : { data: [] as { target_id: string }[] });
+  const marksPromise = viewerMarks(supabase, viewerId, ids, "marketplace");
   // Like and question totals counted by the database: fetching the rows
   // stopped at 1,000 across the page (N30).
   const countsPromise = Promise.resolve(ids.length
     ? supabase.rpc("listing_engagement_counts", { p_listings: ids })
     : { data: [] as { listing_id: string; likes: number; questions: number }[], error: null });
-  const viewerLikesPromise = Promise.resolve(viewerId
-    ? supabase
-        .from("likes")
-        .select("target_id")
-        .eq("user_id", viewerId)
-        .eq("target_type", "listing")
-        .in("target_id", ids)
-    : { data: [] as { target_id: string }[] });
 
-  // Fitment hint for the rows on this page — declared rows (0025) first,
-  // source-car match as the fallback, mirroring the listing page's order.
-  // (The provenance line itself comes from hydrateListingCards.)
-  const fitByListing = new Map<string, string>();
-  const evidenceByListing = new Map<string, MatchEvidence>();
+  // What is known about fit for the rows on this page (FT-3): the kind of
+  // evidence and which car, from the seller's own fitment rows (0025) first
+  // and the source car second, by the one rule `explainMatch`. The card says
+  // it in `fitLine`'s words.
+  const fitByListing = new Map<string, PartFit>();
   if (selection || (viewerId && garageByKey.size)) {
     const sourceCarIds = listings.map((l) => l.source_car_id).filter(Boolean) as string[];
-    const [{ data: pageClaims }, { data: sourceCars }] = await Promise.all([
+    const [{ data: pageClaims, error: claimsError }, { data: sourceCars }] = await Promise.all([
       supabase
         .from("listing_fitments")
         .select("listing_id, make, model, year_start, year_end")
-        .in("listing_id", ids),
+        .in("listing_id", ids)
+        .limit(FITMENT_ROW_LIMIT),
       sourceCarIds.length
         ? supabase.from("cars").select("id, make, model").in("id", sourceCarIds)
         : Promise.resolve({ data: [] as { id: string; make: string | null; model: string | null }[] }),
     ]);
+    // A page whose fitment rows were cut off, or could not be read, may be
+    // missing the row that says a part fits: it could then say "Listed for
+    // other years" falsely. Such a page says nothing about fit.
+    const complete = !claimsError && (pageClaims ?? []).length < FITMENT_ROW_LIMIT;
+    if (claimsError) reportError("[marketplace] fitment read failed", claimsError);
     const sourceById = new Map((sourceCars ?? []).map((c) => [c.id, c]));
 
     const claimsByListing = new Map<string, NonNullable<typeof pageClaims>>();
@@ -640,38 +628,64 @@ async function decorateListings(
       bucket.push(claim);
       claimsByListing.set(claim.listing_id, bucket);
     }
-    for (const listing of listings) {
+    for (const listing of complete ? listings : []) {
       const source = listing.source_car_id ? sourceById.get(listing.source_car_id) ?? null : null;
       const claims = claimsByListing.get(listing.id) ?? [];
-      if (selection) {
-        evidenceByListing.set(listing.id, explainMatch({ make: selection.make, model: selection.model, year: filters.vyear ? Number(filters.vyear) : null }, claims, source));
-      } else {
-        for (const car of garageCars) {
-          const evidence = explainMatch(car, claims, source);
-          if (["seller_stated", "source_model"].includes(evidence.kind)) {
-            fitByListing.set(listing.id, car.name);
-            evidenceByListing.set(listing.id, { ...evidence, label: `${evidence.label} · ${car.name}` });
-            break;
-          }
-        }
-      }
+      const kindFor = (car: GarageCar) => explainMatch(car, claims, source).kind;
+      const fit = selection
+        ? { kind: kindFor({ make: selection.make, model: selection.model, year: filters.vyear ? Number(filters.vyear) : null }), car: { make: selection.make, model: selection.model, year: filters.vyear ? Number(filters.vyear) : null } }
+        : firstFit(garageCars, kindFor);
+      if (fit && fit.kind !== "unknown") fitByListing.set(listing.id, fit);
     }
   }
 
-  const [cards, { data: viewerSaves }, counts, { data: viewerLikes }] =
-    await Promise.all([cardsPromise, viewerSavesPromise, countsPromise, viewerLikesPromise]);
+  const [cards, { saved: savedIds, liked: likedIds }, counts] = await Promise.all([cardsPromise, marksPromise, countsPromise]);
   if (counts.error) reportError("[marketplace] engagement counts failed", counts.error);
-  const savedIds = new Set((viewerSaves ?? []).map((s) => s.target_id));
-  const likedIds = new Set((viewerLikes ?? []).map((l) => l.target_id));
   const countsBy = new Map((counts.data ?? []).map((row) => [row.listing_id, row]));
 
   return cards.map((card) => ({
     ...card,
-    fits_car_name: fitByListing.get(card.id) ?? null,
-    match_evidence: evidenceByListing.get(card.id) ?? null,
+    fit: fitByListing.get(card.id) ?? null,
     viewer_saved: savedIds.has(card.id),
     viewer_liked: likedIds.has(card.id),
     like_count: countsBy.get(card.id)?.likes ?? 0,
     question_count: countsBy.get(card.id)?.questions ?? 0,
   }));
+}
+
+/**
+ * Which of a screen's parts the viewer has saved and liked: one read of each
+ * for the whole screen, never one a card. A card's Save and Like are drawn
+ * from these, so a part you have liked shows as liked wherever it appears.
+ * A failed read is reported and shows the parts unmarked: the card is still
+ * true, and pressing the control sets it.
+ */
+export async function viewerMarks(
+  supabase: SupabaseClient<Database>,
+  viewerId: string | null | undefined,
+  ids: string[],
+  screen: string
+): Promise<{ saved: Set<string>; liked: Set<string> }> {
+  if (!viewerId || !ids.length) return { saved: new Set(), liked: new Set() };
+  const read = (table: "saves" | "likes") =>
+    supabase.from(table).select("target_id").eq("user_id", viewerId).eq("target_type", "listing").in("target_id", ids).limit(ids.length);
+  const [saves, likes] = await Promise.all([read("saves"), read("likes")]);
+  if (saves.error) reportError(`[${screen}] saved marks failed`, saves.error);
+  if (likes.error) reportError(`[${screen}] liked marks failed`, likes.error);
+  return {
+    saved: new Set((saves.data ?? []).map((row) => row.target_id)),
+    liked: new Set((likes.data ?? []).map((row) => row.target_id)),
+  };
+}
+
+/** A screen's cards with the viewer's Save and Like marks (see `viewerMarks`). */
+export async function withViewerMarks(
+  supabase: SupabaseClient<Database>,
+  viewerId: string | null | undefined,
+  cards: ListingCardData[],
+  screen: string
+): Promise<ListingCardData[]> {
+  if (!viewerId || !cards.length) return cards;
+  const { saved, liked } = await viewerMarks(supabase, viewerId, cards.map((card) => card.id), screen);
+  return cards.map((card) => ({ ...card, viewer_saved: saved.has(card.id), viewer_liked: liked.has(card.id) }));
 }

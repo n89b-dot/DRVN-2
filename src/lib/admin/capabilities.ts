@@ -24,6 +24,7 @@ export type AdminCapability = {
 export const ADMIN_CAPABILITIES: AdminCapability[] = [
   { family: "order.", description: "Force refunds and message order parties", requires: "admin" },
   { family: "dispute.", description: "Resolve disputes, and reopen a resolved one (audited, history kept)", requires: "admin" },
+  { family: "return.", description: "Decide an escalated return: settle it for an amount, or for the seller (audited)", requires: "admin" },
   { family: "listing.", description: "Take down and restore listings", requires: "admin" },
   { family: "car.", description: "Lift a moderation hold on a build", requires: "admin" },
   { family: "user.", description: "Suspend and unsuspend accounts", requires: "admin" },
@@ -35,6 +36,7 @@ export const ADMIN_CAPABILITIES: AdminCapability[] = [
   { family: "invitation.", description: "Beta invitations (history: the invite-only beta was removed in OS-W31)", requires: "admin" },
   { family: "operation.", description: "Record the outcome of a provider operation that lost its answer", requires: "admin" },
   { family: "product.", description: "Decide product identity: merge, keep separate, dismiss", requires: "admin" },
+  { family: "car_list.", description: "Name a car the list doesn't have, or leave it as typed", requires: "admin" },
   { family: "copyright.", description: "Act on copyright notices: take content down, or close with no action", requires: "admin" },
   { family: "deletion.", description: "Resume a stuck account deletion (a failed job, or a late hold that has settled)", requires: "admin" },
   { family: "agent.", description: "Pause and resume the agent: everyone, one side, one member, mandate, listing or account", requires: "admin" },

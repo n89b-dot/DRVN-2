@@ -1,8 +1,22 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
-import { PageHead } from "@/components/ui";
+import {
+  Alert,
+  Block,
+  Note,
+  ObjectRow,
+  PageFrame,
+  PageHead,
+  RowList,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  Statement,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
+import { MAX_CART_ITEMS } from "@/lib/cart";
+import { formatPrice } from "@/lib/payments/fee";
 import { pickupHandoffState } from "@/lib/domain/pickup-handoff";
 import { orderHasUnresolvedChargeback } from "@/lib/payments/chargeback-state";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -48,42 +62,87 @@ export default async function PickupRedeemPage({
       order.status === "disputed" && (await orderHasUnresolvedChargeback(createAdminClient(), order.id)),
   });
 
-  return (
-    <div className="mx-auto w-full max-w-[480px] px-5 pb-10">
-      <PageHead
-        className="pagehead--task"
-        eyebrow={
-          <>
-            <Link href={`/orders/${id}`} className="jumplink">
-              Order {id.slice(0, 8).toUpperCase()}
-            </Link>{" "}
-            / pickup
-          </>
-        }
-        title={
-          <>
-            Hand it <span className="live-word">over.</span>
-          </>
-        }
-      />
+  // Every part changing hands, so the seller hands over all of them: one
+  // collection can carry several parts from the same seller. A failed read
+  // says so, never a shorter list.
+  const { data: items, error: itemsError } = await supabase
+    .from("order_items")
+    .select("id, title, price_cents, listing_id")
+    .eq("order_id", id)
+    .order("id")
+    .limit(MAX_CART_ITEMS);
+  const listingIds = (items ?? []).map((i) => i.listing_id).filter((l): l is string => Boolean(l));
+  const { data: images } = listingIds.length
+    ? await supabase
+        // rows-bounded: the photos of this order's parts, at most MAX_CART_ITEMS listings
+        .from("listing_images")
+        .select("listing_id, url, position")
+        .in("listing_id", listingIds)
+        .order("position")
+    : { data: [] };
+  const cover = new Map<string, string>();
+  for (const img of images ?? []) {
+    if (!cover.has(img.listing_id)) cover.set(img.listing_id, img.url);
+  }
+  const redeemable = handoff !== "done" && handoff !== "not_waiting";
 
-      <Rv className="tile">
+  return (
+    <PageFrame width="narrow" className="pb-10">
+      <PageHead task>
+        <SectionLabel>
+          <TextLink href={`/orders/${id}`}>Order {id.slice(0, 8).toUpperCase()}</TextLink> / pickup
+        </SectionLabel>
+        <Statement>
+          <strong>Hand it</strong> over.
+        </Statement>
+      </PageHead>
+
+      <Block>
+        {itemsError || !items?.length ? (
+          <Alert tone="warn" className="mb-4" title="The parts in this order couldn't be loaded.">
+            Check them on <TextLink href={`/orders/${id}`}>the order</TextLink> before you hand anything over.
+          </Alert>
+        ) : (
+          <RowList className="mb-4" aria-label={items.length === 1 ? "The part" : `The ${items.length} parts`}>
+            {items.map((item) => (
+              <ObjectRow
+                key={item.id}
+                media={{ src: (item.listing_id && cover.get(item.listing_id)) || undefined, alt: item.title ?? "Part" }}
+                actions={<b>{formatPrice(item.price_cents)}</b>}
+              >
+                <span className="min-w-0">
+                  <RowTitle as="span" className="cartline__name">{item.title ?? "Part"}</RowTitle>
+                  <RowMeta as="span" className="block">Collection in person</RowMeta>
+                </span>
+              </ObjectRow>
+            ))}
+          </RowList>
+        )}
         {handoff === "done" ? (
-          <p className="spec-note">This pickup is already confirmed — all done.</p>
+          <Note>This pickup is already confirmed — all done.</Note>
         ) : handoff === "not_waiting" ? (
-          <p className="spec-note">This order isn&apos;t waiting for a pickup handoff.</p>
+          <Note>This order isn&apos;t waiting for a pickup handoff.</Note>
         ) : (
           <>
             {order.status === "disputed" && (
-              <p className="spec-note">
+              <Note>
                 The buyer reported a problem with this order. Handing it over is recorded on the
                 case, which stays open until it&apos;s closed.
-              </p>
+              </Note>
             )}
             <RedeemPickupForm orderId={id} initialToken={token} />
           </>
         )}
-      </Rv>
-    </div>
+      </Block>
+
+      {/* With a scanned pass, the buyer's code is the other way to confirm,
+          on its own with its own grey button. */}
+      {redeemable && token && (
+        <Block quiet className="mt-4">
+          <TileHead label="Or type the buyer's code" />
+          <RedeemPickupForm orderId={id} byCode />
+        </Block>
+      )}
+    </PageFrame>
   );
 }

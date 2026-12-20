@@ -1,36 +1,16 @@
-import Link from "next/link";
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
-import { DealCard } from "@/components/commerce";
-import { Avatar, ButtonLink, Media } from "@/components/ui";
-import { loadThread, markConversationRead, resolveThreadTarget } from "@/features/commerce/conversations";
-import { defaultDealKey, shortTitle, type Deal } from "@/features/commerce/deals";
-import { ReportButton } from "@/features/moderation/report-button";
-import { BlockButton } from "@/features/social/block-button";
-import { initialsOf } from "@/lib/format";
-import { markNotificationsReadForPage } from "@/lib/notifications-read";
-import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { loadUnreadMessages } from "@/lib/shell-counts";
+import { Alert, ButtonLink, PageFrame, SplitView } from "@/components/ui";
+import { resolveThreadTarget, validThreadBefore } from "@/features/commerce/conversations";
+import { readUnreadMessages } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
-import { validTimeZone, VIEWER_TZ_COOKIE } from "@/lib/viewer-timezone";
 
+import { loadConversationPane } from "../conversation-pane";
+import { MessagesHead } from "../messages-head";
 import { InboxPane, inboxQuery, parseInboxParams } from "../inbox-pane";
-import { ThreadView } from "./thread-view";
 
 export const metadata = { title: "Conversation - DRVN" };
 
-/** How many deals the header shows before the rest live on their pages. */
-const STRIP_MAX = 3;
-
-function stripDeals(deals: Deal[]): Deal[] {
-  const active = deals.filter((d) => d.active);
-  return (active.length ? active : deals.slice(0, 1)).slice(0, STRIP_MAX);
-}
-
-function composerLabel(deal: Deal) {
-  return `${deal.side === "buying" ? "Buying" : "Selling"} · ${shortTitle(deal.title)} · ${deal.label}`;
-}
 
 /**
  * One conversation — one person. `[id]` is the conversation; an order or offer
@@ -55,140 +35,81 @@ export default async function ConversationPage({
   const user = await getViewer();
   if (!user) redirect(`/login?next=${encodeURIComponent(`/messages/${id}`)}`);
 
+  // Review finding 17: a history link whose place isn't one reads nothing
+  // and marks nothing read. It says so, with the way to the latest.
+  if (raw.before !== undefined && !validThreadBefore(raw.before)) {
+    const unread = await readUnreadMessages(supabase, user.id);
+    return (
+      <PageFrame className="pb-6">
+        <SplitView
+          head={<MessagesHead unread={unread} as="p" />}
+          show="detail"
+          paneLabel="Conversation"
+          back={{ href: `/messages${inboxQuery(inboxParams)}`, label: "All conversations" }}
+          inbox={<InboxPane supabase={supabase} me={user.id} params={inboxParams} activeId={id} />}
+        >
+          <Alert
+            ico="!"
+            role="alert"
+            title="We couldn't find those messages"
+            after={
+              <div className="mt-3">
+                <ButtonLink href={`/messages/${id}`} variant="live">
+                  Back to the latest
+                </ButtonLink>
+              </div>
+            }
+          >
+            This link doesn&apos;t point to a place in the conversation. Nothing was marked as read.
+          </Alert>
+        </SplitView>
+      </PageFrame>
+    );
+  }
+
   const target = await resolveThreadTarget(supabase, user.id, id);
   if (!target) notFound();
 
   // Opened by order/offer id but the person's conversation exists: land on it,
-  // with the reply defaulted to the deal the link was about.
+  // with the reply defaulted to the deal the link was about. A history link
+  // (`before`) keeps its place: dropping it showed the latest messages and the
+  // composer to someone who had asked for the earlier ones.
   if (target.conversationId && target.conversationId !== id) {
-    redirect(`/messages/${target.conversationId}${inboxQuery(inboxParams, { about: target.dealKey ?? undefined })}`);
+    const before = validThreadBefore(raw.before) ? raw.before : undefined;
+    redirect(`/messages/${target.conversationId}${inboxQuery(inboxParams, { about: target.dealKey ?? undefined, before })}`);
   }
 
-  const markRead = target.conversationId ? markConversationRead(supabase, user.id, target.conversationId) : Promise.resolve();
-  const [thread] = await Promise.all([loadThread(supabase, user.id, target, raw.before), markRead]);
-  const unreadPeople = await loadUnreadMessages(supabase, user.id);
-
-  const { person, deals } = thread;
-  const about = raw.about && deals.some((d) => d.key === raw.about) ? raw.about : null;
-  const composerDefault = about ?? target.dealKey ?? defaultDealKey(deals, thread.lastMessageDealKey);
-  const aboutLabels = Object.fromEntries(deals.map((d) => [d.key, shortTitle(d.title)]));
-  const liveOffers = thread.offers
-    .filter((f) => deals.some((d) => d.key === `offer:${f.id}` && d.active))
-    .map((f) => ({
-      id: f.id,
-      status: f.status,
-      amountCents: f.amount_cents,
-      counterAmountCents: f.counter_amount_cents,
-      incoming: f.seller_id === user.id,
-      title: shortTitle(f.title),
-      expiresAt: f.expires_at,
-      round: f.round_count ?? 0,
-    }));
-  // A live offer is decided right here, so its bell notification is dealt
-  // with too (as it is on /offers/[id]).
-  const seenOffers = new Set(liveOffers.map((o) => `/offers/${o.id}`));
-  if (target.dealKey?.startsWith("offer:")) seenOffers.add(`/offers/${target.dealKey.slice(6)}`);
-  await markNotificationsReadForPage(supabase, user.id, [...seenOffers]);
-  const activeCount = deals.filter((d) => d.active).length;
-  const subline = [
-    person.username ? `@${person.username}` : null,
-    deals.length ? `${deals.length} deal${deals.length === 1 ? "" : "s"} with you${activeCount ? ` · ${activeCount} open` : ""}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const { person, pane } = await loadConversationPane({
+    supabase,
+    me: user.id,
+    target,
+    routeId: id,
+    before: raw.before,
+    about: raw.about,
+    open: true,
+  });
+  // After the conversation is marked read, so the head's count leaves it out.
+  const unread = await readUnreadMessages(supabase, user.id);
 
   return (
-    <div className="wrap pb-6">
-      <div className="msgsplit msgsplit--thread">
-        <aside className="msgsplit__list">
+    <PageFrame className="pb-6">
+      <SplitView
+        // Beside the list only: a phone's open conversation starts at the way back.
+        head={<MessagesHead unread={unread} as="p" />}
+        show="detail"
+        paneLabel={`Conversation with ${person.name}`}
+        back={{ href: `/messages${inboxQuery(inboxParams)}`, label: "All conversations" }}
+        inbox={
           <InboxPane
             supabase={supabase}
             me={user.id}
             params={inboxParams}
             activeId={target.conversationId ?? id}
-            unreadPeople={unreadPeople}
           />
-        </aside>
-
-        <section className="msgsplit__pane" aria-label={`Conversation with ${person.name}`}>
-          <Link href={`/messages${inboxQuery(inboxParams)}`} className="jumplink msgsplit__back">
-            ← Messages
-          </Link>
-
-          <header className="convhead">
-            <span className="convrow__avatar">
-              {person.avatar ? (
-                <Media src={person.avatar} alt="" className="h-full w-full" role="avatar" />
-              ) : (
-                <Avatar size="sm" initials={initialsOf(person.name)} />
-              )}
-            </span>
-            <span className="convhead__who">
-              <h1 className="convhead__name">{person.name}</h1>
-              {subline && <span className="convhead__sub">{subline}</span>}
-            </span>
-            <span className="convhead__end">
-              {person.username && (
-                <Link href={`/u/${person.username}`} className="jumplink">
-                  Profile
-                </Link>
-              )}
-              <ReportButton
-                subjectType="user"
-                subjectId={person.id}
-                subjectLabel={person.name}
-                isLoggedIn
-                triggerLabel="Report"
-                context={target.conversationId ? `From conversation ${target.conversationId}` : "From messages"}
-              />
-              {/* N54: messages about an order you share still go through. */}
-              <BlockButton memberId={person.id} memberName={person.name} />
-            </span>
-          </header>
-
-          {deals.length > 0 && (
-            <div className="dealstrip">
-              {stripDeals(deals).map((deal) => (
-                <DealCard
-                  key={deal.key}
-                  href={deal.href}
-                  title={deal.title}
-                  image={deal.image}
-                  tone={deal.tone}
-                  eyebrow={`${deal.side === "buying" ? "Buying" : "Selling"} · ${deal.label}`}
-                  amount={formatPrice(deal.amountCents)}
-                  action={
-                    deal.action && deal.kind === "order" ? (
-                      <ButtonLink href={deal.action.href} variant={deal.tone === "move" ? "default" : "ghost"}>
-                        {deal.action.label}
-                      </ButtonLink>
-                    ) : undefined
-                  }
-                />
-              ))}
-            </div>
-          )}
-
-          <ThreadView
-            key={target.conversationId ?? id}
-            conversationId={target.conversationId}
-            me={user.id}
-            otherId={person.id}
-            otherName={person.firstName}
-            messages={thread.messages}
-            events={thread.events}
-            aboutLabels={aboutLabels}
-            liveOffers={liveOffers}
-            composerDeals={deals.map((d) => ({ key: d.key, label: composerLabel(d) }))}
-            composerDefault={composerDefault}
-            hasEarlier={thread.hasEarlier}
-            earliest={thread.earliest}
-            viewingHistory={Boolean(raw.before)}
-            basePath={`/messages/${target.conversationId ?? id}`}
-            initialTimeZone={validTimeZone((await cookies()).get(VIEWER_TZ_COOKIE)?.value) ?? "UTC"}
-          />
-        </section>
-      </div>
-    </div>
+        }
+      >
+        {pane}
+      </SplitView>
+    </PageFrame>
   );
 }

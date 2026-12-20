@@ -17,13 +17,14 @@ import type {
 } from "@/lib/database.types";
 
 import { buildOrderTimeline, type TimelineEvent } from "./diagnostics";
+import { countUnlistedCars } from "./car-list";
 import { countOpenIdentityReviews } from "./product-identity";
 import { signEvidenceUrls } from "@/lib/evidence-urls";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { adminReadClient } from "./guard";
 import { deletionResumable } from "./presentation";
 import { reportError } from "@/lib/monitoring";
-import { postHeadline } from "@/lib/activity/headline";
+import { carTitle } from "@/lib/vehicles/label";
 
 /**
  * Admin console read layer. Server-only, service-role.
@@ -83,6 +84,10 @@ export type AdminOverview = {
   openReports: number;
   openRecoveries: number;
   stuckTransfers: number;
+  /** Seller credit payouts the worker gave up on (Payments counts the same). */
+  stuckCarryPayouts: number;
+  /** Refunds failed or needing recovery (Payments counts the same). */
+  failingRefunds: number;
   orders7d: number;
   gmv7dCents: number;
   refunds7dCents: number;
@@ -120,35 +125,64 @@ async function moneyWindow(a: Admin, from: string, to: string): Promise<MoneyWin
   return w as MoneyWindow;
 }
 
+
+export type DisputeHeadline = { openDisputes: number; disputesOverSla: number; oldestDisputeDays: number | null };
+
+/** How many disputes are open, how many are past the SLA, and how long the
+ *  oldest has waited: Overview's figures and the Disputes head. Each read is
+ *  checked; a failed count must not render as 0. */
+async function disputeHeadline(a: Admin): Promise<DisputeHeadline> {
+  const slaCutoff = new Date(Date.now() - DISPUTE_SLA_DAYS * 86_400_000).toISOString();
+  const [disputes, overSla, oldest] = await Promise.all([
+    a.from("orders").select("id", { count: "exact", head: true }).eq("status", "disputed"),
+    a
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "disputed")
+      .lt("disputed_at", slaCutoff),
+    a
+      .from("orders")
+      .select("disputed_at")
+      .eq("status", "disputed")
+      .order("disputed_at", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  unlessFailed("open disputes", disputes.error);
+  unlessFailed("disputes over SLA", overSla.error);
+  unlessFailed("the oldest dispute", oldest.error);
+  return {
+    openDisputes: counted(disputes.count),
+    disputesOverSla: counted(overSla.count),
+    oldestDisputeDays: oldest.data?.disputed_at
+      ? Math.floor((Date.now() - new Date(oldest.data.disputed_at).getTime()) / 86_400_000)
+      : null,
+  };
+}
+
+/** The Disputes head's three figures (disputeHeadline). */
+export async function getDisputeHeadline(): Promise<DisputeHeadline> {
+  return disputeHeadline(await admin());
+}
+
 /** Every overview read is checked: a failed count must not render as 0. */
 export async function getOverview(): Promise<AdminOverview> {
   const a = await admin();
   const now = new Date().toISOString();
   const since7d = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const since14d = new Date(Date.now() - 14 * 86_400_000).toISOString();
-  const slaCutoff = new Date(Date.now() - DISPUTE_SLA_DAYS * 86_400_000).toISOString();
 
-  const [disputes, overSla, oldest, reports, recoveries, stuck, week, prevWeek, suspended, removed] =
+  const [headline, reports, recoveries, stuck, carry, refunds, week, prevWeek, suspended, removed] =
     await Promise.all([
-      a.from("orders").select("id", { count: "exact", head: true }).eq("status", "disputed"),
-      a
-        .from("orders")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "disputed")
-        .lt("disputed_at", slaCutoff),
-      a
-        .from("orders")
-        .select("disputed_at")
-        .eq("status", "disputed")
-        .order("disputed_at", { ascending: true })
-        .limit(1)
-        .maybeSingle(),
+      disputeHeadline(a),
       a.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
       a.from("payment_recoveries").select("id", { count: "exact", head: true }).eq("status", "open"),
       a
         .from("transfer_intents")
         .select("order_id", { count: "exact", head: true })
         .in("status", ["blocked_unpayable", "failed"]),
+      a.from("seller_carry_payouts").select("id", { count: "exact", head: true }).eq("status", "failed").is("next_attempt_at", null),
+      a.from("refund_operations").select("id", { count: "exact", head: true }).in("status", ["failed", "recovery_required"]),
       // The current window runs to now, so it can't double-count with the
       // previous one at the boundary.
       moneyWindow(a, since7d, now),
@@ -157,26 +191,21 @@ export async function getOverview(): Promise<AdminOverview> {
       a.from("listings").select("id", { count: "exact", head: true }).eq("status", "removed"),
     ]);
 
-  unlessFailed("open disputes", disputes.error);
-  unlessFailed("disputes over SLA", overSla.error);
-  unlessFailed("the oldest dispute", oldest.error);
   unlessFailed("open reports", reports.error);
   unlessFailed("open payment recoveries", recoveries.error);
   unlessFailed("stuck transfers", stuck.error);
+  unlessFailed("stuck seller credit payouts", carry.error);
+  unlessFailed("failing refunds", refunds.error);
   unlessFailed("suspended members", suspended.error);
   unlessFailed("removed listings", removed.error);
 
-  const oldestDisputeDays = oldest.data?.disputed_at
-    ? Math.floor((Date.now() - new Date(oldest.data.disputed_at).getTime()) / 86_400_000)
-    : null;
-
   return {
-    openDisputes: counted(disputes.count),
-    disputesOverSla: counted(overSla.count),
-    oldestDisputeDays,
+    ...headline,
     openReports: counted(reports.count),
     openRecoveries: counted(recoveries.count),
     stuckTransfers: counted(stuck.count),
+    stuckCarryPayouts: counted(carry.count),
+    failingRefunds: counted(refunds.count),
     orders7d: week.orders,
     gmv7dCents: week.gmv_cents,
     refunds7dCents: week.refunded_cents,
@@ -324,6 +353,9 @@ export async function getDisputeQueue(
         .limit(20),
       a.from("order_items").select("order_id").ilike("title", `%${q}%`).limit(200),
     ]);
+    // A failed lookup is an error, never "no dispute matches".
+    unlessFailed("the members matching the search", profiles.error);
+    unlessFailed("the parts matching the search", items.error);
     partyIds = (profiles.data ?? []).map((p) => p.id);
     itemOrderIds = [...new Set((items.data ?? []).map((i) => i.order_id))];
   }
@@ -424,11 +456,12 @@ async function gradesFor(a: Admin, orderIds: string[]): Promise<Map<string, stri
 
 async function countDisputes(a: Admin, scope: "open" | "resolved"): Promise<number> {
   const base = a.from("orders").select("id", { count: "exact", head: true });
-  const { count } =
+  const { count, error } =
     scope === "open"
       ? await base.eq("status", "disputed")
       : await base.not("dispute_resolved_at", "is", null);
-  return count ?? 0;
+  unlessFailed(`the ${scope} dispute count`, error);
+  return counted(count);
 }
 
 async function titlesFor(a: Admin, orderIds: string[]): Promise<Map<string, string>> {
@@ -531,6 +564,12 @@ export async function getOrderDetail(orderId: string): Promise<AdminOrderDetail 
   // or "not transferred".
   unlessFailed("the order's payment", payment.error);
   unlessFailed("the order's transfer", intent.error);
+  // Support moves money on this page: a part it couldn't read is an error
+  // page, never a sheet with parts, messages or evidence missing.
+  unlessFailed("the order's parts", items.error);
+  unlessFailed("the order's messages", messages.error);
+  unlessFailed("the dispute evidence", evidence.error);
+  unlessFailed("the order's audit log", audit.error);
 
   // Diagnostics feed (§AF): refund operations by order id; retained webhook
   // events matched on the payment-intent reference (either the event object
@@ -551,12 +590,14 @@ export async function getOrderDetail(orderId: string): Promise<AdminOrderDetail 
           )
           .order("received_at", { ascending: true })
           .limit(50)
-      : Promise.resolve({ data: [] as WebhookEvent[] }),
+      : Promise.resolve({ data: [] as WebhookEvent[], error: null }),
   ]);
+  unlessFailed("the order's refunds", refundOps.error);
+  unlessFailed("the order's payment events", webhookEvents.error);
 
   const loadParty = async (id: string | null, role: "buyer" | "seller") => {
     if (!id) return null;
-    const [{ data: profile }, disputes, orders] = await Promise.all([
+    const [{ data: profile, error: profileError }, disputes, orders] = await Promise.all([
       a
         .from("profiles")
         .select("id, username, display_name, suspended_at, payouts_enabled, stripe_account_id")
@@ -572,6 +613,9 @@ export async function getOrderDetail(orderId: string): Promise<AdminOrderDetail 
         .select("id", { count: "exact", head: true })
         .eq(role === "buyer" ? "buyer_id" : "seller_id", id),
     ]);
+    unlessFailed(`the ${role}`, profileError);
+    unlessFailed(`the ${role}'s dispute count`, disputes.error);
+    unlessFailed(`the ${role}'s order count`, orders.error);
     if (!profile) return null;
     return {
       id: profile.id,
@@ -580,9 +624,9 @@ export async function getOrderDetail(orderId: string): Promise<AdminOrderDetail 
       suspendedAt: profile.suspended_at,
       payoutsEnabled: profile.payouts_enabled,
       stripeAccountId: profile.stripe_account_id,
-      disputeCount: disputes.count ?? 0,
-      orderCount: orders.count ?? 0,
-      salesCount: orders.count ?? 0,
+      disputeCount: counted(disputes.count),
+      orderCount: counted(orders.count),
+      salesCount: counted(orders.count),
     };
   };
 
@@ -591,16 +635,18 @@ export async function getOrderDetail(orderId: string): Promise<AdminOrderDetail 
     .map((i) => i.listing_id)
     .filter((id): id is string => Boolean(id));
 
-  const [{ data: currentListings }, buyer, seller] = await Promise.all([
+  const [{ data: currentListings, error: currentListingsError }, buyer, seller] = await Promise.all([
     listingIds.length
       ? a
           .from("listings")
           .select("id, status, category, subcategory, condition, grade, condition_checklist, compatibility_notes")
           .in("id", listingIds)
-      : Promise.resolve({ data: [] as never[] }),
+      : Promise.resolve({ data: [] as never[], error: null }),
     loadParty(order.buyer_id, "buyer"),
     loadParty(order.seller_id, "seller"),
   ]);
+  // The condition comparison is how a dispute is judged: never drop it.
+  unlessFailed("the parts' listings today", currentListingsError);
   const currentByListingId = new Map(
     (currentListings ?? []).map((l) => [
       l.id,
@@ -710,10 +756,13 @@ export async function searchOrders(opts: OrdersSearchOpts): Promise<AdminOrdersR
   if (query) {
     // Order-id prefix, payment-intent reference, or a party's username.
     if (/^[0-9a-f-]{8,}$/i.test(query)) {
-      const { data: byPayment } = await a
+      const { data: byPayment, error: byPaymentError } = await a
         .from("payments")
         .select("order_id")
-        .ilike("provider_reference", `${query}%`);
+        .ilike("provider_reference", `${query}%`)
+        .limit(200);
+      // A failed lookup is an error, never "no orders match".
+      unlessFailed("the payments matching the search", byPaymentError);
       const orderIds = (byPayment ?? []).map((p) => p.order_id);
       const range = uuidPrefixRange(query);
       builder = orderIds.length
@@ -722,17 +771,21 @@ export async function searchOrders(opts: OrdersSearchOpts): Promise<AdminOrdersR
           ? builder.gte("id", range[0]).lte("id", range[1])
           : builder.in("id", []);
     } else if (query.startsWith("pi_")) {
-      const { data: byPayment } = await a
+      const { data: byPayment, error: byPaymentError } = await a
         .from("payments")
         .select("order_id")
-        .ilike("provider_reference", `${query}%`);
+        .ilike("provider_reference", `${query}%`)
+        .limit(200);
+      // A failed lookup is an error, never "no orders match".
+      unlessFailed("the payments matching the search", byPaymentError);
       builder = builder.in("id", (byPayment ?? []).map((p) => p.order_id));
     } else {
-      const { data: users } = await a
+      const { data: users, error: usersError } = await a
         .from("profiles")
         .select("id")
         .or(`username.ilike.%${orText(query)}%,display_name.ilike.%${orText(query)}%`)
         .limit(20);
+      unlessFailed("the members matching the search", usersError);
       const ids = (users ?? []).map((u) => u.id);
       if (!ids.length) return { rows: [], page, hasMore: false };
       builder = builder.or(
@@ -784,8 +837,9 @@ export async function getOrderStatusCounts(opts: {
       let b = a.from("orders").select("id", { count: "exact", head: true }).eq("status", status);
       if (opts.from) b = b.gte("created_at", opts.from);
       if (opts.to) b = b.lt("created_at", opts.to);
-      const { count } = await b;
-      return [status, count ?? 0] as const;
+      const { count, error } = await b;
+      unlessFailed(`the ${status.replaceAll("_", " ")} order count`, error);
+      return [status, counted(count)] as const;
     })
   );
   return Object.fromEntries(counts);
@@ -1259,10 +1313,10 @@ export async function getUserDetail(userId: string): Promise<AdminUserDetail | n
 export type AdminReportRow = Report & {
   reporter: PartyRef | null;
   subjectLabel: string;
-  /** "Listing" · "User" · "Post" · "Reply" — what the row names. */
+  /** "Listing" · "User" · "Build" — what the row names. */
   subjectKind: string;
   /** Where the reviewer looks at it: the console search for a listing or a
-   *  member, the public post for a post or a reply, the build page for a car. */
+   *  member, the build page for a car. */
   subjectHref: string;
   /** A reported build under a moderation hold (N53), so the row offers to lift it. */
   carHidden?: boolean;
@@ -1293,41 +1347,33 @@ export async function getReports(
   builder = scope === "open" ? builder.eq("status", "open") : builder.neq("status", "open");
   if (opts.reason) builder = builder.eq("reason", opts.reason);
 
-  const { data: reports, count } = await builder;
+  const { data: reports, count, error: reportsError } = await builder;
+  // A failed read is an error page, never "Nothing is waiting." (7.3b).
+  unlessFailed("reports", reportsError);
   const rows = reports ?? [];
-  const total = count ?? rows.length;
+  const total = counted(count);
   const parties = await partiesFor(a, rows.map((r) => r.reporter_id));
 
   const listingIds = rows.filter((r) => r.subject_type === "listing").map((r) => r.subject_id);
   const userIds = rows.filter((r) => r.subject_type === "user").map((r) => r.subject_id);
-  const postIds = rows.filter((r) => r.subject_type === "post").map((r) => r.subject_id);
-  const commentIds = rows.filter((r) => r.subject_type === "comment").map((r) => r.subject_id);
   const carIds = rows.filter((r) => r.subject_type === "car").map((r) => r.subject_id);
-  const [{ data: listings }, users, { data: posts }, { data: comments }, { data: cars }] = await Promise.all([
+  const [{ data: listings }, users, { data: cars }] = await Promise.all([
     listingIds.length
       ? a.from("listings").select("id, title").in("id", listingIds)
       : Promise.resolve({ data: [] as { id: string; title: string }[] }),
     partiesFor(a, userIds),
-    postIds.length
-      ? a.from("activity_posts").select("id, title, intro, body").in("id", postIds)
-      : Promise.resolve({ data: [] }),
-    commentIds.length
-      ? a.from("activity_comments").select("id, post_id, body").in("id", commentIds)
-      : Promise.resolve({ data: [] }),
     carIds.length
-      ? a.from("cars").select("id, slug, name, car_moderation_holds(car_id)").in("id", carIds)
-      : Promise.resolve({ data: [] as { id: string; slug: string; name: string; car_moderation_holds: { car_id: string } | null }[] }),
+      ? a.from("cars").select("id, slug, year, make, model, car_moderation_holds(car_id)").in("id", carIds)
+      : Promise.resolve({ data: [] as { id: string; slug: string; year: number | null; make: string; model: string | null; car_moderation_holds: { car_id: string } | null }[] }),
   ]);
   const carById = new Map((cars ?? []).map((c) => [c.id, c]));
   const listingTitles = new Map((listings ?? []).map((l) => [l.id, l.title]));
-  const postById = new Map((posts ?? []).map((p) => [p.id, p]));
-  const commentById = new Map((comments ?? []).map((c) => [c.id, c]));
   const clip = (text: string) => (text.length > 80 ? `${text.slice(0, 79)}…` : text);
   function subject(r: Report): { subjectLabel: string; subjectKind: string; subjectHref: string; carHidden?: boolean } {
     if (r.subject_type === "car") {
       const car = carById.get(r.subject_id);
       return {
-        subjectLabel: car ? clip(car.name) : "Build (deleted)",
+        subjectLabel: car ? clip(carTitle(car)) : "Build (deleted)",
         subjectKind: "Build",
         subjectHref: car ? `/cars/${car.slug}` : "/admin/reports",
         carHidden: Boolean(car?.car_moderation_holds),
@@ -1336,22 +1382,6 @@ export async function getReports(
     if (r.subject_type === "listing") {
       const label = listingTitles.get(r.subject_id) ?? "Listing (deleted)";
       return { subjectLabel: label, subjectKind: "Listing", subjectHref: `/admin/listings?q=${encodeURIComponent(label)}` };
-    }
-    if (r.subject_type === "post") {
-      const post = postById.get(r.subject_id);
-      return {
-        subjectLabel: post ? clip(postHeadline(post)) : "Post (deleted)",
-        subjectKind: "Post",
-        subjectHref: `/posts/${r.subject_id}`,
-      };
-    }
-    if (r.subject_type === "comment") {
-      const comment = commentById.get(r.subject_id);
-      return {
-        subjectLabel: comment ? clip(comment.body) : "Reply (deleted)",
-        subjectKind: "Reply",
-        subjectHref: comment ? `/posts/${comment.post_id}` : "/admin/reports",
-      };
     }
     const label = users.get(r.subject_id)?.username ?? users.get(r.subject_id)?.displayName ?? "User";
     return { subjectLabel: label, subjectKind: "User", subjectHref: `/admin/users?q=${encodeURIComponent(label)}` };
@@ -1379,10 +1409,30 @@ export type StuckCarryPayout = Pick<
   "id" | "seller_id" | "amount_cents" | "currency" | "status" | "attempts" | "last_error" | "provider_call_may_have_occurred" | "created_at" | "updated_at"
 > & { seller: PartyRef | null };
 
+/** The payment request behind an unmapped-request recovery case: what staff
+ *  search Stripe for before releasing it (Round 9). */
+/** A checkout's payment request still unresolved: no reference, not refused. */
+export type UnmappedPaymentRequest = { correlationId: string; createdAt: string; totalCents: number | null; orderCount: number };
+
 export type PaymentsOps = {
-  recoveries: (PaymentRecovery & { orderTitle: string })[];
+  recoveries: (PaymentRecovery & { orderTitle: string; paymentRequest: UnmappedPaymentRequest | null })[];
   /** Every open recovery case, counted in the database (N718); the list shows the newest 200. */
   openRecoveryTotal: number;
+  /** How many rows each list read before a search narrowed them: a text
+   *  search looks only within these (a full order id is also looked up). */
+  searched: { recoveries: number; intents: number; carry: number; refundOps: number };
+  /** Each queue's own count in the database: the lists below stop at 100
+   *  (alerts 50) and a search narrows them, so their lengths can't stand in
+   *  for these. Stuck: transfers blocked or failed; seller credit payouts the
+   *  worker gave up on; refunds failed or needing recovery. */
+  totals: {
+    pipeline: number;
+    stuckTransfers: number;
+    stuckCarryPayouts: number;
+    refundOps: number;
+    failingRefunds: number;
+    alertBacklog: number;
+  };
   stuckIntents: (TransferIntent & { seller: PartyRef | null; orderTitle: string })[];
   /** Seller credit payouts needing an operator's retry or cancel (readiness 21). */
   stuckCarryPayouts: StuckCarryPayout[];
@@ -1405,12 +1455,41 @@ export type PaymentsOps = {
   }[];
 };
 
+/** The payment requests behind unmapped-request cases, by operation key. A
+ *  failed read leaves them unknown: the page then offers no release. */
+async function unmappedRequestsFor(a: ReturnType<typeof createAdminClient>, keys: (string | null)[]): Promise<Map<string, UnmappedPaymentRequest>> {
+  const wanted = keys.filter((key): key is string => Boolean(key?.startsWith("request:"))).map((key) => key.slice("request:".length));
+  const found = new Map<string, UnmappedPaymentRequest>();
+  if (!wanted.length) return found;
+  // rows-bounded: one request per open or recent recovery case listed
+  const { data, error } = await a
+    .from("payment_requests")
+    .select("operation_key, correlation_id, created_at, request")
+    .in("operation_key", wanted)
+    .is("provider_reference", null)
+    .is("provider_rejected_at", null);
+  if (error) {
+    reportError("[admin] unmapped payment requests could not be read", { error });
+    return found;
+  }
+  for (const row of data ?? []) {
+    const request = (row.request ?? {}) as { totalCents?: unknown; orderIds?: unknown };
+    found.set(row.operation_key, {
+      correlationId: row.correlation_id,
+      createdAt: row.created_at,
+      totalCents: typeof request.totalCents === "number" ? request.totalCents : null,
+      orderCount: Array.isArray(request.orderIds) ? request.orderIds.length : 0,
+    });
+  }
+  return found;
+}
+
 export async function getPaymentsOps(opts: { query?: string } = {}): Promise<PaymentsOps> {
   const a = await admin();
   // N718: open cases are read on their own (with their exact count), and the
   // recently closed ones apart. Reading the 100 newest of any status and
   // filtering here hid every open case older than the 100th recovery.
-  const [recoveries, closedRecoveries, intents, events, refundOps, alerts, carryPayouts] = await Promise.all([
+  const [recoveries, closedRecoveries, intents, events, refundOps, alerts, carryPayouts, stuckTransfers, failingRefunds] = await Promise.all([
     a
       .from("payment_recoveries")
       .select("*", { count: "exact" })
@@ -1425,14 +1504,14 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
       .limit(25),
     a
       .from("transfer_intents")
-      .select("*")
+      .select("*", { count: "exact" })
       .in("status", ["blocked_unpayable", "failed", "holding", "ready"])
       .order("created_at", { ascending: true })
       .limit(100),
     a.from("webhook_events").select("*").order("received_at", { ascending: false }).limit(25),
     a
       .from("refund_operations")
-      .select("*")
+      .select("*", { count: "exact" })
       .in("status", [
         "requested",
         "provider_pending",
@@ -1446,7 +1525,7 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
       .limit(100),
     a
       .from("admin_alert_outbox")
-      .select("*")
+      .select("*", { count: "exact" })
       .in("status", ["pending", "failed", "disabled"])
       .order("created_at", { ascending: false })
       .limit(50),
@@ -1455,11 +1534,14 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
     // not an operator's business yet.
     a
       .from("seller_carry_payouts")
-      .select("id, seller_id, amount_cents, currency, status, attempts, last_error, provider_call_may_have_occurred, created_at, updated_at")
+      .select("id, seller_id, amount_cents, currency, status, attempts, last_error, provider_call_may_have_occurred, created_at, updated_at", { count: "exact" })
       .eq("status", "failed")
       .is("next_attempt_at", null)
       .order("created_at", { ascending: true })
       .limit(100),
+    // What is stuck, counted on its own (as Overview counts stuck transfers).
+    a.from("transfer_intents").select("order_id", { count: "exact", head: true }).in("status", ["blocked_unpayable", "failed"]),
+    a.from("refund_operations").select("id", { count: "exact", head: true }).in("status", ["failed", "recovery_required"]),
   ]);
 
   // Each panel is a queue an operator acts on; an unread one must not look
@@ -1471,30 +1553,114 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
   unlessFailed("refund operations", refundOps.error);
   unlessFailed("the admin alert backlog", alerts.error);
   unlessFailed("stuck seller credit payouts", carryPayouts.error);
+  unlessFailed("stuck transfers", stuckTransfers.error);
+  unlessFailed("failing refunds", failingRefunds.error);
 
-  const recoveryRows = [...(recoveries.data ?? []), ...(closedRecoveries.data ?? [])];
-  const intentRows = intents.data ?? [];
-  const refundOpRows = refundOps.data ?? [];
-  const carryRows = carryPayouts.data ?? [];
+  // The lists are windows (the oldest or newest 100), and a search narrows
+  // what was read. A full order id is looked up directly as well, so it
+  // always finds its transfer, refund and recovery, wherever they fall.
+  const q = opts.query?.trim().toLowerCase();
+  const exactOrder = q && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(q) ? q : null;
+  const byOrder = exactOrder
+    ? await Promise.all([
+        a.from("payment_recoveries").select("*").eq("order_id", exactOrder).order("created_at", { ascending: false }).limit(50),
+        a
+          .from("transfer_intents")
+          .select("*")
+          .eq("order_id", exactOrder)
+          .in("status", ["blocked_unpayable", "failed", "holding", "ready"])
+          .limit(10),
+        a
+          .from("refund_operations")
+          .select("*")
+          .eq("order_id", exactOrder)
+          .in("status", ["requested", "provider_pending", "provider_succeeded", "effects_pending", "reversal_pending", "failed", "recovery_required"])
+          .order("created_at", { ascending: false })
+          .limit(50),
+      ])
+    : null;
+  // A stuck seller credit payout has no order: its own id (the one its
+  // alert gives) or its seller's id is looked up directly, past the 100 the
+  // list reads (round 9, finding 22).
+  const carryColumns = "id, seller_id, amount_cents, currency, status, attempts, last_error, provider_call_may_have_occurred, created_at, updated_at";
+  const carryById = exactOrder
+    ? await Promise.all(
+        (["id", "seller_id"] as const).map((column) =>
+          a
+            .from("seller_carry_payouts")
+            .select(carryColumns)
+            .eq(column, exactOrder)
+            .eq("status", "failed")
+            .is("next_attempt_at", null)
+            .order("created_at", { ascending: true })
+            .limit(100),
+        ),
+      )
+    : null;
+  for (const read of carryById ?? []) unlessFailed("the seller credit payout searched for", read.error);
+  // An open recovery with no order (a payment request DRVN couldn't map) is
+  // found by its own key, or its checkout's correlation id, however old it
+  // is: the list reads only the 200 newest (Round 9).
+  const typed = opts.query?.trim() ?? "";
+  const [byKey, byCorrelation] = typed
+    ? await Promise.all([
+        a.from("payment_recoveries").select("*").eq("recovery_key", typed).limit(5),
+        exactOrder
+          ? a.from("payment_requests").select("operation_key").eq("correlation_id", exactOrder).limit(5)
+          : Promise.resolve(null),
+      ])
+    : [null, null];
+  if (byKey) unlessFailed("the payment recovery searched for", byKey.error);
+  if (byCorrelation) unlessFailed("the payment request searched for", byCorrelation.error);
+  const correlatedKeys = (byCorrelation?.data ?? []).map((row) => `request:${row.operation_key}`);
+  const byRequest = correlatedKeys.length
+    ? await a.from("payment_recoveries").select("*").in("recovery_key", correlatedKeys).limit(5)
+    : null;
+  if (byRequest) unlessFailed("the payment request's recovery", byRequest.error);
+  if (byOrder) {
+    unlessFailed("the order's payment recoveries", byOrder[0].error);
+    unlessFailed("the order's transfer", byOrder[1].error);
+    unlessFailed("the order's refund operations", byOrder[2].error);
+  }
+  const merged = <T,>(rows: T[], more: T[] | null | undefined, key: (row: T) => string) => {
+    const seen = new Set(rows.map(key));
+    return [...rows, ...(more ?? []).filter((row) => !seen.has(key(row)))];
+  };
+
+  const recoveryRows = merged(
+    merged(
+      merged([...(recoveries.data ?? []), ...(closedRecoveries.data ?? [])], byOrder?.[0].data, (r) => r.id),
+      byKey?.data,
+      (r) => r.id
+    ),
+    byRequest?.data,
+    (r) => r.id
+  );
+  const intentRows = merged(intents.data ?? [], byOrder?.[1].data, (i) => i.order_id);
+  const refundOpRows = merged(refundOps.data ?? [], byOrder?.[2].data, (r) => r.id);
+  const carryRows = merged(merged(carryPayouts.data ?? [], carryById?.[0].data, (p) => p.id), carryById?.[1].data, (p) => p.id);
   const titles = await titlesFor(a, [
     ...recoveryRows.map((r) => r.order_id).filter((id): id is string => Boolean(id)),
     ...intentRows.map((i) => i.order_id),
     ...refundOpRows.map((r) => r.order_id),
   ]);
   const parties = await partiesFor(a, [...intentRows.map((i) => i.seller_id), ...carryRows.map((p) => p.seller_id)]);
+  const requests = await unmappedRequestsFor(a, recoveryRows.map((r) => r.recovery_key));
 
-  const q = opts.query?.trim().toLowerCase();
   const filteredRecoveries = recoveryRows
     .map((r) => ({
       ...r,
       orderTitle: r.order_id ? (titles.get(r.order_id) ?? "Order") : "—",
+      paymentRequest: r.recovery_key?.startsWith("request:") ? (requests.get(r.recovery_key.slice("request:".length)) ?? null) : null,
     }))
     .filter(
       (r) =>
         !q ||
         (r.order_id ?? "").toLowerCase().startsWith(q) ||
         r.orderTitle.toLowerCase().includes(q) ||
-        (r.detail ?? "").toLowerCase().includes(q)
+        (r.detail ?? "").toLowerCase().includes(q) ||
+        (r.recovery_key ?? "").toLowerCase() === q ||
+        (r.paymentRequest?.correlationId ?? "").toLowerCase() === q
     );
   const filteredIntents = intentRows
     .map((i) => ({
@@ -1516,6 +1682,7 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
       (p) =>
         !q ||
         p.id.toLowerCase().startsWith(q) ||
+        (p.seller_id ?? "").toLowerCase() === q ||
         (p.seller?.username ?? "").toLowerCase().includes(q) ||
         (p.seller?.displayName ?? "").toLowerCase().includes(q) ||
         (p.last_error ?? "").toLowerCase().includes(q)
@@ -1523,7 +1690,21 @@ export async function getPaymentsOps(opts: { query?: string } = {}): Promise<Pay
 
   return {
     recoveries: filteredRecoveries,
-    openRecoveryTotal: recoveries.count ?? (recoveries.data ?? []).length,
+    searched: {
+      recoveries: recoveries.data?.length ?? 0,
+      intents: intents.data?.length ?? 0,
+      carry: carryRows.length,
+      refundOps: refundOps.data?.length ?? 0,
+    },
+    openRecoveryTotal: counted(recoveries.count),
+    totals: {
+      pipeline: counted(intents.count),
+      stuckTransfers: counted(stuckTransfers.count),
+      stuckCarryPayouts: counted(carryPayouts.count),
+      refundOps: counted(refundOps.count),
+      failingRefunds: counted(failingRefunds.count),
+      alertBacklog: counted(alerts.count),
+    },
     stuckIntents: filteredIntents,
     stuckCarryPayouts,
     refundOps: refundOpRows
@@ -1722,14 +1903,14 @@ export async function exportOrderRows(
 
 /** null = the count couldn't be read. The nav shows that, rather than a
  *  missing badge that would read as "nothing waiting". */
-export type NavCounts = { disputes: number | null; reports: number | null; money: number | null; products: number | null };
+export type NavCounts = { disputes: number | null; reports: number | null; money: number | null; products: number | null; cars: number | null };
 
 /** Live queue badges for the console nav — the backlog visible from anywhere.
  *  This runs in the console layout, so a failed count degrades its badge
  *  instead of throwing the whole console into the error page. */
 export async function getNavCounts(): Promise<NavCounts> {
   const a = await admin();
-  const [disputes, reports, recoveries, stuck, products] = await Promise.all([
+  const [disputes, reports, recoveries, stuck, carry, refunds, products, cars] = await Promise.all([
     a.from("orders").select("id", { count: "exact", head: true }).eq("status", "disputed"),
     a.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
     a.from("payment_recoveries").select("id", { count: "exact", head: true }).eq("status", "open"),
@@ -1737,7 +1918,11 @@ export async function getNavCounts(): Promise<NavCounts> {
       .from("transfer_intents")
       .select("order_id", { count: "exact", head: true })
       .in("status", ["blocked_unpayable", "failed"]),
+    // The same stuck money Payments and Overview count.
+    a.from("seller_carry_payouts").select("id", { count: "exact", head: true }).eq("status", "failed").is("next_attempt_at", null),
+    a.from("refund_operations").select("id", { count: "exact", head: true }).in("status", ["failed", "recovery_required"]),
     countOpenIdentityReviews(),
+    countUnlistedCars(),
   ]);
   const read = (label: string, result: { count: number | null; error: { message: string } | null }) => {
     if (!result.error && result.count != null) return result.count;
@@ -1745,12 +1930,13 @@ export async function getNavCounts(): Promise<NavCounts> {
     return null;
   };
   const recoveryCount = read("recoveries", recoveries);
-  const stuckCount = read("stuck transfers", stuck);
+  const money = [recoveryCount, read("stuck transfers", stuck), read("stuck credit payouts", carry), read("failing refunds", refunds)];
   return {
     disputes: read("disputes", disputes),
     reports: read("reports", reports),
-    money: recoveryCount == null || stuckCount == null ? null : recoveryCount + stuckCount,
+    money: money.some((n) => n == null) ? null : money.reduce<number>((sum, n) => sum + (n ?? 0), 0),
     products,
+    cars,
   };
 }
 
@@ -1867,6 +2053,42 @@ export type OpsCaseRow = {
   href: string;
 };
 
+/** The case queue shows at most this many rows. */
+export const OPS_CASE_ROWS = 100;
+
+export type CaseHeadline = { open: number; unclaimed: number; resolved: number; oldestOpenAt: string | null };
+
+/** The case queue's head, over every case whatever the page's filter: how
+ *  many are open, how many of those nobody has claimed, how many are
+ *  resolved, and when the oldest open one opened. The rows (listOpsCases)
+ *  are filtered and stop at 100, so they can't stand in for these. Each read
+ *  is checked; a failed count must not render as 0. */
+export async function getCaseHeadline(): Promise<CaseHeadline> {
+  const a = await admin();
+  const [open, unclaimed, resolved, oldest] = await Promise.all([
+    a.from("ops_cases").select("id", { count: "exact", head: true }).neq("status", "resolved"),
+    a.from("ops_cases").select("id", { count: "exact", head: true }).neq("status", "resolved").is("assigned_to", null),
+    a.from("ops_cases").select("id", { count: "exact", head: true }).eq("status", "resolved"),
+    a
+      .from("ops_cases")
+      .select("opened_at")
+      .neq("status", "resolved")
+      .order("opened_at", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  unlessFailed("open cases", open.error);
+  unlessFailed("unclaimed cases", unclaimed.error);
+  unlessFailed("resolved cases", resolved.error);
+  unlessFailed("the oldest open case", oldest.error);
+  return {
+    open: counted(open.count),
+    unclaimed: counted(unclaimed.count),
+    resolved: counted(resolved.count),
+    oldestOpenAt: oldest.data?.opened_at ?? null,
+  };
+}
+
 /**
  * The case queue (§K1): claimable work over disputes and reports. Filters are
  * plain columns; the row links straight to the surface where the work happens
@@ -1883,7 +2105,7 @@ export async function listOpsCases(opts: {
     .select("*")
     .order("priority", { ascending: false })
     .order("opened_at", { ascending: true })
-    .limit(100);
+    .limit(OPS_CASE_ROWS);
   if (opts.status) query = query.eq("status", opts.status);
   else query = query.neq("status", "resolved");
   if (opts.kind) query = query.eq("kind", opts.kind);

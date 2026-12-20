@@ -13,7 +13,7 @@ import {
 /**
  * Targeted phone-layout assertions (375x812) for the remediated surfaces:
  * the listing detail purchase order + sticky buybar, the Home/Garage vehicle
- * presentation, marketplace filter chips and the Explore grid. Data is
+ * presentation and the marketplace filter chips. Data is
  * created through the real signup/garage/sell flows, golden-path style.
  */
 
@@ -36,7 +36,7 @@ test.describe.serial("mobile layout @ 375x812", () => {
       title: partTitle,
       price: "150",
       shipping: "15",
-      sourceCarLabel: `Off my sheet — ${carName}`,
+      sourceCar: `${carName}`,
     });
   });
 
@@ -46,19 +46,19 @@ test.describe.serial("mobile layout @ 375x812", () => {
     await page.goto(listingPath);
     await expect(page.getByRole("heading", { name: partTitle })).toBeVisible();
 
-    const rail = page.locator(".pdp__rail");
-    const content = page.locator(".pdp__content");
+    const rail = page.getByTestId("listing-rail");
+    const content = page.getByTestId("listing-content");
     await expect(rail).toBeVisible();
     await expect(content).toBeVisible();
 
     // DOM order: purchase rail before the long-form content.
     const railBeforeContent = await page.evaluate(() => {
-      const r = document.querySelector(".pdp__rail");
-      const c = document.querySelector(".pdp__content");
+      const r = document.querySelector("[data-testid=listing-rail]");
+      const c = document.querySelector("[data-testid=listing-content]");
       if (!r || !c) return false;
       return Boolean(r.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
-    expect(railBeforeContent, ".pdp__rail must precede .pdp__content in the DOM").toBe(true);
+    expect(railBeforeContent, "the listing rail must precede the listing content in the DOM").toBe(true);
 
     // Visual order on a phone: the rail sits above the description.
     const railBox = await rail.boundingBox();
@@ -69,7 +69,7 @@ test.describe.serial("mobile layout @ 375x812", () => {
 
     // Scroll the real purchase actions off screen — the sticky buybar shows.
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    const buybar = page.locator(".buybar");
+    const buybar = page.getByTestId("buy-bar");
     await expect(buybar).toBeVisible();
     await expect(buybar).not.toHaveAttribute("data-hidden", "true");
 
@@ -82,73 +82,61 @@ test.describe.serial("mobile layout @ 375x812", () => {
     // The bar must not obscure the page's last content: with the page fully
     // scrolled, the Foot clears the buybar (body padding accounts for it).
     const { footBottom, barTop } = await page.evaluate(() => {
-      const foot = document.querySelector("footer.foot")!.getBoundingClientRect();
-      const bar = document.querySelector(".buybar")!.getBoundingClientRect();
+      const foot = document.querySelector("footer")!.getBoundingClientRect();
+      const bar = document.querySelector("[data-testid=buy-bar]")!.getBoundingClientRect();
       return { footBottom: foot.bottom, barTop: bar.top };
     });
     expect(footBottom, "Foot must clear the sticky buybar").toBeLessThanOrEqual(barTop + 1);
   });
 
-  test("home: garage row uses vehicle presentation, not an order thumb", async ({ page }) => {
+  test("home: whose-parts band is one row of big enough targets, and scrolls in its own row", async ({ page }) => {
     await signIn(page, seller);
     await page.goto("/home");
-    const img = page.locator(".vehicle--row .vehicle__img").first();
-    await expect(img).toBeVisible();
-    const layoutWidth = await img.evaluate((element) => parseFloat(getComputedStyle(element).width));
-    // The canonical .vehicle--row pattern gives the plate a 96px column at
-    // compact widths (037895c) — still a vehicle plate, not a ~56px order
-    // thumb, which is what this guard exists to catch.
-    expect(layoutWidth).toBeGreaterThanOrEqual(96);
+    const band = page.getByRole("group", { name: "Whose parts to show" });
+    await expect(band).toBeVisible();
+    const sizes = await band.getByRole("link").evaluateAll((links) => links.map((b) => b.getBoundingClientRect().height));
+    // All parts, each car, Following.
+    expect(sizes.length).toBeGreaterThanOrEqual(3);
+    for (const height of sizes) expect(height).toBeGreaterThanOrEqual(48);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, "Home must not scroll sideways").toBeLessThanOrEqual(0);
   });
 
-  test("garage: build sheet — full-width plate, folded details, three-tool rail", async ({ page }) => {
+  test("garage: a car's card lies sideways, with List a part and Manage at a press's size (G-7)", async ({ page }) => {
     await signIn(page, seller);
-    // /garage opens on the main car; the sheet list is ?car=all.
-    await page.goto("/garage?car=all");
-    const sheet = page.locator(".gsheet").first();
-    await expect(sheet).toBeVisible();
-    // On phones the cover plate runs the sheet's full inner width above the
-    // identity — the car leads, then what's measured about it.
-    const plate = await sheet.locator(".gsheet__plate").boundingBox();
-    const sheetBox = await sheet.boundingBox();
-    expect(plate!.width).toBeGreaterThanOrEqual(sheetBox!.width - 40);
-    // The measured half is folded behind a digest on phones; the tool rail
-    // stays visible regardless, three equal 44px tools.
-    const toggle = sheet.getByRole("button", { expanded: false });
-    await expect(toggle).toBeVisible();
-    await expect(sheet.locator(".gsheet__dims")).toBeHidden();
-    const rail = sheet.locator(".gsheet__rail a");
-    await expect(rail).toHaveCount(3);
-    for (const tool of await rail.all()) {
-      await expect(tool).toBeVisible();
-      const box = await tool.boundingBox();
-      expect(box!.height).toBeGreaterThanOrEqual(40);
+    await page.goto("/garage");
+    // Each card is an article named by its car's heading (aria-labelledby).
+    const card = page.getByRole("article", { name: carName });
+    await expect(card).toBeVisible();
+    // On a phone the photo sits left of the name at a fixed width, so a long
+    // name wraps beside it and never squeezes it.
+    const photo = (await card.getByTestId("garage-card-photo").boundingBox())!;
+    const name = (await card.getByRole("heading", { level: 2 }).boundingBox())!;
+    expect(photo.width).toBe(120);
+    expect(name.x).toBeGreaterThan(photo.x + photo.width);
+    // List a part and Manage are each at least 40px tall, and Manage opens
+    // the car to manage.
+    for (const link of [card.getByRole("link", { name: "List a part", exact: true }), card.getByRole("link", { name: "Manage →" })]) {
+      await expect(link).toBeVisible();
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(40);
     }
-    // Unfold: up to four dimensions (Earned retired 22 Aug 2026), each label
-    // on one line. Zero-valued ones are left off (3daf293); this seller has a
-    // part live, so at least that one is drawn.
-    await toggle.click();
-    const dims = sheet.locator(".gsheet__dims .livedim");
-    await expect(dims.first()).toBeVisible();
-    expect(await dims.count()).toBeLessThanOrEqual(4);
-    for (const label of await dims.locator(".microlabel").all()) {
-      const box = await label.boundingBox();
-      expect(box!.height).toBeLessThanOrEqual(18);
-    }
-    // The car's name is the way to its build page.
-    await sheet.locator(".gsheet__namelink").click();
-    await expect(page).toHaveURL(/\/cars\/[\w-]+/);
+    // Nothing on the card pushes the page sideways.
+    const box = (await card.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await card.getByRole("link", { name: "Manage →" }).click();
+    await expect(page).toHaveURL(/\/garage\?car=[\w-]+$/);
   });
 
   test("marketplace: filter chips only when filters are applied", async ({ page }) => {
     await page.goto("/marketplace?condition=used&min=10");
-    const chipsGroup = page.locator(".filterchips");
+    const chipsGroup = page.getByRole("group", { name: "Active filters" });
     await expect(chipsGroup).toBeVisible();
     // WS9 renamed this: "Clear filters" says what it clears, where "Clear
     // all" read as if it might clear the search too.
     await expect(chipsGroup.getByRole("link", { name: /clear filters/i })).toBeVisible();
 
-    const chips = chipsGroup.locator(".chip--x");
+    const chips = chipsGroup.getByRole("link", { name: /^Remove filter:/ });
     const count = await chips.count();
     expect(count).toBeGreaterThanOrEqual(2); // condition + price
     for (let i = 0; i < count; i++) {
@@ -157,21 +145,7 @@ test.describe.serial("mobile layout @ 375x812", () => {
     }
 
     await page.goto("/marketplace");
-    await expect(page.locator(".filterchips")).toHaveCount(0);
-  });
-
-  test("explore: mosaic wall, two columns on phones", async ({ page }) => {
-    // Design decision (revised 22 Aug 2026): the feed is a dense photo
-    // mosaic (.mosaic — Best Buy customer-images pattern). Kinds are
-    // interleaved across the page, two columns at phone width, 2-wide and
-    // 2×2 cells only on phones.
-    await page.goto("/explore");
-    const wall = page.locator(".mosaic").first();
-    await expect(wall, "explore wall (needs at least one feed item)").toBeVisible();
-    const cols = await wall.evaluate(
-      (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length
-    );
-    expect(cols).toBe(2);
+    await expect(page.getByRole("group", { name: "Active filters", includeHidden: true })).toHaveCount(0);
   });
 });
 

@@ -1,14 +1,20 @@
-import Link from "next/link";
 import { Suspense } from "react";
 
-import { ProfileHeader, ShareButton, SkeletonCardGrid } from "@/components/ui";
-import { profileBannerUrl } from "@/lib/cars/banner";
+import {
+  Alert,
+  ButtonLink,
+  PageFrame,
+  ProfileHeader,
+  ShareButton,
+  SkeletonCardGrid,
+} from "@/components/ui";
+import { profileBanner } from "@/lib/cars/banner";
 import { ProfileBody } from "@/components/profile/profile-body";
-import { initialsFrom, splitLinks } from "@/components/profile/helpers";
-import { StorePanel, forSaleCount } from "@/features/store/store-panel";
-import { loadProfileView, PROFILE_UPDATES_MAX_PAGE } from "@/lib/profile-data";
+import { firstName, headerLinks, memberSince, profileFacts } from "@/components/profile/helpers";
+import { StoreFirstParts, StorePanel, forSaleCount } from "@/features/store/store-panel";
+import { defaultProfileView, resolveProfileView } from "@/lib/profile-href";
+import { loadProfileView } from "@/lib/profile-data";
 import { parsePageParam } from "@/lib/page-param";
-import { siteUrl } from "@/lib/site";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
 import { ProfileEditor } from "./profile-editor";
@@ -20,12 +26,11 @@ type ProfileLink = { label: string; url: string };
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ listingsPage?: string; reviewsPage?: string; updatesPage?: string; status?: string; view?: string }>;
+  searchParams: Promise<{ listingsPage?: string; reviewsPage?: string; status?: string; view?: string }>;
 }) {
   const {
     listingsPage: listingsPageParam,
     reviewsPage: reviewsPageParam,
-    updatesPage: updatesPageParam,
     status: storeTab,
     view: viewParam,
   } = await searchParams;
@@ -34,82 +39,101 @@ export default async function ProfilePage({
 
   // One parallel round: these were four steps in a row (profile → view →
   // banner cars → for-sale count), with the view itself seven deep.
-  const [{ data: profile }, view, { data: bannerCars }, partsForSale] = await Promise.all([
-    supabase.from("profiles").select("id, username, display_name, headline, bio, location, links, avatar_url, profile_type, payouts_enabled, main_car_id, store_note, created_at, updated_at").eq("id", user!.id).single(),
-    loadProfileView(supabase, user!.id, {
-      publicOnly: false,
-      listingsPage: parsePageParam(listingsPageParam),
-      reviewsPage: parsePageParam(reviewsPageParam),
-      updatesPage: parsePageParam(updatesPageParam, PROFILE_UPDATES_MAX_PAGE),
-    }),
+  const [{ data: profile, error: profileError }, view, { data: bannerCars }, partsForSale] = await Promise.all([
+    supabase.from("profiles").select("id, username, display_name, headline, location, links, avatar_url, profile_type, payouts_enabled, main_car_id, store_note, created_at, updated_at").eq("id", user!.id).single(),
+    loadProfileView(supabase, user!.id, { publicOnly: false, reviewsPage: parsePageParam(reviewsPageParam) }),
     // Same banner the public page shows (P-1) — public cars only, so what you
     // see here is what a visitor sees.
     supabase
       .from("cars")
-      .select("id, created_at, is_public, cover_image_url")
+      .select("id, created_at, is_public, cover_image_url, cover_focal_x, cover_focal_y")
       .eq("owner_id", user!.id)
       .eq("is_public", true),
     forSaleCount(supabase, user!.id),
   ]);
-  const bannerUrl = profileBannerUrl(bannerCars ?? [], profile?.main_car_id ?? null);
-  const { website, rest } = splitLinks(profile?.links);
+  // Never draw the editor over a profile that didn't load (round 9, finding
+  // 9): its fields would seed empty and Save would blank the profile.
+  if (profileError || !profile) {
+    return (
+      <PageFrame className="pb-6">
+        <Alert
+          role="alert"
+          title="Your profile didn't load"
+          after={
+            <ButtonLink variant="live" href="/profile">
+              Try again
+            </ButtonLink>
+          }
+        >
+          This page couldn&apos;t read it just now, so it isn&apos;t open for editing. Your profile itself isn&apos;t
+          affected.
+        </Alert>
+      </PageFrame>
+    );
+  }
+  const banner = profileBanner(bannerCars ?? [], profile?.main_car_id ?? null);
   const name = profile?.display_name ?? "Your profile";
   const links = (Array.isArray(profile?.links) ? profile!.links : []) as ProfileLink[];
+  const publicPath = `/u/${profile?.username}`;
+  // Both profiles open the same way: a shop, or a member with parts and no
+  // car, on Parts; everyone else on Overview.
+  const defaultTab = defaultProfileView({ isShop: profile?.profile_type === "shop", carCount: view.vehicles.length, partsForSale: partsForSale ?? 0 });
+  const openTab = resolveProfileView(viewParam) ?? defaultTab;
 
   return (
-    <div className="wrap pb-6">
-      <div className="pagehead pagehead--task !pb-4">
-        <span className="microlabel">
-          Your profile ·{" "}
-          <Link href={`/u/${profile?.username}`} className="hover:text-live">
-            view public →
-          </Link>
-        </span>
-      </div>
+    <PageFrame className="pb-6">
       <ProfileHeader
-        initials={initialsFrom(name)}
         name={name}
         handle={`@${profile?.username}`}
-        tagline={profile?.headline ?? undefined}
-        location={profile?.location}
         avatarUrl={profile?.avatar_url}
-        bannerUrl={bannerUrl}
-        stats={[
-          { label: view.followerCount === 1 ? "Follower" : "Followers", value: String(view.followerCount) },
-          { label: "Following", value: String(view.followingCount) },
-          { label: view.vehicles.length === 1 ? "Car" : "Cars", value: String(view.vehicles.length) },
-        ]}
-        website={website ? { label: website.url.replace(/^https?:\/\//, "").replace(/\/$/, ""), href: website.url } : undefined}
+        details={[profile?.location, memberSince(profile?.created_at)]}
+        tagline={profile?.headline}
+        links={headerLinks(profile?.links)}
+        carPhotoUrl={banner?.url}
+        carPhotoFocal={banner?.focal}
+        // Any car of theirs, private too: the grey block says they have one,
+        // though a private car's photo is never shown (round 9, 20).
+        hasCar={(bannerCars ?? []).length > 0 || view.vehicles.length > 0}
         action={
-          <div className="flex flex-wrap items-center gap-2">
-          <ProfileEditor
-            userId={user!.id}
-            profile={{
-              display_name: profile?.display_name ?? "",
-              headline: profile?.headline ?? "",
-              bio: profile?.bio ?? "",
-              location: profile?.location ?? "",
-              avatar_url: profile?.avatar_url ?? null,
-              links,
-            }}
-          />
-          {/* Saved is a personal library, not a profile action — it lives
-              behind the bar's bookmark icon, so the head keeps two buttons. */}
-          <ShareButton url={`/u/${profile?.username}`} title={name} />
-          </div>
+          <>
+            <ProfileEditor
+              userId={user!.id}
+              revision={profile.updated_at}
+              profile={{
+                display_name: profile?.display_name ?? "",
+                headline: profile?.headline ?? "",
+                location: profile?.location ?? "",
+                avatar_url: profile?.avatar_url ?? null,
+                links,
+              }}
+            />
+            {/* Small, so the three sit on one row on a phone, as drawn. */}
+            <ShareButton url={publicPath} title={name} variant="default" size="s" />
+            <ButtonLink href={publicPath} size="s">View public</ButtonLink>
+          </>
         }
+        facts={profileFacts(view)}
       />
       <ProfileBody
         /* A new tab from a link (?view=parts) remounts the tabs — see /u. */
-        key={viewParam ?? "overview"}
-        bio={profile?.bio ?? null}
+        key={openTab}
         view={view}
-        contactLinks={rest}
         basePath="/profile"
+        firstName={firstName(profile?.display_name, profile?.username)}
         savedHref="/saved"
-        initialTab={viewParam}
+        isOwner
+        initialTab={openTab}
+        defaultTab={defaultTab}
         storeNote={profile?.store_note}
-        partsCount={partsForSale}
+        partsForSale={partsForSale}
+        overviewParts={
+          // A count that could not be read still tries the parts (see /u).
+          partsForSale !== 0 ? (
+            <Suspense fallback={<SkeletonCardGrid label="Loading parts" cards={4} />}>
+              <StoreFirstParts supabase={supabase} sellerId={user!.id} isOwner viewerId={user!.id} path="/profile" />
+            </Suspense>
+          ) : null
+        }
         partsPanel={
           /* P-6: your store here is your store there — the same panel the
              public profile mounts, with the owner's extra "Not live" tab. */
@@ -126,13 +150,6 @@ export default async function ProfilePage({
           </Suspense>
         }
       />
-
-      <p className="mt-10">
-        <span className="microlabel">Your public profile — </span>
-        <Link href={`/u/${profile?.username}`} className="jumplink">
-          {new URL(siteUrl()).host}/u/{profile?.username}
-        </Link>
-      </p>
-    </div>
+    </PageFrame>
   );
 }

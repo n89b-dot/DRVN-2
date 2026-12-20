@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Badge, TextLink } from "@/components/ui";
 
 /**
  * Shared webhook-payload presentation: collapsible top-level keys, one-click
@@ -32,11 +33,7 @@ function CopyButton({ label, value }: { label: string; value?: string }) {
   const [copied, setCopied] = useState(false);
   if (!value) return null;
   return (
-    <button
-      type="button"
-      className="jumplink"
-      title={value}
-      onClick={() => {
+    <TextLink title={value} onClick={() => {
         navigator.clipboard
           ?.writeText(value)
           .then(() => {
@@ -44,10 +41,9 @@ function CopyButton({ label, value }: { label: string; value?: string }) {
             setTimeout(() => setCopied(false), 1200);
           })
           .catch(() => {});
-      }}
-    >
+      }}>
       {copied ? `${label} copied ✓` : `Copy ${label}`}
-    </button>
+    </TextLink>
   );
 }
 
@@ -61,7 +57,7 @@ export function PayloadViewer({ payload, eventType }: { payload: string; eventTy
 
   if (!parsed || typeof parsed !== "object") {
     return (
-      <pre className="mt-2 max-h-80 overflow-auto rounded-ctl bg-paper-deep p-3 text-micro leading-relaxed">
+      <pre className="mt-2 max-h-80 overflow-auto rounded-field bg-canvas-2 p-3 text-label leading-relaxed">
         {payload}
       </pre>
     );
@@ -84,12 +80,12 @@ export function PayloadViewer({ payload, eventType }: { payload: string; eventTy
   return (
     <div className="mt-2">
       <div className="mb-2 flex flex-wrap items-center gap-3">
-        {type && <span className="chip chip--live">{type}</span>}
+        {type && <Badge tone="live">{type}</Badge>}
         <CopyButton label="event id" value={eventId} />
         <CopyButton label="payment_intent id" value={paymentIntentId} />
         <CopyButton label="charge id" value={chargeId} />
       </div>
-      <div className="rounded-ctl bg-paper-deep p-3 text-micro leading-relaxed">
+      <div className="rounded-field bg-canvas-2 p-3 text-label leading-relaxed">
         {Object.entries(redacted).map(([key, value]) => (
           <details key={key} className="mb-1 last:mb-0">
             <summary className="cursor-pointer font-medium">{key}</summary>

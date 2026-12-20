@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
 import {
   AUTO_REFUND_AFTER_DAYS,
   DISPUTE_WINDOW_DAYS,
@@ -20,6 +19,9 @@ import { PAYOUT_SETUP_DEADLINE_DAYS } from "@/lib/payments/payout-readiness";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { paymentsAreLive } from "@/lib/payments/provider";
 import { createPublicClient } from "@/lib/supabase/public";
+import { PageHead, Prose } from "@/components/ui";
+
+import { LegalPages } from "../_components/legal-pages";
 
 export const metadata = {
   title: "Terms of Service - DRVN",
@@ -27,7 +29,7 @@ export const metadata = {
   alternates: { canonical: "/terms" },
 };
 
-const UPDATED = "7 November 2026";
+const UPDATED = "8 December 2026";
 
 /**
  * Plain-language terms covering what DRVN actually does today.
@@ -70,16 +72,13 @@ export default async function TermsPage() {
 
   return (
     <>
-      <Rv as="header" className="pagehead">
-        <span className="microlabel">Terms of Service · updated {UPDATED}</span>
-        <h1>The ground rules.</h1>
-        <p className="sub">
-          DRVN is a home for modified cars and a marketplace for the parts that come off them.
-          These terms cover what you can expect from us, and what we expect from you.
-        </p>
-      </Rv>
+      <PageHead
+        eyebrow={<>Terms of Service · updated {UPDATED}</>}
+        title="The ground rules."
+        sub="DRVN is a home for modified cars and a marketplace for the parts that come off them. These terms cover what you can expect from us, and what we expect from you."
+      />
 
-      <div className="prose">
+      <Prose contents foot={<LegalPages current="terms" />}>
         <h2>1. What DRVN is</h2>
         <p>
           DRVN is a platform. Members show their cars and builds, and list parts for other members
@@ -100,7 +99,7 @@ export default async function TermsPage() {
 
         <h2>2. Your account</h2>
         <p>
-          You need an account to sell or post. You must be at least 18, provide accurate
+          You need an account to sell. You must be at least 18, provide accurate
           information, and keep your sign-in details to yourself. We ask you to confirm you&apos;re
           18 or over when you join, when you first sign in with Google, and when you buy without an
           account; we keep that you confirmed, never your date of birth. One person, one account.
@@ -113,7 +112,7 @@ export default async function TermsPage() {
         </p>
         <p>
           You can delete your account at any time from{" "}
-          <Link href="/settings#danger">Settings → Danger zone</Link>. If you have an order,
+          <Link href="/settings/delete">Settings → Delete your account</Link>. If you have an order,
           payment, refund or payout still in progress, deletion waits until it&apos;s finished.
           Orders you&apos;ve already traded stay on the other party&apos;s record with your name
           removed — they need their own receipts. See the{" "}
@@ -304,18 +303,18 @@ export default async function TermsPage() {
 
         <h2 id="copyright">9. Your content and other people&apos;s copyright</h2>
         <p>
-          Your photos, descriptions and build posts stay yours. By posting them you grant DRVN a
+          Your photos and descriptions stay yours. By putting them on DRVN you grant DRVN a
           licence to display and distribute them on the platform and in links shared elsewhere. You
-          confirm you have the right to post them. A listing you sell is frozen onto the order —
+          confirm you have the right to use them. A listing you sell is frozen onto the order —
           photos included — as the record of the sale, even if you later edit or delete it.
         </p>
         <p>
-          Don&apos;t post photos or text that someone else owns without their permission, and that
+          Don&apos;t upload photos or text that someone else owns without their permission, and that
           includes what a listing import brings in from another site. A rights holder can send us a{" "}
           <Link href="/copyright">copyright notice</Link>. When a notice is complete we remove the
           content wherever DRVN holds it — the one exception to the frozen order record above — and
           tell you what was removed and why. If you think it was a mistake, reply to us with your
-          reasons. Accounts that repeatedly post other people&apos;s work are suspended.
+          reasons. Accounts that repeatedly upload other people&apos;s work are suspended.
         </p>
 
         <h2>10. Reviews</h2>
@@ -326,9 +325,9 @@ export default async function TermsPage() {
 
         <h2>11. Reports, removal and suspension</h2>
         <p>
-          Members can report a listing, member, post or comment. DRVN may remove listings, posts or
-          comments that break these terms and may suspend accounts. A suspended member can&apos;t
-          post, comment, make offers or send messages, and their listings are paused. Messages are
+          Members can report a listing, a car or a member. DRVN may remove listings and hide cars
+          that break these terms and may suspend accounts. A suspended member can&apos;t list parts,
+          ask questions, make offers or send messages, and their listings are paused. Messages are
           not end-to-end encrypted: DRVN staff can read a conversation when handling a report, an
           order or a dispute.
         </p>
@@ -347,6 +346,12 @@ export default async function TermsPage() {
           Continuing to use DRVN afterwards means you accept them.
         </p>
         <p>
+          <strong>8 December 2026:</strong> DRVN is a marketplace for parts. The pages for writing
+          about a build are gone, and what members had written on them was deleted. Sections 2, 9
+          and 11 now speak only of what remains: listings, cars, photos, questions, offers and
+          messages.
+        </p>
+        <p>
           <strong>7 November 2026:</strong> new members confirm they&apos;re 18 or over (section
           2), and rights holders can send a copyright notice, which can remove content from orders
           too (section 9).
@@ -356,7 +361,7 @@ export default async function TermsPage() {
         <p>
           Questions about these terms: <a href="mailto:hello@drvn.app">hello@drvn.app</a>.
         </p>
-      </div>
+      </Prose>
     </>
   );
 }

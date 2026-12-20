@@ -247,7 +247,7 @@ it("ignores a position from another sort and reads the page by skipping", async 
   expect(decodePosition(encodePosition("newest", row(1)).slice(0, -2) + "zz", "newest")).toBeNull();
 });
 
-it("N30: card likes, questions and seller ratings come counted from the database, past 1,000", async () => {
+it("N30: card likes and questions come counted from the database, past 1,000; nothing the card no longer shows is read (round 9, 34)", async () => {
   const listing = { id: "listing", title: "Brakes", price_cents: 100, condition: "used", location: null, seller_id: "seller" };
   const supabase = client({ data: [listing], count: 1, error: null }, {
     engagement: { data: [{ listing_id: "listing", likes: 1500, questions: 1203 }], error: null },
@@ -267,7 +267,14 @@ it("N30: card likes, questions and seller ratings come counted from the database
   const page = await fetchListings(supabase, {});
   if (page.status !== "success") throw new Error("expected a page");
   expect(page.results[0]).toMatchObject({ like_count: 1500, question_count: 1203 });
-  expect(page.results[0].seller).toMatchObject({ rating: "4.7", review_count: 1042 });
+  expect(page.results[0].seller).toEqual({ name: "Sam", username: "sam", avatar_url: null });
+  // M-14 took seller ratings, seller part counts and watchers off the card:
+  // they are not read for it.
+  const asked = vi.mocked(supabase.rpc).mock.calls.map((call) => call[0]);
+  expect(asked).not.toContain("seller_review_summaries");
+  expect(asked).not.toContain("seller_active_counts");
+  expect(asked).not.toContain("listing_watch_counts");
+  expect(page.results[0]).not.toHaveProperty("watch_count");
   // Nothing fetched row by row to be counted here.
   expect(tables).not.toContain("likes");
   expect(tables).not.toContain("listing_questions");
@@ -308,4 +315,117 @@ it("reads one cover photo a listing, and the rest only for a listing whose first
   // Only the listing that had no cover is read again.
   expect(reads).toHaveLength(2);
   expect(reads[1]).toEqual(expect.arrayContaining([["in", "listing_id", ["b"]], ["order", "position"]]));
+});
+
+it("gives each card its cover's shape from the same read: 4:3 when wide, square when square or upright (Tuner 5.1)", async () => {
+  const reads: [string, ...unknown[]][][] = [];
+  const supabase = {
+    from: vi.fn((table: string) => {
+      const filters: [string, ...unknown[]][] = [];
+      if (table === "listing_images") reads.push(filters);
+      const query: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "in", "order", "limit"]) {
+        query[method] = (...args: unknown[]) => {
+          filters.push([method, ...args]);
+          return query;
+        };
+      }
+      query.then = (resolve: (value: { data: unknown[] }) => unknown) => {
+        if (table !== "listing_images") return resolve({ data: [] });
+        return resolve({
+          data: [
+            { listing_id: "sq", url: "https://x.test/sq.webp", position: 0, width: 1080, height: 1080 },
+            { listing_id: "up", url: "https://x.test/up.webp", position: 0, width: 1080, height: 1350 },
+            { listing_id: "wide", url: "https://x.test/wide.webp", position: 0, width: 1600, height: 1200 },
+            // Saved before sizes were kept, or a database without the columns.
+            { listing_id: "old", url: "https://x.test/old.webp", position: 0, width: null, height: null },
+            { listing_id: "bare", url: "https://x.test/bare.webp", position: 0 },
+          ],
+        });
+      };
+      return query;
+    }),
+    rpc: vi.fn(async () => ({ data: [] })),
+  };
+  const ids = ["sq", "up", "wide", "old", "bare"];
+  const cards = await hydrateListingCards(
+    supabase as never,
+    ids.map((id) => ({ id, title: id, price_cents: 100, condition: "used", location: null })) as never,
+  );
+  expect(cards.map((card) => [card.id, card.cover_shape])).toEqual([
+    ["sq", "square"],
+    ["up", "square"],
+    ["wide", "wide"],
+    ["old", "wide"],
+    ["bare", "wide"],
+  ]);
+  // One read of the covers, the one the cards already made, and the whole
+  // row, so it works on a database with or without the size columns.
+  expect(reads).toHaveLength(1);
+  expect(reads[0]).toEqual(expect.arrayContaining([["select", "*"]]));
+});
+
+it("never names a private car a part came off, even to a client that can read every car", async () => {
+  const carReads: [string, ...unknown[]][][] = [];
+  const supabase = {
+    from: vi.fn((table: string) => {
+      const filters: [string, ...unknown[]][] = [];
+      if (table === "cars") carReads.push(filters);
+      const query: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "in", "order", "limit"]) {
+        query[method] = (...args: unknown[]) => {
+          filters.push([method, ...args]);
+          return query;
+        };
+      }
+      // An admin client: every car comes back, whatever the filters ask.
+      query.then = (resolve: (value: { data: unknown[] }) => unknown) =>
+        resolve({
+          data:
+            table === "cars"
+              ? [
+                  { id: "private", year: 1999, make: "Nissan", model: "Skyline GT-R", slug: "hidden", is_public: false },
+                  { id: "public", year: 2003, make: "BMW", model: "M3", slug: "e46", is_public: true },
+                ]
+              : [],
+        });
+      return query;
+    }),
+    rpc: vi.fn(async () => ({ data: [] })),
+  };
+  const cards = await hydrateListingCards(supabase as never, [
+    { id: "a", title: "A", price_cents: 100, condition: "used", location: null, source_car_id: "private" },
+    { id: "b", title: "B", price_cents: 200, condition: "used", location: null, source_car_id: "public" },
+  ] as never);
+  expect(cards[0]).toMatchObject({ source_car_name: null, source_car_slug: null });
+  expect(cards[1]).toMatchObject({ source_car_name: "2003 BMW M3", source_car_slug: "e46" });
+  // And it asks only for public cars.
+  expect(carReads[0]).toEqual(expect.arrayContaining([["eq", "is_public", true]]));
+});
+
+
+it("hands a caller the public cars the parts came off, as read for the cards, so Home never reads them again (round 9, 34)", async () => {
+  const carsAsked: unknown[][] = [];
+  const supabase = {
+    from: vi.fn((table: string) => {
+      const filters: unknown[] = [];
+      if (table === "cars") carsAsked.push(filters);
+      const query: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "in", "order", "limit"]) {
+        query[method] = (...args: unknown[]) => {
+          filters.push([method, ...args]);
+          return query;
+        };
+      }
+      query.then = (resolve: (value: { data: unknown[] }) => unknown) =>
+        resolve({ data: table === "cars" ? [{ id: "donor", year: 2003, make: "BMW", model: "M3", slug: "m3", is_public: true }] : [] });
+      return query;
+    }),
+    rpc: vi.fn(async () => ({ data: [] })),
+  };
+  const read = new Map<string, { make: string | null; model: string | null }>();
+  await hydrateListingCards(supabase as never, [{ id: "a", title: "A", price_cents: 100, condition: "used", location: null, source_car_id: "donor" }] as never, read);
+  expect(carsAsked).toHaveLength(1);
+  expect(carsAsked[0]).toContainEqual(["eq", "is_public", true]);
+  expect([...read]).toEqual([["donor", { make: "BMW", model: "M3" }]]);
 });

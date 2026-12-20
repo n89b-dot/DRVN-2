@@ -1,11 +1,11 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { EmptyState, Foot, PageHead } from "@/components/ui";
+import { Breadcrumb, EmptyState, Foot, FormPage, PageSub, Statement, TextLink } from "@/components/ui";
 import { resolveImportConfig } from "@/lib/listing-import/config";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
 import { ImportFlow } from "./import-flow";
+import { opensPaste, prefillUrl } from "./prefill";
 
 export const metadata = { title: "Import a listing - DRVN" };
 
@@ -20,9 +20,9 @@ export const maxDuration = 60;
 export default async function ImportPage({
   searchParams,
 }: {
-  searchParams: Promise<{ resume?: string }>;
+  searchParams: Promise<{ resume?: string; url?: string | string[]; paste?: string | string[] }>;
 }) {
-  const { resume } = await searchParams;
+  const { resume, url, paste } = await searchParams;
 
   const supabase = await getPageClient();
   const user = await getViewer();
@@ -34,41 +34,41 @@ export default async function ImportPage({
   ]);
 
   return (
-    <div className="mx-auto w-full max-w-[720px] px-5 pb-10">
-      <PageHead
-        className="pagehead--task"
-        eyebrow="Bring over a listing — nothing publishes without you"
-        title={
-          <>
-            Import an existing <span className="live-word">listing.</span>
-          </>
-        }
-        sub="Already posted this part somewhere else? Paste the link, or the post itself, and we'll do the formatting — you review everything before it goes anywhere."
-      />
+    <FormPage width="narrow">
+      <header className="mb-6 grid gap-3 pt-4 md:mb-8">
+        <Breadcrumb back crumbs={[{ href: "/sell", label: "List a part" }]} />
+        <Statement size="m">
+          Bring <strong>a listing</strong> with you.
+        </Statement>
+        <PageSub keep>
+          Paste the link to a listing you have put up somewhere else. DRVN reads that one page and builds a
+          draft for you to review.
+        </PageSub>
+      </header>
 
       {config.aiMode === "disabled" ? (
         <EmptyState
-          mark="⏱"
           title="Importing is temporarily unavailable"
           action={
-            <Link href="/sell" className="jumplink">
+            <TextLink href="/sell">
               Create the listing yourself →
-            </Link>
+            </TextLink>
           }
         >
-          The organizer behind imports is offline right now — your post is safe where it is.
+          The organizer behind imports is offline right now — your listing is safe where it is.
         </EmptyState>
       ) : (
         <ImportFlow
           attested={Boolean(profile?.import_attested_at)}
           resumeImportId={resume ?? null}
+          initialUrl={prefillUrl(url)}
+          startInPaste={opensPaste(paste)}
         />
       )}
 
-      <Foot
-        left="DRVN — imports expire after 48 hours if you don't finish them"
-        right={<Link href="/sell">← Start a listing from scratch</Link>}
-      />
-    </div>
+      {/* The 48 hours is said once, under the form; List a part is the
+          crumb above. */}
+      <Foot left="DRVN — Import a listing" />
+    </FormPage>
   );
 }

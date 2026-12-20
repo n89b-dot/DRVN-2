@@ -1,55 +1,93 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
-import { KeyValueTable } from "@/components/ui";
+import { StatusChip, type StatusTone } from "@/components/commerce";
+import {
+  Block,
+  DataTable,
+  Deck,
+  KeyValueTable,
+  PageHead,
+  RowMeta,
+  SettingRow,
+  Statement,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import { adminAddNote, adminSuspendUser, adminUnsuspendUser } from "@/lib/admin/actions";
 import { getUserDetail, type AdminUserOrderRow } from "@/lib/admin/queries";
-import { isDeletionPending, ORDER_STATUS_CHIP } from "@/lib/admin/presentation";
+import { isDeletionPending } from "@/lib/admin/presentation";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { cx, isPersonStub, personLabel, plural } from "@/lib/format";
+import { dateSaid, dayTimeSaid, personLabel, plural } from "@/lib/format";
 
 import { ActionDialog } from "../../_components/action-dialog";
 
 export const dynamic = "force-dynamic";
 
-function OrderList({
+/** A listing's state as an ink word after its dot, as on Listings. */
+const LISTING_STATE: Record<string, [StatusTone, string]> = {
+  active: ["ok", "Active"],
+  reserved: ["warn", "Reserved"],
+  removed: ["danger", "Removed"],
+};
+
+function OrderTable({
+  caption,
   rows,
   role,
   empty,
 }: {
+  caption: string;
   rows: AdminUserOrderRow[];
   role: "buyer" | "seller";
   empty: string;
 }) {
-  if (!rows.length) return <p className="order__meta mt-2">{empty}</p>;
   return (
-    <div className="rowlist">
-      {rows.map((o) => (
-        <div key={o.id} className="jobrow">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <Link href={`/admin/orders/${o.id}`} className="order__name hover:text-live">
+    <DataTable
+      caption={caption}
+      rows={rows}
+      rowKey={(o) => o.id}
+      empty={
+        <Block as="section" aria-label={caption}>
+          <TileHead label={caption} />
+          <RowMeta className="mt-2">{empty}</RowMeta>
+        </Block>
+      }
+      columns={[
+        {
+          key: "part",
+          head: "Part",
+          cell: (o) => (
+            <Link href={`/admin/orders/${o.id}`} className="font-semibold hover:text-ink">
               {o.title}
             </Link>
-            <span className="flex items-baseline gap-2">
-              {o.disputed && <span className="chip chip--live">disputed</span>}
-              <span className={cx("chip", ORDER_STATUS_CHIP[o.status] ?? "chip--spent")}>
-                {o.status.replace("_", " ")}
-              </span>
-              <span className="kv">{formatPrice(o.totalCents)}</span>
-            </span>
-          </div>
-          <p className="order__meta mt-0.5">
-            {new Date(o.createdAt).toLocaleDateString()} ·{" "}
-            {role === "buyer" ? "from" : "to"}{" "}
-            <span className={cx(isPersonStub(o.counterparty) && "person--stub")}>
-              {personLabel(o.counterparty)}
-            </span>
-            {o.refundedCents > 0 && ` · refunded ${formatPrice(o.refundedCents)}`}
-          </p>
-        </div>
-      ))}
-    </div>
+          ),
+        },
+        {
+          key: "state",
+          head: "State",
+          cell: (o) => <StatusChip status={o.disputed ? "disputed" : o.status} />,
+        },
+        {
+          key: "who",
+          head: role === "buyer" ? "From" : "To",
+          dim: true,
+          cell: (o) => personLabel(o.counterparty),
+        },
+        { key: "when", head: "Placed", dim: true, cell: (o) => dateSaid(o.createdAt) },
+        {
+          key: "total",
+          head: "Total",
+          numeric: true,
+          cell: (o) => (
+            <>
+              {formatPrice(o.totalCents)}
+              {o.refundedCents > 0 ? <RowMeta as="span"> · refunded {formatPrice(o.refundedCents)}</RowMeta> : null}
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -67,222 +105,213 @@ export default async function AdminUserPage({
   const user = await getUserDetail(id);
   if (!user) notFound();
 
+  const deleting = Boolean(user.suspendedAt && isDeletionPending(user.suspendedReason));
+  const [stateTone, stateWord]: [StatusTone, string] = deleting
+    ? ["warn", "Deletion in progress"]
+    : user.suspendedAt
+      ? ["danger", "Suspended"]
+      : ["ok", "Active"];
+
   return (
     <>
       <nav aria-label="Breadcrumb" className="mt-2">
-        <Link href="/admin/users" className="jumplink">
-          ← Users
-        </Link>
+        <TextLink href="/admin/users">← Users</TextLink>
       </nav>
 
-      <Rv as="header" className="pagehead">
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h1 className={cx(isPersonStub(user) && "person--stub")}>{personLabel(user)}</h1>
-          {user.suspendedAt && isDeletionPending(user.suspendedReason) ? (
-            <span className="chip chip--warn">deletion in progress</span>
-          ) : user.suspendedAt ? (
-            <span className="chip chip--live">suspended</span>
-          ) : (
-            <span className="chip chip--ok">active</span>
-          )}
-          {user.isAdmin && <span className="chip chip--ink">console admin</span>}
-        </div>
-        <p className="pagehead__sub">
-          @{user.username ?? "—"} · joined {new Date(user.createdAt).toLocaleDateString()} ·{" "}
-          {plural(user.totals.purchases, "purchase")} · {plural(user.totals.sales, "sale")} ·{" "}
-          {plural(user.totals.disputes, "dispute")}
-          {user.totals.disputesLost > 0 && (
-            <>
-              {" "}
-              ·{" "}
-              <span className="text-live">
-                {user.totals.disputesLost} lost as seller
-              </span>
-            </>
-          )}
-        </p>
-      </Rv>
+      <PageHead
+        eyebrow={`@${user.username ?? "—"} · joined ${dateSaid(user.createdAt)}${user.isAdmin ? " · console admin" : ""}`}
+      >
+        {/* The state is the first word, in ink; the person follows in grey. */}
+        <Statement size="s">
+          <strong>{stateWord}:</strong> {personLabel(user)}
+        </Statement>
+      </PageHead>
 
-      <div className="deck deck--two mb-8">
-        <section className="tile" aria-label="Account">
-          <span className="microlabel">Account</span>
-          <KeyValueTable
-            rows={[
-              { label: "User id", value: user.id },
-              { label: "Type", value: user.profileType },
-              {
-                label: "Payouts",
-                value: user.payoutsEnabled
-                  ? "enabled"
-                  : user.stripeAccountId
-                    ? "onboarding incomplete"
-                    : "not set up",
-              },
-              { label: "Stripe account", value: user.stripeAccountId ?? "—" },
-              {
-                label: "Reports against",
-                value: String(user.totals.reportsAgainst),
-              },
-            ]}
+      <Deck layout="split" className="mb-8">
+        <div className="grid grid-cols-1 content-start gap-6">
+          <Block as="section" aria-label="What support can do">
+            <TileHead label="What support can do" />
+            <div className="mt-2 grid">
+              {user.isAdmin ? (
+                <SettingRow title="Suspend" value="Admins are managed in SQL, not from the console." />
+              ) : deleting ? (
+                <SettingRow
+                  title="Account deletion"
+                  value="The member asked to delete their account. Their profile stays hidden while the deletion job runs."
+                />
+              ) : user.suspendedAt ? (
+                <SettingRow
+                  title="Lift suspension"
+                  value="Clears the suspension and reactivates the listings it paused."
+                  control={
+                    <ActionDialog
+                      action={adminUnsuspendUser}
+                      title={`Lift suspension — ${personLabel(user)}`}
+                      trigger="Unsuspend"
+                      hidden={{ user_id: user.id }}
+                      confirmNote="Clears the suspension and reactivates the listings it paused."
+                      fields={[{ kind: "reason" }]}
+                      submitLabel="Lift suspension"
+                    />
+                  }
+                />
+              ) : (
+                <SettingRow
+                  title="Suspend"
+                  value="Pauses their live listings and blocks new ones. Existing orders are unaffected."
+                  control={
+                    <ActionDialog
+                      action={adminSuspendUser}
+                      title={`Suspend ${personLabel(user)}`}
+                      trigger="Suspend"
+                      hidden={{ user_id: user.id }}
+                      confirmNote="Pauses their live listings, hides their stock from browse, and blocks new listings. They can't message, ask questions or make offers while it lasts. Existing orders are unaffected — resolve those individually."
+                      fields={[{ kind: "reason", label: "Reason — the member is told this" }]}
+                      submitLabel="Suspend user"
+                    />
+                  }
+                />
+              )}
+              {user.username ? (
+                <SettingRow title="Public profile" value="What other members see." control={<TextLink href={`/u/${user.username}`}>Open →</TextLink>} />
+              ) : null}
+            </div>
+          </Block>
+
+          <OrderTable
+            caption={`Sales: ${user.totals.sales}${user.totals.sales > user.sales.length ? `, latest ${user.sales.length}` : ""}`}
+            rows={user.sales}
+            role="seller"
+            empty="Nothing sold."
           />
-          <div className="mt-4 flex flex-wrap gap-2">
-            {user.username && (
-              <Link href={`/u/${user.username}`} className="jumplink">
-                Public profile →
-              </Link>
-            )}
-            {user.isAdmin ? (
-              <span className="chip chip--spent">Admins are managed in SQL</span>
-            ) : user.suspendedAt && isDeletionPending(user.suspendedReason) ? (
-              <span className="order__meta">
-                The member asked to delete their account. Their profile stays hidden while the
-                deletion job runs.
-              </span>
-            ) : user.suspendedAt ? (
-              <ActionDialog
-                action={adminUnsuspendUser}
-                title={`Lift suspension — ${personLabel(user)}`}
-                trigger="Unsuspend"
-                triggerClassName="btn"
-                hidden={{ user_id: user.id }}
-                confirmNote="Clears the suspension and reactivates the listings it paused."
-                fields={[{ kind: "reason" }]}
-                submitLabel="Lift suspension"
-              />
-            ) : (
-              <ActionDialog
-                action={adminSuspendUser}
-                title={`Suspend ${personLabel(user)}`}
-                trigger="Suspend"
-                triggerClassName="btn btn--live"
-                danger
-                hidden={{ user_id: user.id }}
-                confirmNote="Pauses their live listings, hides their stock from browse, and blocks new listings. Existing orders are unaffected — resolve those individually."
-                fields={[{ kind: "reason" }]}
-                submitLabel="Suspend user"
-              />
-            )}
-          </div>
-          {user.suspendedAt && user.suspendedReason && (
-            <p className="order__meta mt-3 text-live">
-              Suspended {new Date(user.suspendedAt).toLocaleDateString()} — “{user.suspendedReason}”
-            </p>
-          )}
-        </section>
+          <OrderTable
+            caption={`Purchases: ${user.totals.purchases}${user.totals.purchases > user.purchases.length ? `, latest ${user.purchases.length}` : ""}`}
+            rows={user.purchases}
+            role="buyer"
+            empty="Nothing bought."
+          />
 
-        <section className="tile" aria-label="Listings">
-          <span className="microlabel">
-            Listings ({user.totals.listings}
-            {user.totals.listings > user.listings.length ? `, latest ${user.listings.length}` : ""})
-          </span>
-          {user.listings.length ? (
-            <div className="rowlist">
-              {user.listings.map((l) => (
-                <div key={l.id} className="jobrow">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <Link href={`/listings/${l.id}`} className="order__name hover:text-live">
+          <DataTable
+            caption={`Listings: ${user.totals.listings}${user.totals.listings > user.listings.length ? `, latest ${user.listings.length}` : ""}`}
+            rows={user.listings}
+            rowKey={(l) => l.id}
+            empty={
+              <Block as="section" aria-label="Listings">
+                <TileHead label="Listings" />
+                <RowMeta className="mt-2">No listings.</RowMeta>
+              </Block>
+            }
+            columns={[
+              {
+                key: "part",
+                head: "Part",
+                cell: (l) => (
+                  <>
+                    <Link href={`/listings/${l.id}`} className="font-semibold hover:text-ink">
                       {l.title}
                     </Link>
-                    <span className="flex items-baseline gap-2">
-                      <span
-                        className={cx(
-                          "chip",
-                          l.status === "removed"
-                            ? "chip--live"
-                            : l.status === "active"
-                              ? "chip--ok"
-                              : "chip--spent"
-                        )}
-                      >
-                        {l.status}
-                      </span>
-                      <span className="kv">{formatPrice(l.price_cents)}</span>
-                    </span>
-                  </div>
-                  {l.status === "removed" && l.removed_reason && (
-                    <p className="order__meta mt-0.5 text-live">“{l.removed_reason}”</p>
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="order__meta mt-2">No listings.</p>
-          )}
-        </section>
-      </div>
-
-      <div className="deck deck--two mb-8">
-        <section aria-label="Sales" className="tile">
-          <span className="microlabel">
-            Sales ({user.totals.sales}
-            {user.totals.sales > user.sales.length ? `, latest ${user.sales.length}` : ""})
-          </span>
-          <OrderList rows={user.sales} role="seller" empty="Nothing sold." />
-        </section>
-        <section aria-label="Purchases" className="tile">
-          <span className="microlabel">
-            Purchases ({user.totals.purchases}
-            {user.totals.purchases > user.purchases.length
-              ? `, latest ${user.purchases.length}`
-              : ""})
-          </span>
-          <OrderList rows={user.purchases} role="buyer" empty="Nothing bought." />
-        </section>
-      </div>
-
-      {user.reportsAgainst.length > 0 && (
-        <section aria-label="Reports against this user" className="mb-8">
-          <span className="microlabel">Reports against this user</span>
-          <div className="rowlist">
-            {user.reportsAgainst.map((r) => (
-              <div key={r.id} className="jobrow">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="chip chip--live">{r.reason.replaceAll("_", " ")}</span>
-                  <span className="order__meta">
-                    by{" "}
-                    <span className={cx(isPersonStub(r.reporter) && "person--stub")}>
-                      {personLabel(r.reporter)}
-                    </span>{" "}
-                    · {new Date(r.created_at).toLocaleDateString()} ·{" "}
-                    {r.status}
-                  </span>
-                </div>
-                {r.detail && <p className="mt-1 text-body">“{r.detail}”</p>}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section aria-label="Admin history">
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <span className="microlabel !mb-0">Admin actions on this user</span>
-          <ActionDialog
-            action={adminAddNote}
-            title="Internal note"
-            trigger="Add note"
-            triggerClassName="relbtn !static"
-            hidden={{ subject_type: "user", subject_id: user.id }}
-            confirmNote="Internal only — lands in the history below and the audit log, visible to admins alone."
-            fields={[{ kind: "reason", label: "Note", placeholder: "What the next admin needs to know" }]}
-            submitLabel="Record note"
+                    {l.status === "removed" && l.removed_reason ? <RowMeta>“{l.removed_reason}”</RowMeta> : null}
+                  </>
+                ),
+              },
+              {
+                key: "state",
+                head: "State",
+                cell: (l) => {
+                  const [tone, word] = LISTING_STATE[l.status] ?? ["quiet", l.status.charAt(0).toUpperCase() + l.status.slice(1)];
+                  return <StatusChip tone={tone}>{word}</StatusChip>;
+                },
+              },
+              { key: "price", head: "Price", numeric: true, cell: (l) => formatPrice(l.price_cents) },
+            ]}
           />
+
+          {user.reportsAgainst.length > 0 && (
+            <Block as="section" aria-label="Reports against this user">
+              <TileHead label="Reports against this user" />
+              <KeyValueTable
+                rows={user.reportsAgainst.map((r) => ({
+                  label: dateSaid(r.created_at),
+                  value: (
+                    <>
+                      <b>{r.reason.charAt(0).toUpperCase() + r.reason.slice(1).replaceAll("_", " ")}</b> · by {personLabel(r.reporter)} · {r.status}
+                      {r.detail ? <> — “{r.detail}”</> : null}
+                    </>
+                  ),
+                }))}
+              />
+            </Block>
+          )}
+
+          <Block as="section" aria-label="Admin history">
+            <TileHead
+              label="Admin actions on this user"
+              end={
+                <ActionDialog
+                  action={adminAddNote}
+                  cannotUndo
+                  title="Internal note"
+                  trigger="Add note"
+                  hidden={{ subject_type: "user", subject_id: user.id }}
+                  confirmNote="Internal only — lands in the history below and the audit log, visible to admins alone."
+                  fields={[{ kind: "reason", label: "Note", placeholder: "What the next admin needs to know" }]}
+                  submitLabel="Record note"
+                />
+              }
+            />
+            {user.adminHistory.length ? (
+              <KeyValueTable
+                rows={user.adminHistory.map((a) => ({
+                  label: dayTimeSaid(a.created_at),
+                  value: (
+                    <>
+                      <b>{a.action}</b> — “{a.reason}”
+                    </>
+                  ),
+                }))}
+              />
+            ) : (
+              <RowMeta className="mt-2">None. Anything done here is recorded permanently.</RowMeta>
+            )}
+          </Block>
         </div>
-        {user.adminHistory.length ? (
-          <div className="rowlist">
-            {user.adminHistory.map((a) => (
-              <div key={a.id} className="jobrow">
-                <p className="order__meta">
-                  {a.action} · {new Date(a.created_at).toLocaleString()}
-                </p>
-                <p className="mt-0.5 text-body">“{a.reason}”</p>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="order__meta mt-2">None. Anything done here is recorded permanently.</p>
-        )}
-      </section>
+
+        {/* Beside it on a computer, under it on a phone: who they are. */}
+        <div className="grid grid-cols-1 content-start gap-6">
+          <Block as="section" aria-label="Account">
+            <TileHead label="Account" />
+            <KeyValueTable
+              rows={[
+                { label: "State", value: <StatusChip tone={stateTone}>{stateWord}</StatusChip> },
+                ...(user.suspendedAt && user.suspendedReason && !deleting
+                  ? [{ label: "Why", value: `${dateSaid(user.suspendedAt)} — “${user.suspendedReason}”` }]
+                  : []),
+                { label: "User id", value: user.id },
+                { label: "Type", value: user.profileType },
+                {
+                  label: "Payouts",
+                  value: user.payoutsEnabled ? "enabled" : user.stripeAccountId ? "onboarding incomplete" : "not set up",
+                },
+                { label: "Stripe account", value: user.stripeAccountId ?? "—" },
+              ]}
+            />
+          </Block>
+          <Block as="section" aria-label="Their history">
+            <TileHead label="Their history" />
+            <KeyValueTable
+              rows={[
+                { label: "Purchases", value: plural(user.totals.purchases, "purchase") },
+                { label: "Sales", value: plural(user.totals.sales, "sale") },
+                {
+                  label: "Disputes",
+                  value: `${plural(user.totals.disputes, "dispute")}${user.totals.disputesLost > 0 ? `, ${user.totals.disputesLost} lost as seller` : ""}`,
+                },
+                { label: "Reports against", value: String(user.totals.reportsAgainst) },
+              ]}
+            />
+          </Block>
+        </div>
+      </Deck>
     </>
   );
 }

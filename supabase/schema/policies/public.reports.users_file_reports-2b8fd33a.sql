@@ -4,4 +4,4 @@ create policy "users file reports" on public.reports
   as permissive
   for insert
   to public
-  with check ((( SELECT auth.uid() AS uid)) = reporter_id);
+  with check ((( SELECT auth.uid() AS uid)) = reporter_id AND (subject_type = ANY (ARRAY['listing'::text, 'user'::text, 'car'::text])));

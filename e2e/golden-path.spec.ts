@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { fixtureAdmin } from "./fixtures";
 import { VIEWPORTS } from "./viewports";
-import { attachSellPhoto, enableSellerPayouts, fixturePassword, sellCommitButton, signIn, signUp, watchEscapedRedirects } from "./helpers";
+import { attachSellPhoto, chooseOnSellForm, chooseSourceCar, enableSellerPayouts, fixturePassword, sellCommitButton, signIn, signUp, watchEscapedRedirects } from "./helpers";
 
 /**
  * The golden path, end to end: a seller lists a part off a car they own, a buyer
@@ -38,10 +38,11 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     await page.goto("/garage");
     await page.getByRole("button", { name: /add a car|add car/i }).first().click();
     const addCarDialog = page.getByRole("dialog");
-    // The picker is the primary flow (0041); tests name their cars, so take
-    // the manual fallback — always visible at the dialog's foot.
-    await addCarDialog.getByRole("button", { name: /enter it manually/i }).last().click();
-    await addCarDialog.getByLabel(/^name/i).first().fill(carName);
+    // The test needs a car it can tell apart, so it is one that isn't listed,
+    // with the words as its make: with no year or model, that is what the car
+    // is called.
+    await addCarDialog.getByRole("button", { name: "My car isn’t listed" }).click();
+    await addCarDialog.getByLabel("Make", { exact: true }).fill(carName);
     await addCarDialog.getByRole("button", { name: /add to garage/i }).click();
 
     // Lands on the car's edit page.
@@ -59,12 +60,11 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     await page.goto("/sell");
 
     await page.getByLabel(/title/i).fill(partTitle);
-    await page.getByLabel(/^category/i).selectOption({ index: 1 });
+    await chooseOnSellForm(page, "category");
     await page.getByLabel(/asking price/i).fill(partPrice);
 
     // Attach the car — this is the provenance link the product is built on.
-    const sourceCar = page.locator('select[name="source_car_id"]');
-    await sourceCar.selectOption({ label: `Off my sheet — ${carName}` });
+    await chooseSourceCar(page, carName);
 
     // A public listing leads with its photo; publishing needs one.
     await attachSellPhoto(page);
@@ -74,14 +74,16 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     await expect(page.getByRole("heading", { name: partTitle })).toBeVisible();
   });
 
-  test("the part appears on the car sheet's For sale tab", async ({ page }) => {
+  test("the part appears on the car page's Parts off it tab", async ({ page }) => {
     await signIn(page, seller);
     await page.goto("/garage");
-    // The Garage opens on the main car (3daf293); its build page is one link away.
-    await page.getByRole("link", { name: /view the build page/i }).click();
+    // The Garage opens on the cards (G-7); Manage opens the car, and its own
+    // page is one link from there.
+    await page.getByRole("link", { name: "Manage →" }).first().click();
+    await page.getByRole("link", { name: /view the car's page/i }).click();
 
-    await page.getByRole("tab", { name: /for sale/i }).click();
-    await expect(page.getByText(partTitle)).toBeVisible();
+    await page.getByRole("tab", { name: "Parts off it" }).click();
+    await expect(page.getByRole("list", { name: "For sale", exact: true }).getByText(partTitle)).toBeVisible();
 
     // The tab is deep-linkable: that was the point of URL-backed state.
     await expect(page).toHaveURL(/[?&]view=forsale/);
@@ -94,12 +96,12 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     // The card, not the active-filter readout: the query echo renders above
     // the grid and carries the same text, so a bare getByText picks that and
     // clicking it goes nowhere.
-    await page.locator(".mosaic a.marketplace-card__link", { hasText: partTitle }).first().click();
+    await page.getByRole("list", { name: "Parts for sale", exact: true }).getByRole("link").filter({ hasText: partTitle }).first().click();
     await expect(page).toHaveURL(/\/listings\/[\w-]+/);
 
     // Add-to-cart stays on the listing (in-place confirmation, badge update);
     // going to the cart is the buyer's own step.
-    await page.getByRole("button", { name: /add to cart/i }).click();
+    await page.getByRole("button", { name: "Add to cart", exact: true }).click();
     // No toast since 3daf293: the button turns into the cart link.
     await expect(page.getByRole("link", { name: /in cart.*view cart/i })).toBeVisible();
     await page.getByRole("link", { name: /in cart.*view cart/i }).click();
@@ -146,7 +148,7 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     // reference the title without it being buyable. The active-filter chip
     // also carries the search text in its accessible name, so "no listing
     // links" is asserted by destination, not by name.
-    await expect(page.locator(".mosaic").getByText(partTitle)).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Parts for sale", exact: true }).getByText(partTitle)).toHaveCount(0);
     await expect(
       page.locator('a[href^="/listings/"]', { hasText: partTitle })
     ).toHaveCount(0);
@@ -161,20 +163,18 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     await page.getByText(partTitle).first().click();
     await expect(page).toHaveURL(/\/orders\/[\w-]+/);
 
-    // R-audit-dispatch: on a phone the time-limited move is one tap from the
-    // top — the Next block links straight to the Dispatch tile and its form.
+    // R-audit-dispatch: on a phone the time-limited move is on screen at the
+    // top: Mark dispatched is the order's black button, and it is the only one.
     const desktop = page.viewportSize();
     await page.setViewportSize(VIEWPORTS.phone);
-    const jumpToDispatch = page.locator(".nextaction").getByRole("link", { name: /mark dispatched/i });
-    await expect(jumpToDispatch).toBeInViewport();
-    await jumpToDispatch.click();
-    await expect(page).toHaveURL(/#dispatch$/);
-    await expect(page.locator("#dispatch").getByRole("button", { name: /mark dispatched/i })).toBeInViewport();
+    const markDispatched = page.getByRole("button", { name: "Mark dispatched", exact: true });
+    await expect(markDispatched).toHaveCount(1);
+    await expect(markDispatched).toBeInViewport();
     if (desktop) await page.setViewportSize(desktop);
 
-    // Dispatch now runs through the consequence-confirmation dialog: the
-    // trigger opens it, carrier/tracking live inside, confirm submits.
-    await page.getByRole("button", { name: /mark dispatched/i }).click();
+    // Dispatch runs through the consequence-confirmation dialog, opened from
+    // the top: carrier/tracking live inside, confirm submits.
+    await markDispatched.click();
     const dispatchDialog = page.getByRole("dialog");
     await dispatchDialog.getByLabel(/carrier/i).fill("Royal Mail");
     await dispatchDialog.getByLabel(/tracking/i).fill(`E2E${stamp}`);

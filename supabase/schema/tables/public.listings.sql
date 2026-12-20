@@ -78,6 +78,7 @@ CREATE INDEX listings_active_facets_idx ON public.listings USING btree (category
 CREATE INDEX listings_active_feed_idx ON public.listings USING btree (created_at DESC, id DESC) WHERE (status = 'active'::text);
 CREATE INDEX listings_active_price_idx ON public.listings USING btree (price_cents, id) WHERE (status = 'active'::text);
 CREATE INDEX listings_active_published_idx ON public.listings USING btree (published_at DESC, id DESC) WHERE (status = 'active'::text);
+CREATE INDEX listings_active_published_xact_idx ON public.listings USING btree (published_xact) WHERE (status = 'active'::text);
 CREATE INDEX listings_brand_status_idx ON public.listings USING btree (brand, status) WHERE (brand IS NOT NULL);
 CREATE INDEX listings_category_idx ON public.listings USING btree (category, status);
 CREATE INDEX listings_created_idx ON public.listings USING btree (created_at DESC);

@@ -1,20 +1,39 @@
 import { randomUUID } from "node:crypto";
 
+import { dayTimeIn } from "@/lib/format";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { CheckoutSteps } from "@/app/(discover)/checkout/checkout-steps";
 import { listSavedCards } from "@/lib/payments/customers";
-import { Rv } from "@/components/livesheet";
-import { Foot, ObjectRow } from "@/components/ui";
+import { OrderNext } from "@/components/commerce";
+import {
+  Block,
+  ButtonLink,
+  Foot,
+  Note,
+  ObjectRow,
+  PageFrame,
+  PageHead,
+  RowList,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  SplitView,
+  Statement,
+  SummaryLine,
+  TileHead,
+} from "@/components/ui";
 import { completeReservedOrder } from "@/features/commerce/actions";
 import { PRICE_ROUND_COLUMNS, agentPriceLine, type PriceRound } from "@/features/commerce/agent-price";
 import { requiredRead } from "@/lib/supabase/required-read";
 import { formatPrice } from "@/lib/payments/fee";
+import { ORDER_PARTY_SELECT } from "@/lib/order-columns";
 import { createClient } from "@/lib/supabase/server";
 import { reportError } from "@/lib/monitoring";
 
-import { reservationHoldEndsAt } from "./hold";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
+import { holdLeft, reservationHoldEndsAt } from "@/lib/checkout-hold";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -45,7 +64,7 @@ export default async function CompleteOrderPage({
 
   const { data: order, error } = await supabase
     .from("orders")
-    .select("*")
+    .select(ORDER_PARTY_SELECT)
     .eq("id", id)
     .maybeSingle();
 
@@ -76,7 +95,7 @@ export default async function CompleteOrderPage({
     .map((i) => i.listing_id)
     .filter((x): x is string => Boolean(x));
 
-  const [{ data: images }, { data: listings }] = await Promise.all([
+  const [{ data: images }, { data: listings, error: listingsError }] = await Promise.all([
     listingIds.length
       ? supabase
           .from("listing_images")
@@ -86,7 +105,7 @@ export default async function CompleteOrderPage({
       : Promise.resolve({ data: [] }),
     listingIds.length
       ? supabase.from("listings").select("id, allows_collection, reserved_until").in("id", listingIds)
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
   const cover = new Map<string, string>();
@@ -119,69 +138,142 @@ export default async function CompleteOrderPage({
 
   // N97: the hold's real end, as the database keeps it (the listing's
   // reserved_until, set at acceptance) — never guessed from the order's age.
-  const expiresSoon = reservationHoldEndsAt(listings ?? []);
+  // A failed read of the listings knows nothing about the hold, so the page
+  // claims no end time rather than none at all.
+  const expiresSoon = listingsError ? null : reservationHoldEndsAt(listings ?? []);
+
+  // `new Date()`, the purity lint's house pattern.
+  const left = holdLeft(expiresSoon, new Date().getTime());
+  // Past its end the database refuses the order (freeze_accepted_offer_checkout),
+  // and within five minutes release_expired_reservations cancels it and
+  // releases the hold: say so, and offer no form.
+  const ended = Boolean(expiresSoon && !left);
+  const zone = await readerTimeZone();
+  const ref = id.slice(0, 8).toUpperCase();
+  const firstListing = listingIds[0];
+
+  const partBlock = (
+    <Block>
+      <TileHead label={(items ?? []).length > 1 ? "The parts" : "The part"} />
+      <RowList>
+        {(items ?? []).map((item) => (
+          <ObjectRow
+            key={item.id}
+            media={{
+              src: item.listing_id ? cover.get(item.listing_id) : undefined,
+              alt: item.title ?? "Part",
+            }}
+            actions={<b>{formatPrice(item.price_cents)}</b>}
+          >
+            <span className="min-w-0">
+              {item.listing_id ? (
+                <RowTitle href={`/listings/${item.listing_id}`} className="cartline__name">
+                  {item.title ?? "Part"}
+                </RowTitle>
+              ) : (
+                <RowTitle as="span" className="cartline__name">
+                  {item.title ?? "Part"}
+                </RowTitle>
+              )}
+              <RowMeta as="span" className="block">From {sellerName}</RowMeta>
+            </span>
+          </ObjectRow>
+        ))}
+      </RowList>
+    </Block>
+  );
+
+  if (ended && expiresSoon) {
+    return (
+      <PageFrame width="narrow" className="pb-10">
+        <PageHead task>
+          <SectionLabel>Offer accepted · ref {ref}</SectionLabel>
+          <Statement>
+            <strong>The hold</strong> has ended.
+          </Statement>
+        </PageHead>
+
+        <OrderNext
+          className="mb-4"
+          label={<SectionLabel>Hold ended</SectionLabel>}
+          actions={firstListing ? <ButtonLink href={`/listings/${firstListing}`}>See the part</ButtonLink> : undefined}
+          note={
+            <>
+              It ended <time dateTime={expiresSoon.toISOString()}>{dayTimeIn(expiresSoon, zone)}</time>.
+            </>
+          }
+        >
+          {/* Only what's known: the expiry worker may still find a payment
+              that succeeded or is processing, and then the sale goes ahead. */}
+          <strong>We&apos;re checking whether a payment went through.</strong> If none did, this order is cancelled and
+          the hold is released
+        </OrderNext>
+
+        {partBlock}
+
+        <Foot left="DRVN — hold ended" right={<Link href="/orders">Your orders →</Link>} />
+      </PageFrame>
+    );
+  }
+
+  const money = (
+    <Block>
+      <TileHead label="The money" end={<SectionLabel>{order.currency}</SectionLabel>} />
+      <div className="mt-2">
+        <SummaryLine label="Agreed price" value={formatPrice(order.subtotal_cents)} />
+        <SummaryLine
+          label="Shipping"
+          value={order.shipping_cents > 0 ? formatPrice(order.shipping_cents) : "Included"}
+        />
+        <SummaryLine total label="Total" value={formatPrice(order.total_cents)} />
+      </div>
+      {priceLine && <Note>{priceLine.text}</Note>}
+    </Block>
+  );
 
   return (
-    <div className="mx-auto w-full max-w-[820px] px-5 pb-10">
-      <Rv as="header" className="pagehead">
-        <span className="microlabel">
-          Offer accepted · ref {id.slice(0, 8).toUpperCase()}
-        </span>
-        <h1>
-          Finish up and it&apos;s <span className="live-word">yours.</span>
-        </h1>
-        <p className="mt-2 text-body text-dim">
-          {sellerName} accepted your offer, so the part is held for you. Add a delivery address to
-          complete the order.
-          {expiresSoon && (
-            <>
-              {" "}
-              The hold releases{" "}
-              <time dateTime={expiresSoon.toISOString()}>
-                {expiresSoon.toLocaleString(undefined, {
-                  weekday: "short",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
-              </time>
-              .
-            </>
-          )}
-        </p>
-      </Rv>
+    <PageFrame width="wide" className="pb-10">
+      <PageHead task>
+        <SectionLabel>Offer accepted · ref {ref}</SectionLabel>
+        {/* As on checkout. */}
+        <Statement>Nearly yours.</Statement>
+      </PageHead>
 
-      <section className="deck deck--two !items-start">
+      {/* What to do now and by when: the hold's time left, and the steps in
+          the checkout block below, where they follow the step you are on. */}
+      <OrderNext
+        className="mb-4"
+        label={<SectionLabel>Held for you</SectionLabel>}
+        when={left ? { value: left.value, unit: left.unit, label: "left on the hold" } : undefined}
+        note={
+          <>
+            Add a delivery address to complete the order.
+            {listingsError && " We couldn't read when the hold ends."}
+            {expiresSoon && (
+              <>
+                {" "}
+                The hold releases{" "}
+                <time dateTime={expiresSoon.toISOString()}>
+                  {dayTimeIn(expiresSoon, zone)}
+                </time>
+                .
+              </>
+            )}
+          </>
+        }
+      >
+        <strong>{sellerName} accepted your offer,</strong> so the part is held for you
+      </OrderNext>
+
+      <SplitView
+        as="section"
+        className="items-start"
+        // On a phone the money comes before the address form, so the total
+        // is read before it is paid.
+        aside={<aside className="max-lg:order-first" aria-label="The money">{money}</aside>}
+      >
         <div className="grid gap-4">
-          <Rv className="tile">
-            <span className="microlabel microlabel--ink">What you&apos;re buying</span>
-            <div className="rowlist mt-2">
-              {(items ?? []).map((item) => (
-                <ObjectRow
-                  key={item.id}
-                  media={{
-                    src: item.listing_id ? cover.get(item.listing_id) : undefined,
-                    alt: item.title ?? "Part",
-                  }}
-                >
-                  <span className="min-w-0">
-                    {item.listing_id ? (
-                      <Link
-                        href={`/listings/${item.listing_id}`}
-                        className="order__name block truncate"
-                      >
-                        {item.title ?? "Part"}
-                      </Link>
-                    ) : (
-                      <span className="order__name block truncate">{item.title ?? "Part"}</span>
-                    )}
-                    <span className="order__meta block">{formatPrice(item.price_cents)}</span>
-                  </span>
-                </ObjectRow>
-              ))}
-            </div>
-          </Rv>
-
-          <Rv stagger={1}>
+          <div>
             <CheckoutSteps
               idempotencyKey={randomUUID()}
               allowsCollection={allowsCollection}
@@ -193,36 +285,18 @@ export default async function CompleteOrderPage({
               action={completeReservedOrder}
               orderId={id}
               priceNote={priceLine?.text}
+              fromCart={false}
             />
-          </Rv>
-        </div>
-
-        <Rv className="tile tile--deep" stagger={2}>
-          <div className="tile__head">
-            <span className="microlabel microlabel--ink">The money</span>
-            <span className="microlabel">{order.currency}</span>
           </div>
-          <dl className="kv mt-2">
-            <dt>Agreed price</dt>
-            <dd>{formatPrice(order.subtotal_cents)}</dd>
-            <dt>Shipping</dt>
-            <dd>
-              {order.shipping_cents > 0 ? formatPrice(order.shipping_cents) : "Included"}
-            </dd>
-            <dt>
-              <b>Total</b>
-            </dt>
-            <dd>
-              <b>{formatPrice(order.total_cents)}</b>
-            </dd>
-          </dl>
-          {priceLine && (
-            <p className="spec-note mt-3 border-t border-[color:var(--rule-soft)] pt-3">{priceLine.text}</p>
-          )}
-        </Rv>
-      </section>
 
-      <Foot left="Orders" right="DRVN" />
-    </div>
+          {partBlock}
+        </div>
+      </SplitView>
+
+      <Foot
+        left="DRVN — nothing is charged until you confirm"
+        right={<Link href="/orders">Your orders →</Link>}
+      />
+    </PageFrame>
   );
 }

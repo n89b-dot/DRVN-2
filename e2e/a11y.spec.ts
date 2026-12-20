@@ -7,7 +7,7 @@ import { cleanupE2eUsers, makeUser, signUp } from "./helpers";
 
 test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: "reduce" }); });
 
-const PAGES = ["/", "/marketplace", "/login", "/signup", "/explore"];
+const PAGES = ["/", "/marketplace", "/login", "/signup"];
 
 for (const path of PAGES) {
   test(`axe: ${path}`, async ({ page }) => {
@@ -37,22 +37,24 @@ for (const path of PAGES) {
   });
 }
 
+// Tuner (2.1): red is a mark, never words, so "live" text is ink. It must
+// still read on the recessed surface.
 test("live text uses its accessible token on the recessed surface", async ({ page }) => {
   await page.goto("/login");
   const sample = page.locator("#live-text-surface-regression");
   await page.locator("body").evaluate((body) => {
     const element = document.createElement("p");
     element.id = "live-text-surface-regression";
-    element.className = "text-live";
+    element.className = "text-ink";
     element.textContent = "Live status requires readable contrast";
-    element.style.backgroundColor = "var(--paper-deep)";
+    element.style.backgroundColor = "var(--canvas-2)";
     element.style.fontSize = "12px";
     element.style.fontWeight = "400";
     body.append(element);
   });
 
-  await expect(sample).toHaveCSS("color", "rgb(168, 36, 16)");
-  await expect(sample).toHaveCSS("background-color", "rgb(229, 226, 216)");
+  await expect(sample).toHaveCSS("color", "rgb(11, 11, 11)");
+  await expect(sample).toHaveCSS("background-color", "rgb(224, 224, 221)");
   const contrast = await sample.evaluate((element) => {
     const channel = (value: number) => {
       const normalized = value / 255;
@@ -109,7 +111,7 @@ test("keyboard-only signup order and announced authentication error", async ({ p
 test("authenticated account, settings and garage dialog meet automated WCAG A/AA", async ({page}) => {
   const user=makeUser("a11y-member",Date.now());
   await signUp(page,user);
-  for (const path of ["/home","/settings","/garage","/orders","/selling"]) {
+  for (const path of ["/home","/settings","/settings/notifications","/garage","/orders","/selling","/sell","/sell/import"]) {
     await page.goto(path);
     await expect(page.locator("main")).toBeVisible();
     await assertAccessible(page,path);
@@ -122,8 +124,8 @@ test("authenticated account, settings and garage dialog meet automated WCAG A/AA
   // ground (e.g. --dim at 87% opacity reads 4.37:1) and axe reports the blend.
   await expect.poll(() => page.getByRole("dialog").evaluate((el) => {
     let opacity = 1;
-    // The Dialog fades its inner .dialogbox (dialog.tsx), so start there.
-    for (let node: Element | null = el.querySelector(".dialogbox") ?? el; node; node = node.parentElement) {
+    // The Dialog fades its inner panel (dialog.tsx), so start there.
+    for (let node: Element | null = el.querySelector("[data-testid=dialog-panel]") ?? el; node; node = node.parentElement) {
       opacity *= Number(getComputedStyle(node).opacity);
     }
     return opacity;
@@ -140,7 +142,7 @@ test("authenticated cart and checkout meet automated WCAG A/AA at desktop and 40
   try {
     await signUp(page, user);
     await page.goto(listing.listingPath);
-    await page.getByRole("button", { name: /add to cart/i }).click();
+    await page.getByRole("button", { name: "Add to cart", exact: true }).click();
     await page.getByRole("link", { name: /in cart.*view cart/i }).click();
     await expect(page).toHaveURL(/\/cart/);
     await assertAccessible(page, "authenticated cart");
@@ -184,7 +186,7 @@ test.describe("agent surfaces meet automated WCAG A/AA", () => {
     try {
       await signUp(page, user);
 
-      // The Agent tab, with the chat's live thread and composer.
+      // The agent's page, with the chat's live thread and composer.
       await page.goto("/agent");
       await expect(page.locator("main")).toBeVisible();
       await assertAccessible(page, "/agent");
@@ -205,8 +207,9 @@ test.describe("agent surfaces meet automated WCAG A/AA", () => {
       // The bar is its own Suspense fallback (app-shell.tsx): while the page
       // streams, the finished bar arrives in a hidden holder before it takes
       // the fallback's place, so for a moment there are two. Wait for the one.
-      await expect(page.locator(".bnav")).toHaveCount(1);
-      await expect(page.locator(".bnav")).toBeVisible();
+      const bar = page.getByRole("navigation", { name: "Main", exact: true, includeHidden: true });
+      await expect(bar).toHaveCount(1);
+      await expect(bar).toBeVisible();
       await assertAccessible(page, "/home with the bottom bar");
 
       // An offer page, as the buyer who made it.
@@ -219,7 +222,8 @@ test.describe("agent surfaces meet automated WCAG A/AA", () => {
       await page.goto(listing.listingPath);
       await page.getByRole("link", { name: /view offer/i }).click();
       await expect(page).toHaveURL(/\/offers\//);
-      await expect(page.locator("main")).toBeVisible();
+      // The loading placeholder has a main too: wait for the offer itself.
+      await expect(page.getByRole("heading", { level: 1, name: /^Offer to / })).toBeVisible();
       await assertAccessible(page, "offer page");
     } finally {
       await listing.cleanup();

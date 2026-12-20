@@ -71,4 +71,83 @@ describe("stylesheet", () => {
     expect(grew, "New duplicate selectors — merge into the first definition instead").toEqual([]);
     expect(total).toBeLessThanOrEqual(baseline.total);
   });
+
+  it("declares -webkit- prefixed properties before their unprefixed twin", () => {
+    // Build pipeline keeps only the last of a pair (top-bar backdrop-filter bug).
+    const violations: string[] = [];
+    for (const f of styleFiles()) {
+      const root = postcss.parse(readFileSync(join(DIR, f), "utf8"));
+      root.walkRules((rule) => {
+        const seenUnprefixed = new Set<string>();
+        rule.each((node) => {
+          if (node.type !== "decl") return;
+          if (node.prop.startsWith("-webkit-")) {
+            const base = node.prop.slice("-webkit-".length);
+            if (seenUnprefixed.has(base)) {
+              violations.push(`${f} (${rule.selector}): ${node.prop} appears after ${base}`);
+            }
+          } else {
+            seenUnprefixed.add(node.prop);
+          }
+        });
+      });
+    }
+    expect(
+      violations,
+      "Declare -webkit- prefixed properties BEFORE the unprefixed property so LightningCSS/Turbopack preserves both.",
+    ).toEqual([]);
+  });
+
+  it("uses only the loaded Inter Tight weights (400, 500, 600)", () => {
+    // A weight that is not loaded is painted as the nearest loaded one (700 as 600, 570 as 600),
+    // so the number in the stylesheet says one thing and the page shows another.
+    const allowed = new Set(["400", "500", "600", "normal", "inherit"]);
+    const violations: string[] = [];
+    for (const f of styleFiles()) {
+      const root = postcss.parse(readFileSync(join(DIR, f), "utf8"));
+      root.walkDecls("font-weight", (decl) => {
+        const val = decl.value.trim();
+        if (!allowed.has(val) && !val.startsWith("var(")) {
+          violations.push(`${f}:${decl.source?.start?.line ?? "?"} font-weight: ${val}`);
+        }
+      });
+    }
+    expect(violations, "Faux font weights are banned — Inter Tight loads 400, 500 and 600 only (src/app/layout.tsx).").toEqual([]);
+  });
+
+  it("has no hardcoded hex colours outside 00-tokens-base.css", () => {
+    const MAX_HEX_OUTSIDE_TOKENS = 0;
+    const found: string[] = [];
+    for (const f of styleFiles()) {
+      if (f === "00-tokens-base.css") continue;
+      const root = postcss.parse(readFileSync(join(DIR, f), "utf8"));
+      root.walkDecls((decl) => {
+        if (/#[0-9a-fA-F]{3,8}\b/.test(decl.value)) {
+          found.push(`${f}:${decl.source?.start?.line ?? "?"} ${decl.prop}: ${decl.value}`);
+        }
+      });
+    }
+    expect(
+      found.length,
+      `Hardcoded hexes outside 00-tokens-base.css (${found.join("; ")}). Add or reuse a token in 00-tokens-base.css.`,
+    ).toBeLessThanOrEqual(MAX_HEX_OUTSIDE_TOKENS);
+  });
+
+  it("keeps NIGHT as a token remap — never adds dark-theme component overrides outside 00-tokens-base.css", () => {
+    const MAX_DARK_OVERRIDES = 3;
+    const found: string[] = [];
+    for (const f of styleFiles()) {
+      if (f === "00-tokens-base.css") continue;
+      const root = postcss.parse(readFileSync(join(DIR, f), "utf8"));
+      root.walkRules((rule) => {
+        if (/\[data-theme=["']?(?:dark|night)["']?\]/.test(rule.selector)) {
+          found.push(`${f}:${rule.source?.start?.line ?? "?"} ${rule.selector}`);
+        }
+      });
+    }
+    expect(
+      found.length,
+      `New dark-theme component overrides (${found.join("; ")}). Remap a token in 00-tokens-base.css instead.`,
+    ).toBeLessThanOrEqual(MAX_DARK_OVERRIDES);
+  });
 });

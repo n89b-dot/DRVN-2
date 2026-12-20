@@ -1,8 +1,9 @@
-import { getCatalogModels } from "@/lib/vehicles/catalog";
+import { CAR_LIST_CACHE, getPickerModels } from "@/lib/vehicles/catalog";
 
 /**
- * Ranked model list for one catalog make — popular first, aliases included so
- * the picker can match "Rabbit" to Golf. Public reference data, cacheable.
+ * One make's models for the car picker, the popular ones with their place,
+ * aliases included so it can match "Rabbit" to Golf. Public reference data,
+ * cacheable.
  */
 export async function GET(request: Request) {
   const raw = new URL(request.url).searchParams.get("make") ?? "";
@@ -10,16 +11,8 @@ export async function GET(request: Request) {
   if (!Number.isFinite(makeId) || makeId <= 0) {
     return Response.json({ models: [] }, { status: 400 });
   }
-
-  const models = await getCatalogModels(makeId);
   return Response.json(
-    {
-      models: models.map((model) => ({
-        id: model.id,
-        name: model.name,
-        aliases: model.aliases ?? undefined,
-      })),
-    },
-    { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
+    { models: await getPickerModels(makeId) },
+    { headers: CAR_LIST_CACHE },
   );
 }

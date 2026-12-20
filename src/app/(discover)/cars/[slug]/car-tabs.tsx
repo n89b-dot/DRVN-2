@@ -1,23 +1,25 @@
 "use client";
 
-import Link from "next/link";
-
-import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { useState } from "react";
 
-import { ListingRow } from "@/components/commerce";
-import { ShowcaseExplorer, type ShowcasePin } from "@/features/garage/showcase";
-import { BuildEvolution, type EvolutionMilestone } from "@/features/garage/build-evolution";
+import type { ReactNode } from "react";
 import {
-  CursorPagination,
+  Alert,
+  Badge,
+  Block,
+  ButtonLink,
   EmptyState,
-  ObjectRow,
-  GalleryLightbox,
-  Media,
-  SheetTabs,
-  VehicleGallery,
   type GalleryImage,
+  GalleryLightbox,
+  Lead,
+  ObjectRow,
+  RowList,
+  SectionLabel,
   type SheetTab,
+  SheetTabs,
+  TextLink,
+  TileHead,
+  VehicleGallery,
 } from "@/components/ui";
 
 export type ModLine = {
@@ -34,65 +36,47 @@ export type ModLine = {
   imageUrl?: string | null;
   sourceDomain?: string | null;
   /** Set when this part came from a DRVN purchase (C-1). */
-  bought?: { bought: true; sourceCar: { name: string; slug: string } | null } | null;
+  bought?: { bought: true; sourceCar: { title: string; slug: string } | null } | null;
 };
 type ModGroup = { label: string; items: ModLine[] };
-type ActivityItem = {
-  id: string;
-  date: string;
-  title: string;
-  intro: string | null;
-  gallery: GalleryImage[];
-};
-export type ForSaleItem = {
-  id: string;
-  title: string;
-  price: string;
-  status: string;
-  cover: string | null;
-};
 
 function money(value: string) {
   return value;
 }
 
 /**
- * The public build page body.
- *
- * Now real tabs rather than scroll anchors: a car's activity is a place people
- * link to ("look at the build log on this one"), which anchors could not
- * express. Panels are all server-rendered and switched client-side — see
- * SheetTabs for why the state is URL-backed.
- */
-/**
- * One build line, as an object row: the part's name, then a dim line with
- * its group (in a flat list), where it was bought or the shop it came from,
- * and its state at the end. Typed lines used to be a spreadsheet row — a
- * 200px brand column and an empty two-thirds — beside photo rows that
- * looked like a different list.
+ * One line of what is on the car (or came off it), as an object row: the
+ * brand in bold and the rest of its name, then a dim line with where it was
+ * bought or the shop it came from, and its state at the end.
  *
  * `plate` is decided per list: when any line has a photo every line gets a
- * plate (the empty ones draw the undrawn fallback), so the names align.
+ * plate (the empty ones draw the no-photo block), so the names align.
  */
 function ModRow({
   mod,
   carId,
   isOwner,
   off = false,
-  group,
   plate = false,
-  agentAsk = null,
 }: {
   mod: ModLine;
   carId: string;
   isOwner: boolean;
   off?: boolean;
-  /** The line's group, when the list is flat rather than under headings. */
-  group?: string;
   plate?: boolean;
-  agentAsk?: { disabledReason: string | null } | null;
 }) {
-  const name = [mod.brand, mod.product].filter(Boolean).join(" ") || mod.raw || "Component";
+  // The brand in the name's weight, then the rest in the body's; a line
+  // typed as one phrase is drawn as typed.
+  const name =
+    mod.brand || mod.product ? (
+      <>
+        {mod.brand}
+        {mod.brand && mod.product ? " " : null}
+        {mod.product ? <span className={mod.brand ? "font-normal" : undefined}>{mod.product}</span> : null}
+      </>
+    ) : (
+      mod.raw || "Component"
+    );
   // The line a buyer reads back on their own build sheet. A private source
   // build is not named at all — same rule as every other source-car mention.
   const source = mod.bought ? (
@@ -101,41 +85,24 @@ function ModRow({
       {mod.bought.sourceCar && (
         <>
           {" · off "}
-          <Link href={`/cars/${mod.bought.sourceCar.slug}`} className="jumplink">
-            {mod.bought.sourceCar.name}
-          </Link>
+          <TextLink href={`/cars/${mod.bought.sourceCar.slug}`}>
+            {mod.bought.sourceCar.title}
+          </TextLink>
         </>
       )}
     </>
   ) : mod.productUrl ? (
-    <a href={mod.productUrl} target="_blank" rel="nofollow noreferrer" className="jumplink">
+    <TextLink href={mod.productUrl} external nofollow>
       {mod.sourceDomain ?? "View the product"} →
-    </a>
+    </TextLink>
   ) : null;
-  const meta =
-    group && source ? (
-      <>
-        {group} · {source}
-      </>
-    ) : (
-      (group ?? source)
-    );
   return (
     <ObjectRow
-      className={off ? "opacity-60" : undefined}
+      className={off ? "[&_img]:opacity-60" : undefined}
       media={plate ? { src: mod.imageUrl ?? undefined, alt: "" } : undefined}
       title={name}
-      meta={meta ?? undefined}
-      actions={
-        isOwner && agentAsk ? (
-          <span className="flex flex-wrap items-center justify-end gap-2">
-            <AskAgentButton about={{ kind: "car", id: carId }} disabledReason={agentAsk.disabledReason} />
-            <ModState mod={mod} carId={carId} isOwner={isOwner} off={off} />
-          </span>
-        ) : (
-          <ModState mod={mod} carId={carId} isOwner={isOwner} off={off} />
-        )
-      }
+      meta={source ?? undefined}
+      actions={<ModState mod={mod} carId={carId} isOwner={isOwner} off={off} />}
     />
   );
 }
@@ -161,19 +128,19 @@ function ModState({
   if (listing) {
     if (listing.status === "active") {
       return (
-        <Link href={`/listings/${listing.id}`} className="chip chip--live">
+        <Badge tone="live" href={`/listings/${listing.id}`}>
           For sale {money(listing.price)}
-        </Link>
+        </Badge>
       );
     }
     if (listing.status !== "sold" && listing.status !== "reserved" && !isOwner) return null;
     return (
-      <Link
+      <Badge
+        tone="spent"
         href={listing.status === "draft" ? `/listings/${listing.id}/edit` : `/listings/${listing.id}`}
-        className="chip chip--spent"
       >
         {listing.status.charAt(0).toUpperCase() + listing.status.slice(1)}
-      </Link>
+      </Badge>
     );
   }
   // Selling starts from a part that came off. A fitted part is taken off in
@@ -181,304 +148,207 @@ function ModState({
   // fitted and for sale at once.
   if (!isOwner || !off) return null;
   return (
-    <Link href={`/sell?car=${carId}&mod=${mod.id}`} className="relbtn !static">
+    <ButtonLink variant="quiet" href={`/sell?car=${carId}&mod=${mod.id}`}>
       Sell it
-    </Link>
+    </ButtonLink>
   );
 }
 
+/** A tab whose rows didn't load: said, with Try again, never as empty
+ *  (round 9, finding 20). */
+function Unread({ what, href }: { what: string; href: string }) {
+  return (
+    <Alert
+      role="alert"
+      title={`${what} didn't load`}
+      after={
+        <ButtonLink variant="live" href={href}>
+          Try again
+        </ButtonLink>
+      }
+    >
+      This page couldn&apos;t read them just now.
+    </Alert>
+  );
+}
+
+/**
+ * A car's page below its head (W-9): On the car, Parts off it, Photos.
+ *
+ * Real tabs rather than scroll anchors: "what's for sale off this one" is a
+ * place people link to. Panels are server-rendered and switched here; see
+ * SheetTabs for why the state is URL-backed. The part cards are drawn by the
+ * page and handed in, so they stay server components.
+ */
 export function CarTabs({
   about,
   gallery,
   modGroups,
-  cameOff,
-  activity,
-  activityPaging,
+  takenOff,
   forSale,
-  soldFrom,
-  carName,
+  sold,
+  carTitle,
   carId,
-  slug,
   isOwner,
   initialTab,
-  showcase,
-  evolution,
-  agentAsk = null,
+  path,
+  unread = {},
 }: {
   about: string | null;
   gallery: GalleryImage[];
   modGroups: ModGroup[];
-  /** Parts that came off this car — still records, not deletions (A-2). */
-  cameOff: ModLine[];
-  /** One page of updates, newest first. */
-  activity: ActivityItem[];
-  /** Every published update, and the links to the pages around this one (N60). */
-  activityPaging?: { total: number; olderHref: string | null; newestHref: string | null };
-  forSale: ForSaleItem[];
-  soldFrom: number;
-  carName: string;
+  /** Parts that came off this car and aren't listed: still records (A-2). */
+  takenOff: ModLine[];
+  /** The part cards for sale off it, and those sold, drawn by the page. */
+  forSale: ReactNode;
+  sold: ReactNode;
+  carTitle: string;
   carId: string;
-  slug: string;
   isOwner: boolean;
   initialTab?: string;
-  /** The annotated showcase image (§U) — one photo, pinned parts. */
-  showcase?: { imageUrl: string; pins: ShowcasePin[] } | null;
-  /** Dated update milestones for the Build Evolution strip (§V). */
-  evolution?: EvolutionMilestone[];
-  /** "Ask your agent" on the owner's build lines (A3c): present when the chat
-   *  is open to this owner; `disabledReason` when their agent is off (AG-7). */
-  agentAsk?: { disabledReason: string | null } | null;
+  /** The car page's address, for Try again. */
+  path: string;
+  /** The reads that failed: their tab says so rather than showing empty. */
+  unread?: { mods?: boolean; parts?: boolean; photos?: boolean };
 }) {
+  const again = (view: string) => `${path}?view=${view}`;
   const [lightbox, setLightbox] = useState<number | null>(null);
 
-  const hasBuild = modGroups.length > 0 || cameOff.length > 0;
-  const entryCount = modGroups.reduce((n, g) => n + g.items.length, 0);
-  // A heading per group only pays when groups hold a few lines each. When
-  // most hold one, five parts became ten rows — so the list goes flat and
-  // each line carries its group in its label instead.
-  const flat = modGroups.length > 0 && entryCount / modGroups.length < 2;
-  const buildHasPhotos = modGroups.some((g) => g.items.some((m) => m.imageUrl));
+  const hasMods = modGroups.length > 0;
+  const modsHavePhotos = modGroups.some((g) => g.items.some((m) => m.imageUrl));
 
-  const buildPanel = (
-    <div className="mt-2">
-      {showcase && showcase.pins.length > 0 && (
-        <div className="mb-6">
-          <ShowcaseExplorer
-            imageUrl={showcase.imageUrl}
-            alt={`${carName} — showcase`}
-            pins={showcase.pins}
-          />
-        </div>
-      )}
-      {about && <p className="max-w-[62ch] text-body leading-7">{about}</p>}
-
-      {hasBuild ? (
-        <section className={about ? "mt-8" : ""}>
-          {/* No "The build" heading: the tab is already called that. */}
-          {flat ? (
-            <div className="rowlist">
-              {modGroups.flatMap((group) =>
-                group.items.map((mod) => (
-                  <ModRow agentAsk={agentAsk}
-                    key={mod.id}
-                    mod={mod}
-                    carId={carId}
-                    isOwner={isOwner}
-                    group={group.label}
-                    plate={buildHasPhotos}
-                  />
-                ))
-              )}
-            </div>
-          ) : (
-            modGroups.map((group) => (
-              <div key={group.label}>
-                <div className="bsec">
-                  {/* Group headings are taxonomy, not live state. */}
-                  <span className="microlabel microlabel--ink">{group.label}</span>
-                  <span className="microlabel">{group.items.length}</span>
-                </div>
-                {/* Only states we can actually stand behind — this row once
-                    stamped "Fitted" on every entry regardless. */}
-                <div className="rowlist">
-                  {group.items.map((mod) => (
-                    <ModRow agentAsk={agentAsk} key={mod.id} mod={mod} carId={carId} isOwner={isOwner} plate={buildHasPhotos} />
-                  ))}
-                </div>
-              </div>
-            ))
-          )}
-          {cameOff.length > 0 && (
-            /* A-2. The parts that left the car, kept on the sheet. This is
-               what makes a used part's provenance checkable: a buyer can read
-               the build that the part came off, and see that it says so. */
-            <div>
-              <div className="bsec">
-                <span className="microlabel microlabel--ink">Came off this car</span>
-                <span className="microlabel">{cameOff.length}</span>
-              </div>
-              <div className="rowlist">
-                {cameOff.map((mod) => (
-                  <ModRow agentAsk={agentAsk}
-                    key={mod.id}
-                    mod={mod}
-                    carId={carId}
-                    isOwner={isOwner}
-                    off
-                    plate={cameOff.some((m) => m.imageUrl)}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
+  // What is on the car, by category, in one block. The owner's paragraph
+  // is body text beside it (a member's paragraph of any length would break
+  // a statement's size).
+  const mods = hasMods ? (
+    <Block className="carmods">
+      {modGroups.map((group) => (
+        <section key={group.label} aria-label={group.label} className="carmods__group">
+          <SectionLabel as="p" className="carmods__label">
+            {group.label}
+          </SectionLabel>
+          <RowList>
+            {group.items.map((mod) => (
+              <ModRow key={mod.id} mod={mod} carId={carId} isOwner={isOwner} plate={modsHavePhotos} />
+            ))}
+          </RowList>
         </section>
+      ))}
+    </Block>
+  ) : null;
+
+  const onTheCar = (
+    <div className="mt-6">
+      {unread.mods ? (
+        <Unread what="The mods on this car" href={again("build")} />
+      ) : about || hasMods ? (
+        <div className={about && hasMods ? "grid gap-8 min-[1024px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" : undefined}>
+          {about && <Lead firstSentence>{about}</Lead>}
+          {mods}
+        </div>
       ) : (
-        !about && (
-          <EmptyState
-            mark="✎"
-            title="No mods listed yet"
-            action={
-              isOwner && (
-                <Link href={`/garage/${carId}/edit`} className="btn btn--ghost">
-                  Record a mod
-                </Link>
-              )
-            }
-          >
-            {isOwner
-              ? "The build sheet starts with the first mod you record."
-              : "This build sheet is still blank — the owner hasn't recorded any mods."}
-          </EmptyState>
-        )
+        <EmptyState
+          title="No mods listed yet"
+          action={
+            isOwner && (
+              <ButtonLink variant="ghost" href={`/garage/${carId}/edit`}>
+                Record a mod
+              </ButtonLink>
+            )
+          }
+        >
+          {isOwner ? "The car's page starts with the first mod you record." : "The owner hasn't recorded any mods on this car yet."}
+        </EmptyState>
       )}
     </div>
   );
 
-  const forSalePanel = (
-    <div className="mt-4">
-      {forSale.length > 0 ? (
-        <>
-          <div className="bsec">
-            <span className="microlabel microlabel--ink">Parts off this car</span>
-            <span className="microlabel">
-              {forSale.filter((i) => i.status !== "sold").length} for sale · {soldFrom} sold
-            </span>
-          </div>
-          <div className="rowlist mt-2">
-            {forSale.map((item) => (
-              <ListingRow key={item.id} listing={item} />
-            ))}
-          </div>
-          <div className="mt-4">
-            <Link href="/marketplace" className="jumplink inline-flex">
-              Browse the whole marketplace
-            </Link>
-          </div>
-        </>
-      ) : (
+  const partsOff = unread.parts ? (
+    <div className="mt-6">
+      <Unread what="The parts off this car" href={again("forsale")} />
+    </div>
+  ) : (
+    <div className="mt-6 grid gap-10">
+      {forSale ? (
+        <section>
+          <TileHead as="h2" label="For sale" />
+          {forSale}
+        </section>
+      ) : null}
+      {sold ? (
+        <section>
+          <TileHead as="h2" label="Sold" />
+          {sold}
+        </section>
+      ) : null}
+      {takenOff.length > 0 ? (
+        // A-2: the parts that left the car, kept on its page, listed or not.
+        <section>
+          <TileHead as="h2" label="Taken off, not listed" />
+          <Block>
+            <RowList>
+              {takenOff.map((mod) => (
+                <ModRow key={mod.id} mod={mod} carId={carId} isOwner={isOwner} off plate={takenOff.some((m) => m.imageUrl)} />
+              ))}
+            </RowList>
+          </Block>
+        </section>
+      ) : null}
+      {!forSale && !sold && takenOff.length === 0 ? (
         <EmptyState
-          mark="⌕"
-          title="Nothing for sale from this car"
+          icon="market"
+          title="Nothing off this car yet"
           action={
             isOwner && (
-              <Link href={`/sell?car=${carId}`} className="btn btn--live">
+              <ButtonLink variant="live" href={`/sell?car=${carId}`}>
                 List a part
-              </Link>
+              </ButtonLink>
             )
           }
         >
           {isOwner
-            ? "When you take a part off this car, list it from the build and it shows up here — with the car attached."
+            ? "When you take a part off this car and list it, it shows up here, with the car attached."
             : "No parts from this car are for sale right now."}
         </EmptyState>
-      )}
+      ) : null}
     </div>
   );
 
-  const activityPanel = (
-    <div className="mt-4">
-      {evolution && evolution.length >= 2 && (
-        <div className="mb-6">
-          <BuildEvolution milestones={evolution} />
-        </div>
-      )}
-      {activity.length > 0 ? (
-        <ul className="feed">
-          {activity.map((post) => (
-            <li key={post.id}>
-              <time>{post.date}</time>
-              <span className="min-w-0">
-                <Link
-                  href={`/cars/${slug}/activity/${post.id}`}
-                  className="order__name block transition-colors hover:text-live"
-                >
-                  {post.title}
-                </Link>
-                {post.intro && <span className="order__meta block">{post.intro}</span>}
-                {post.gallery.length > 0 && (
-                  <span className="thumbs !mt-2">
-                    {post.gallery.slice(0, 4).map((g, i) => (
-                      <span key={i} className="thumb">
-                        {/* Through the resizer: a raw <img> here shipped the
-                            full-size original (≈470 KB each) for a ~120px
-                            thumbnail, and React hoisted it into a head
-                            preload even while this tab was hidden. */}
-                        <Media src={g.url} alt={g.alt ?? post.title} className="h-full w-full" role="thumb" />
-                      </span>
-                    ))}
-                  </span>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : activityPaging?.newestHref ? null : (
-        <EmptyState
-          mark="✎"
-          title="No updates yet"
-          action={
-            isOwner && (
-              <Link href={`/garage/${carId}/update/new`} className="btn btn--ghost">
-                Post an update
-              </Link>
-            )
-          }
-        >
-          {isOwner
-            ? "Post an update from your garage and the build log starts here."
-            : "The owner hasn't posted any updates for this car yet."}
-        </EmptyState>
-      )}
-      <CursorPagination
-        label="Updates"
-        newestHref={activityPaging?.newestHref}
-        olderHref={activityPaging?.olderHref}
-        newestLabel="← Newest updates"
-        olderLabel="Older updates →"
-      />
-    </div>
-  );
-
-  const galleryPanel = (
-    <div className="mt-4">
-      {gallery.length > 0 ? (
+  const photos = (
+    <div className="mt-6">
+      {unread.photos ? (
+        <Unread what="This car's photos" href={again("gallery")} />
+      ) : gallery.length > 0 ? (
         <VehicleGallery images={gallery} onSelect={(i) => setLightbox(i)} />
       ) : (
         <EmptyState
-          mark="✎"
+          icon="image"
           title="No photos yet"
           action={
             isOwner && (
-              <Link href={`/garage/${carId}/edit`} className="btn btn--ghost">
+              <ButtonLink variant="ghost" href={`/garage/${carId}/edit`}>
                 Add photos
-              </Link>
+              </ButtonLink>
             )
           }
         >
-          {isOwner
-            ? "Photos give the build sheet its face — add the first one."
-            : "The owner hasn't photographed this car yet."}
+          {isOwner ? "Photos give the car's page its face: add the first one." : "The owner hasn't photographed this car yet."}
         </EmptyState>
       )}
     </div>
   );
 
+  // W-9's three tabs, no counts. The keys are the old ones, so old links
+  // still open the right tab.
   const tabs: SheetTab[] = [
-    { key: "build", label: "The build", count: entryCount || null, panel: buildPanel },
-    {
-      key: "forsale",
-      label: "For sale",
-      count: forSale.filter((i) => i.status !== "sold").length || null,
-      live: true,
-      panel: forSalePanel,
-    },
-    { key: "activity", label: "Activity", count: (activityPaging?.total ?? activity.length) || null, panel: activityPanel },
-    { key: "gallery", label: "Gallery", count: gallery.length || null, panel: galleryPanel },
+    { key: "build", label: "On the car", panel: onTheCar },
+    { key: "forsale", label: "Parts off it", panel: partsOff },
+    { key: "gallery", label: "Photos", panel: photos },
   ];
 
   return (
     <div>
-      <SheetTabs tabs={tabs} initialTab={initialTab} label={`${carName} — build sections`} />
+      <SheetTabs tabs={tabs} initialTab={initialTab} label={`${carTitle} — build sections`} />
 
       <GalleryLightbox
         images={gallery}
@@ -486,7 +356,7 @@ export function CarTabs({
         onIndexChange={setLightbox}
         open={lightbox !== null}
         onClose={() => setLightbox(null)}
-        label={carName}
+        label={carTitle}
       />
     </div>
   );

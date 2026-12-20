@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 
-import { Dialog } from "./dialog";
+import { Dialog, DialogPanel, DialogTitle } from "./dialog";
+import { SectionLabel } from "./section-label";
+import { FieldError } from "./field-message";
 
 export type ConfirmDialogProps = {
   title: string;
@@ -10,10 +12,17 @@ export type ConfirmDialogProps = {
   consequences: string[] | React.ReactNode;
   confirmLabel: string;
   cancelLabel?: string;
-  /** Money/inventory-affecting or irreversible actions get the one --live button. */
+  /** Marks a money/inventory-affecting or irreversible action. The confirm is
+   * the dialog's one black button either way: the open dialog is the view, and
+   * danger is said in the consequences, never in red (DESIGN.md). */
   destructive?: boolean;
-  /** Trigger content, rendered inside the opening button. */
-  children: React.ReactNode;
+  /** Trigger content, rendered inside the opening button. Left off with
+   *  `open`: something else opens it (a row of a Menu). */
+  children?: React.ReactNode;
+  /** Opened from elsewhere: the dialog draws no button of its own and
+   *  `onOpenChange` hears it close. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   triggerClassName?: string;
   triggerDisabled?: boolean;
   /** Form-action mode: rendered as `<form action={formAction}>` inside the dialog. */
@@ -29,7 +38,7 @@ export type ConfirmDialogProps = {
   /** Extra fields rendered above the buttons — e.g. a reason input. */
   fields?: React.ReactNode;
   /** Typed confirmation for the irreversible tier: the confirm button stays
-   *  disabled until the user types this exact string (e.g. the car's name). */
+   *  disabled until the user types this exact string (e.g. what the car is called). */
   confirmText?: string;
 };
 
@@ -59,13 +68,21 @@ export function ConfirmDialog({
   error,
   fields,
   confirmText,
+  open: openFromOutside,
+  onOpenChange,
 }: ConfirmDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [openHere, setOpenHere] = useState(false);
+  const controlled = openFromOutside !== undefined;
+  const open = controlled ? openFromOutside : openHere;
+  const setOpen = (next: boolean) => {
+    if (!controlled) setOpenHere(next);
+    onOpenChange?.(next);
+  };
   const [typed, setTyped] = useState("");
   const confirmBlocked = Boolean(confirmText) && typed.trim() !== confirmText;
 
   const list = Array.isArray(consequences) ? (
-    <ul className="mt-2 grid gap-1 list-disc pl-4 text-micro leading-relaxed text-dim">
+    <ul className="mt-2 grid gap-1 list-disc pl-4 text-label leading-relaxed text-ink-3">
       {consequences.map((c, i) => (
         <li key={i}>{c}</li>
       ))}
@@ -75,15 +92,15 @@ export function ConfirmDialog({
   );
 
   const content = (
-    <div className="sheet">
-      <h2 className="mb-1 font-display text-body font-semibold tracking-tight">{title}</h2>
+    <DialogPanel>
+      <DialogTitle className="mb-1">{title}</DialogTitle>
       {list}
       {fields}
       {confirmText && (
         <div className="field mt-3 !mb-0">
-          <label className="microlabel" htmlFor="confirm-text-gate">
+          <SectionLabel as="label" htmlFor="confirm-text-gate">
             Type <b className="text-ink normal-case">{confirmText}</b> to confirm
-          </label>
+          </SectionLabel>
           <input
             id="confirm-text-gate"
             value={typed}
@@ -94,9 +111,9 @@ export function ConfirmDialog({
         </div>
       )}
       {error && (
-        <p role="alert" aria-live="polite" className="field__err mt-2">
+        <FieldError aria-live="polite" className="mt-2">
           {error}
-        </p>
+        </FieldError>
       )}
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" onClick={() => setOpen(false)} className="btn btn--ghost">
@@ -106,24 +123,27 @@ export function ConfirmDialog({
           type={formAction || onSubmit ? "submit" : "button"}
           onClick={formAction || onSubmit ? undefined : () => onConfirm?.()}
           disabled={pending || confirmBlocked}
-          className={destructive ? "btn btn--live" : "btn"}
+          className="btn btn--live"
+          data-destructive={destructive || undefined}
         >
           {pending ? "Working…" : confirmLabel}
         </button>
       </div>
-    </div>
+    </DialogPanel>
   );
 
   return (
     <>
-      <button
-        type="button"
-        className={triggerClassName}
-        onClick={() => setOpen(true)}
-        disabled={triggerDisabled}
-      >
-        {children}
-      </button>
+      {!controlled && (
+        <button
+          type="button"
+          className={triggerClassName}
+          onClick={() => setOpen(true)}
+          disabled={triggerDisabled}
+        >
+          {children}
+        </button>
+      )}
       <Dialog open={open} onClose={() => setOpen(false)} label={title} align="center">
         {formAction || onSubmit ? (
           <form action={formAction} onSubmit={onSubmit ? (event) => {

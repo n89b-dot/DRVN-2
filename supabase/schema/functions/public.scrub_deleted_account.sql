@@ -78,7 +78,7 @@ begin
     insert into private.username_tombstones (username) values (v_username) on conflict (username) do nothing;
   end if;
   update public.profiles
-     set avatar_url = null, display_name = 'Deleted member', username = null, bio = null,
+     set avatar_url = null, display_name = 'Deleted member', username = null,
          headline = null, location = null, country = null, region = null, store_note = null,
          main_car_id = null, default_offer_floor_pct = null, links = '[]'::jsonb
    where id = p_user;
@@ -121,8 +121,6 @@ begin
      set body = removed
    where author_id = p_user and body is distinct from removed;
   get diagnostics n = row_count; v_counts := v_counts || jsonb_build_object('questions', n);
-  delete from public.activity_comments where author_id = p_user;
-  get diagnostics n = row_count; v_counts := v_counts || jsonb_build_object('comments', n);
 
   -- N418 and 20261110220000: what they wrote, as other members'
   -- notifications copied it, found by actor and by the offer or order the

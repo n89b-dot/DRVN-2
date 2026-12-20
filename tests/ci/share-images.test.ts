@@ -9,6 +9,7 @@
 // (A profile's avatar is in a public bucket and its address is permanent.)
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 
 import ts from "typescript";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -108,7 +109,9 @@ describe("N1048: a share image is an address that does not run out (work review 
     expect(offenders, "Give the segment an opengraph-image.tsx instead: a member photo's link is signed and stops working within two hours. If the scan could not read how the image is given, write it inline.").toEqual([]);
   });
 
-  const SEGMENTS = ["src/app/(discover)/listings/[id]", "src/app/(discover)/cars/[slug]", "src/app/(discover)/posts/[postId]", "src/app/(discover)/cars/[slug]/activity/[postId]"];
+  const SEGMENTS = ["src/app/(discover)/listings/[id]", "src/app/(discover)/cars/[slug]", "src/app/(discover)/u/[username]"];
+  /** DRVN's own card (Tuner 7.3e): the same for everyone, so it reads nothing. */
+  const STATIC = ["src/app/opengraph-image.tsx"];
 
   it("N1048: every public page that shows a member's photos has a generated share image", () => {
     for (const segment of SEGMENTS) {
@@ -122,8 +125,8 @@ describe("N1048: a share image is an address that does not run out (work review 
 
   it("N1048: each card, run, waits for a request before it reads anything, and declares no stored lifetime", async () => {
     const routes = files("src/app", /^(opengraph|twitter)-image\.tsx$/);
-    // The four above at least; a card added later is held to the same rule.
-    expect(routes).toEqual(expect.arrayContaining(SEGMENTS.map((segment) => `${segment}/opengraph-image.tsx`)));
+    // The ones above at least; a card added later is held to the same rule.
+    expect(routes).toEqual(expect.arrayContaining([...SEGMENTS.map((segment) => `${segment}/opengraph-image.tsx`), ...STATIC]));
     for (const route of routes) {
       const card = (await import(/* @vite-ignore */ path.join(root, route))) as Record<string, unknown>;
       // A size and a type for the crawler.
@@ -138,14 +141,92 @@ describe("N1048: a share image is an address that does not run out (work review 
       expect([undefined, "force-dynamic"], route).toContain(card.dynamic);
       calls.order.length = 0;
       const rendered = await (card.default as (props: { params: Promise<Record<string, string>> }) => Promise<unknown>)({
-        params: Promise.resolve({ id: "00000000-0000-4000-8000-000000000000", slug: "none", postId: "00000000-0000-4000-8000-000000000000" }),
+        params: Promise.resolve({ id: "00000000-0000-4000-8000-000000000000", slug: "none", username: "none" }),
       });
       expect(rendered, route).toBeTruthy();
+      if (STATIC.includes(route)) {
+        // Nothing read, nothing of anyone's: only the drawing.
+        expect(calls.order, route).toEqual(["image"]);
+        continue;
+      }
       // The first thing it does is wait for a request; only then does it read, and then draw.
       expect(calls.order[0], `${route}: ${calls.order.join(", ")}`).toBe("connection");
       expect(calls.order.filter((step) => step === "connection"), route).toHaveLength(1);
       expect(calls.order, route).toContain("read");
       expect(calls.order.at(-1), route).toBe("image");
     }
+  });
+});
+
+/**
+ * The characters a WOFF file draws, read from its own cmap table: the table
+ * directory after the 44-byte header, the table inflated when it was
+ * compressed, then its format 12 or format 4 subtable.
+ */
+function woffCharacters(file: string): (codePoint: number) => boolean {
+  const woff = fs.readFileSync(file);
+  expect(woff.toString("latin1", 0, 4), file).toBe("wOFF");
+  const tables = woff.readUInt16BE(12);
+  let cmap: Buffer | null = null;
+  for (let i = 0; i < tables; i++) {
+    const entry = 44 + i * 20;
+    if (woff.toString("latin1", entry, entry + 4) !== "cmap") continue;
+    const offset = woff.readUInt32BE(entry + 4);
+    const compressed = woff.readUInt32BE(entry + 8);
+    const length = woff.readUInt32BE(entry + 12);
+    const raw = woff.subarray(offset, offset + compressed);
+    cmap = compressed < length ? zlib.inflateSync(raw) : raw;
+  }
+  if (!cmap) throw new Error(`${file} has no cmap`);
+  const subtables = Array.from({ length: cmap.readUInt16BE(2) }, (_, i) => cmap!.readUInt32BE(4 + i * 8 + 4));
+  const twelve = subtables.find((at) => cmap!.readUInt16BE(at) === 12);
+  if (twelve !== undefined) {
+    const groups = Array.from({ length: cmap.readUInt32BE(twelve + 12) }, (_, i) => {
+      const at = twelve + 16 + i * 12;
+      return [cmap!.readUInt32BE(at), cmap!.readUInt32BE(at + 4), cmap!.readUInt32BE(at + 8)] as const;
+    });
+    return (c) => groups.some(([start, end, glyph]) => c >= start && c <= end && glyph + (c - start) !== 0);
+  }
+  const four = subtables.find((at) => cmap!.readUInt16BE(at) === 4);
+  if (four === undefined) throw new Error(`${file} has no format 4 or 12 cmap`);
+  const segments = cmap.readUInt16BE(four + 6) / 2;
+  const ends = four + 14;
+  const starts = ends + segments * 2 + 2;
+  const deltas = starts + segments * 2;
+  const ranges = deltas + segments * 2;
+  return (c) => {
+    for (let i = 0; i < segments; i++) {
+      const end = cmap!.readUInt16BE(ends + i * 2);
+      const start = cmap!.readUInt16BE(starts + i * 2);
+      if (c < start || c > end) continue;
+      const delta = cmap!.readInt16BE(deltas + i * 2);
+      const range = cmap!.readUInt16BE(ranges + i * 2);
+      if (range === 0) return ((c + delta) & 0xffff) !== 0;
+      const glyph = cmap!.readUInt16BE(ranges + i * 2 + range + (c - start) * 2);
+      return glyph !== 0 && ((glyph + delta) & 0xffff) !== 0;
+    }
+    return false;
+  };
+}
+
+describe("Inter Tight in the share images (Tuner 7.3e)", () => {
+  const folder = path.join(root, "src/lib/fonts/og");
+
+  it("all six files are there, with their licence", () => {
+    for (const subset of ["latin", "latin-ext"]) {
+      for (const weight of [400, 500, 600]) expect(fs.existsSync(path.join(folder, `inter-tight-${subset}-${weight}-normal.woff`)), `${subset} ${weight}`).toBe(true);
+    }
+    expect(fs.readFileSync(path.join(folder, "LICENSE"), "utf8")).toMatch(/SIL Open Font License/);
+  });
+
+  it("SemiBold draws a name with a Latin Extended letter and one with an umlaut", () => {
+    const draws = ["latin", "latin-ext"].map((subset) => woffCharacters(path.join(folder, `inter-tight-${subset}-600-normal.woff`)));
+    for (const name of ["Akrapovič", "Öhlins"]) {
+      for (const char of name) expect(draws.some((has) => has(char.codePointAt(0)!)), `${name}: ${char}`).toBe(true);
+    }
+    // Each subset carries its own half: without latin-ext there is no č.
+    expect(draws[0]("č".codePointAt(0)!)).toBe(false);
+    expect(draws[1]("č".codePointAt(0)!)).toBe(true);
+    expect(draws[0]("Ö".codePointAt(0)!)).toBe(true);
   });
 });

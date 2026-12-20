@@ -2,50 +2,69 @@
    src/app/globals.css. Everything here sits in @layer components. */
 @layer components {
   /* ---------- in-system form controls ---------- */
+  /* A field is a grey block with no outline (DESIGN.md: blocks are told
+     from the page by their colour). It lightens to the raised white and
+     takes a thin black ring while you type in it; an error rings it in the
+     danger colour and says so in words beneath. */
+  /* The parts search (the bar's, and the field on a page that has its own:
+     `form[data-parts-search]`) is a field too: the same grey, the same
+     lighter grey under the pointer, and the same white with a black ring
+     while you type. Its pill shape is the bar's (02-shell.css). */
+  .ctl,
+  :is(.topbar__search, form[data-parts-search]) .search {
+    background: var(--canvas-2);
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      box-shadow var(--t-fade-out) var(--ease-fade);
+  }
   .ctl {
-    /* What people type is read back as text, so it's set in Sans. Mono at
-       16px made every form read like a terminal. */
-    font-family: var(--sans);
-    font-size: 16px;
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
     color: var(--ink);
-    background: var(--paper-deep);
-    border: 1px solid transparent; /* rest border so invalid/ok states paint */
-    border-radius: var(--r-ctl);
-    /* 8px of air from the edge to the text: the hairline border is part of
-       it, so 7px padding + 1px border; 7 + 24 line + 7 + 2 = the 40px floor. */
-    padding: calc(8px - 1px) 12px;
+    border: 1px solid transparent; /* holds the box steady; rings are inset shadows */
+    border-radius: var(--radius-field);
+    padding: calc(12px - 1px) 16px;
+    min-height: 48px;
     min-width: 0;
     width: 100%;
     max-width: 320px;
-    transition:
-      border-color var(--t-fast) ease,
-      background var(--t-fast) ease;
   }
-  .ctl:hover:not(:disabled) {
-    border-color: var(--rule-mid);
+  /* A field on a grey (quiet) block is drawn white, as the grey buttons
+     there are, so its shape still shows. Before hover and focus, so those
+     still draw over it. The colour only, for a select's arrow. */
+  .tile--deep .ctl {
+    background-color: var(--raised);
+  }
+  /* The colour only: a select's drawn arrow is its background image, and
+     the shorthand took it away on hover and focus. */
+  .ctl:hover:not(:disabled, :focus),
+  :is(.topbar__search, form[data-parts-search]) .search:hover:not(:focus-within) {
+    background-color: var(--canvas-3);
+  }
+  .ctl:focus,
+  :is(.topbar__search, form[data-parts-search]) .search:focus-within {
+    background-color: var(--raised);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .ctl:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
-  /* A control on a raised surface (a tile, a sheet, the filter panel) is
-     outlined instead of filled: beige-on-beige plates lost their edges and
-     every panel read as a stack of blocks. Zero-specificity :where keeps
-     the state rules (invalid/ok/hover) above in charge. */
-  :where(.tile, .sheet, .bsheet__panel, .finder__refine) .ctl {
-    background: var(--tile-2);
-    border-color: var(--rule-mid);
-  }
   .ctl::placeholder {
-    color: var(--dim);
+    color: var(--ink-3);
+  }
+  /* On a hovered field's darker grey, the labels' grey falls under 4.5 to 1
+     in the light theme: the hint darkens with the field. */
+  .ctl:hover:not(:disabled, :focus)::placeholder {
+    color: var(--ink-2);
   }
   /* Selects drop the browser chrome and draw their own caret: the native
      glyph sat flush against the label with no air, and its position drifted
      per platform. A drafting tick in the dim ink, held 14px off the right
      edge, with enough right padding that label and caret never touch. */
   select.ctl {
-    appearance: none;
     -webkit-appearance: none;
+    appearance: none;
     padding-right: 40px;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%23565963' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
     background-repeat: no-repeat;
@@ -55,639 +74,490 @@
   [data-theme="dark"] select.ctl {
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%238a909b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
   }
-  /* Build Story Composer (features/composer) — the writing surface is bare
-     paper: no chrome until you want it. Rich blocks ride in .cblock shells
-     whose tools appear on hover/focus (always on coarse pointers). Motion:
-     new blocks rise in over --t-fast; nothing animates under
-     prefers-reduced-motion. */
-  /* The composer is a writing surface: a tile, so typed text doesn't run
-     across the page's grid lines. */
-  .bsc {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    background: var(--tile);
-    border-radius: var(--r);
-    padding: clamp(16px, 3vw, 24px);
-  }
-  /* Fields inside blocks are live inputs, drawn like every control on a
-     raised surface — not the recessed paper-deep that read as disabled. */
-  .bsc .ctl {
-    background: var(--tile-2);
-    border-color: var(--rule-mid);
-    color: var(--ink);
-  }
-  .bsc > .microlabel {
-    display: block;
-    margin-bottom: -8px;
-  }
-  .bsc__surface:focus,
-  .bsc__surface:focus-visible {
-    outline: none;
-  }
-  .bsc__title {
-    font-family: var(--sans);
-    font-size: clamp(22px, 3vw, 30px);
-    font-weight: 650;
-    letter-spacing: -0.01em;
-    background: none;
-    border: none;
-    outline: none;
-    padding: 0;
-    color: var(--ink);
-    width: 100%;
-  }
-  .bsc__title::placeholder {
-    color: var(--dim);
-    opacity: 0.6;
-  }
-  .bsc__starters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-  .bsc__starter {
-    cursor: pointer;
-    transition: background var(--t-fast) ease, color var(--t-fast) ease;
-  }
-  .bsc__starter:hover,
-  .bsc__starter:focus-visible {
-    background: var(--ink);
-    color: var(--on-ink);
-    outline: none;
-  }
-  /* Short when empty: the add controls sit right under the last block
-     instead of after a 250px void that pushed Publish off a phone screen. */
-  .bsc__surface {
-    min-height: 96px;
-    outline: none;
-    font-size: 16px;
-    line-height: 1.65;
-  }
-  .bsc__surface p {
-    margin: 0 0 0.9em;
-    max-width: 62ch;
-  }
-  .bsc__surface h2 {
-    font-size: 17px;
-    font-weight: 600;
-    margin: 1.2em 0 0.5em;
-  }
-  .bsc__surface hr {
-    border: none;
-    border-top: 1px solid var(--dimline);
-    margin: 16px 0;
-  }
-  .bsc__surface p.is-editor-empty:first-child::before {
-    content: attr(data-placeholder);
-    color: var(--dim);
-    opacity: 0.6;
-    float: left;
-    height: 0;
-    pointer-events: none;
-  }
-  .bsc__surface .ProseMirror-selectednode > .cblock,
-  .cblock.ProseMirror-selectednode {
-    outline: 2px solid var(--live);
-    outline-offset: 2px;
-    border-radius: var(--r-ctl);
-  }
-  .bsc__surface .ProseMirror-dropcursor {
-    border-top: 2px solid var(--live);
-  }
-  /* The block is one plate: its tools sit in a header row inside the
-     border rather than floating over the edge above it. */
-  .cblock {
-    position: relative;
-    margin: 16px 0;
-    background: var(--paper);
-    border: 1px solid var(--rule-soft);
-    border-radius: var(--r-ctl);
-    animation: cblock-rise var(--t-move) var(--spring);
-  }
-  @keyframes cblock-rise {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .cblock {
-      animation: none;
-    }
-  }
-  .cblock__rail {
-    display: flex;
-    justify-content: flex-end;
-    gap: 4px;
-    padding: 8px 8px 0;
-    opacity: 0;
-    transition: opacity var(--t-fast) ease;
-  }
-  .cblock:hover .cblock__rail,
-  .cblock:focus-within .cblock__rail {
-    opacity: 1;
-  }
-  @media (pointer: coarse) {
-    .cblock__rail {
-      opacity: 1;
-    }
-  }
-  .cblock__grip {
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: -0.08em;
-    color: var(--dim);
-    background: var(--tile);
-    border-radius: var(--r-chip);
-    padding: 4px 8px;
-    cursor: grab;
-    box-shadow: 0 1px 4px var(--scrim);
-  }
-  .cblock__tool {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--ink);
-    background: var(--tile);
-    border-radius: var(--r-chip);
-    min-width: 26px;
-    min-height: 24px;
-    padding: 2px 8px;
-    cursor: pointer;
-    box-shadow: 0 1px 4px var(--scrim);
-    transition: background var(--t-fast) ease, color var(--t-fast) ease;
-  }
-  .cblock__tool:hover,
-  .cblock__tool:focus-visible {
-    background: var(--ink);
-    color: var(--on-ink);
-    outline: none;
-  }
-  .cblock__tool--x:hover,
-  .cblock__tool--x:focus-visible {
-    background: var(--live);
-  }
-  .cblock__body {
-    padding: 4px 16px 16px;
-  }
   .sortable--lifted {
     opacity: 0.85;
     z-index: 20;
     box-shadow: 0 10px 24px var(--scrim);
-    border-radius: var(--r-ctl);
+    border-radius: var(--r-field);
     cursor: grabbing;
   }
 
-  .cgal__item {
-    position: relative;
-    margin: 0;
-  }
-  .cgal__tools {
-    position: absolute;
-    right: 6px;
-    top: 6px;
-    display: flex;
-    gap: 4px;
-    opacity: 0;
-    transition: opacity var(--t-fast) ease;
-  }
-  .cgal__item:hover .cgal__tools,
-  .cgal__item:focus-within .cgal__tools {
-    opacity: 1;
-  }
-  @media (pointer: coarse) {
-    .cgal__tools {
-      opacity: 1;
-    }
-  }
-  .cgal__item--pending {
-    opacity: 0.75;
-  }
-  .cgal__state {
-    position: absolute;
-    inset-inline: 6px;
-    bottom: 6px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 4px;
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--on-ink);
-    background: var(--scrim);
-    border-radius: var(--r-chip);
-    padding: 4px 8px;
-  }
-  .cgal__state--failed {
-    background: var(--live);
-  }
-  .bsc__addwrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  /* Doubled class: .combo__pop sits later in this file at the same
-     specificity and pins `top` + `overflow: hidden`; with both top and bottom
-     set the menu collapsed to a 2px sliver and "+ Add something" did nothing. */
-  .combo__pop.bsc__plus {
-    position: absolute;
-    top: auto;
-    right: auto;
-    bottom: calc(100% + 6px);
-    left: 0;
-    width: min(280px, calc(100vw - 2 * var(--gutter, 16px)));
-    max-height: min(420px, 60vh);
-    overflow-y: auto;
-    z-index: 40;
-  }
-  .bsc__slash {
-    z-index: 40;
-  }
-  .bsc__foot {
-    border-top: 1px solid var(--rule-soft);
-    padding-top: 16px;
-  }
-  /* Phones: Publish stays on screen — a bar pinned to the foot of the
-     viewport, clear of the home indicator — however long the story gets. */
-  @media (max-width: 640px) {
-    .bsc__foot {
-      position: sticky;
-      bottom: 0;
-      z-index: 10;
-      padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
-      background: var(--tile);
-    }
-  }
-
-  /* Activity story blocks (features/activity/blocks-view.tsx) — the V2
-     automotive set. Each is a quiet plate in the sheet's own materials; the
-     "Owner-reported" microlabel on results is load-bearing honesty, not
-     decoration. */
-  .modline {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 8px;
-    background: var(--tile);
-    border-radius: var(--r-ctl);
-    padding: 12px 16px;
-  }
-  .modline__label {
-    font-weight: 600;
-    font-size: 15px;
-  }
-  .modline__detail {
-    color: var(--dim);
-    font-size: 13px;
-  }
-  .modline__link {
-    margin-left: auto;
-  }
-  .perfcard {
-    background: var(--tile);
-    border-radius: var(--r-ctl);
-    padding: 16px;
-  }
-  .perfcard__head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-  .perfcard__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-    gap: 12px 16px;
-    margin: 0;
-  }
-  .perfcard__cell dt {
-    color: var(--dim);
-  }
-  .perfcard__value {
-    font-family: var(--mono);
-    font-size: clamp(18px, 2.4vw, 24px);
-    font-weight: 600;
-    margin: 2px 0 0;
-    font-variant-numeric: tabular-nums;
-  }
-  .perfcard__note {
-    margin: 8px 0 0;
-    color: var(--dim);
-    font-size: 13px;
-  }
-  .milestone {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    margin: 0;
-  }
-  .milestone__value {
-    font-family: var(--mono);
-    font-size: clamp(20px, 3vw, 28px);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Build Evolution (features/garage/build-evolution.tsx) — the car's story
-     as a horizontal scroll-snap strip: year ticks in the margin, one
-     representative photo per milestone. Derived data only (§V). */
-  .evo__track {
-    display: flex;
-    gap: 16px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    padding: 8px 2px 12px;
-    scrollbar-width: thin;
-  }
-  .evo__track:focus-visible {
-    outline: 2px solid var(--live);
-    outline-offset: 2px;
-    border-radius: var(--r-ctl);
-  }
-  .evo__stop {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    scroll-snap-align: start;
-  }
-  .evo__year {
-    font-family: var(--mono);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--live);
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    border-left: 1px solid var(--dimline);
-    padding-left: 8px;
-    align-self: stretch;
-    display: flex;
-    align-items: flex-start;
-  }
-  .evo__card {
-    display: block;
-    width: clamp(180px, 26vw, 240px);
-    flex-shrink: 0;
-  }
-  .evo__img {
-    aspect-ratio: 3 / 2;
-    border-radius: var(--r-ctl);
-    transition: transform var(--t-fast) ease;
-  }
-  .evo__card:hover .evo__img,
-  .evo__card:focus-visible .evo__img {
-    transform: translateY(-2px);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .evo__card:hover .evo__img,
-    .evo__card:focus-visible .evo__img {
-      transform: none;
-    }
-  }
-  .evo__meta {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    margin-top: 4px;
-    min-width: 0;
-  }
-  .evo__date {
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
-    flex-shrink: 0;
-  }
-  .evo__title {
-    font-size: 13.5px;
-    font-weight: 550;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* ShowcaseExplorer (features/garage/showcase.tsx) — the annotated build
-     photo (§U). At rest: a clean photograph. Explored: pins fade in staggered
-     and one card at a time explains a part. Pins are drawn in the sheet's own
-     materials — on-ink dot on scrim ring — so they read on any photograph. */
-  .showcase__frame {
-    position: relative;
-    border-radius: var(--r-ctl);
-    overflow: hidden;
-    background: var(--img-fallback);
-  }
-  .showcase__img {
-    display: block;
-    width: 100%;
-  }
-  .showcase__pin {
-    position: absolute;
-    width: 28px;
-    height: 28px; /* size */
-    transform: translate(-50%, -50%);
-    border-radius: 50%;
-    background: var(--scrim);
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    opacity: 0;
-    animation: showcase-pin-in var(--t-move) var(--spring) forwards;
-  }
-  .showcase__pin span {
-    width: 10px;
-    height: 10px; /* size */
-    border-radius: 50%;
-    background: var(--on-ink);
-    transition: transform var(--t-fast) ease, background var(--t-fast) ease;
-  }
-  .showcase__pin:hover span,
-  .showcase__pin.is-active span {
-    background: var(--live);
-    transform: scale(1.25);
-  }
-  .showcase__pin:focus-visible {
-    outline: 2px solid var(--live);
-    outline-offset: 2px;
-  }
-  @keyframes showcase-pin-in {
-    from {
-      opacity: 0;
-      transform: translate(-50%, -30%);
-    }
-    to {
-      opacity: 1;
-      transform: translate(-50%, -50%);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .showcase__pin {
-      animation: none;
-      opacity: 1;
-    }
-  }
-  .showcase__card {
-    position: absolute;
-    transform: translateX(-50%);
-    background: var(--tile);
-    border-radius: var(--r-ctl);
-    box-shadow: 0 12px 28px var(--scrim);
-    padding: 12px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    max-width: 240px;
-    z-index: 5;
-  }
-  .showcase__cardlabel {
-    font-weight: 600;
-    font-size: 14px;
-  }
-  .showcase__foot {
-    margin-top: 8px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  /* BeforeAfter — the two-image comparison plate (before-after.tsx). One
-     frame, the before layer clipped from the right, a drafting-line divider
-     with a mono grip. Corner tags are microcap chips on scrim so they read on
-     any photograph. */
-  .ba {
-    position: relative;
-    border-radius: var(--r-ctl);
-    overflow: hidden;
-    aspect-ratio: 3 / 2;
-    background: var(--img-fallback);
-    touch-action: none;
-    user-select: none;
-  }
-  .ba__img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .ba__before {
-    position: absolute;
-    inset: 0;
-  }
-  .ba__divider {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    background: var(--on-ink);
-    box-shadow: 0 0 0 1px var(--scrim);
-    transform: translateX(-1px);
-    cursor: ew-resize;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .ba__divider:focus-visible {
-    outline: 2px solid var(--live);
-    outline-offset: 2px;
-  }
-  .ba__grip {
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 0.02em;
-    color: var(--ink);
-    background: var(--on-ink);
-    border-radius: var(--r-chip);
-    padding: 4px;
-    box-shadow: 0 1px 6px var(--scrim);
-  }
-  .ba__tag {
-    position: absolute;
-    bottom: 10px;
-    font-family: var(--mono);
-    font-size: 10.5px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--on-ink);
-    background: var(--scrim);
-    border-radius: var(--r-chip);
-    padding: 4px 8px;
-    transition: opacity var(--t-fast) ease;
-    pointer-events: none;
-  }
-  .ba__tag--before {
-    left: 10px;
-  }
-  .ba__tag--after {
-    right: 10px;
-  }
-
-  /* ComboField — the searchable single-select (combo-field.tsx). The input
-     is a plain `.ctl`; the popover is a tile floated off its bottom edge,
-     drawn with the sheet's own materials (tile ground, soft rules, mono
-     options) rather than browser chrome. */
+  /* A search field's suggestions (search-suggest.tsx): a tile floated off
+     the field's bottom edge, its options as rows. */
   .combo {
     position: relative;
     max-width: 320px;
   }
-  .combo .ctl {
-    max-width: none;
-  }
+  /* A menu floats, so it is the one block with a shadow (DESIGN.md). */
   .combo__pop {
     position: absolute;
     z-index: 30;
-    top: calc(100% + 4px);
+    top: calc(100% + 8px);
     left: 0;
     right: 0;
-    background: var(--tile);
-    border: 1px solid var(--rule-mid);
-    border-radius: var(--r-ctl);
-    box-shadow: 0 12px 28px var(--scrim);
+    background: var(--raised);
+    border-radius: var(--radius-photo);
+    box-shadow: var(--shadow-float);
     overflow: hidden;
   }
   .combo__list {
     list-style: none;
     margin: 0;
-    padding: 4px;
+    padding: 8px;
     max-height: 264px;
     overflow-y: auto;
   }
   .combo__opt {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 8px;
-    font-family: var(--mono);
-    font-size: 14px;
+    min-height: var(--touch);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
     padding: 8px 12px;
-    border-radius: calc(var(--r-ctl) - 4px);
+    border-radius: var(--radius-field);
     cursor: pointer;
   }
   .combo__opt.is-active {
-    background: var(--ghost-strong);
-  }
-  .combo__opt.is-selected {
-    color: var(--live);
+    background: var(--canvas-3);
   }
   .combo__optnote {
-    font-size: 11px;
-    color: var(--dim);
+    font-size: var(--text-label-11);
+    color: var(--ink-3);
   }
   .combo__note {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--dim);
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    color: var(--ink-3);
     padding: 12px;
   }
-  .combo__foot {
-    border-top: 1px solid var(--rule-soft);
+  /* CarPicker — which car (car-picker.tsx). The field is a box like any
+     other, holding the chosen make and model as black pills beside the words
+     being typed. The list opens in the page under it (Unfold), never over
+     what is below. Pills and rows keep the touch height; a long name wraps. */
+  .carpick {
+    display: grid;
+    /* The field and its label stop under the top bar when a phone brings
+       them to the top. */
+    scroll-margin-top: 128px;
+  }
+  .carpick__box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-height: 48px;
+    padding: 4px;
+    border-radius: var(--radius-field);
+    background: var(--canvas-2);
+    cursor: text;
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      box-shadow var(--t-fade-out) var(--ease-fade);
+  }
+  .tile--deep .carpick__box,
+  .door__pick .carpick__box {
+    background: var(--raised);
+  }
+  .carpick__box:hover:not(:focus-within) {
+    background: var(--canvas-3);
+  }
+  .carpick__box:has(.carpick__input:focus) {
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .carpick__box:has([aria-invalid="true"]) {
+    box-shadow: inset 0 0 0 1.5px var(--danger);
+  }
+  .carpick__box > .fbtn {
+    min-width: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .carpick__input {
+    flex: 1 1 96px;
+    min-width: 0;
+    min-height: var(--touch);
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    color: var(--ink);
+    text-overflow: ellipsis;
+  }
+  .carpick__input::placeholder {
+    color: var(--ink-3);
+    opacity: 1;
+  }
+  .carpick__box:hover:not(:focus-within) .carpick__input::placeholder {
+    color: var(--ink-2);
+  }
+  /* Both chosen: the words' room gives way to the pills, and one press in
+     it still changes the car. */
+  .carpick__box:has(> .fbtn + .fbtn) .carpick__input {
+    flex-basis: 24px;
+  }
+  .carpick__clear {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--touch);
+    height: var(--touch);
+    margin-left: auto;
+    border-radius: var(--radius-pill);
+    color: var(--ink);
+    cursor: pointer;
+    animation: mark-on var(--t-appear) var(--ease-spring) 140ms backwards;
+    transition: transform var(--t-press-back) var(--ease-spring);
+  }
+  .carpick__clear:hover {
+    background: var(--canvas-3);
+  }
+  .carpick__clear:active {
+    transform: scale(var(--press-scale-icon));
+    transition-duration: var(--t-press);
+  }
+  .carpick__panel {
+    display: grid;
+    margin-top: 8px;
+    /* Room under it when the page moves to show it. */
+    scroll-margin-bottom: 16px;
+    border-radius: var(--radius-photo);
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--hair);
+    overflow: hidden;
+    animation: unfold-down var(--t-unfold) var(--ease-settle);
+  }
+  /* As tall as the room the keyboard leaves under the field, at most 400. */
+  .carpick__list {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+    max-height: clamp(176px, calc(var(--carpick-view, 100dvh) - 232px), 400px);
+    padding: 16px 12px 12px;
+    overflow-y: auto;
+    animation: unfold-down var(--t-unfold) var(--ease-settle);
+  }
+  .carpick__list.is-empty {
+    display: none;
+  }
+  .carpick__head {
+    padding: 0 8px 8px;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    color: var(--ink-3);
+  }
+  .carpick__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 4px;
+  }
+  .carpick__pills > .fbtn.is-active {
+    background: var(--canvas-3);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .carpick__pills > .fbtn[aria-selected="true"] {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .carpick__row {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch-control);
     padding: 8px 12px;
+    border-radius: var(--radius-field);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition: transform var(--t-press-back) var(--ease-spring);
+  }
+  .carpick__row:hover,
+  .carpick__row.is-active {
+    background: var(--canvas-2);
+  }
+  .carpick__row.is-active {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .carpick__row:active {
+    transform: scale(var(--press-scale-row));
+    transition-duration: var(--t-press);
+  }
+  .carpick__row.is-now,
+  .carpick__row.is-every {
+    font-weight: 600;
+  }
+  .carpick__note {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    padding: 16px 20px;
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    color: var(--ink-3);
+    overflow-wrap: anywhere;
+  }
+  /* The way out, always under the list and never scrolled away. */
+  .carpick__out {
+    min-height: 48px;
+    padding: 12px 20px;
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    font-weight: 600;
+    text-align: left;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .carpick__out:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .carpick__panel > .carpick__out {
+    border-top: 1px solid var(--hair);
+  }
+  .carpick--typed {
+    gap: 8px;
+  }
+  .carpick--typed > .carpick__out {
+    justify-self: start;
+    padding-inline: 0;
+  }
+  .carpick__pair {
+    display: grid;
+    gap: 12px;
+  }
+  @media (min-width: 640px) {
+    .carpick__pair {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* CarPicker with what goes beside the car: its year, or a first and last
+     year, and Remove. In a form the year stands to the right of the car from
+     640 up and under it on a phone. */
+  .carpick-set {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+  }
+  @media (min-width: 640px) {
+    .carpick-set {
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-columns: 120px;
+      grid-auto-flow: column;
+      align-items: start;
+      gap: 12px;
+    }
+  }
+  /* A row: one of several cars in a longer form. Two lines on a phone (the
+     car, then its years and Remove), one line from 640 up. */
+  .carpick-set--row {
+    grid-template-columns: 80px auto 80px minmax(0, 1fr);
+    grid-auto-flow: row;
+    align-items: start;
+    gap: 8px;
+  }
+  .carpick-set--row > :first-child {
+    grid-column: 1 / -1;
+  }
+  .carpick-set--row .field__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .carpick-set--row > .btn {
+    justify-self: end;
+    min-height: 48px;
+  }
+  .carpick-set__dash {
+    line-height: 48px;
+    color: var(--ink-3);
+  }
+  @media (min-width: 640px) {
+    .carpick-set--row {
+      grid-template-columns: minmax(0, 1fr) 80px auto 80px auto;
+    }
+    .carpick-set--row > :first-child {
+      grid-column: auto;
+    }
+  }
+  /* FilterPopover: a chip that opens a small floating menu of one filter's
+     fields, with Apply at its foot. */
+  .fpop {
+    position: relative;
+    display: inline-block;
+  }
+  .fpop__caret {
+    display: inline-flex;
+    margin-left: 4px;
+  }
+  .fpop__panel {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 8px);
+    left: 0;
+    width: min(320px, calc(100vw - 32px));
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    background: var(--raised);
+    border-radius: var(--radius-photo);
+    box-shadow: var(--shadow-float);
+  }
+  .fpop--end .fpop__panel {
+    left: auto;
+    right: 0;
+  }
+  .fpop__panel[hidden] {
+    display: none;
+  }
+  /* Menu: a button that opens a short list where one tap chooses and
+     closes. The list is a raised panel, fixed under its opener (placed by
+     the shared popover hook, which also caps its height so it scrolls inside
+     itself on a short screen). Rows are 48px, their words wrap, and the
+     chosen one is black. */
+  .menu {
+    position: relative;
+    display: inline-flex;
+  }
+  .menu__opener {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  /* A grey round icon button: More, beside a conversation's head. */
+  .menu__opener--round {
+    justify-content: center;
+    width: var(--touch);
+    height: var(--touch);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink);
+    transition: transform var(--t-press-back) var(--ease-spring);
+  }
+  .menu__opener--round:hover {
+    background: var(--canvas-3);
+  }
+  /* A grey pill with the chosen words and the chevron: a list's Sort. */
+  .menu__opener--pill {
+    min-height: var(--touch);
+    padding: 8px 16px;
+    gap: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .menu__opener--pill:hover {
+    background: var(--canvas-3);
+  }
+  .menu__opener--round:active {
+    transform: scale(var(--press-scale-icon));
+    transition-duration: var(--t-press);
+  }
+  .menu__chev {
+    width: 16px;
+    height: 16px;
+    transition: rotate var(--t-fade) var(--ease-fade);
+  }
+  .menu__opener[aria-expanded="true"] .menu__chev {
+    rotate: 180deg;
+  }
+  /* Drawn in the browser's top layer where it has one (a manual popover,
+     see usePopover): the browser's own popover box (inset, margin, border,
+     colours) is set back to this one. */
+  .menu__list {
+    position: fixed;
+    inset: auto;
+    z-index: 60;
+    margin: 0;
+    border: 0;
+    color: var(--ink);
+    display: grid;
+    gap: 4px;
+    width: max-content;
+    min-width: 272px;
+    max-width: min(360px, calc(100vw - 32px));
+    padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--raised);
+    border-radius: var(--radius-block);
+    box-shadow: var(--shadow-float);
+    animation: menu-in var(--t-fade) var(--ease-fade);
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  .menu__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 4px 16px 4px 8px;
+    border-radius: var(--radius-photo);
+    color: var(--ink-2);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      color var(--t-fade-out) var(--ease-fade);
+  }
+  .menu__row:hover,
+  .menu__row:focus-visible {
+    background: var(--canvas-2);
+    color: var(--ink);
+  }
+  .menu__row.is-chosen {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .menu__label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* A row's grey line under its words: what it does. */
+  .menu__hint {
+    display: block;
+    padding-bottom: 4px;
+    font-size: var(--text-small);
+    line-height: 1.35;
+    font-weight: 400;
+    color: var(--ink-3);
+  }
+  .menu__pic {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 32px;
+    overflow: hidden;
+    border-radius: var(--radius-field);
+    background: var(--canvas-3);
+    color: var(--ink);
+  }
+  .menu__pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .menu__list {
+      animation: none;
+    }
   }
   /* Search suggestions — the `.search` plate's popover. Sans like the field
      and the group heads (mono options read as a different system), labels
@@ -699,18 +569,18 @@
     max-height: min(420px, 60vh);
   }
   .combo--suggest .combo__opt {
-    font-family: var(--sans);
-    font-size: 15px;
+    font-family: var(--font-sans);
+    font-size: var(--text-body-15);
   }
   .combo--suggest .combo__note {
-    font-family: var(--sans);
-    font-size: 13px;
+    font-family: var(--font-sans);
+    font-size: var(--text-small-13);
     font-weight: 500;
   }
   .combo--suggest .combo__optnote {
     flex: none;
     max-width: 45%;
-    font-size: 13px;
+    font-size: var(--text-small-13);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -726,10 +596,10 @@
   .combo__all {
     position: sticky;
     bottom: -4px;
-    background: var(--tile);
+    background: var(--raised);
     margin-top: 4px;
     border-top: 1px solid var(--rule-soft);
-    border-radius: 0 0 calc(var(--r-ctl) - 4px) calc(var(--r-ctl) - 4px);
+    border-radius: 0 0 calc(var(--r-field) - 4px) calc(var(--r-field) - 4px);
     font-weight: 500;
   }
   /* Phones: the sub line drops under the label instead of taking its width. */
@@ -749,9 +619,9 @@
   }
 
   textarea.ctl {
-    font-family: var(--sans);
-    font-size: 16px;
-    line-height: 1.55;
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
     min-height: 88px;
     resize: vertical;
     max-width: none;
@@ -759,16 +629,121 @@
   .bline--ctl textarea.ctl {
     grid-column: 2 / -1;
   }
+  /* A checkbox or radio is drawn, not left to the browser (whose box is a
+     bright white square in dark): a 24px grey box with a thin line, black
+     with a white tick once chosen. Radios are round, with a dot. */
   input.sq {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--live);
-    border-radius: 0;
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
     margin: 0;
+    border-radius: 8px;
+    background: var(--canvas-2);
+    /* The empty box's line is --ink-3: at least 3:1 against what is around
+       it, so the box is seen before it is chosen. */
+    box-shadow: inset 0 0 0 1px var(--ink-3);
+    cursor: pointer;
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      box-shadow var(--t-fade-out) var(--ease-fade);
   }
-  /* The one radio treatment — same accent, natively round. */
+  /* On a grey (quiet) block, white like the fields there. */
+  .tile--deep input.sq:not(:checked) {
+    background: var(--raised);
+  }
+  input.sq:hover:not(:disabled, :checked) {
+    background: var(--canvas-3);
+  }
+  input.sq:checked {
+    background: var(--ink);
+    box-shadow: none;
+  }
+  input.sq:checked::after {
+    content: "";
+    width: 12px;
+    height: 8px;
+    border-left: 2px solid var(--on-ink);
+    border-bottom: 2px solid var(--on-ink);
+    transform: translateY(-2px) rotate(-45deg);
+  }
+  input.sq:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
   input.sq[type="radio"] {
     border-radius: 50%;
+  }
+  /* Checkbox `look="pill"`: a filter among pills is a pill too. A grey row
+     the field's height, black once on, with a ring at its right that
+     fills. The box itself is still there, unseen, for the keyboard and the
+     form. */
+  .checkpill {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--touch-control);
+    padding: var(--space-2) var(--space-5);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-weight: var(--text-control--font-weight);
+    cursor: pointer;
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      color var(--t-fade-out) var(--ease-fade),
+      scale var(--t-press-back) var(--ease-spring);
+  }
+  .checkpill:hover:not(:has(.checkpill__input:checked)) {
+    background: var(--canvas-3);
+  }
+  .checkpill:active {
+    scale: var(--press-scale);
+    transition-duration: var(--t-press);
+  }
+  .checkpill:has(.checkpill__input:checked) {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .checkpill:has(.checkpill__input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .checkpill__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .checkpill__label {
+    min-width: 0;
+  }
+  .checkpill__dot {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+  .checkpill:has(.checkpill__input:checked) .checkpill__dot {
+    background: currentColor;
+  }
+  input.sq[type="radio"]:checked::after {
+    width: 8px;
+    height: 8px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--on-ink);
+    transform: none;
   }
 
   .bline--ctl {
@@ -777,59 +752,42 @@
   .bline--ctl .ctl {
     justify-self: start;
   }
-  .bline__checks {
-    grid-row: 1;
-    grid-column: 3;
-    display: flex;
-    gap: 24px;
-    align-items: center;
-  }
-  .bline__checks label {
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
-    cursor: pointer;
-  }
-
-  /* owner build sheet — quiet [ RELEASE ] action per ruled line */
-  .bline--own {
-    grid-template-columns: 190px 1fr auto auto;
-  }
-  /* A part that came off this car (A-2). Still a record, so it keeps the same
-     ruled line and the same columns — dimmed, not struck through: the part
-     isn't wrong, it's just no longer fitted. */
-  .bline--off {
-    grid-template-columns: 190px 1fr auto auto;
-    color: var(--dim);
-  }
-  .bline--off .bline__val {
-    color: var(--dim);
-  }
+  /* The quiet button: a pill with no fill until it is hovered, for row-level
+     release and remove actions. Anything you press is a pill (DESIGN.md); it
+     keeps the 44px control height and the control type. */
   .relbtn {
-    grid-row: 1;
-    grid-column: 4;
     align-self: center;
-    font-family: var(--sans);
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: var(--dim);
-    border-bottom: 1px solid var(--dimline);
-    padding-bottom: 1px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--touch-control);
+    padding: 8px 12px;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+    font-weight: var(--text-control--font-weight);
+    letter-spacing: var(--text-control--letter-spacing);
+    color: var(--ink-2);
+    background: transparent;
     transition:
-      color var(--t-fast) ease,
-      border-color var(--t-fast) ease;
+      transform var(--t-press-back) var(--ease-spring),
+      background var(--t-fade-out) var(--ease-fade),
+      color var(--t-fade-out) var(--ease-fade);
   }
   .relbtn:hover {
-    color: var(--live);
-    border-color: var(--live);
+    color: var(--ink);
+    background: var(--canvas-2);
   }
-  /* The one relation action that can't be undone reads as such at rest. */
+  .relbtn:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
+  /* A row action that ends something says so in its words, never in red. */
   .relbtn--danger {
-    color: var(--live);
-    border-color: color-mix(in srgb, var(--live) 45%, transparent);
+    color: var(--ink-2);
   }
-
 
   /* ---------- mods editor line ----------
      Desktop is a ledger row, and that is the right instrument for it: group,
@@ -879,11 +837,11 @@
     white-space: nowrap;
   }
   .modrow__rm {
-    color: var(--dim);
-    transition: color var(--t-fast) ease;
+    color: var(--ink-3);
+    transition: color var(--t-fade-out) ease;
   }
   .modrow__rm:hover {
-    color: var(--live);
+    color: var(--ink);
   }
   /* Desktop column captions over the ledger lines — Group and Category are
      both selects, and without a caption nobody could tell them apart. The
@@ -894,11 +852,8 @@
   }
   .modrow__col {
     flex: none;
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--dim);
+    font-size: var(--text-small);
+    color: var(--ink-3);
   }
   .modrow__col--group { width: 160px; }
   .modrow__col--short { width: 110px; }
@@ -921,230 +876,114 @@
     gap: 8px;
     margin-top: 2px;
     padding: 12px;
-    background: var(--tile-2);
-    border-radius: var(--r-ctl);
+    background: var(--canvas-2);
+    border-radius: var(--r-field);
   }
 
-  /* Profile head (P-1). A banner band across the full width of the page — a
-     car's cover, borrowed, never a separate upload — with the identity row
-     BELOW it: the avatar plate overlaps the band's bottom edge, the name and
-     the counts sit on paper. Nothing is ever typeset onto somebody's photo,
-     so no photo can make a name unreadable; the scrim only settles the
-     band's foot into the page. With no eligible cover the band is a plain
-     tile — a clean header, not a missing image. */
-  .profhead {
+  /* ---------- ProfileHeader: who a member is, beside their main car (P-11) ----------
+     A raised block with their photo, name, a grey line, their one line,
+     website, the buttons and a hint, the facts as a line under it, and the
+     car's photo to the right from 1024px. On a phone the photo comes first.
+     Nothing is drawn on the photo. */
+  /* Room under the top bar, as the Garage and a car's page have. */
+  .profintro {
     display: grid;
+    gap: var(--space-4);
+    padding-top: var(--space-3);
   }
-  .profhead__banner {
-    position: relative;
-    display: block;
-    height: clamp(128px, 21vw, 256px);
-    border-radius: var(--r);
-    overflow: hidden;
-    background: var(--tile);
-  }
-  .profhead__banner::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      to bottom,
-      transparent 45%,
-      color-mix(in srgb, var(--paper) 55%, transparent) 100%
-    );
-    pointer-events: none;
-  }
-  .profhead__body {
-    position: relative;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 16px clamp(16px, 2.4vw, 24px);
-    align-items: start;
-    padding: 0 clamp(8px, 2vw, 24px);
-  }
-  .profhead__avatar {
-    width: clamp(88px, 11vw, 136px);
-    height: clamp(88px, 11vw, 136px);
-    margin-top: calc(clamp(88px, 11vw, 136px) * -0.42);
-    border-radius: var(--r);
-    overflow: hidden;
-    background: var(--tile);
-    box-shadow: 0 0 0 4px var(--paper);
-  }
-  .profhead__avatar > * {
-    width: 100%;
-    height: 100%;
-  }
-  .profhead__id {
-    min-width: 0;
-    padding-top: 16px;
-  }
-  .profhead__side {
-    grid-column: 1 / -1;
-    display: grid;
-    gap: 16px;
-    min-width: 0;
-  }
-  .profhead__stats {
-    display: flex;
-    gap: clamp(20px, 3vw, 40px);
-    margin: 0;
-  }
-  .profhead__stats > div {
-    display: grid;
-    gap: 2px;
-  }
-  .profhead__stats dd {
-    margin: 0;
-    font: 600 20px/1.1 var(--sans);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
-  }
-  .profhead__stats .is-zero dd {
-    color: var(--dim);
-    font-weight: 400;
-  }
-  .profhead__stats dt {
-    order: 2;
-    font: 400 12px/1.3 var(--mono);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
-  }
-  @media (min-width: 860px) {
-    .profhead__body {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-    }
-    .profhead__side {
-      grid-column: auto;
-      padding-top: 20px;
-      justify-items: end;
-    }
-  }
-  /* Phones: one column. The avatar overlaps the band on its own, and the
-     name, handle and bio run the full width under it — beside a 88px
-     avatar they were squeezed into a 250px column with a blank square
-     below the photo, and the tabs started at the foot of the first screen. */
-  @media (max-width: 639.98px) {
-    .profhead__body {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
-    }
-    .profhead__avatar {
-      width: 80px;
-      height: 80px;
-      margin-top: -40px;
-    }
-    .profhead__id {
-      padding-top: 0;
-    }
-    .profhead__id > .text-body {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .profhead__stats dd {
-      font-size: 17px;
-    }
-  }
-
-  /* Main column + rail for a profile (P-4): tabs and their panels on the
-     left, the garage and featured parts on the right. Below 1024px the rail
-     simply follows the panel — a profile has no feed to fold it into. */
-  .deck--aside {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: clamp(24px, 3vw, 32px);
-    align-items: start;
-  }
-  .deck--aside > * {
-    min-width: 0;
-  }
-  .deck--aside__rail {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: clamp(16px, 2vw, 20px);
-    align-content: start;
-  }
-  @media (min-width: 1024px) {
-    .deck--aside {
-      grid-template-columns: minmax(0, 1fr) 320px;
-    }
-    /* No rail on this tab (the panel is the rail's content in full). */
-    .deck--aside--solo {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    /* The rail's rows keep thumbnail, text and status on one line — at
-       320px the status chip used to wrap under the title. */
-    .deck--aside__rail .order {
-      flex-wrap: nowrap;
-    }
-    /* Desktop has the rail; the inline copy is for phones. */
-    .deck--aside__inline {
-      display: none;
-    }
-  }
-  /* Below 1024px there is no rail: the Overview carries the parts inline,
-     right after the featured build, instead of after every update. */
-  @media (max-width: 1023.98px) {
-    .deck--aside__rail {
-      display: none;
-    }
-  }
-  /* The Overview's latest updates: on a two-up phone grid a third card sat
-     alone in its own row, so phones show two. */
-  @container wall (max-width: 600px) {
-    .profupdates .mcell:nth-child(n + 3) {
-      display: none;
-    }
-  }
-
-  /* The featured build on a profile's Overview: one big cover with the car's
-     name on a scrim at its foot — the same treatment G-2 gives the garage's
-     focused car. */
-  .featbuild {
-    position: relative;
-    display: block;
-    border-radius: var(--r);
-    overflow: hidden;
-    background: var(--tile);
+  .profintro__photo {
     aspect-ratio: 16 / 9;
-    color: var(--ink);
+    overflow: hidden;
+    border-radius: var(--radius-stage);
+    background: var(--canvas-3);
   }
-  .featbuild__img {
-    position: absolute;
-    inset: 0;
+  .profintro__side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
   }
-  /* With a photo, a dark fade under the caption only — the cream paper
-     fade it replaced bleached the car in the light theme. */
-  .featbuild--photo .featbuild__img::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, var(--photo-scrim) 0%, transparent 55%);
+  .profintro__id {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
   }
-  .featbuild--photo .featbuild__cap {
-    color: var(--on-photo);
+  .profintro__who {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
   }
-  .featbuild--photo .featbuild__cap .text-dim,
-  .featbuild--photo .featbuild__cap .kv,
-  .featbuild--photo .featbuild__cap .jumplink {
-    color: var(--on-photo-dim);
+  .profintro__name {
+    overflow-wrap: anywhere;
   }
-  .featbuild__cap {
-    position: absolute;
-    inset: auto 0 0 0;
+  .profintro__line {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-3);
+    overflow-wrap: anywhere;
+  }
+  /* Their one line (P-11), at the drawing's size: 17 on a phone, 20 from
+     1024px (Neil, 18 Dec 2026: the earlier 20 on a phone was too big). */
+  .profintro__tagline {
+    margin: var(--space-1) 0 0;
+    max-width: 34ch;
+    font-size: var(--text-body-17);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    font-weight: 500;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .profintro__links {
     display: flex;
     flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 12px;
-    padding: clamp(16px, 2.4vw, 24px);
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
   }
-  .featbuild__name {
-    font: 600 clamp(20px, 2.4vw, 28px) / 1.1 var(--sans);
-    letter-spacing: -0.015em;
+  .profintro__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  .profintro__hint {
+    margin: 0;
+    max-width: 40ch;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-3);
+  }
+  .profintro__facts {
+    padding-inline: var(--space-1);
+  }
+  @media (min-width: 1024px) {
+    .profintro {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: stretch;
+      padding-top: var(--space-5);
+    }
+    .profintro__tagline {
+      font-size: var(--text-section);
+    }
+    /* The photo stands to the right, as tall as the block and its facts. */
+    .profintro__photo {
+      grid-column: 2;
+      grid-row: 1;
+      aspect-ratio: auto;
+      min-height: 320px;
+    }
+    .profintro__side {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .profintro--nophoto {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .profintro__id {
+      padding: var(--space-6);
+    }
   }
 
   /* What a pasted product link gave us, under the row it filled in. Quiet by
@@ -1155,14 +994,14 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    color: var(--dim);
+    color: var(--ink-3);
   }
   .modrow__thumb {
     width: 28px;
     height: 28px; /* size */
     object-fit: cover;
-    border-radius: var(--r-ctl);
-    background: var(--img-fallback);
+    border-radius: var(--r-field);
+    background: var(--canvas-3);
   }
 
   /* A part that came off. The record stays on the sheet — dimmed, not hidden,
@@ -1171,11 +1010,11 @@
   .modrow--off {
     padding: 12px 0;
     border-top: 1px solid var(--rule-soft);
-    color: var(--dim);
+    color: var(--ink-3);
   }
   .modrow--off .modrow__n {
     display: inline;
-    color: var(--dim);
+    color: var(--ink-3);
   }
 
   /* Matches Tailwind's `sm` boundary exactly (`sm:` is min-width 640px), so
@@ -1187,7 +1026,7 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 4px;
       padding: 16px 0;
-      border-top: 1px solid var(--rule-mid);
+      border-top: 1px solid var(--hair);
     }
     .modrow:first-child {
       border-top: 0;
@@ -1205,10 +1044,10 @@
     .modrow__n {
       display: block;
       flex: none;
-      font-family: var(--mono);
-      font-size: 12px;
+      font-family: var(--font-sans);
+      font-size: var(--text-label);
       letter-spacing: 0.1em;
-      color: var(--dim);
+      color: var(--ink-3);
       font-variant-numeric: tabular-nums;
     }
     .modrow__head .ctl {
@@ -1231,14 +1070,12 @@
       margin: 8px 0 0;
       overflow: visible;
       clip-path: none;
-      /* The `.microlabel` voice one step down: it captions a field, not a
-         section, so it must not compete with the record heading above it. */
-      font-family: var(--mono);
-      font-size: 11px;
+      /* The `.microlabel` voice: it captions a field, not a section, so it
+         must not compete with the record heading above it. */
+      font-family: var(--font-sans);
+      font-size: var(--text-label);
       font-weight: 500;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--dim);
+      color: var(--ink-3);
     }
     /* `.ctl` caps itself at 320px for the desktop sheet. In a stacked record
        that cap lands mid-column on a large phone — four fields stopping at
@@ -1259,7 +1096,6 @@
     /* The disposal actions get real targets once they are the only things on
        their line — on the desktop row they are inline text among controls. */
     .modrow__foot > *,
-    .modrow__foot .relbtn,
     .modrow__rm {
       min-height: var(--touch);
       display: inline-flex;
@@ -1270,10 +1106,7 @@
     }
     .modrow__rmtext {
       display: inline;
-      font-family: var(--mono);
-      font-size: 12px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
+      font-size: var(--text-small);
     }
     .modrow--cols {
       display: none;
@@ -1302,7 +1135,7 @@
     }
     .modrow__sumname {
       font-weight: 600;
-      font-size: 15px;
+      font-size: var(--text-body-15);
       line-height: 1.3;
       white-space: nowrap;
       overflow: hidden;
@@ -1310,16 +1143,13 @@
       color: var(--ink);
     }
     .modrow__sumgroup {
-      font-family: var(--mono);
-      font-size: 11px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--dim);
+      font-size: var(--text-small);
+      color: var(--ink-3);
     }
     .modrow__sumgo {
       flex: none;
-      font-size: 20px;
-      color: var(--dim);
+      font-size: var(--text-section);
+      color: var(--ink-3);
     }
   }
 
@@ -1343,39 +1173,35 @@
     display: none;
   }
   .ordersum__total {
-    /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
-    font-size: 20px;
+    font-size: var(--text-section);
     font-weight: 600;
     line-height: 1.2;
     display: block;
     margin-top: 2px;
   }
+  /* "View order details" at the top right, level with "You pay", drawn as
+     the ordinary text link (TextLink's underline) in sentence case. It is
+     the summary's own words, not a link, so the look is written here. */
   .ordersum__meta {
     flex: none;
+    align-self: flex-start;
     text-align: right;
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
   }
-  /* The disclosure's own affordance, in the jumplink voice the sheet already
-     uses for "there is more this way". */
   .ordersum__toggle {
-    display: block;
-    margin-top: 4px;
+    font-family: var(--font-sans);
+    font-weight: 500;
     color: var(--ink);
-    border-bottom: 1px solid var(--dimline);
-    padding-bottom: 1px;
+    text-decoration: underline;
+    text-decoration-color: var(--hair-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
   }
-  .ordersum__toggle::after {
-    content: " ▾";
-    opacity: 0.5;
-  }
-  .ordersum[open] .ordersum__toggle::after {
-    content: " ▴";
+  /* Unfold (DESIGN.md, Movement): a Disclosure's contents come down from
+     under its words as it opens. */
+  .unfolds[open] > :not(summary) {
+    animation: unfold-down var(--t-unfold) var(--ease-settle);
   }
   /* The label has to be true in both states, so the disclosure carries both
      and shows the one that applies — "View order details" still reading as
@@ -1429,156 +1255,205 @@
     }
     .saverow .btn {
       width: 100%;
-      min-height: var(--touch);
     }
   }
 
-  /* sticky save bar */
-  .savebar {
+  /* ActionFooter floating: a white bar that floats at the foot of the
+     screen while its form is on screen. The state of the work on the left
+     (a bold line, a small one under it), the actions on the right. On a
+     phone the small line goes and the buttons keep their size; at 350px
+     and narrower the words go too and the buttons share the width. On a
+     short screen it scrolls with the page, so it never covers a field. */
+  .saverow--float {
     position: sticky;
-    bottom: 14px;
-    z-index: 50;
-    display: flex;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    min-width: 0;
+    flex-wrap: nowrap;
     justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    background: var(--tile);
-    border-radius: var(--r);
-    padding: 12px 20px;
-    box-shadow: 0 1px 0 var(--dimline);
-    margin-bottom: clamp(48px, 7vw, 80px);
+    gap: 16px;
+    margin-top: 0;
+    padding: 8px 8px 8px 24px;
+    border-radius: var(--radius-pill);
+    background: var(--raised);
+    box-shadow: var(--shadow-float);
   }
-
-  /* ink-inverted stat band */
-  .band {
-    background: var(--ink);
-    color: var(--on-ink);
-    border-radius: var(--r);
-    padding: clamp(24px, 4vw, 40px);
-  }
-  .band .microlabel {
-    color: var(--on-ink);
-    opacity: 0.65;
-  }
-  .band__stats {
+  .saverow__main {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-    margin-top: 16px;
+    gap: 2px;
+    min-width: 0;
   }
-  .band__stats .num-giant {
-    color: var(--on-ink);
+  .saverow__say {
+    font-weight: 600;
+    letter-spacing: -0.012em;
   }
-  .band .bandrule {
-    height: 1px;
-    background: color-mix(in srgb, var(--on-ink) 30%, transparent);
-    margin: 8px 0;
+  .saverow__line {
+    font-size: var(--text-small);
+    color: var(--ink-2);
   }
-
-  /* Signed-out marketplace: one dim line saying shopping needs no account. */
-  .marketplace-head__visitor {
-    margin-top: 8px;
-    font-size: 14px;
-    color: var(--dim);
+  .saverow__acts {
+    display: flex;
+    flex: none;
+    gap: 8px;
   }
-  .marketplace-head__visitor .jumplink {
-    font-size: 11px;
+  .saverow__acts .btn {
+    min-height: 48px;
+    padding-inline: 24px;
+  }
+  @media (max-width: 900px) {
+    .saverow--float {
+      gap: 12px;
+      padding: 8px 8px 8px 20px;
+    }
+    .saverow--float .saverow__line {
+      display: none;
+    }
+    .saverow--float .saverow__say {
+      font-size: var(--text-small);
+      line-height: 1.15;
+    }
+    .saverow__acts .btn {
+      padding-inline: 16px;
+    }
+  }
+  /* The plain row stacks under 520px; the floating bar stays a bar. */
+  @media (max-width: 520px) {
+    .saverow--float {
+      flex-direction: row;
+      align-items: center;
+    }
+    .saverow--float .btn {
+      width: auto;
+    }
+  }
+  @media (max-width: 350px) {
+    .saverow--float {
+      padding-left: 8px;
+    }
+    .saverow--float .saverow__main {
+      display: none;
+    }
+    .saverow--float .saverow__acts {
+      flex: 1;
+    }
+    .saverow--float .saverow__acts .btn {
+      flex: 1;
+    }
+  }
+  @media (max-height: 560px) {
+    .saverow--float {
+      position: static;
+    }
+  }
+  /* A sentence about the save (it failed, it went through) gets a row of its
+     own above the buttons on a phone, never a narrow column beside them; the
+     bar's corners ease to fit two rows. */
+  @media (max-width: 520px) {
+    .saverow--said {
+      flex-wrap: wrap;
+      padding: 16px 8px 8px 20px;
+      border-radius: var(--r-block);
+    }
+    .saverow--said .saverow__main {
+      display: grid;
+      flex: 1 1 100%;
+    }
+    .saverow--said .saverow__acts {
+      margin-left: auto;
+    }
   }
 
   /* public monogram plate */
+  /* A person is round: their photo, or their initials in ink on the quiet
+     grey (black would say "chosen", and a wall of sellers without photos
+     would be a wall of black discs). */
   .monogram {
     width: 64px;
     height: 64px;
-    border-radius: var(--r-ctl);
+    border-radius: 50%;
+    overflow: hidden;
     flex: none;
     display: grid;
     place-items: center;
-    background: var(--ink);
-    color: var(--on-ink);
-    font-family: var(--mono);
-    font-size: 20px;
-    font-weight: 500;
-    letter-spacing: 0.04em;
+    background: var(--canvas-2);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-section);
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  /* Inside a block, white or grey, the quiet grey would vanish (in dark the
+     white block is nearly --canvas-2): a step darker there. The menu's own
+     row turns --canvas-2 under the pointer, so its face is a step darker too. */
+  :is(.tile, .partcard, .order, .undrawn, .alert, .rail__me, .navdrawer__me) .monogram {
+    background: var(--canvas-3);
   }
   .monogram--sm {
     width: 40px;
     height: 40px;
-    border-radius: var(--r-ctl);
-    font-size: 16px;
+    font-size: var(--text-body);
+  }
+  /* The side menu's own face. */
+  .monogram--s {
+    width: 32px;
+    height: 32px;
+    font-size: var(--text-small);
+  }
+  /* The phone menu's face, at its top. */
+  .monogram--ml {
+    width: 56px;
+    height: 56px;
+    font-size: var(--text-section);
   }
   /* Named avatar scale: sm 40 · md 48 · lg 64 (base) · xl 88. The md and xl
      sizes previously lived as ad-hoc Tailwind utilities on call sites. */
   .monogram--md {
     width: 48px;
     height: 48px;
-    border-radius: var(--r-ctl);
-    font-size: 16px;
+    font-size: var(--text-body);
   }
   .monogram--xl {
     width: 88px;
     height: 88px;
-    border-radius: var(--r-ctl);
-    font-size: 24px;
+    font-size: var(--text-title);
   }
-  /* Glyph-scale plate for card footers — below the avatar scale proper, so
-     the radius steps down to the chip radius with the size. */
+  /* Glyph-scale face for card footers, below the avatar scale proper. */
   .monogram--xs {
-    width: 22px;
-    height: 22px; /* size */
-    border-radius: var(--r-chip);
-    font-size: 10px;
+    width: 24px;
+    height: 24px;
+    font-size: var(--text-label-10);
     letter-spacing: 0;
   }
 
-  /* review entries — ruled, not boxed */
-  .review {
-    padding: 16px 0;
-    border-top: 1px solid var(--rule-soft);
-  }
-  .review:first-of-type {
-    border-top: 0;
-  }
-  .review__head {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    flex-wrap: wrap;
-  }
+  /* RatingStars: a member's stars, in the live colour. */
   .review__stars {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--live);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    color: var(--ink);
     margin-left: auto;
   }
 
   /* interactive star rating — a radiogroup of buttons, not a select */
   .star-pick {
-    font-size: 24px;
+    font-size: var(--text-title);
     line-height: 1;
     color: var(--dimline);
     background: none;
     border: 0;
     padding: 2px;
     cursor: pointer;
-    transition: color var(--t-fast) ease, transform var(--t-fast) ease;
+    transition: color var(--t-fade-out) ease, transform var(--t-fade-out) ease;
   }
   .star-pick:hover {
-    color: var(--live);
+    color: var(--ink);
     transform: scale(1.08);
   }
   .star-pick[data-on="true"] {
-    color: var(--live);
+    color: var(--ink);
   }
   .star-pick:focus-visible {
-    outline: 2px solid var(--live);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
-  }
-  .review p {
-    font-size: 16px;
-    line-height: 1.6;
-    margin-top: 8px;
-    max-width: 72ch;
   }
 
   /* ---------- agent block — "Let DRVN handle offers" (A3a) ----------
@@ -1588,14 +1463,274 @@
      hairline. Tokens only; the plate is the tile's second surface. */
   .agentblock {
     display: grid;
+    /* One column that never grows past the block: nothing in it (a pair
+       of fields, a long hint) can widen the form on a phone. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     padding: 16px;
-    background: var(--tile-2);
-    border: 1px solid var(--rule-mid);
-    border-radius: var(--r-ctl);
+    background: var(--canvas-2);
+    border: 1px solid var(--hair);
+    border-radius: var(--r-field);
   }
   .agentblock__ack {
     padding-top: 12px;
     border-top: 1px solid var(--rule-soft);
+  }
+
+  /* ---------- SwitchRow — a setting that is on or off (7.2) ----------
+     The row is the label: name and a grey line on the left, the switch on
+     the right. The track is grey when off and black when on (the black is
+     the reader's own choice, as a chosen tab is); the knob slides on the
+     shared spring. 48 by 32, with the row's 48px floor as its touch target. */
+  .switchrow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 16px;
+    min-height: 48px;
+    padding: 12px 0;
+    box-shadow: inset 0 -1px 0 var(--hair);
+  }
+  /* A rule between rows, none under the last. */
+  .switchrow:last-child {
+    box-shadow: none;
+  }
+  .switchrow__label {
+    display: grid;
+    gap: 2px;
+    cursor: pointer;
+  }
+  .switchrow__name {
+    font-size: var(--text-body);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .switchrow__error {
+    grid-column: 1 / -1;
+  }
+  /* Beside other controls on a row: the switch, then its short name. */
+  .switchrow--inline {
+    display: inline-flex;
+    gap: 12px;
+    min-height: var(--touch);
+    padding: 0;
+    box-shadow: none;
+  }
+  .switchrow--inline input.switch {
+    order: -1;
+  }
+  .switchrow--inline .switchrow__name {
+    font-size: var(--text-small);
+  }
+  input.switch {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 48px;
+    height: 32px;
+    margin: 0;
+    border-radius: var(--r-pill);
+    background: var(--canvas-3);
+    cursor: pointer;
+    transition: background var(--t-fade-out) var(--ease-fade);
+  }
+  input.switch::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--raised);
+    /* Give (DESIGN.md): the knob is small and touched, so it springs. */
+    transition: transform var(--t-grow) var(--ease-spring);
+  }
+  input.switch:checked {
+    background: var(--ink);
+  }
+  input.switch:checked::after {
+    transform: translateX(16px);
+  }
+  input.switch:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  input.switch:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* ChoiceGroup: one choice from a handful, as a form's field. Real radios
+     in FilterGroup's pills (`.fbtn`), the chosen one black, the black piece
+     sliding to it. Each radio covers its whole pill, unseen, and the pill
+     draws the radio's focus ring. A fieldset keeps to its column (its
+     default width is its widest content). On the form's white sections the
+     tiles and rows are grey, as they are in a sheet. */
+  .choicegroup {
+    min-width: 0;
+  }
+  .choicegroup > legend {
+    margin-bottom: 8px;
+  }
+  .choicegroup__row {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    /* The row clips what it draws, 8px out (room for a focus ring): the
+       chosen piece sliding across a row that just narrowed left the page
+       wider than the screen. The padding and margin cancel, so nothing
+       moves. */
+    overflow: clip;
+    padding: 8px;
+    margin: -8px;
+  }
+  /* ChoiceGroup `segmented`: one grey pill as wide as its words, its
+     halves equal, the black piece under the chosen one (FilterGroup's
+     segmented pair, as a form's field). */
+  .choicegroup__row--seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+    gap: 2px;
+    margin: 0;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+  }
+  .choicegroup__row--seg > .fbtn {
+    min-width: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+  }
+  .choicegroup__row--seg > .fbtn:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+  .choicegroup__row--seg > .fbtn.is-on {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .choicegroup__row--seg.has-piece > .fbtn.is-on {
+    background: transparent;
+  }
+  /* The sell form's categories: two across on a phone, three from 901px;
+     each tile's shape (32px) at its top-left and the name at its foot, in the
+     body's size. */
+  .choicegroup__row--tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .choicegroup .fbtn--tile {
+    align-items: flex-start;
+    justify-content: space-between;
+    min-height: 96px;
+    padding: var(--space-4);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    text-align: left;
+  }
+  @media (min-width: 901px) {
+    .choicegroup__row--tiles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .choicegroup .fbtn--tile {
+      min-height: 104px;
+    }
+  }
+  .choicegroup__row--rows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .choice {
+    cursor: pointer;
+  }
+  .choice__input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: inherit;
+    opacity: 0;
+    appearance: none;
+    cursor: inherit;
+  }
+  .choice:has(> .choice__input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .choicegroup .fbtn--tile:not(.is-on),
+  .choice--row:not(.is-on) {
+    background: var(--canvas-2);
+  }
+  .choicegroup .fbtn--tile:not(.is-on):hover,
+  .choice--row:not(.is-on):hover {
+    background: var(--canvas-3);
+  }
+  /* A car: its photo beside its full name, which wraps. */
+  .choice--row {
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 8px 16px 8px 8px;
+    border-radius: var(--radius-field);
+    text-align: left;
+  }
+  /* A row with no photo (no car behind it, a grade) starts its words at the
+     field's own text start. */
+  .choice--row:not(:has(> .choice__photo)) {
+    padding: 12px 16px;
+  }
+  .choice__photo {
+    flex: none;
+    width: 60px; /* size */
+    height: 44px; /* size */
+    border-radius: var(--radius-field);
+    overflow: hidden;
+    background: var(--canvas-3);
+  }
+  .choice__label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* A grade: its name in weight, what it means under it, seen before a
+     choice is made. */
+  .choice__name,
+  .choice__meaning {
+    display: block;
+  }
+  .choice__meaning {
+    margin-top: 4px;
+    font-size: var(--text-small);
+    font-weight: var(--text-small--font-weight);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-2);
+  }
+  .choice--row.is-on .choice__meaning {
+    color: inherit;
+  }
+  /* Until the form is ready (its fieldset is disabled while it hydrates),
+     the choices read as waiting, not as chosen and dead. A chosen one keeps
+     its light words: grey on its black was 3.3:1, and it showed whenever the
+     black arrived before the form was ready (an imported draft's choices). */
+  .choice:has(> .choice__input:disabled) {
+    cursor: default;
+  }
+  .choice:not(.is-on):has(> .choice__input:disabled) {
+    color: var(--ink-3);
+  }
+  .choicegroup__more {
+    margin-top: 8px;
+  }
+  .choicegroup__more > .choicegroup__row {
+    margin-top: 0; /* 8px from the row above, with the row's own -8px */
   }
 }

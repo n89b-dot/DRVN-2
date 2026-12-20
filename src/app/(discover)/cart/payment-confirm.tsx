@@ -8,8 +8,9 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { saveCardOnIntent } from "@/features/commerce/payment-methods";
 
 import { afterConfirmError, completeUrl } from "./payment-outcome";
+import { Button, FieldError, FieldHint, PlainInput, SectionLabel } from "@/components/ui";
 
-/** Livesheet tokens → Stripe appearance. Reads the computed CSS custom
+/** Our tokens → Stripe appearance. Reads the computed CSS custom
  *  properties so the iframe follows any palette retune; hexes are only the
  *  SSR-safe fallbacks. */
 function appearanceFromTokens(night: boolean) {
@@ -17,30 +18,33 @@ function appearanceFromTokens(night: boolean) {
     typeof document !== "undefined"
       ? getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
       : fallback;
-  const live = token("--live", night ? "#ff4530" : "#c02c14");
-  const dim = token("--dim", night ? "#8a909b" : "#565963");
+  const ink = token("--ink", night ? "#f3f3f1" : "#0b0b0b");
+  const dim = token("--ink-3", night ? "#949491" : "#636361");
   return {
     theme: (night ? "night" : "stripe") as "night" | "stripe",
     variables: {
-      colorPrimary: live,
-      colorBackground: token("--paper-deep", night ? "#0c0e11" : "#e5e2d8"),
-      colorText: token("--ink", night ? "#eceef2" : "#20232a"),
+      colorPrimary: ink,
+      colorBackground: token("--canvas-2", night ? "#191919" : "#e0e0dd"),
+      colorText: ink,
       colorTextSecondary: dim,
-      colorDanger: live,
-      borderRadius: "10px",
+      colorDanger: token("--danger", night ? "#ff7a6e" : "#b02318"),
+      borderRadius: "12px",
       fontSizeBase: "16px",
     },
     rules: {
       ".Input": { border: "1px solid transparent", boxShadow: "none" },
       ".Input:focus": {
         border: "1px solid transparent",
-        boxShadow: `0 0 0 2px ${live}`,
+        boxShadow: `0 0 0 2px ${ink}`,
       },
+      // As our own field labels (`.field__label`): 14px, semibold, ink, in
+      // sentence case with no extra spacing (DESIGN.md: nothing in capitals).
       ".Label": {
-        fontSize: "12px",
-        textTransform: "uppercase",
-        letterSpacing: "0.14em",
-        color: dim,
+        fontSize: "14px",
+        fontWeight: "600",
+        textTransform: "none",
+        letterSpacing: "normal",
+        color: ink,
       },
     },
   };
@@ -178,31 +182,26 @@ function ConfirmInner({
 
   return (
     <form onSubmit={confirm} className="mt-4 grid gap-4">
-      <span className="microlabel microlabel--ink">Payment</span>
+      <SectionLabel variant="heading">Payment</SectionLabel>
       <PaymentElement />
       {canSaveCard && (
-        <label className="flex items-center gap-2 text-micro">
-          <input
-            type="checkbox"
-            checked={saveCard}
-            onChange={(event) => setSaveCard(event.target.checked)}
-            className="sq"
-          />
+        <label className="flex items-center gap-2 text-label">
+          <PlainInput type="checkbox" checked={saveCard} onChange={(event) => setSaveCard(event.target.checked)} />
           Save this card for next time
         </label>
       )}
       {error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {error}
-        </p>
+        </FieldError>
       )}
-      <button type="submit" disabled={submitting || !stripe} className="btn btn--live w-full">
+      <Button variant="live" type="submit" disabled={submitting || !stripe} className="w-full">
         {submitting ? "Confirming…" : `Pay ${total}`}
-      </button>
-      <p className="field__hint">
+      </Button>
+      <FieldHint>
         The parts are held for you while you pay. Card details go straight to Stripe — DRVN never
         sees them.
-      </p>
+      </FieldHint>
     </form>
   );
 }

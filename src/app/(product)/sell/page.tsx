@@ -4,7 +4,7 @@ import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Alert, Foot, PageHead } from "@/components/ui";
+import { Block, Button, Foot, PageFrame, PageHead, PageSub, Statement, TextField, TextLink } from "@/components/ui";
 import { capture } from "@/lib/analytics";
 import { sourceLabelFor } from "@/lib/listing-import/engine";
 import {
@@ -21,8 +21,8 @@ import {
 import { integratedShippingEnabled } from "@/lib/shipping/provider";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
-import { getVehicleMakes } from "@/lib/vehicles/vpic";
 
+import { KeptSellForm } from "./kept-sell-form";
 import { SellForm, type SellFormInitialValues } from "./sell-form";
 import { reportError } from "@/lib/monitoring";
 import { orderCars } from "@/lib/cars/order";
@@ -30,6 +30,7 @@ import type { TurnCard } from "@/lib/ai/run";
 import { publishChatPhotos } from "@/lib/agent/chat-photos";
 import { isOwnedStorageUrl } from "@/lib/media-url";
 import { signedPhotoUrls } from "@/lib/supabase/photo-signing";
+import { carTitle } from "@/lib/vehicles/label";
 
 /** AG-7: why "Let DRVN handle offers" can't be turned on, when it can't. */
 async function sellerAgentRefusal(userId: string): Promise<string | null> {
@@ -96,12 +97,7 @@ function importInitialValues(row: {
     location: extraction.location,
     compatibilityNotes: extraction.compatibilityNotes,
     images,
-    fitment: (extraction.resolvedFitments ?? []).map((f) => ({
-      make: f.make,
-      model: f.model,
-      year_start: f.year_start,
-      year_end: f.year_end,
-    })),
+    fitment: extraction.resolvedFitments ?? [],
     importReview: {
       id: row.id,
       sourceLabel: sourceLabelFor({
@@ -133,7 +129,6 @@ export default async function SellPage({
   // review and the pre-fill mod line used to load in up to six steps.
   const [
     { data: cars, error },
-    makes,
     canPublish,
     fulfillment,
     { data: sellerProfile },
@@ -143,9 +138,8 @@ export default async function SellPage({
   ] = await Promise.all([
     supabase
       .from("cars")
-      .select("id, name, make, model, year, created_at")
+      .select("id, owner_id, make, model, year, catalog_make_id, catalog_model_id, created_at, cover_image_url, cover_focal_x, cover_focal_y")
       .eq("owner_id", user.id),
-    getVehicleMakes(createAdminClient()),
     // Fail open for the UI gate only: a payments misconfig must not 500 the
     // sell page (resolvePaymentsMode throws by design). The server action
     // re-checks on publish either way.
@@ -267,6 +261,8 @@ export default async function SellPage({
           model: sourceCar.model,
           year_start: sourceCar.year ?? null,
           year_end: sourceCar.year ?? null,
+          catalog_make_id: sourceCar.catalog_make_id,
+          catalog_model_id: sourceCar.catalog_model_id,
         },
       ];
     }
@@ -310,71 +306,107 @@ export default async function SellPage({
   }
 
   const isImportReview = initialValues?.origin === "import";
+  // 6.3e: unfinished work is kept in the browser, except on an import's
+  // review (the import keeps itself for 48 hours). The seed names where the
+  // page began, so a page begun from a part or a car picks up only its own.
+  const keptSeed = initialValues?.modItemId
+    ? `mod:${initialValues.modItemId}`
+    : fromAgent
+      ? `agent:${agentParam}`
+      : initialValues?.carId
+        ? `car:${initialValues.carId}`
+        : "";
+  const formProps = {
+    agentBeta: await agentStepOpen("seller"),
+    agentRefusal: await sellerAgentRefusal(user.id),
+    defaultOfferFloorPct: offerFloorPct ?? null,
+    cars: orderedCars,
+    userId: user.id,
+    initialValues,
+    canPublish,
+    drvnShipping,
+  };
 
   return (
-    <div className="mx-auto w-full max-w-[860px] px-5 pb-10">
+    <PageFrame className="pb-6">
       <PageHead
-        className="pagehead--task"
+        task
         eyebrow={
           isImportReview
             ? `Imported from ${initialValues?.importReview?.sourceLabel} — not public yet`
             : initialValues?.modItemId
-              ? `Listing a part off your ${sourceCar?.name}`
+              ? `Listing a part off your ${carTitle(sourceCar) || "car"}`
               : fromAgent
                 ? "From your photos — add the price and condition; nothing is public until you publish"
                 : "New listing — draft, not public yet"
         }
-        title={
-          isImportReview ? (
-            <>
-              Check your <span className="live-word">listing.</span>
-            </>
-          ) : (
-            <>
-              List a <span className="live-word">part.</span>
-            </>
-          )
-        }
-        sub={
-          isImportReview
-            ? "We organized your existing post into a DRVN listing. Look it over — you publish, we never do."
-            : "Link it to a car in your garage and buyers see the build it came off."
-        }
-      />
+      >
+        <Statement>
+          {isImportReview ? "Check" : "List"} <strong>{isImportReview ? "your listing." : "a part."}</strong>
+        </Statement>
+        <PageSub>
+          {isImportReview
+            ? "We turned the listing you brought into a DRVN draft. Look it over — you publish, we never do."
+            : "Link it to a car in your garage and buyers see the build it came off."}
+        </PageSub>
+      </PageHead>
 
-      {/* An alternative start, not body copy: it sat in the head as a second
-          paragraph before a single field. */}
-      {!isImportReview && (
-        <Alert ico="↗" title="Already posted it somewhere else?" className="mb-6">
-          Paste the link or the post and we&apos;ll do the formatting.{" "}
-          <Link href="/sell/import" className="jumplink">
-            Import an existing listing →
-          </Link>
-        </Alert>
+      {/* The two ways in, on a plain new listing only: bring a post from
+          somewhere else, or fill the form in. A listing begun from the
+          garage, an import or the agent has already chosen. */}
+      {!initialValues && (
+        <div className="mb-3 grid gap-2 min-[701px]:grid-cols-[1.35fr_1fr] min-[901px]:gap-3">
+          <Block as="form" action="/sell/import" method="get" className="grid content-start gap-3">
+            <div className="grid gap-1">
+              <h2 className="text-section font-semibold tracking-tight">Already listed it somewhere else?</h2>
+              <p className="text-small text-ink-2">Paste the link and DRVN builds the draft for you to check.</p>
+            </div>
+            <div className="flex items-end gap-2">
+              <TextField
+                id="sell-import-url"
+                name="url"
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                label="Link to the listing"
+                placeholder="https://…"
+                fieldClassName="!mb-0 min-w-0 flex-1"
+                className="max-w-none"
+              />
+              <Button type="submit">Import</Button>
+            </div>
+            <TextLink href="/sell/import?paste=1" tone="quiet" press className="justify-self-start">
+              Paste your listing&apos;s text instead
+            </TextLink>
+          </Block>
+          {/* The other way in is one grey block you press: on a phone a
+              single row, its name and "Fill in the form →". */}
+          <Block
+            quiet
+            href="#sell-sec-photos"
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 min-[701px]:grid min-[701px]:content-between min-[701px]:gap-3"
+          >
+            <span className="grid gap-1">
+              <span className="text-section font-semibold tracking-tight">Start from scratch</span>
+              <span className="text-small text-ink-2 max-[700px]:hidden">Photos first, then the part, the car it came off and the price.</span>
+            </span>
+            <span className="text-body font-semibold">Fill in the form →</span>
+          </Block>
+        </div>
       )}
 
-      <SellForm
-        agentBeta={await agentStepOpen("seller")}
-        agentRefusal={await sellerAgentRefusal(user.id)}
-        defaultOfferFloorPct={offerFloorPct ?? null}
-        cars={orderedCars}
-        makes={makes.map((m) => m.name)}
-        userId={user.id}
-        initialValues={initialValues}
-        canPublish={canPublish}
-        drvnShipping={drvnShipping}
-      />
+      {isImportReview ? <SellForm {...formProps} /> : <KeptSellForm seed={keptSeed} {...formProps} />}
 
-      <div className="mt-8">
-        <Link href="/listings" className="jumplink inline-flex">
+      <div className="mt-6">
+        <TextLink href="/listings" className="inline-flex">
           Manage all your listings
-        </Link>
+        </TextLink>
       </div>
 
       <Foot
         left="DRVN — drafts stay private until you publish"
         right={<Link href="/marketplace">← Back to the marketplace</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }

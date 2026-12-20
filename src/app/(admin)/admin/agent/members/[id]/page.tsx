@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ObjectRow, PageHead, TileHead } from "@/components/ui";
+import { Block, Deck, ObjectRow, PageHead, PageSub, RowList, RowMeta, Statement, TextLink, TileHead } from "@/components/ui";
+import { dayTimeSaid } from "@/lib/format";
 import { writeAudit } from "@/lib/admin/audit";
 import { adminReadClient, requireAdminRead } from "@/lib/admin/guard";
 
@@ -10,8 +10,13 @@ import { approvalTitle, eventLine, limitsLine } from "./view";
 
 export const dynamic = "force-dynamic";
 
-const when = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
+const when = (iso: string | null) => (iso ? dayTimeSaid(iso) : "—");
+
+/** A stored state as words ("kept_separate" → "Kept separate"). */
+const said = (word: string | null) => {
+  const text = (word ?? "").replaceAll("_", " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
 
 /**
  * One member's agent, for support and disputes (plan: "admin controls" 3):
@@ -57,66 +62,86 @@ export default async function AdminAgentMember({ params }: { params: Promise<{ i
 
   return (
     <>
-      <PageHead
-        eyebrow={<Link href="/admin/agent" className="jumplink">Agent</Link>}
-        title={profile.display_name ?? `@${profile.username ?? "member"}`}
-        sub={`Their agent, read-only. Pause it from the agent page's targeted switches (one member's agent).${showLimits ? " Viewing their amounts is recorded in the audit log." : ""}`}
-      />
+      <PageHead eyebrow={<TextLink href="/admin/agent">Agent</TextLink>}>
+        <Statement size="s">
+          <strong>{profile.display_name ?? `@${profile.username ?? "member"}`}&apos;s agent,</strong> read-only.
+        </Statement>
+        <PageSub keep>
+          Pause it from the agent page&apos;s targeted switches (one member&apos;s agent).
+          {showLimits ? " Viewing their amounts is recorded in the audit log." : ""}
+        </PageSub>
+      </PageHead>
 
-      <section className="tile mb-8" aria-label="Limits">
-        <TileHead label="Limits (mandates)" end={<span className="chip">{mandates.data?.length ?? 0}</span>} />
-        <div className="rowlist">
+      <Block as="section" aria-label="Limits" className="mb-8">
+        <TileHead label="Limits (mandates)" />
+        <RowList>
           {(mandates.data ?? []).map((m) => (
             <ObjectRow
               key={m.id}
               href={`/listings/${m.listing_id}`}
               title={`${m.scope === "seller" ? "Selling" : "Buying"} · ${titleOf.get(m.listing_id) ?? m.listing_id}`}
-              meta={`${m.status} · version ${m.version} · ${limitsLine(m, showLimits)} · since ${when(m.created_at)}${m.ended_at ? ` · ended ${when(m.ended_at)}` : ""}`}
+              meta={`${said(m.status)} · version ${m.version} · ${limitsLine(m, showLimits)} · since ${when(m.created_at)}${m.ended_at ? ` · ended ${when(m.ended_at)}` : ""}`}
             />
           ))}
-          {!mandates.data?.length && <p className="order__meta">No agent limits set.</p>}
-        </div>
-      </section>
+          {mandates.error ? (
+            <RowMeta role="alert">Couldn&apos;t read their limits. Reload to try again.</RowMeta>
+          ) : (
+            !mandates.data?.length && <RowMeta>No agent limits set.</RowMeta>
+          )}
+        </RowList>
+      </Block>
 
-      <div className="deck deck--two mb-8">
-        <section className="tile" aria-label="Tasks">
-          <TileHead label="Tasks" end={<span className="chip">{tasks.data?.length ?? 0}</span>} />
-          <div className="rowlist">
+      <Deck layout="split" className="mb-8">
+        <Block as="section" aria-label="Tasks">
+          <TileHead label="Tasks" />
+          <RowList>
             {(tasks.data ?? []).map((t) => (
-              <ObjectRow key={t.id} title={t.objective} meta={`${t.scope} · ${t.status}${t.outcome ? ` · ${t.outcome}` : ""} · ${when(t.updated_at)}`} />
+              <ObjectRow key={t.id} title={t.objective} meta={`${said(t.scope)} · ${said(t.status)}${t.outcome ? ` · ${said(t.outcome)}` : ""} · ${when(t.updated_at)}`} />
             ))}
-            {!tasks.data?.length && <p className="order__meta">No tasks.</p>}
-          </div>
-        </section>
-        <section className="tile" aria-label="Approvals">
-          <TileHead label="Approvals" end={<span className="chip">{approvals.data?.length ?? 0}</span>} />
-          <div className="rowlist">
+            {tasks.error ? (
+            <RowMeta role="alert">Couldn&apos;t read their tasks. Reload to try again.</RowMeta>
+          ) : (
+            !tasks.data?.length && <RowMeta>No tasks.</RowMeta>
+          )}
+          </RowList>
+        </Block>
+        <Block as="section" aria-label="Approvals">
+          <TileHead label="Approvals" />
+          <RowList>
             {(approvals.data ?? []).map((a) => (
-              <ObjectRow key={a.id} title={approvalTitle(a, showLimits)} meta={`${a.status} · asked ${when(a.created_at)}${a.decided_at ? ` · answered ${when(a.decided_at)}` : ""}`} />
+              <ObjectRow key={a.id} title={approvalTitle(a, showLimits)} meta={`${said(a.status)} · asked ${when(a.created_at)}${a.decided_at ? ` · answered ${when(a.decided_at)}` : ""}`} />
             ))}
-            {!approvals.data?.length && <p className="order__meta">None asked.</p>}
-          </div>
-        </section>
-      </div>
+            {approvals.error ? (
+            <RowMeta role="alert">Couldn&apos;t read their approvals. Reload to try again.</RowMeta>
+          ) : (
+            !approvals.data?.length && <RowMeta>None asked.</RowMeta>
+          )}
+          </RowList>
+        </Block>
+      </Deck>
 
-      <section className="tile mb-8" aria-label="Record">
-        <TileHead label="What the agent did" end={<span className="chip">last {events.data?.length ?? 0}</span>} />
-        <div className="rowlist">
+      <Block as="section" aria-label="Record" className="mb-8">
+        <TileHead label="What the agent did" end={<RowMeta as="span">newest first</RowMeta>} />
+        <RowList>
           {(events.data ?? []).map((e) => (
             <ObjectRow key={e.id} title={eventLine(e, showLimits)} meta={`${e.initiated_by ?? ""}${e.mandate_version != null ? ` · mandate v${e.mandate_version}` : ""} · ${when(e.created_at)}`} />
           ))}
-          {!events.data?.length && <p className="order__meta">Nothing recorded.</p>}
-        </div>
-      </section>
+          {events.error ? (
+            <RowMeta role="alert">Couldn&apos;t read what the agent did. Reload to try again.</RowMeta>
+          ) : (
+            !events.data?.length && <RowMeta>Nothing recorded.</RowMeta>
+          )}
+        </RowList>
+      </Block>
 
-      <section className="tile" aria-label="Chat">
+      <Block as="section" aria-label="Chat">
         <TileHead label="Agent chat" />
-        <p className="order__meta mb-3">
+        <RowMeta className="mb-3">
           Closed by default (agent-data-rules.md). Open it only for an abuse report or a dispute this member is part of. The opening is audited
           before a line is shown.
-        </p>
+        </RowMeta>
         <AgentChatGate member={profile.id} />
-      </section>
+      </Block>
     </>
   );
 }

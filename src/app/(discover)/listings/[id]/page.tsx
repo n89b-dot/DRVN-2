@@ -4,59 +4,68 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense, cache } from "react";
 
-import { LiveDim, Rv } from "@/components/livesheet";
+import { FitLine, PartCard, PartGrid } from "@/components/commerce";
 import {
+  Avatar,
   Badge,
+  Block,
+  Breadcrumb,
   ButtonLink,
-  EmptyState,
+  CategoryShape,
+  Deck,
+  FactGrid,
   Foot,
-  Gallery,
-  ListingCard,
-  Media,
-  Mosaic,
-  ObjectRow,
+  Icon,
+  Note,
+  PageFrame,
+  Panel,
   ratingLine,
+  Readout,
+  SectionLabel,
+  Statement,
+  TextLink,
   TileHead,
   VehicleCard,
+  type Fact,
 } from "@/components/ui";
 import { DISPUTE_WINDOW_DAYS, SELLER_RESPONSE_DAYS } from "@/features/commerce/disputes";
 import { MarketplaceViewEvent } from "@/features/marketplace/view-events";
-import { SaveButton } from "@/features/social/buttons";
+import { carFocal } from "@/lib/cars/focal";
+import { reportError } from "@/lib/monitoring";
+
+import { ListingPhotos } from "./listing-photos";
+import { LikeButton, SaveButton } from "@/features/social/buttons";
+import { listingMarks } from "@/features/social/listing-marks";
 import { parseAuthIntent } from "@/lib/auth-intent";
-import { fetchGarageFitment, explainMatch } from "@/lib/marketplace/fitment";
+import { fetchGarageFitment, explainMatch, fitLine, shownForCar } from "@/lib/marketplace/fitment";
 import { checklistRows, gradeLabel, gradeMeaning } from "@/lib/marketplace/grading";
-import { fetchWatchCounts, hydrateListingCards } from "@/lib/marketplace/query";
+import { fetchWatchCounts, hydrateListingCards, withViewerMarks } from "@/lib/marketplace/query";
 import { conditionLabel, formatPrice, getCategory } from "@/lib/marketplace/taxonomy";
 import { paymentsAreLive } from "@/lib/payments/provider";
 import { getPublicPageClient as createClient, getViewer } from "@/lib/supabase/page-context";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { classifyArrival } from "@/lib/marketplace/arrival";
-import { listingHref, normalizeMarketplaceState, shoppingReturn } from "@/lib/marketplace/state";
+import { categoryHref, listingHref, normalizeMarketplaceState, shoppingReturn } from "@/lib/marketplace/state";
 import { listingShareDescription } from "@/lib/share-copy";
 import { resolveVehicleFilter } from "@/lib/vehicles/catalog";
 
 import { ReportButton } from "@/features/moderation/report-button";
 import { MessageSellerButton } from "@/features/commerce/message-seller";
 import { PurchaseActions } from "./purchase-actions";
+import { partBuyState } from "./buy-state";
+import { sellersNotTakingPayment } from "@/lib/payments/connect";
+import { loadOwnCheckoutHolds, type CheckoutHold } from "@/lib/checkout-data";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
 import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
 import { loadAgentMode } from "@/lib/agent/member-mode";
-import { agentModeAllowsChat, agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
+import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
+import { showAskAgent } from "@/lib/agent/show-ask";
 import { QASection, type QAItem } from "./qa-section";
-import { postHeadline } from "@/lib/activity/headline";
-import { postHref } from "@/lib/activity/href";
 import { profileHref } from "@/lib/profile-href";
+import { statusNow } from "@/lib/checkout-hold";
 
 /** What a listing that can't be bought says about itself — the same words
  *  the cart uses, never the raw status value. */
-const UNAVAILABLE_STATUS: Record<string, string> = {
-  sold: "Sold",
-  paused: "Paused by the seller",
-  archived: "No longer listed",
-  removed: "Taken down",
-  draft: "Not published yet",
-};
-
 /** The listing row and its photos, read once per request and shared by the
  *  metadata and the page (each used to fetch its own). React's cache is per
  *  render, never shared between users. */
@@ -75,7 +84,7 @@ const loadSourceCar = cache(async (carId: string) => {
   const supabase = await createClient();
   return supabase
     .from("cars")
-    .select("id, slug, name, make, model, year, is_public, cover_image_url")
+    .select("id, slug, make, model, year, is_public, cover_image_url, cover_focal_x, cover_focal_y")
     .eq("id", carId)
     .maybeSingle();
 });
@@ -149,42 +158,25 @@ export default async function ListingPage({
   const agentMode = user && (await agentTabOpen()) ? await loadAgentMode(user.id) : "act";
 
   // Round 1: everything that needs only the listing id or the viewer.
-  const [{ data: listing }, { data: images }, selectedVehicle, { data: taggedPostRows }] =
+  const [{ data: row, error: listingError }, { data: images, error: imagesError }, selectedVehicle] =
     await Promise.all([
       loadListing(id),
       loadListingImages(id),
       shoppingState.vehicle ? resolveVehicleFilter(shoppingState.vehicle) : Promise.resolve(null),
-      // W-4: updates that tagged this part, with their photos, in one read.
-      // Only ever posts on public builds — see the filter below. A LEFT join
-      // to cars: a post about this part may have no car at all (W-5), and an
-      // inner join dropped exactly those — the posts for which the part is
-      // the whole subject. Which posts may be seen is the post policy's
-      // business (a private build's posts never arrive here).
-      //
-      // Read from the tag rows (indexed by part), not from posts: asked the
-      // other way round, the database gathered every post's photos before
-      // it looked for this part's tags, and timed out at volume.
-      supabase
-        .from("activity_post_listings")
-        .select(
-          "activity_posts!inner(id, title, intro, body, car_id, published_at, cars(slug, name, is_public), activity_images(url, position))"
-        )
-        .eq("listing_id", id)
-        .not("activity_posts.published_at", "is", null)
-        .order("position", { referencedTable: "activity_posts.activity_images" })
-        .limit(50)
-        .then(({ data, error }) => ({
-          error,
-          data: data
-            ? data
-                .map((row) => row.activity_posts)
-                .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))
-                .slice(0, 6)
-            : null,
-        })),
     ]);
-  if (!listing) notFound();
-  const isOwn = user?.id === listing.seller_id;
+  // A read that failed is not a part that doesn't exist: it goes to the
+  // error page, which offers Retry, and only "no such part" is a 404.
+  if (listingError) throw new Error("The part couldn't be read.");
+  if (!row) notFound();
+  const isOwn = user?.id === row.seller_id;
+  // Walk-through issue 2: the viewer's own checkout may be what holds it.
+  const ownHolds = row.status === "reserved" && !isOwn ? await loadOwnCheckoutHolds(user?.id ?? null) : new Map<string, CheckoutHold>();
+  // Another checkout's hold past its time is over: the part is for sale, and
+  // the checkout or offer that follows gives it back first.
+  const listing = ownHolds.has(row.id) ? row : { ...row, status: statusNow(row) };
+  // Photos that didn't load are said, with Try again, never as a part with
+  // no photographs (round 9, finding 20).
+  if (imagesError) reportError("[listing] photos failed to load", { id, imagesError });
 
   // Round 2: everything that needs listing.seller_id / listing.source_car_id
   // (known the moment the listing row lands) or the viewer. No dependency on
@@ -194,26 +186,26 @@ export default async function ListingPage({
     { data: seller },
     { data: sourceCar },
     moreFromSellerCards,
-    { data: sourceModLine },
     watchCounts,
     { data: sellerRating },
     { data: fitments },
     { data: questions },
     { data: save },
+    { data: like },
     garageFitment,
     { data: soldCount },
     { count: openOfferCount },
     { data: publicOfferFloor },
   ] = await Promise.all([
     // The viewer's own live offer, so the page points at it instead of
-    // inviting a second one the server would refuse.
+    // inviting a second one the server would refuse. Live as the database
+    // decides it (review finding 16): one past its expiry is over, even
+    // before the sweep closes it.
     user && !isOwn
       ? supabase
-          .from("offers")
+          .rpc("live_listing_offers", { p_listing: listing.id })
           .select("id, amount_cents, counter_amount_cents")
-          .eq("listing_id", listing.id)
           .eq("buyer_id", user.id)
-          .in("status", ["open", "countered"])
           .limit(1)
           .maybeSingle()
       : Promise.resolve({ data: null }),
@@ -234,20 +226,8 @@ export default async function ListingPage({
       // they land overlaps the rest of this round instead of following it.
       // Same card shape as the search grid — the rails previously selected a
       // thinner row and rendered a visibly different card on the same page.
-      .then(({ data }) => hydrateListingCards(supabase, data ?? [])),
-    // Provenance: the build line this listing was released off, if any —
-    // names the line rather than just linking to the whole car sheet.
-    // Deliberately unfiltered by status: the part being sold here is usually
-    // one that came OFF the car, so filtering to installed would blank the
-    // provenance line on exactly the listings that have the best provenance.
-    listing.source_car_id
-      ? supabase
-          .from("mod_items")
-          .select("brand, product, raw_text")
-          .eq("linked_listing_id", id)
-          .eq("car_id", listing.source_car_id)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
+      .then(({ data }) => hydrateListingCards(supabase, data ?? []))
+      .then((cards) => withViewerMarks(supabase, user?.id, cards, "part page")),
     fetchWatchCounts(supabase, [id]),
     // Seller rating + Q&A
     // Every review, averaged by the database (N30: the rows stopped at 1,000).
@@ -271,6 +251,16 @@ export default async function ListingPage({
           .eq("target_id", id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    // The viewer's own like, so Like beside Save shows its state (M-12).
+    user && !isOwn
+      ? supabase
+          .from("likes")
+          .select("target_id")
+          .eq("user_id", user.id)
+          .eq("target_type", "listing")
+          .eq("target_id", id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
     // Fitment against the viewer's garage. Asked whenever someone is signed
     // in (rather than after the fitment rows arrive) so it rides this round.
     user
@@ -281,13 +271,10 @@ export default async function ListingPage({
     // "Mark sold" clicks, which anyone could make; profile_sales_count counts
     // paid orders, as the profile's trust line does.
     supabase.rpc("profile_sales_count", { p_profile: listing.seller_id }),
-    // The owner panel's one open question: offers waiting on them.
+    // The owner panel's one open question: offers waiting on them, by the
+    // same rule as the register's "Under offer" (review finding 16).
     isOwn
-      ? supabase
-          .from("offers")
-          .select("id", { count: "exact", head: true })
-          .eq("listing_id", id)
-          .in("status", ["open", "countered"])
+      ? supabase.rpc("live_listing_offers", { p_listing: id }, { count: "exact", head: true })
       : Promise.resolve({ count: 0 }),
     // The minimum shows only when the seller chose to show it (O-3,
     // migration 20261018100000); the amount otherwise stays private.
@@ -296,11 +283,6 @@ export default async function ListingPage({
       : Promise.resolve({ data: null }),
   ]);
 
-  const modLineName = sourceModLine
-    ? [sourceModLine.brand, sourceModLine.product].filter(Boolean).join(" ") ||
-      sourceModLine.raw_text ||
-      null
-    : null;
   // R2-09: a public count from listing_watch_counts. null = couldn't read it.
   const watchCount = watchCounts?.get(id) ?? null;
 
@@ -312,7 +294,7 @@ export default async function ListingPage({
   // Members only: the function counts one look per member per hour and is
   // closed to signed-out callers, so asking for a visitor is a wasted request.
   // OS-R-arrival: the counted look also records the surface it came from
-  // (a build, a profile, a post, the marketplace…), read from the Referer.
+  // (a build, a profile, the marketplace…), read from the Referer.
   const requestHeaders = await headers();
   const arrival = classifyArrival(requestHeaders.get("referer"), requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host"));
   if (user && user.id !== listing.seller_id) {
@@ -322,18 +304,28 @@ export default async function ListingPage({
   }
 
   const isSaved = Boolean(save);
+  const isLiked = Boolean(like);
+  // An archived or paused part, opened by someone who had a deal on it: no
+  // new Like or Save, which the database refuses; one already made can go.
+  const marks = listingMarks({ status: listing.status, liked: isLiked, saved: isSaved });
 
   const fitmentClaims = fitments ?? [];
   const selectedEvidence = selectedVehicle ? explainMatch({ make: selectedVehicle.make, model: selectedVehicle.model, year: shoppingState.vyear ? Number(shoppingState.vyear) : null }, fitmentClaims, sourceCar) : null;
   const garageEvidence = garageFitment.cars.map(car => ({ car, evidence: explainMatch(car, fitmentClaims, sourceCar) }));
-  const bestGarage = garageEvidence.find(entry => ["seller_stated", "source_model"].includes(entry.evidence.kind)) ?? garageEvidence.find(entry => entry.evidence.kind === "year_needed");
+  const bestGarage = garageEvidence.find(entry => shownForCar(entry.evidence)) ?? garageEvidence.find(entry => entry.evidence.kind === "year_needed");
   const evidence = selectedEvidence ?? bestGarage?.evidence ?? explainMatch(null, fitmentClaims, sourceCar);
+  // The bold line says fit in the card's words (FT-1), about the car it was
+  // worked out for. With no evidence there is no claim, only the advice.
+  const fitCar = selectedVehicle
+    ? { make: selectedVehicle.make, model: selectedVehicle.model, year: shoppingState.vyear ? Number(shoppingState.vyear) : null }
+    : bestGarage?.car ?? null;
+  const fit = fitCar && !isOwn ? fitLine({ kind: evidence.kind, car: fitCar }) : null;
 
   const checklist = checklistRows(listing.category, listing.subcategory, listing.condition_checklist);
-  const yearsLabel = (f: { year_start: number | null; year_end: number | null }) =>
-    f.year_start || f.year_end
-      ? ` ${f.year_start ?? "…"}–${f.year_end ?? "…"}`
-      : "";
+  // What the seller listed, as the fit block's large words: "BMW M4 2021–2024".
+  const fitmentWords = fitmentClaims.map((f) =>
+    [f.make, f.model, f.year_start || f.year_end ? `${f.year_start ?? "…"}–${f.year_end ?? "…"}` : null].filter(Boolean).join(" "),
+  );
 
   const qaName = (a: { display_name: string | null; username: string | null } | null) =>
     a?.display_name ?? (a?.username ? `@${a.username}` : "User");
@@ -348,12 +340,6 @@ export default async function ListingPage({
 
   const category = getCategory(listing.category);
   const sellerName = seller?.display_name ?? (seller?.username ? `@${seller.username}` : "Seller on DRVN");
-  const sellerInitials = (seller?.display_name ?? seller?.username ?? "?")
-    .split(" ")
-    .map((w: string) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
   const sold = Number(soldCount ?? 0);
   const sellerRecord = [
     avgRating ? ratingLine(avgRating, sellerRating?.review_count ?? 0) : null,
@@ -363,157 +349,206 @@ export default async function ListingPage({
     .join(" · ");
 
   const gallery = images ?? [];
-
-  const taggedPosts = taggedPostRows ?? [];
-  const postCover = new Map<string, string>();
-  for (const post of taggedPosts) {
-    const first = post.activity_images?.[0];
-    if (first) postCover.set(post.id, first.url);
-  }
-  const postsAboutPart = taggedPosts
-    // Belt and braces beside the policy: a car that is there but not public
-    // is never named or linked from a public part page.
-    .filter((post) => {
-      const car = post.cars as unknown as { is_public: boolean } | null;
-      return !post.car_id || Boolean(car?.is_public);
-    })
-    .map((post) => {
-    // A post that tags a part need not be about a car at all (W-5).
-    const car = post.cars as unknown as { slug: string; name: string } | null;
-    return {
-      id: post.id,
-      headline: postHeadline(post),
-      carName: car?.name ?? null,
-      href: postHref({ id: post.id, carSlug: car?.slug ?? null }),
-      cover: postCover.get(post.id) ?? null,
-    };
+  const isActive = listing.status === "active";
+  // Walk-through issues 1 and 2: whether this viewer can buy the part, and
+  // what to say when they can't (the seller can't be paid yet; their own
+  // checkout is holding it).
+  const unpaidSellers = isActive && !isOwn ? await sellersNotTakingPayment([listing.seller_id]) : new Set<string>();
+  const buyState = partBuyState({
+    status: listing.status,
+    isOwn,
+    sellerCanTakePayment: !unpaidSellers.has(listing.seller_id),
+    ownHoldHref: ownHolds.get(listing.id)?.href,
+    ownHoldIsOffer: ownHolds.get(listing.id)?.kind === "offer",
   });
+  const statusWords = buyState.badge;
+  const watching = watchCount ?? 0;
+  const facts: Fact[] = [
+    { label: "Category", value: category?.label ?? null },
+    { label: "Ships from", value: listing.location ?? seller?.location ?? null },
+    { label: "Brand", value: listing.brand },
+    {
+      label: "Miles on this part",
+      value:
+        listing.part_miles !== null && listing.part_miles_unit
+          ? `${new Intl.NumberFormat("en").format(listing.part_miles)} ${listing.part_miles_unit}`
+          : null,
+    },
+    { label: "Part number", value: listing.part_number },
+    // The watcher count only when there are some: a 0 reads as a fault.
+    { label: "Watching", value: watching > 0 ? String(watching) : null },
+    { label: "Views", value: isOwn ? String(listing.view_count ?? 0) : null },
+  ];
+  const fitLineNode = <FitLine fit={fit} />;
+  const sourceVehicle = sourceCar?.is_public ? sourceCar : null;
 
   return (
-    <div className="wrap">
+    <PageFrame>
       <MarketplaceViewEvent viewKey={`listing:${listing.id}`} entry={{ kind: "listing", arrival }} />
-      {returnTo && <nav aria-label="Return to results" className="marketplace-breadcrumb"><Link href={returnTo}>← Back to results</Link></nav>}
-      {/* An item title, not a display head: ~28–32px, so the gallery starts
-          right under it instead of under two lines of 52px type. */}
-      <Rv as="header" className="pagehead pagehead--item">
-        <span className="microlabel">
-          <Link href="/marketplace" className="hover:text-live">
-            Marketplace
-          </Link>
-          {category && (
-            <>
-              {" / "}
-              <Link href={`/marketplace/${category.slug}`} className="hover:text-live">
-                {category.label}
-              </Link>
-            </>
-          )}
-          {listing.part_number && ` · part no. ${listing.part_number}`}
-        </span>
-        <h1>{listing.title}</h1>
-      </Rv>
+      {returnTo ? (
+        <Breadcrumb label="Return to results" back crumbs={[{ href: returnTo, label: "Back to results" }]} className="mb-4" />
+      ) : (
+        <Breadcrumb
+          className="mb-4"
+          crumbs={[
+            { href: "/marketplace", label: "Marketplace" },
+            ...(category
+              ? [
+                  {
+                    href: `/marketplace/${category.slug}`,
+                    label: (
+                      <span className="inline-flex items-center gap-1">
+                        <CategoryShape category={category.slug} className="h-4 w-4" />
+                        {category.label}
+                      </span>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
 
-      {/* DOM order is the mobile reading order — media, then price/purchase,
-          then the long-form facts, then secondary tiles. Desktop re-places the
-          same four blocks into the familiar two-column sheet via `.pdp` grid
-          areas, so no block is duplicated and tab order stays sensible. */}
-      <div className="pdp">
-        {/* Media */}
-        <div className="pdp__media min-w-0">
-          {gallery.length > 0 ? (
-            <Rv>
-              <Gallery
-                images={gallery.map((image) => ({ url: image.url, alt: image.alt }))}
-                label={listing.title}
-              />
-            </Rv>
-          ) : (
-            <EmptyState mark="✎" title="No photos yet" className="undrawn--hero">
-              The seller hasn&apos;t photographed this part yet. Ask them below.
-            </EmptyState>
-          )}
+      {/* DOM order is the phone's reading order: photos, then the title,
+          price and seller, then the long facts. From 901px, where the
+          phone's frame ends (PHONE_FRAME_MAX in nav-routes.ts), the photos and
+          facts take the left column and the rail stays beside them. */}
+      {/* In a Deck, so the sections below (Similar, More from this seller)
+          start the page's section gap under it, as each Deck ends with. */}
+      <Deck>
+      <div className="grid grid-cols-1 gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_clamp(320px,36vw,400px)] min-[901px]:gap-x-8 min-[1181px]:gap-x-12">
+        <div className="min-w-0 min-[901px]:col-start-1 min-[901px]:row-start-1" data-testid="listing-gallery">
+          <ListingPhotos
+            unread={Boolean(imagesError)}
+            images={gallery.map((image) => ({ url: image.url, alt: image.alt, width: image.width, height: image.height }))}
+            title={listing.title}
+            again={detailPath}
+            partId={listing.id}
+          />
         </div>
 
-        {/* Purchase rail: asking plate + fitment-vs-garage. On mobile this sits
-            directly under the gallery so price and actions come before the
-            long description; on desktop it is the right column. */}
-        <div className="pdp__rail flex min-w-0 flex-col gap-4 self-start">
-          <Rv className="tile" stagger={1}>
-            {listing.status === "reserved" ? (
-              <div className="mb-3">
-                <Badge tone="spent">Reserved</Badge>
-                <p className="mt-1 text-micro text-dim">
-                  {isOwn
-                    ? "A buyer is paying for this. It goes back on sale if the payment doesn't complete."
-                    : "Someone is buying this right now. If the sale doesn't go through, it goes back on sale."}
-                </p>
+        <div
+          className="flex min-w-0 flex-col gap-4 self-start min-[901px]:sticky min-[901px]:top-20 min-[901px]:col-start-2 min-[901px]:row-span-2 min-[901px]:row-start-1"
+          data-testid="listing-rail"
+        >
+          <Statement as="h1" size="s">
+            {listing.title}
+          </Statement>
+
+          {/* The car it came off, and the one line of fit, together. With
+              no car to show, the line stands alone above the price. */}
+          {sourceVehicle ? (
+            <VehicleCard
+              form="source"
+              label="Came off this car"
+              vehicle={{
+                id: sourceVehicle.id,
+                slug: sourceVehicle.slug,
+                year: sourceVehicle.year,
+                make: sourceVehicle.make,
+                model: sourceVehicle.model,
+                cover_image_url: sourceVehicle.cover_image_url,
+                cover_focal: carFocal(sourceVehicle),
+              }}
+              meta={isOwn ? "Your car" : `${sellerName}'s car`}
+              // The build page offers "Back to the part" (and, through
+              // it, back to the results) only when told where it came from.
+              href={`/cars/${sourceVehicle.slug}?fromListing=${encodeURIComponent(id)}${returnTo ? `&from=${encodeURIComponent(returnTo)}` : ""}`}
+              after={fitLineNode}
+            />
+          ) : (
+            fitLineNode
+          )}
+
+          <Block>
+            {statusWords ? (
+              <div className="mb-4">
+                <Badge tone={buyState.tone}>{statusWords}</Badge>
+                {buyState.note ? (
+                  <Note plain className="mt-1">
+                    {buyState.note}
+                  </Note>
+                ) : null}
+                {buyState.finishHref ? (
+                  <ButtonLink href={buyState.finishHref} variant="live" className="mt-3 w-full">
+                    Finish checkout
+                  </ButtonLink>
+                ) : null}
               </div>
-            ) : listing.status !== "active" ? (
-              <p className="mb-3">
-                <Badge tone="spent">
-                  {UNAVAILABLE_STATUS[listing.status] ?? "No longer available"}
-                </Badge>
-              </p>
             ) : null}
-            {isOwn && listing.status === "active" && (
-              <p className="mb-3">
-                <Badge tone="live">Your listing · Live</Badge>
-              </p>
-            )}
-            <div className="pdp__ask">
-              <span className="microlabel">Asking</span>
-              {/* Save is a bookmark beside the price, not a fourth full-width
-                  button under Buy / Cart / Offer. */}
-              {!isOwn && (
-                <SaveButton
-                  variant="icon"
-                  itemLabel={listing.title}
-                  targetType="listing"
-                  targetId={listing.id}
-                  path={detailPath}
-                  resumeSave={resumeAction === "save"}
-                  initialSaved={isSaved}
-                  isLoggedIn={Boolean(user)}
-                />
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-body-15 text-ink-3">Asking</p>
+              {!isOwn && (marks.like || marks.save) && (
+                <div className="flex gap-2">
+                  {marks.like && <LikeButton
+                    variant="round"
+                    targetId={listing.id}
+                    path={detailPath}
+                    initialLiked={isLiked}
+                    isLoggedIn={Boolean(user)}
+                    itemLabel={listing.title}
+                    resumeLike={resumeAction === "like"}
+                  />}
+                  {marks.save && <SaveButton
+                    variant="round"
+                    itemLabel={listing.title}
+                    targetType="listing"
+                    targetId={listing.id}
+                    path={detailPath}
+                    resumeSave={resumeAction === "save"}
+                    initialSaved={isSaved}
+                    isLoggedIn={Boolean(user)}
+                  />}
+                </div>
               )}
             </div>
-            <p className="num-giant mt-1">{formatPrice(listing.price_cents)}</p>
-            {/* Shipping was charged at checkout but never shown here, so a
-                buyer met the real total only after committing. */}
-            <p className="kv mt-1">
+            <div data-testid="asking-price" className="mt-1">
+              <Readout cents={listing.price_cents} size="2xl" />
+            </div>
+            {/* Shipping before the buttons, so the total is known before
+                anything is pressed. */}
+            <p className="mt-1 text-small text-ink-2">
               {deliveryLabel(listing)}
-              {listing.shipping_mode === "flat" && listing.shipping_cents > 0 && <> · <b>{formatPrice(listing.price_cents + listing.shipping_cents)} item + shipping</b></>}
+              {listing.shipping_mode === "flat" && listing.shipping_cents > 0 && (
+                <> · {formatPrice(listing.price_cents + listing.shipping_cents)} with shipping</>
+              )}
             </p>
-            <p className="mt-1 text-micro text-dim">Any applicable tax and your selected delivery are confirmed at checkout.</p>
-            {/* The condition here; the place is on the seller line below. */}
-            {listing.condition && <p className="kv mt-2 text-dim">{conditionLabel(listing.condition)}</p>}
-            {publicOfferFloor != null && (
-              <p className="spec-note mt-2">Offers accepted from {formatPrice(publicOfferFloor)}.</p>
+            {(listing.condition || listing.grade) && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {listing.condition && <Badge>{conditionLabel(listing.condition)}</Badge>}
+                {listing.grade && <Badge>{gradeLabel(listing.grade)}</Badge>}
+              </div>
             )}
+            {publicOfferFloor != null && <Note plain className="mt-3">Offers accepted from {formatPrice(publicOfferFloor)}.</Note>}
             {isOwn ? (
               /* The owner's panel: what they came to their own listing to do.
-                 Status changes (pause, archive) stay in My Listings, which
+                 Status changes (pause, archive) stay in My listings, which
                  owns that workflow and its payout checks. */
               <div className="mt-5 grid gap-2">
-                <ButtonLink href={`/listings/${listing.id}/edit`} className="w-full">
+                <ButtonLink href={`/listings/${listing.id}/edit`} variant="live" className="w-full">
                   Edit listing
                 </ButtonLink>
-                <ButtonLink href={`/offers?listing=${listing.id}`} variant="ghost" className="w-full">
-                  {(openOfferCount ?? 0) > 0 ? `Offers (${openOfferCount})` : "Offers"}
+                <ButtonLink href={`/offers?listing=${listing.id}`} className="w-full">
+                  Offers
                 </ButtonLink>
-                <Link href="/listings" className="jumplink mt-1 justify-self-start">
-                  Pause or archive in My Listings
-                </Link>
+                {/* The count beside the control, never on it (round 9, 23). */}
+                {(openOfferCount ?? 0) > 0 ? (
+                  <Note plain>{openOfferCount === 1 ? "One offer is open on this part." : `${openOfferCount} offers are open on this part.`}</Note>
+                ) : null}
+                <TextLink href="/listings" className="mt-1 justify-self-start">
+                  Pause or archive in My listings
+                </TextLink>
               </div>
             ) : (
               <PurchaseActions
                 listingId={listing.id}
                 isLoggedIn={Boolean(user)}
                 isOwn={false}
-                isActive={listing.status === "active"}
+                isActive={buyState.buyable}
                 paymentsLive={paymentsAreLive()}
                 priceCents={listing.price_cents}
                 shippingCents={listing.shipping_cents}
+                shippingMode={listing.shipping_mode}
                 offerFloorCents={publicOfferFloor ?? null}
                 myOffer={
                   myOfferRow
@@ -527,301 +562,160 @@ export default async function ListingPage({
               />
             )}
             {/* Ask about this listing (A3c): beside the page on desktop, /agent on a phone. */}
-            {user && (await agentTabOpen()) && (await agentStepOpen("chat")) && (
+            {(await showAskAgent(user?.id)) && (
               <div className="mt-2 grid">
-                <AskAgentButton
-                  about={{ kind: "listing", id: listing.id }}
-                  className="w-full"
-                  disabledReason={agentModeAllowsChat(agentMode) ? null : agentModeRefusal(agentMode)}
-                />
+                <AskAgentButton about={{ kind: "listing", id: listing.id }} className="w-full" />
               </div>
             )}
+            {buyState.buyable && <Note plain className="mt-3">Any tax and your delivery choice are confirmed at checkout.</Note>}
+          </Block>
 
-            {/* Who is selling, and the car it came off — the reason to buy
-                here rather than anywhere else, so it sits with the price, not
-                at the foot of the page. */}
-            {seller && !isOwn && (
+          {/* Who is selling: their record, a way to ask, and the report path. */}
+          {seller && !isOwn && (
+            <Block>
               <Link
                 href={seller.username ? profileHref(seller.username, "parts") : "#"}
-                className="pdp__seller"
+                className="flex min-h-[var(--touch)] items-center gap-3"
               >
-                <span className="monogram monogram--sm pdp__seller-face" aria-hidden="true">
-                  {seller.avatar_url ? (
-                    <Media src={seller.avatar_url} alt="" className="h-full w-full" role="avatar" />
-                  ) : (
-                    sellerInitials
-                  )}
+                <Avatar size="sm" src={seller.avatar_url} name={sellerName} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-body font-semibold text-ink">{sellerName}</span>
+                  {sellerRecord && <span className="block text-small text-ink-2">
+                    {sellerRecord}
+                  </span>}
                 </span>
-                <span className="min-w-0">
-                  <span className="pdp__seller-name">{sellerName}</span>
-                  <span className="pdp__seller-meta">
-                    {[listing.location ?? seller.location, sellerRecord || "Seller on DRVN"].filter(Boolean).join(" · ")}
-                  </span>
-                </span>
+                <Icon name="chevron-right" className="h-5 w-5 shrink-0 text-ink-3" />
               </Link>
-            )}
-            {/* R-directcontact: a buyer may ask the seller about this part;
-                the conversation is theirs to continue in Messages. */}
-            {seller && !isOwn && ["active", "sold"].includes(listing.status) && (
-              <div className="mt-2">
-                <MessageSellerButton
-                  listingId={listing.id}
-                  sellerName={sellerName}
-                  isLoggedIn={Boolean(user)}
-                  loginHref={`/login?next=${encodeURIComponent(`/listings/${listing.id}`)}`}
-                />
-              </div>
-            )}
-            {sourceCar?.is_public && (
-              <div className="pdp__source">
-                <span className="microlabel microlabel--ink">
-                  {modLineName ? `Came off this car — ${modLineName}` : "Came off this car"}
-                </span>
-                <VehicleCard
-                  vehicle={{
-                    id: sourceCar.id,
-                    slug: sourceCar.slug,
-                    name: sourceCar.name,
-                    year: sourceCar.year,
-                    make: sourceCar.make,
-                    model: sourceCar.model,
-                    cover_image_url: sourceCar.cover_image_url,
-                  }}
-                  // The build page offers "Back to the part" (and, through
-                  // it, back to the results) only when told where it came from.
-                  href={`/cars/${sourceCar.slug}?fromListing=${encodeURIComponent(id)}${returnTo ? `&from=${encodeURIComponent(returnTo)}` : ""}`}
-                />
-              </div>
-            )}
-
-            {/* The record, after the decision: watchers, part number, dispatch
-                policy and the report path are evidence and process — on a
-                short phone viewport none of them belongs between the price
-                and Buy/Offer (SYS-09). */}
-            <div className="mt-4 border-t border-[color:var(--rule-soft)] pt-3">
-              {/* Watchers only when there are some: an empty metric with a
-                  dash read as a value that failed to load. The owner sees
-                  their numbers, zeros included — that is the answer. */}
-              {((watchCount ?? 0) > 0 || isOwn) && (
-                <LiveDim
-                  label="Watching"
-                  value={watchCount === null ? "Unavailable" : `${watchCount} watching`}
-                  live={(watchCount ?? 0) > 0}
-                  blank={!watchCount}
-                />
-              )}
-              {isOwn && (
-                <LiveDim label="Views" value={String(listing.view_count ?? 0)} blank={!listing.view_count} />
-              )}
-              {/* M-8's two named exceptions to "the item page is unchanged":
-                  brand and miles join the record block, because they are what
-                  a buyer checks a used part against. */}
-              {listing.brand && <LiveDim label="Brand" value={listing.brand} />}
-              {listing.part_miles !== null && listing.part_miles_unit && (
-                <LiveDim
-                  label="Miles on this part"
-                  value={`${new Intl.NumberFormat("en").format(listing.part_miles)} ${listing.part_miles_unit}`}
-                />
-              )}
-              {listing.part_number && (
-                <LiveDim label="Part number" value={listing.part_number} />
-              )}
-              {listing.status === "active" && (
-                <p className="spec-note mt-2">
-                  {isOwn
-                    ? "Dispatch within 3 working days of a sale."
-                    : "Sellers are expected to dispatch within 3 working days of a sale."}
-                </p>
-              )}
-              {!isOwn && (
-                <div className="mt-3">
-                  <ReportButton
-                    subjectType="listing"
-                    subjectId={listing.id}
-                    subjectLabel={listing.title}
+              {/* R-directcontact: a buyer may ask the seller about this part;
+                  the conversation is theirs to continue in Messages. */}
+              {["active", "sold"].includes(listing.status) && (
+                <div className="mt-4 grid">
+                  <MessageSellerButton
+                    listingId={listing.id}
+                    sellerName={sellerName}
                     isLoggedIn={Boolean(user)}
+                    loginHref={`/login?next=${encodeURIComponent(`/listings/${listing.id}`)}`}
                   />
                 </div>
               )}
-            </div>
-          </Rv>
-
-          {/* Compatibility is a buyer's question — the seller's own garage
-              matching their own part says nothing. */}
-          {!isOwn && (
-            <Rv className="tile" stagger={3}>
-              <TileHead label="Compatibility" />
-              {selectedVehicle && <p className="kv mt-2">Selected: {[shoppingState.vyear, selectedVehicle.label].filter(Boolean).join(" ")}</p>}
-              {!selectedVehicle && bestGarage && <p className="kv mt-2">Your garage: {bestGarage.car.name}</p>}
-              <p className="mt-2"><strong>{evidence.label}</strong></p>
-              <p className="spec-note mt-1">{evidence.detail}</p>
-              {!selectedVehicle && <Link href={returnTo ?? `/marketplace/${listing.category}`} className="jumplink mt-3 inline-block">Choose a vehicle in the marketplace</Link>}
-            </Rv>
+              {isActive && <Note plain className="mt-3">Sellers are expected to dispatch within 3 working days of a sale.</Note>}
+              <div className="mt-3">
+                <ReportButton subjectType="listing" subjectId={listing.id} subjectLabel={listing.title} isLoggedIn={Boolean(user)} />
+              </div>
+            </Block>
           )}
+          {isOwn && isActive && <Note>Dispatch within 3 working days of a sale.</Note>}
         </div>
 
-        {/* Content: long-form facts + Q&A */}
-        <div className="pdp__content min-w-0">
+        <div
+          className="flex min-w-0 flex-col gap-3 min-[901px]:col-start-1 min-[901px]:row-start-2"
+          data-testid="listing-content"
+        >
           {listing.description && (
-            <div className="mt-8">
-              <span className="microlabel microlabel--ink">Description</span>
-              <p className="mt-2 whitespace-pre-line text-body leading-relaxed">
-                {listing.description}
-              </p>
-            </div>
+            <section className="pb-4 pt-2">
+              <TileHead as="h2" label="Description" />
+              <p className="mt-2 max-w-[60ch] whitespace-pre-line text-body-17">{listing.description}</p>
+            </section>
           )}
+
+          <FactGrid label="About this part" facts={facts} />
+
+          {/* Fit and buyer protection side by side from 901px, as a pair of
+              blocks; stacked on a phone. */}
+          <div className="grid gap-3 min-[901px]:grid-cols-2">
+            {/* Fit, as the seller listed it: the page's one Panel. It says
+                what was listed and never more (FT-3, FT-4). */}
+            {fitmentWords.length > 0 || listing.compatibility_notes ? (
+              <Panel aria-labelledby="part-fit-head">
+                <SectionLabel as="p" id="part-fit-head">
+                  Fitment
+                </SectionLabel>
+                {fitmentWords.length > 0 && (
+                  <Statement as="p" size="s">
+                    {fitmentWords.join(", ")}
+                  </Statement>
+                )}
+                {listing.compatibility_notes && <p className="whitespace-pre-line text-body">{listing.compatibility_notes}</p>}
+                <p className="text-small">Stated by the seller, not checked by DRVN.</p>
+              </Panel>
+            ) : (
+              <Block>
+                <TileHead label="Fitment" />
+                <p className="mt-2 text-body">The seller hasn&apos;t listed which cars this fits.</p>
+                {!isOwn && <Note plain className="mt-1">Ask them below before you buy.</Note>}
+              </Block>
+            )}
+
+            {/* Buyer protection, short: the rules are on /protection. Buyers
+                only: the seller's side of a dispute is explained where they list. */}
+            {!isOwn && (
+              <Block>
+                <TileHead label="Buyer protection" />
+                <p className="mt-2 text-body">
+                  Covered: the item never arrives, arrives damaged, is significantly not as described, or is the wrong item.
+                </p>
+                <Note plain className="mt-2">
+                  Report a problem within {DISPUTE_WINDOW_DAYS} days of delivery and the seller has {SELLER_RESPONSE_DAYS} business days to
+                  respond before DRVN can step in.
+                </Note>
+                <TextLink href="/protection" press className="mt-2">
+                  How protection and disputes work
+                </TextLink>
+              </Block>
+            )}
+          </div>
 
           {/* The contract half of the listing (0024): grade + checklist,
               exactly what freezes onto the order at purchase. */}
           {(listing.grade || checklist.length > 0) && (
-            <div className="mt-8">
-              <span className="microlabel microlabel--ink">Condition — seller-declared</span>
+            <Block>
+              <TileHead label="Condition, as the seller declared it" />
               {listing.grade && (
                 <p className="mt-2 text-body">
-                  <Badge>{gradeLabel(listing.grade)}</Badge>{" "}
-                  <span className="text-dim">{gradeMeaning(listing.grade)}</span>
+                  <span className="font-medium">{gradeLabel(listing.grade)}.</span>{" "}
+                  <span className="text-ink-2">{gradeMeaning(listing.grade)}</span>
                 </p>
               )}
-              {/* One accent maximum in this block: rows use monochrome marks
-                  (✓ / — / ?) instead of a stack of tinted chips; the grade
-                  chip above is the block's single color. */}
               {checklist.length > 0 && (
                 <ul className="mt-3 flex flex-col gap-2">
                   {checklist.map((row) => (
-                    <li key={row.key} className="flex items-baseline justify-between gap-3 text-micro">
+                    <li key={row.key} className="flex items-baseline justify-between gap-3 text-small">
                       <span>{row.label}</span>
-                      <span className="font-mono text-dim">
-                        {row.answer === "yes" ? (
-                          <>
-                            <span aria-hidden="true">✓ </span>yes
-                          </>
-                        ) : row.answer === "no" ? (
-                          <>
-                            <span aria-hidden="true">— </span>no
-                          </>
-                        ) : (
-                          "not sure"
-                        )}
-                      </span>
+                      <span className="text-ink-2">{row.answer === "yes" ? "Yes" : row.answer === "no" ? "No" : "Not sure"}</span>
                     </li>
                   ))}
                 </ul>
               )}
-              <p className="spec-note mt-2">
-                Declared by the seller at listing time and recorded on the order if you buy.
-              </p>
-            </div>
+              <Note plain className="mt-3">Declared by the seller when listing, and recorded on the order if you buy.</Note>
+            </Block>
           )}
 
-          {(fitmentClaims.length > 0 || listing.compatibility_notes) && (
-            <div className="alert mt-8">
-              <span className="alert__ico" aria-hidden="true">
-                ⚠
-              </span>
-              <h4>Fitment — seller-stated</h4>
-              {fitmentClaims.length > 0 && (
-                <ul className="flex flex-wrap gap-2">
-                  {fitmentClaims.map((f, i) => (
-                    <li key={i} className="chip">
-                      {f.make} {f.model}
-                      {yearsLabel(f)}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {listing.compatibility_notes && (
-                <p className="whitespace-pre-line">{listing.compatibility_notes}</p>
-              )}
-              <p className="spec-note col-span-full mt-2">
-                <b>Seller-stated.</b> Not verified by DRVN — always confirm fitment for your car.{" "}
-                <Link href="/protection" className="jumplink">
-                  How protection works
-                </Link>
-              </p>
-            </div>
-          )}
-
-          <QASection
-            listingId={listing.id}
-            items={qaItems}
-            isLoggedIn={Boolean(user)}
-            isSeller={isOwn}
-          />
+          <QASection listingId={listing.id} items={qaItems} isLoggedIn={Boolean(user)} isSeller={isOwn} />
         </div>
-
-        {/* Secondary: protection — trust context that shouldn't outrank the
-            description on a phone. Buyers only: the seller's side of a
-            dispute is explained where they list. */}
-        {!isOwn && (
-          <div className="pdp__more flex min-w-0 flex-col gap-4 self-start">
-            {/* Buyer protection summary — the dispute rules live on /protection;
-                this is the short version so a buyer sees the guarantee before
-                they need it, not only after something goes wrong. */}
-            <Rv className="tile" stagger={2}>
-              <TileHead label="Buyer protection" />
-              <p className="text-body mt-2">
-                Covered: the item never arrives, arrives damaged, is significantly not as described,
-                or is the wrong item.
-              </p>
-              <p className="spec-note mt-2">
-                Report a problem within {DISPUTE_WINDOW_DAYS} days of delivery and the seller has{" "}
-                {SELLER_RESPONSE_DAYS} business days to respond before DRVN can step in.
-              </p>
-              <Link href="/protection" className="jumplink mt-2 inline-flex">
-                How protection &amp; disputes work
-              </Link>
-            </Rv>
-          </div>
-        )}
       </div>
-
-      {postsAboutPart.length > 0 && (
-        /* W-4's other half. A part that somebody wrote about — fitted it,
-           took it off, photographed it on the car — is a better-understood
-           part than one with only a listing, and those updates are already
-           public. This is the link between the two halves of the product,
-           pointing the way the marketplace rarely does. */
-        <section className="deck" aria-labelledby="posts-about-part">
-          <TileHead label="Posts about this part" />
-          <div className="rowlist">
-            {postsAboutPart.map((post) => (
-              <ObjectRow
-                key={post.id}
-                href={post.href}
-                media={{ src: post.cover ?? undefined, alt: "" }}
-                title={post.headline}
-                meta={post.carName}
-              />
-            ))}
-          </div>
-        </section>
-      )}
+      </Deck>
 
       {/* Streams in after the page — two more reads that nothing above waits on. */}
       <Suspense fallback={null}>
-        <SimilarInCategory category={listing.category} excludeId={listing.id} excludeSeller={listing.seller_id} supabase={supabase} />
+        <SimilarInCategory category={listing.category} excludeId={listing.id} excludeSeller={listing.seller_id} supabase={supabase} isLoggedIn={Boolean(user)} viewerId={user?.id ?? null} path={detailPath} />
       </Suspense>
 
       {moreFromSellerCards.length > 0 && (
-        <section className="deck">
-          <div className="marketplace-grid">
-            <div className="tile__head">
-              <span className="microlabel microlabel--ink">{isOwn ? "Your other listings" : "More from this seller"}</span>
-            </div>
-            <Mosaic label={isOwn ? "Your other listings" : "More from this seller"}>
-              {moreFromSellerCards.map((card) => (
-                <ListingCard key={card.id} listing={card} variant="shopping" />
-              ))}
-            </Mosaic>
-          </div>
-        </section>
+        <Deck as="section">
+          <TileHead label={<>{isOwn ? "Your other listings" : "More from this seller"}</>} />
+          <PartGrid label={isOwn ? "Your other listings" : "More from this seller"}>
+            {moreFromSellerCards.map((card) => (
+              <PartCard key={card.id} part={card} isLoggedIn={Boolean(user)} viewerId={user?.id ?? null} path={detailPath} />
+            ))}
+          </PartGrid>
+        </Deck>
       )}
 
       <Foot
         left="DRVN — used parts from modified cars"
         right={<Link href={returnTo ?? "/marketplace"}>{returnTo ? "← Back to results" : "← Back to the marketplace"}</Link>}
       />
-    </div>
+    </PageFrame>
   );
 }
 
@@ -830,11 +724,17 @@ async function SimilarInCategory({
   excludeId,
   excludeSeller,
   supabase,
+  isLoggedIn,
+  viewerId,
+  path,
 }: {
   category: string;
   excludeId: string;
   excludeSeller: string;
   supabase: Awaited<ReturnType<typeof createClient>>;
+  isLoggedIn: boolean;
+  viewerId: string | null;
+  path: string;
 }) {
   const { data: similar } = await supabase
     .from("listings")
@@ -849,20 +749,19 @@ async function SimilarInCategory({
   if (!similar?.length) return null;
 
   // Same card shape as the search grid (covers, watch, seller trust).
-  const cards = await hydrateListingCards(supabase, similar);
+  const cards = await withViewerMarks(supabase, viewerId, await hydrateListingCards(supabase, similar), "part page");
 
   return (
-    <section className="deck">
-      <div className="marketplace-grid">
-        <div className="tile__head">
-          <span className="microlabel microlabel--ink">Similar in this category</span>
-        </div>
-        <Mosaic label="Similar in this category">
-          {cards.map((card) => (
-            <ListingCard key={card.id} listing={card} variant="shopping" />
-          ))}
-        </Mosaic>
-      </div>
-    </section>
+    <Deck as="section">
+      <TileHead
+        label="Similar in this category"
+        end={<TextLink href={categoryHref({}, category)}>All {getCategory(category)?.label ?? "parts"} →</TextLink>}
+      />
+      <PartGrid label="Similar in this category">
+        {cards.map((card) => (
+          <PartCard key={card.id} part={card} isLoggedIn={isLoggedIn} viewerId={viewerId} path={path} />
+        ))}
+      </PartGrid>
+    </Deck>
   );
 }

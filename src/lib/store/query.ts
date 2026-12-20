@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database, ListingStatus } from "@/lib/database.types";
-import { hydrateListingCards, type ListingPage } from "@/lib/marketplace/query";
+import { hydrateListingCards, withViewerMarks, type ListingPage } from "@/lib/marketplace/query";
 import { boundedPage, MAX_PAGE } from "@/lib/page-param";
 
 import { storeStatusesFor } from "./visible-statuses";
@@ -29,12 +29,15 @@ export async function fetchStorePage(
   {
     sellerId,
     isOwner,
+    viewerId = null,
     tab,
     page = 1,
     pageSize = 24,
   }: {
     sellerId: string;
     isOwner: boolean;
+    /** Whose Save and Like marks the cards carry. */
+    viewerId?: string | null;
     tab: string | undefined;
     page?: number;
     pageSize?: number;
@@ -52,7 +55,7 @@ export async function fetchStorePage(
   const { data, count, error } = await supabase
     .from("listings")
     .select(
-      "id, title, description, created_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id, status",
+      "id, title, description, created_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id, status, reserved_until",
       { count: "exact" }
     )
     .eq("seller_id", sellerId)
@@ -75,7 +78,7 @@ export async function fetchStorePage(
     };
   }
 
-  const results = await hydrateListingCards(supabase, data ?? []);
+  const results = await withViewerMarks(supabase, viewerId, await hydrateListingCards(supabase, data ?? []), "shop");
   const total = count ?? results.length;
   return {
     status: "success",

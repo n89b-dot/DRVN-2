@@ -3,25 +3,41 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 
+import { Icon } from "./icons";
+
 /**
  * The canonical action component — the `.btn` recipe as a semantic contract.
  *
- * Material's role here is behavioral only: variant = action hierarchy
- * (contained primary / contained default / outlined / text), loading is a
- * defined state rather than a per-page improvisation, and every variant keeps
- * the 40px compact touch floor the stylesheet already enforces. What the
- * button *looks* like — Plex Mono, brackets, ink/live fills, 10px control
- * radius, press scale — is Livesheet's, entirely from `globals.css`.
+ * Tuner (DESIGN.md, "Shape" and "Colour"): anything you press is a pill,
+ * 44px tall, in the control type, in sentence case as authored. One black
+ * button to a view, the next thing to press; every other button is grey. A
+ * press gives to 96% and springs back. Loading is a defined state rather than
+ * a per-page improvisation.
  *
  * Variant semantics (DRVN decides when):
- * - `default` — an ink-contained action; the workhorse.
- * - `live`    — THE action on a surface. One solid red per surface, never two.
- * - `ghost`   — secondary/outlined; sits beside a contained action.
- * - `destructive` — outlined red; the terminal negative. Never `live` styling.
- * - `quiet`   — the bracketed mono text action (`.relbtn`) for row-level
- *   release/remove actions inside ledgers and lists.
+ * - `default` — a grey pill; the workhorse.
+ * - `live`    — THE action in a view, black. One to a view, never two.
+ * - `ghost`   — an outlined pill, beside a filled one or inside the panel.
+ * - `destructive` — a grey pill whose words say what ends. Red is never a
+ *   button (DESIGN.md: deep red is an error, in words), so it looks like
+ *   `default`; the variant keeps the meaning for the code and the docs.
+ * - `quiet`   — a pill with no fill until hovered (`.relbtn`), for row-level
+ *   release and remove actions inside ledgers and lists.
+ * - `quiet-destructive` — the same, for a row-level action that ends or
+ *   removes something (delete a draft, withdraw).
+ *
+ * Sizes: `m` (default) is the 44px control. `l` is the 56px pill for a
+ * page's one main action (Buy now, an offer's Accept), its words a step up.
+ * `s` is a 32px pill in the small
+ * type, for an action that sits beside larger words and must not outweigh
+ * them (Clear beside Home's sentence). Its reach is still 40px tall: an
+ * invisible edge round it takes the tap (DESIGN.md, touch minimum). Only the
+ * pill variants have it: the quiet ones are a different recipe that is not
+ * positioned (`!static`), so an invisible edge would spread over its
+ * neighbours. The types refuse `quiet` with `s` or `l`, and the class
+ * resolver leaves them off.
  */
-export type ButtonVariant = "default" | "live" | "ghost" | "destructive" | "quiet";
+export type ButtonVariant = "default" | "live" | "ghost" | "destructive" | "quiet" | "quiet-destructive";
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   default: "btn",
@@ -31,18 +47,37 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   // `!static` because .relbtn positions itself for build-sheet rows; as a
   // standalone action it flows inline.
   quiet: "relbtn !static",
+  "quiet-destructive": "relbtn relbtn--danger !static",
 };
 
-/** Pure class resolver — exported so the contract is unit-testable. */
-export function buttonClass(variant: ButtonVariant = "default", className?: string) {
-  return cx(VARIANT_CLASS[variant], className);
+export type ButtonSize = "m" | "s" | "l";
+
+/** The variants that have the small and large sizes: the pills (`.btn`). */
+export type SmallButtonVariant = Exclude<ButtonVariant, "quiet" | "quiet-destructive">;
+
+/** Pure class resolver — exported so the contract is unit-testable. A quiet
+ *  variant never takes the small or large recipe, whatever it is asked for. */
+export function buttonClass(variant: ButtonVariant = "default", className?: string, size: ButtonSize = "m") {
+  const pill = variant !== "quiet" && variant !== "quiet-destructive";
+  return cx(VARIANT_CLASS[variant], pill && size === "s" && "btn--s", pill && size === "l" && "btn--l", className);
 }
 
-type ButtonOwnProps = {
-  variant?: ButtonVariant;
+/** A variant, and the size only where the variant has it. */
+type ButtonAppearance =
+  /** `m` (default), the 44px control. */
+  | { variant?: ButtonVariant; size?: "m" }
+  /** `s`, the 32px pill with a 40px reach; `l`, the 56px pill for a page's
+   *  one main action: pills only. */
+  | { variant?: SmallButtonVariant; size: "s" | "l" };
+
+type ButtonOwnProps = ButtonAppearance & {
   /** Defined loading state: disables the control, sets aria-busy, and swaps
    *  the label to `pendingLabel` so async work is always narrated. */
   loading?: boolean;
+  /** Tick (DESIGN.md, Movement): what it did has just been done ("Saved").
+   *  A tick draws itself before the words, in place. Set it when the work
+   *  finishes in front of the person, not on a page that opens done. */
+  done?: boolean;
   /** Label shown while `loading` — "Saving…", "Sending…". Falls back to the
    *  children so a caller can't render a busy button with no explanation. */
   pendingLabel?: ReactNode;
@@ -53,7 +88,9 @@ type ButtonOwnProps = {
 
 export function Button({
   variant = "default",
+  size = "m",
   loading = false,
+  done = false,
   pendingLabel,
   className,
   children,
@@ -64,11 +101,12 @@ export function Button({
   return (
     <button
       type={type}
-      className={buttonClass(variant, className)}
+      className={buttonClass(variant, className, size)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...rest}
     >
+      {done && !loading && <Icon name="check" className="tick" />}
       {loading ? pendingLabel ?? children : children}
     </button>
   );
@@ -79,13 +117,13 @@ export function Button({
  *  middle-click and new-tab keep working. */
 export function ButtonLink({
   variant = "default",
+  size = "m",
   className,
   children,
   ...rest
-}: Omit<ButtonOwnProps, "loading" | "pendingLabel"> &
-  ComponentPropsWithoutRef<typeof Link>) {
+}: ButtonAppearance & { className?: string } & ComponentPropsWithoutRef<typeof Link>) {
   return (
-    <Link className={buttonClass(variant, className)} {...rest}>
+    <Link className={buttonClass(variant, className, size)} {...rest}>
       {children}
     </Link>
   );

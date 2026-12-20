@@ -1,19 +1,17 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-
-import { Alert } from "@/components/ui";
+import { CarHead, StatusChip } from "@/components/commerce";
+import { Alert, Block, Breadcrumb, Deck, Foot, PageFrame, PageHead, TextLink } from "@/components/ui";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { requiredRead } from "@/lib/supabase/required-read";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
 
-import { CarDetailsForm } from "./car-details-form";
+import { CarEditor } from "./car-editor";
 import { GalleryManager } from "./gallery-manager";
-import { ShowcaseEditor } from "./showcase-editor";
-import { ModsEditor } from "./mods-editor";
-import { ActivityComposer } from "./activity-composer";
 import { DangerZone } from "./danger-zone";
-import { postHeadline } from "@/lib/activity/headline";
 import { CAR_COLUMNS } from "@/lib/cars/columns";
+import { carTitle } from "@/lib/vehicles/label";
 import type { BuildDraft, BuildList } from "@/features/agent/build-change";
 import type { TurnCard } from "@/lib/ai/run";
 
@@ -32,6 +30,7 @@ export default async function CarEditPage({
   const supabase = await getPageClient();
   const user = await getViewer();
   if (!user) redirect("/login");
+  const timeZone = await readerTimeZone();
 
   // RR-11: a failed read is a failed page, not "no such car" and not an
   // empty editor — the mod editor's save replaces the whole list.
@@ -60,21 +59,14 @@ export default async function CarEditPage({
   const { data: modRevision, error: revisionError } = await supabase.rpc("mod_sheet_revision", { p_car: id });
   if (revisionError || !modRevision) throw new Error("Couldn't load this build sheet.");
 
-  const [imagesResult, modsResult, postsResult, hotspotsResult, profileResult] =
+  const [imagesResult, modsResult, profileResult] =
     await Promise.all([
       supabase.from("car_images").select("*").eq("car_id", id).order("position"),
       supabase
         .from("mod_items")
-        .select("*, linked_listing:listings!mod_items_linked_listing_id_fkey(status)")
+        .select("*, linked_listing:listings!mod_items_linked_listing_id_fkey(status, reserved_until)")
         .eq("car_id", id)
         .order("position"),
-      supabase
-        .from("activity_posts")
-        .select("id, title, intro, body, published_at")
-        .eq("car_id", id)
-        .is("draft_archived_at", null)
-        .order("published_at", { ascending: false }),
-      supabase.from("car_hotspots").select("*").eq("car_id", id).order("created_at"),
       supabase.from("profiles").select("main_car_id").eq("id", user.id).maybeSingle(),
     ]);
   // The draft is read from the member's own chat, so only their agent's
@@ -94,53 +86,50 @@ export default async function CarEditPage({
   }
   const images = requiredRead(imagesResult, "this car's photos");
   const mods = requiredRead(modsResult, "this car's mod list");
-  const hotspots = requiredRead(hotspotsResult, "this car's showcase");
   const profile = requiredRead(profileResult, "your profile");
-  // An error here was read as "no posts", so a car with three published
-  // updates said "Nothing posted yet". Where the archive column isn't there
-  // (a database behind its migrations) nothing can have been archived, so
-  // the unfiltered list is the right one.
-  let posts = postsResult.data;
-  if (postsResult.error) {
-    posts = requiredRead(
-      await supabase
-        .from("activity_posts")
-        .select("id, title, intro, body, published_at")
-        .eq("car_id", id)
-        .order("published_at", { ascending: false }),
-      "this car's updates"
-    );
-  }
+
+  const isMain = profile?.main_car_id === car.id;
 
   return (
-    <div className="wrap">
-      <header className="pagehead">
-        <span className="microlabel">
-          <Link href="/garage" className="hover:text-live">
-            The garage
-          </Link>{" "}
-          / manage ·{" "}
-          <Link href={`/cars/${car.slug}`} className="hover:text-live">
-            view build page →
-          </Link>
-        </span>
-        <h1>Manage {car.name}</h1>
-        <p className="sub">
-          Everything here shows on the car&apos;s public build page — and on any part you list off
-          it.
-        </p>
-      </header>
+    <PageFrame>
+      <Breadcrumb label="Back to the garage" crumbs={[{ href: "/garage", label: "Garage" }]} here="manage" />
+      <PageHead task title="Manage" />
 
-      {/* N53: an admin hid this build. It stays private, and the switch to
-          public does nothing, until DRVN lifts the hold. */}
+      {/* N53: an admin hid this car. It stays private, and the Public switch
+          can't be moved, until DRVN lifts the hold. */}
       {hold && (
-        <Alert tone="live" title="DRVN has hidden this build" className="mb-4">
+        <Alert tone="live" ico="!" title="DRVN has hidden this car" className="mb-4">
           Only you can see it, and it can&apos;t be made public while it&apos;s hidden. Reason: {hold.reason}
         </Alert>
       )}
 
-      <div className="deck">
-        <CarDetailsForm car={car} isMain={profile?.main_car_id === car.id} />
+      <Deck>
+        <Block as="section" aria-label="This car">
+          <CarHead
+            compact
+            titleAs="h2"
+            car={{ ...car, cover_focal: { x: car.cover_focal_x, y: car.cover_focal_y } }}
+            actions={
+              <span className="grid gap-2">
+                <span className="flex flex-wrap gap-x-4 gap-y-1">
+                  {hold ? (
+                    <StatusChip tone="danger">Hidden by DRVN</StatusChip>
+                  ) : car.is_public ? (
+                    <StatusChip tone="ok">Public</StatusChip>
+                  ) : (
+                    <StatusChip tone="quiet">Only you can see it</StatusChip>
+                  )}
+                  {isMain && <StatusChip tone="quiet">Your main car</StatusChip>}
+                </span>
+                <TextLink href={`/cars/${car.slug}`}>View its page →</TextLink>
+              </span>
+            }
+          />
+        </Block>
+        <CarEditor
+          details={{ car, isMain, held: Boolean(hold) }}
+          mods={{ carId: car.id, carMake: car.make, initialMods: mods ?? [], initialRevision: modRevision, draft, timeZone }}
+        />
         <GalleryManager
           carId={car.id}
           userId={user.id}
@@ -148,19 +137,9 @@ export default async function CarEditPage({
           coverImageUrl={car.cover_image_url}
           coverFocal={{ x: car.cover_focal_x, y: car.cover_focal_y }}
         />
-        <ModsEditor carId={car.id} carMake={car.make} initialMods={mods ?? []} initialRevision={modRevision} draft={draft} />
-        <ShowcaseEditor
-          carId={car.id}
-          images={images ?? []}
-          mods={mods ?? []}
-          initial={hotspots ?? []}
-        />
-        <ActivityComposer
-          carId={car.id}
-          posts={(posts ?? []).map((p) => ({ ...p, title: postHeadline(p) }))}
-        />
-        <DangerZone carId={car.id} carName={car.name} />
-      </div>
-    </div>
+        <DangerZone carId={car.id} carTitle={carTitle(car)} />
+      </Deck>
+      <Foot left="DRVN — your garage" right={<Link href="/garage">← Garage</Link>} />
+    </PageFrame>
   );
 }

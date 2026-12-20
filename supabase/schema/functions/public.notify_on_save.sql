@@ -25,27 +25,25 @@ begin
     v_title := public.actor_name(new.user_id) || ' saved your part';
     v_kind := 'listing_save';
     v_section := 'marketplace';
-  elsif new.target_type = 'post' then
-    select p.author_id, public.post_href(p.id)
-      into v_owner, v_href
-    from public.activity_posts p
-    where p.id = new.target_id;
-    v_title := public.actor_name(new.user_id) || ' saved your update';
   elsif new.target_type = 'profile' then
     v_owner := new.target_id;
     v_title := public.actor_name(new.user_id) || ' saved your profile';
     select '/u/' || username into v_href from public.profiles where id = new.user_id;
   end if;
 
-  -- Unknown target or vanished owner: the save still stands, silently.
-  if v_owner is not null then
+  -- Unknown target or vanished owner: the save still stands, silently. So
+  -- does one across a block, either way round.
+  if v_owner is not null and not exists (
+    select 1 from public.member_blocks b
+     where (b.blocker_id = v_owner and b.blocked_id = new.user_id)
+        or (b.blocker_id = new.user_id and b.blocked_id = v_owner)
+  ) then
     perform public.notify(v_owner, v_kind, v_section, v_title, null, v_href, new.user_id);
   end if;
   return new;
 end;
 $function$;
 
-grant execute on function public.notify_on_save() to anon;
-grant execute on function public.notify_on_save() to authenticated;
-grant execute on function public.notify_on_save() to public;
+comment on function public.notify_on_save() is 'After a save: tells the owner "{name} saved your build", "{name} saved your part" or "{name} saved your profile". Never their own, never across a block. 20261220190000.';
+
 grant execute on function public.notify_on_save() to service_role;

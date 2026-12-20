@@ -1,26 +1,16 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 
 import { MotionPolicy } from "@/components/ui";
+import { LEAVING_SCRIPT } from "@/lib/leaving";
+import { ReaderTimeZone } from "@/lib/reader-time-zone";
 import { SITE_DESCRIPTION } from "@/lib/share-copy";
 import { siteUrl } from "@/lib/site";
+import { interTightFaces } from "@/lib/fonts/inter-tight";
 import "./globals.css";
 
 // Runs before paint; a request nonce authorizes the theme bootstrap.
 const THEME_INIT_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )ls-theme=([^;]*)/);if(m&&decodeURIComponent(m[1])==="night"){document.documentElement.dataset.theme="dark";}}catch(e){}})();`;
-
-const plexSans = IBM_Plex_Sans({
-  variable: "--font-plex-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
-});
 
 /**
  * The root description is the product, not one door (F-2). DRVN is
@@ -35,7 +25,7 @@ export const metadata: Metadata = {
   // nothing, so shared links unfurled without artwork.
   metadataBase: new URL(siteUrl()),
   title: {
-    default: "DRVN — The home for your car and its build",
+    default: "DRVN — The parts marketplace for modified cars",
     template: "%s",
   },
   description,
@@ -59,7 +49,7 @@ export default async function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${plexSans.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${interTightFaces} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
@@ -67,9 +57,13 @@ export default async function RootLayout({
             client always sees "" — expected, not a mismatch worth a warning
             on every page load (it buried real hydration errors). */}
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: LEAVING_SCRIPT }} />
       </head>
       <body className="min-h-full">
         <MotionPolicy>{children}</MotionPolicy>
+        {/* The reader's zone, told from the first page of a visit (the front
+            door, sign-in), so a member's pages start in it. */}
+        <ReaderTimeZone />
       </body>
     </html>
   );

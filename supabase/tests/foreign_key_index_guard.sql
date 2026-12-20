@@ -19,6 +19,7 @@ declare
   allowed jsonb := jsonb_build_object(
     'cars.catalog_make_id', 'reference catalogue, never deleted; public reads use cars_catalog_make_idx',
     'cars.catalog_model_id', 'reference catalogue, never deleted; public reads use cars_catalog_model_idx',
+    'listing_fitments.catalog_make_id', 'reference catalogue, never deleted; reads by the list use listing_fitments_catalog_model_idx',
     'product_fitments.catalog_model_id', 'reference catalogue, never deleted; reads use product_fitments_vehicle_idx',
     'product_fitments.generation_id,catalog_model_id', 'reference catalogue, never deleted; reads use product_fitments_vehicle_idx',
     'agent_spend_limits.changed_by', 'one-row settings table',
@@ -67,7 +68,7 @@ begin
 
   -- 3. The keys the readiness review named are covered by name.
   select string_agg(k, ', ') into bad
-  from unnest(array['notifications.actor_id', 'transfer_intents.seller_id', 'activity_comments.author_id',
+  from unnest(array['notifications.actor_id', 'transfer_intents.seller_id',
                     'reviews.reviewer_id', 'listing_questions.author_id', 'payment_recoveries.order_id',
                     'offer_rounds.buyer_id']) k
   where not exists (select 1 from fk_coverage f where f.fk = k and f.covered);

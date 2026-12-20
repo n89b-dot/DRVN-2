@@ -1,4 +1,4 @@
-/* Unlayered motion — part of the Livesheet stylesheet, imported in order by
+/* Unlayered motion — part of the stylesheet, imported in order by
    src/app/globals.css. @property, keyframes and helpers declared outside @layer on purpose (see the notes inside). */
 
 /* ---------- horizontal-rail edge fades (outside @layer: @property and
@@ -33,7 +33,6 @@
 }
 @supports (animation-timeline: scroll(self inline)) {
   .familynav__rows,
-  .sectionnav,
   .filters--scroll,
   .tabstrip {
     mask-image: linear-gradient(
@@ -48,7 +47,302 @@
   }
 }
 
+/* A focused pill in Home's bar is never under the row's edge fade: the
+   fade (above, and the bar's own) stands down while one has the ring.
+   ChosenPiece marks the row (`data-ring`) from the focus itself, as WebKit
+   does not always re-read the `:has()` when focus moves. */
+.wallbar .filters:is([data-ring], :has(> .fbtn:focus-visible)) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* ---------- the Ruler's needle (09-states-content.css, .ruler) ----------
+   Registered so the needle's place can be animated: the needle and the tall
+   ticks beside it both read it, so they swing together. */
+@property --nx {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+/* Ruler sweep: the needle runs along the ticks and back while something is
+   read. Under reduced movement the cut below leaves it in the middle. */
+@media (prefers-reduced-motion: no-preference) {
+  .ruler--sweep .ruler__in {
+    animation: ruler-sweep 2.4s var(--ease-settle) infinite alternate;
+  }
+}
+@keyframes ruler-sweep {
+  from {
+    --nx: 8px;
+  }
+  to {
+    --nx: calc(100cqi - 8px);
+  }
+}
+
+/* ---------- changing page: a short fade ----------
+   DESIGN.md, "Movement": what leaves goes first and fast, and the next tap
+   can always interrupt. PageFade (src/components/ui/page-fade.tsx) names
+   only the page that leaves (`tuner-page`): its picture fades out over the
+   page that has arrived. Nothing else is captured, not even the root (`view-transition-name:
+   none` on `:root`, in 00-tokens-base.css), so
+   the arriving page is the live page from the first frame and a tap during
+   the fade lands on it (a captured element is not hit-tested, which is why
+   the arriving page is never named). */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.tuner-page) {
+  animation: var(--t-fade-out) var(--ease-fade) both tuner-fade-out;
+}
+@keyframes tuner-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- opening a part: its photo grows into the page ----------
+   DESIGN.md, "Movement". SharedPhoto (src/components/ui/shared-photo.tsx)
+   names the card's photo and the part page's photo alike; the browser moves
+   the one into the other, and back on the way out. With less movement it is
+   a cut (below). */
+::view-transition-group(.part-photo) {
+  animation-duration: var(--t-slide);
+  animation-timing-function: var(--ease-settle);
+}
+::view-transition-old(.part-photo),
+::view-transition-new(.part-photo) {
+  /* Both pictures fill the moving box, cropped as the frames crop them. */
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- changing theme: the red line crosses once ----------
+   DESIGN.md, "Movement". src/lib/theme-turn.ts starts it. While the theme
+   turns, and only then, the root is captured: the new theme is uncovered
+   left to right behind a 2px red line. With less movement it is a cut. */
+html[data-turning] {
+  view-transition-name: root;
+}
+/* The new side is drawn live under the line, so a control's own colour
+   change would still be fading as the line passes it (grey words on grey
+   pills). While the theme turns, nothing on the page eases its colour: the
+   side behind the line is already finished (round 9). */
+html[data-turning] *,
+html[data-turning] *::before,
+html[data-turning] *::after {
+  transition: none !important;
+}
+.turnline {
+  position: fixed;
+  z-index: 999;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 100dvh;
+  background: var(--signal);
+  view-transition-name: turnline;
+  pointer-events: none;
+}
+html[data-turning]::view-transition-old(root) {
+  animation: none;
+}
+html[data-turning]::view-transition-new(root) {
+  animation: tuner-turn var(--t-turn) var(--ease-turn) both;
+}
+html[data-turning]::view-transition-group(turnline) {
+  animation: tuner-turnline var(--t-turn) var(--ease-turn) both;
+}
+html[data-turning]::view-transition-old(turnline),
+html[data-turning]::view-transition-new(turnline) {
+  animation: none;
+}
+@keyframes tuner-turn {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes tuner-turnline {
+  from {
+    transform: translateX(-2px);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+
+/* ---------- less movement: every movement is a plain cut ----------
+   DESIGN.md: when a person has asked their device for less movement, every
+   movement is a cut. 0.01ms rather than 0, so code that waits for a
+   transition or an animation to end still hears it end. Motion's own
+   animations are cut by MotionPolicy. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 /* ---------- keyframes (outside @layer so animation names resolve) ---------- */
+/* DESIGN.md, Movement, "The patterns, with their times". The rules that use
+   them are beside the pieces they move; the less-movement cut above ends
+   every one. */
+/* Choose: a chosen category's shape answers in its own way. The cross turns
+   a quarter, the nut an eighth, the round flips, the bars press flat, the
+   disc rolls in; the square springs. */
+/* Say: new words fade up from 8px below; the old fade out (Said). */
+@keyframes said-arrive {
+  from {
+    opacity: 0;
+    top: var(--rise-s);
+  }
+}
+@keyframes said-leave {
+  to {
+    opacity: 0;
+  }
+}
+/* Send: a message just sent lifts into its place. */
+@keyframes send-lift {
+  from {
+    opacity: 0;
+    translate: 0 var(--rise-s);
+    scale: 0.96;
+  }
+}
+/* Develop: the large photo at a page's head comes up as it lands. A photo
+   still on its way is held clear (use-develop.ts), over its grey block. */
+@keyframes develop {
+  from {
+    opacity: 0;
+    scale: var(--develop-scale);
+  }
+}
+.develops {
+  animation: develop var(--t-develop) var(--ease-settle) backwards;
+}
+.develops[data-develop] {
+  animation: none;
+}
+.develops[data-develop="held"] {
+  opacity: 0;
+}
+/* Turn to: the chosen tab's panel rises into place. */
+@keyframes turn-to {
+  from {
+    opacity: 0;
+    translate: 0 var(--rise-s);
+  }
+}
+/* Tick: a tick draws itself, along its stroke. */
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* Give: a mark turned on (Save, Like) springs in from 70%. */
+@keyframes mark-on {
+  from {
+    scale: 0.7;
+  }
+}
+/* Roll (DESIGN.md): RollingFigure's strip comes from the figure it was. */
+@keyframes rollfig-roll {
+  from {
+    translate: 0 calc(-0.5lh + var(--from) * -1lh);
+  }
+}
+@keyframes shape-pop {
+  from {
+    scale: 0.5;
+  }
+}
+@keyframes shape-turn {
+  from {
+    rotate: -90deg;
+    scale: 0.7;
+  }
+}
+@keyframes shape-nut {
+  from {
+    rotate: -135deg;
+  }
+}
+@keyframes shape-flip {
+  from {
+    rotate: 180deg;
+    scale: 0.8;
+  }
+}
+@keyframes shape-press {
+  from {
+    scale: 1 0.3;
+  }
+}
+@keyframes shape-roll {
+  from {
+    translate: -14px 0;
+    scale: 0.7;
+  }
+}
+/* Choose: the × after a chosen pill's word grows in. */
+@keyframes grow-in {
+  from {
+    width: 0;
+    margin-left: -8px;
+    opacity: 0;
+  }
+}
+/* Unfold: a row opens to its height, and its pills are dealt out. */
+@keyframes unfold {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
+/* Unfold: what a Disclosure opens comes down from under its words. */
+@keyframes unfold-down {
+  from {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--rise-s));
+  }
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    translate: var(--deal-x, 0px) calc(-1 * var(--space-3));
+    scale: 0.86;
+  }
+}
+/* Unfold: a line icon draws itself (its paths are dashed at 40). */
+@keyframes trace {
+  from {
+    stroke-dashoffset: 40;
+  }
+}
+/* Close: an ending's marks rise and turn into place. */
+@keyframes close-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    rotate: -24deg;
+  }
+}
 @keyframes pulse {
   0%,
   100% {
@@ -69,10 +363,10 @@
 
 /* ---------- responsive ---------- */
 /* ---------- the undrawn plate ----------
-   The same drafting-absence language the empty states use, scaled to sit
-   inside a card cover. A listing without a photograph is not an error and
-   not an empty box — it is a plate nobody has drawn yet, and it should say
-   so in the system's own voice rather than show a dead grey slab.
+   A listing with no photograph keeps the space a photo loads into: a plain
+   `--canvas-3` block with the picture icon on it, no lines (DESIGN.md: "the
+   space is held by a plain grey block"). No words go on it: canvas-3 carries
+   no small text.
 
    Declared outside `@layer components` deliberately: it has to outrank the
    `bg-img-fallback` utility on the same element, and rules added to the
@@ -80,18 +374,15 @@
 .plate-undrawn {
   display: grid;
   place-items: center;
-  background: var(--ghost);
-  /* Dashed, not solid. `--dimline` is the drafting/leader-line ink and the
-     system reserves it for construction lines — never for a card border. A
-     solid inset ring in this colour reads as a bordered plate, which is the
-     one thing the tile language does not do; dashed reads as an unfinished
-     drawing, exactly as `.undrawn` already does for empty collections. */
-  border: 1px dashed var(--dimline);
+  background: var(--canvas-3);
 }
-/* The mark inside the plate is `.undrawn__mark` itself — the same dashed badge
-   the empty states use — so nothing bespoke is introduced here. It only needs
-   its icon sized to sit where the text glyphs do. */
+/* The mark is only the icon, in the label grey, sized to the card. */
+.plate-undrawn .undrawn__mark {
+  width: auto;
+  height: auto;
+  background: none;
+}
 .plate-undrawn .undrawn__mark svg {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
 }

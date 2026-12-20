@@ -1,14 +1,12 @@
-import { getCatalogMakes } from "@/lib/vehicles/catalog";
+import { CAR_LIST_CACHE, getPickerMakes } from "@/lib/vehicles/catalog";
 
 /**
- * Ranked make list for the Add Car picker — popular makes first (VehiclesDB
- * global deciles), alphabetical inside a band. Public reference data, heavily
- * cacheable; the catalog changes only when an import runs.
+ * The makes the car picker offers, A to Z, the popular ones with their place. Public
+ * reference data, cached for a moment.
  */
 export async function GET() {
-  const makes = await getCatalogMakes();
   return Response.json(
-    { makes: makes.map((make) => ({ id: make.id, name: make.name })) },
-    { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
+    { makes: await getPickerMakes() },
+    { headers: CAR_LIST_CACHE },
   );
 }

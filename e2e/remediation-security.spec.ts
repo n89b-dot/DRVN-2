@@ -50,13 +50,19 @@ test("admin access requires TOTP and respects membership revocation", async ({ p
     await expect(page).toHaveURL(/\/admin$/);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await assertAccessible(page, "admin overview");
-    await page.goto("/admin/invitations");
+    await page.goto("/admin/settings");
     await expect(page.locator("main")).toBeVisible();
-    await assertAccessible(page, "admin invitations");
+    await assertAccessible(page, "admin settings");
     await page.goto("/docs/components");
     const opener = page.getByRole("button", { name: "Open nested dialog example" });
-    await opener.focus(); await page.keyboard.press("Enter");
-    const outer = page.getByRole("dialog", { name: "Outer example", exact: true }); await expect(outer).toBeVisible();
+    const outer = page.getByRole("dialog", { name: "Outer example", exact: true });
+    // The page draws every component's live example, so the button can be on
+    // screen before it answers a key. Press Enter until the dialog opens, and
+    // never press again once it is open (focus would then be inside it).
+    await expect(async () => {
+      if (!(await outer.isVisible())) { await opener.focus(); await page.keyboard.press("Enter"); }
+      await expect(outer).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     await page.keyboard.press("Tab");
     const innerOpener = page.getByRole("button", { name: "Open inner example" }); await expect(innerOpener).toBeFocused();
     await page.keyboard.press("Enter");
@@ -340,8 +346,13 @@ test("the bar's search keeps text typed while its client code is loading", async
     await route.continue();
   });
   try {
-    await page.goto("/explore", { waitUntil: "commit" });
-    const search = page.getByPlaceholder("Search DRVN");
+    // On the Marketplace, where the bar's field reads the address to show
+    // the current search: the case with the most to lose at hydration.
+    await page.goto("/marketplace", { waitUntil: "commit" });
+    // The bar's field, by its role: the page has its own phone field with
+    // the same placeholder, drawn only at 900px and down.
+    const search = page.getByRole("combobox", { name: "Search parts" });
+    await expect(search).toHaveCount(1);
     await expect(search).toBeEnabled();
     await search.click();
     await search.pressSequentially("early search");
@@ -351,7 +362,7 @@ test("the bar's search keeps text typed while its client code is loading", async
     // the proof that React took over — and that it took the typed text with it.
     const suggested = page.waitForResponse((response) => {
       const url = new URL(response.url());
-      return url.pathname === "/api/explore/suggest" && url.searchParams.get("q") === "early search";
+      return url.pathname === "/api/search/suggest" && url.searchParams.get("q") === "early search";
     });
     release();
     expect((await suggested).ok()).toBe(true);
@@ -361,7 +372,9 @@ test("the bar's search keeps text typed while its client code is loading", async
     await search.pressSequentially(" text");
     await expect(search).toHaveValue("early search text");
     await search.press("Enter");
-    await page.waitForURL((url) => url.pathname === "/explore" && url.searchParams.get("q") === "early search text");
+    await page.waitForURL((url) => url.pathname === "/marketplace" && url.searchParams.get("q") === "early search text");
+    // The bar is the Marketplace's search: it shows the words it searched.
+    await expect(search).toHaveValue("early search text");
   } finally {
     release();
   }
@@ -375,13 +388,18 @@ test("the bar's search submits as a plain GET form before its client code loads"
     await route.continue();
   });
   try {
-    await page.goto("/explore", { waitUntil: "commit" });
-    const search = page.getByPlaceholder("Search DRVN");
+    // From a page that is not the Marketplace: every search field opens it.
+    await page.goto("/protection", { waitUntil: "commit" });
+    const search = page.getByPlaceholder("Search parts");
+    // The bar arrives in the page's stream and is put in place by an inline
+    // script, with no downloaded code. Until that has run there are two
+    // copies in the document (one hidden) or none; wait for the one.
+    await expect(search).toHaveCount(1);
     await search.click();
     await search.pressSequentially("no script yet");
     await search.press("Enter");
     await page.waitForURL(
-      (url) => url.pathname === "/explore" && url.searchParams.get("q") === "no script yet",
+      (url) => url.pathname === "/marketplace" && url.searchParams.get("q") === "no script yet",
       { waitUntil: "commit" },
     );
   } finally {
@@ -404,7 +422,7 @@ test("account settings keep early input safe while their client code is loading"
       await ready;
       await route.continue();
     });
-    await page.goto("/settings", { waitUntil: "commit" });
+    await page.goto("/settings/account", { waitUntil: "commit" });
     const email = page.getByLabel(/^sign-in email$/i);
     const current = page.getByLabel(/^current password$/i);
     await expect(email).toBeDisabled();
@@ -449,12 +467,12 @@ test("an ended session sends a member's action to sign in, back to the same page
     await page.getByLabel(/^password$/i).fill(user.password);
     await page.getByRole("button", { name: /log in|sign in/i }).click();
     await page.waitForURL((url) => url.pathname === "/profile");
-    await page.goto("/settings#payments");
+    await page.goto("/settings/cards");
     const addCard = page.getByRole("button", { name: /add a card/i });
     await expect(addCard).toBeVisible();
     await page.context().clearCookies({ name: /^sb-/ });
     await addCard.click();
-    await page.waitForURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/settings");
+    await page.waitForURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/settings/cards");
   } finally {
     const removed = await user.client.auth.admin.deleteUser(user.id); if (removed.error) throw removed.error;
   }

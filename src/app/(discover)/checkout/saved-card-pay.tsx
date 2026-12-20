@@ -4,8 +4,20 @@ import { loadStripe } from "@stripe/stripe-js";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 
-import { ObjectRow } from "@/components/ui";
+import {
+  Button,
+  FieldError,
+  HiddenField,
+  ObjectRow,
+  PlainInput,
+  RowList,
+  RowMeta,
+  RowTitle,
+  SectionLabel,
+  TextLink,
+} from "@/components/ui";
 import { payWithSavedCard, type SavedCardPayState } from "@/features/commerce/payment-methods";
+import { savedCardName } from "@/lib/payments/card-brand";
 import type { SavedCard } from "@/lib/payments/customers";
 
 import { PaymentConfirm } from "../cart/payment-confirm";
@@ -57,57 +69,51 @@ export function SavedCardPay({
     return (
       <div className="grid gap-3">
         <PaymentConfirm clientSecret={clientSecret} orderIds={orderIds} total={total} canSaveCard />
-        <button type="button" onClick={() => setUseNewCard(false)} className="jumplink text-left">
+        <TextLink onClick={() => setUseNewCard(false)} className="text-left">
           ← Use a saved card
-        </button>
+        </TextLink>
       </div>
     );
   }
 
   return (
     <form action={action} className="grid gap-3">
-      <span className="microlabel microlabel--ink">Payment</span>
-      <input type="hidden" name="reference" value={reference} />
-      <input type="hidden" name="orders" value={orderIds.join(",")} />
-      <input type="hidden" name="payment_method_id" value={selected} />
+      <SectionLabel variant="heading">Payment</SectionLabel>
+      <HiddenField name="reference" value={reference} />
+      <HiddenField name="orders" value={orderIds.join(",")} />
+      <HiddenField name="payment_method_id" value={selected} />
 
-      <div className="rowlist">
+      <RowList>
         {savedCards.map((card) => (
           <ObjectRow key={card.id} as="label" className="cursor-pointer">
-            <input
-              type="radio"
-              name="card_choice"
-              checked={selected === card.id}
-              onChange={() => setSelected(card.id)}
-              className="sq"
-            />
+            <PlainInput type="radio" name="card_choice" checked={selected === card.id} onChange={() => setSelected(card.id)} />
             <span className="min-w-0">
-              <span className="order__name block uppercase">
-                {card.kind === "link" ? "Link" : `${card.brand} •••• ${card.last4}`}
-              </span>
-              <span className="order__meta block truncate">
+              <RowTitle as="span" className="block">
+                {savedCardName(card)}
+              </RowTitle>
+              <RowMeta as="span" className="block truncate">
                 {card.kind === "link"
                   ? (card.email ?? "Stripe Link wallet")
                   : `Expires ${String(card.expMonth).padStart(2, "0")}/${String(card.expYear).slice(-2)}`}
-              </span>
+              </RowMeta>
             </span>
           </ObjectRow>
         ))}
-      </div>
+      </RowList>
 
-      <button type="button" onClick={() => setUseNewCard(true)} className="jumplink text-left">
+      <TextLink onClick={() => setUseNewCard(true)} className="text-left">
         + Use a new card
-      </button>
+      </TextLink>
 
       {state.error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {state.error}
-        </p>
+        </FieldError>
       )}
 
-      <button type="submit" disabled={pending || !selected} className="btn btn--live w-full">
+      <Button variant="live" type="submit" disabled={pending || !selected} className="w-full">
         {pending ? "Confirming…" : `Pay ${total}`}
-      </button>
+      </Button>
     </form>
   );
 }

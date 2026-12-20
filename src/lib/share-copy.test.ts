@@ -3,16 +3,18 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
-  EXPLORE_DESCRIPTION,
-  EXPLORE_METADATA,
   LANDING_DESCRIPTION,
   LANDING_SUB,
   MARKETPLACE_DESCRIPTION,
   MARKETPLACE_SHARE_DESCRIPTION,
   MARKETPLACE_SHARE_TITLE,
   SITE_DESCRIPTION,
+  carShareCard,
+  initialsOf,
   listingShareCard,
   listingShareDescription,
+  profileShareCard,
+  sellerShareName,
 } from "./share-copy";
 
 function sourceFiles(dir: string): string[] {
@@ -23,7 +25,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const car = { is_public: true, name: "Weekend car", year: 1993, make: "Mazda", model: "RX-7" };
+const car = { is_public: true, year: 1993, make: "Mazda", model: "RX-7" };
 
 describe("car-provenance claims (R-overclaim)", () => {
   // A source car is optional, so none of these may come back.
@@ -60,23 +62,6 @@ describe("car-provenance claims (R-overclaim)", () => {
   });
 });
 
-describe("Explore share metadata (N63)", () => {
-  it("has its own description, canonical address and share card with a picture", () => {
-    expect(EXPLORE_METADATA.description).toBe(EXPLORE_DESCRIPTION);
-    expect(EXPLORE_DESCRIPTION.length).toBeGreaterThan(50);
-    expect(EXPLORE_DESCRIPTION.length).toBeLessThanOrEqual(160);
-    expect(EXPLORE_METADATA.alternates?.canonical).toBe("/explore");
-    expect(EXPLORE_METADATA.openGraph).toMatchObject({ url: "/explore", description: EXPLORE_DESCRIPTION });
-    expect(EXPLORE_METADATA.openGraph?.images).toEqual([expect.objectContaining({ url: "/landing/rx7-garage.jpg", width: 2400, height: 1357 })]);
-    expect(EXPLORE_METADATA.twitter).toMatchObject({ card: "summary_large_image", description: EXPLORE_DESCRIPTION });
-  });
-
-  it("is the metadata the Explore page exports", () => {
-    const page = readFileSync(join(process.cwd(), "src/app/(discover)/explore/page.tsx"), "utf8");
-    expect(page).toContain("export const metadata = EXPLORE_METADATA;");
-  });
-});
-
 describe("listing share-preview fallback (N80)", () => {
   it("uses the seller's description when there is one", () => {
     expect(listingShareDescription({ description: "  Takeoff Enkei wheels, set of four.  ", condition: "used", price_cents: 40000 }, car)).toBe(
@@ -99,9 +84,9 @@ describe("listing share-preview fallback (N80)", () => {
     expect(listingShareDescription({ description: null, condition: "like_new", price_cents: 5000 }, { ...car, is_public: false })).toBe(
       "Like new · $50 · for sale on DRVN.",
     );
-    // No vehicle fields: the owner's name for it.
-    expect(listingShareDescription({ description: null, condition: "for_parts", price_cents: 5000 }, { is_public: true, name: "Project car" })).toBe(
-      "For parts · $50 · off a Project car, on DRVN.",
+    // The make alone is enough to say what it came off.
+    expect(listingShareDescription({ description: null, condition: "for_parts", price_cents: 5000 }, { is_public: true, make: "Caterham" })).toBe(
+      "For parts · $50 · off a Caterham, on DRVN.",
     );
   });
 
@@ -150,3 +135,63 @@ describe("N1048: a listing's share card (work review #132)", () => {
   });
 });
 
+
+describe("the car's, the member's and the seller's share images (Tuner 7.3e)", () => {
+  const ORIGIN = "https://proj.supabase.co";
+  const OWNER = "22222222-2222-4222-8222-222222222222";
+  const signedCar = `${ORIGIN}/storage/v1/object/sign/car-images/${OWNER}/c-1/cover.webp?token=abc`;
+  const canonicalCar = `${ORIGIN}/storage/v1/object/public/car-images/${OWNER}/c-1/cover.webp`;
+  const avatar = `${ORIGIN}/storage/v1/object/public/avatars/${OWNER}/me.webp`;
+  let saved: string | undefined;
+  beforeEach(() => { saved = process.env.NEXT_PUBLIC_SUPABASE_URL; process.env.NEXT_PUBLIC_SUPABASE_URL = ORIGIN; });
+  afterEach(() => { process.env.NEXT_PUBLIC_SUPABASE_URL = saved; });
+
+  it("a car is its year make model and its own photo, signed for this render", () => {
+    const car = { year: 2019, make: "Volkswagen", model: "Golf R", is_public: true, cover_image_url: signedCar };
+    expect(carShareCard(car)).toEqual({ title: "2019 Volkswagen Golf R", photo: signedCar });
+    // The stored address of a signed photo cannot be fetched; nor can anything that is not ours.
+    expect(carShareCard({ ...car, cover_image_url: canonicalCar }).photo).toBeNull();
+    expect(carShareCard({ ...car, cover_image_url: "http://169.254.169.254/latest/meta-data/" }).photo).toBeNull();
+    expect(carShareCard({ ...car, cover_image_url: null })).toEqual({ title: "2019 Volkswagen Golf R", photo: null });
+  });
+
+  it("a car nobody can open is a car on DRVN, with no photo", () => {
+    expect(carShareCard(null)).toEqual({ title: "A car on DRVN", photo: null });
+    expect(carShareCard({ year: 2019, make: "Volkswagen", model: "Golf R", is_public: false, cover_image_url: signedCar })).toEqual({ title: "A car on DRVN", photo: null });
+  });
+
+  it("a member is their name, their handle, their avatar or initials, and their cars, the main car first, four at most", () => {
+    const profile = { username: "apexmarisol", display_name: "  Marisol   Apex ", avatar_url: avatar, main_car_id: "c3" };
+    const cars = [
+      { id: "c1", year: 2004, make: "Honda", model: "S2000" },
+      { id: "c2", year: 1993, make: "Mazda", model: "RX-7" },
+      { id: "c3", year: 2024, make: "Lotus", model: "Emira" },
+      { id: "c4", year: 2019, make: "Volkswagen", model: "Golf R" },
+      { id: "c5", year: 1999, make: "Nissan", model: "Skyline GT-R" },
+    ];
+    expect(profileShareCard(profile, cars)).toEqual({
+      name: "Marisol Apex",
+      handle: "@apexmarisol",
+      initials: "MA",
+      avatar,
+      cars: ["2024 Lotus Emira", "2004 Honda S2000", "1993 Mazda RX-7", "2019 Volkswagen Golf R"],
+    });
+    expect(profileShareCard({ ...profile, display_name: null, avatar_url: "https://evil.example/a.png" }, [])).toMatchObject({ name: "@apexmarisol", initials: "A", avatar: null, cars: [] });
+    expect(profileShareCard(null, cars)).toEqual({ name: "A member of DRVN", handle: "", initials: "D", avatar: null, cars: [] });
+  });
+
+  it("initials: two at most, from the first and last words", () => {
+    expect(initialsOf("Marisol Apex")).toBe("MA");
+    expect(initialsOf("Kaito de la Vega")).toBe("KV");
+    expect(initialsOf("@tommy_k")).toBe("TK");
+    expect(initialsOf("Čedomir")).toBe("Č");
+    expect(initialsOf("  ")).toBe("D");
+  });
+
+  it("a seller is their own name, cut at forty letters, or their handle", () => {
+    expect(sellerShareName({ display_name: " Rui  Matsuda ", username: "rui" })).toBe("Rui Matsuda");
+    expect(sellerShareName({ display_name: null, username: "rui" })).toBe("@rui");
+    expect(sellerShareName({ display_name: "A".repeat(60), username: "rui" })).toHaveLength(40);
+    expect(sellerShareName(null)).toBeNull();
+  });
+});

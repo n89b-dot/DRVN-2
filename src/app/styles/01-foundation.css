@@ -6,7 +6,9 @@
        chip row) can cancel exactly this gutter rather than guessing at 20px
        and overflowing the page at 320px. */
     --gutter: clamp(16px, 4vw, 40px);
-    max-width: var(--maxw);
+    /* The content is at most 1240 wide (DESIGN.md, "Layout"): the gutters
+       are outside it, not taken from it. */
+    max-width: calc(var(--maxw) + 2 * var(--gutter));
     margin: 0 auto;
     padding: 0 var(--gutter);
   }
@@ -28,21 +30,15 @@
   }
 
   /* ---------- type utilities ---------- */
-  .mono {
-    font-family: var(--mono);
-  }
-  /* .field__label shares the recipe: it's the label voice for transactional
-     forms (checkout, orders, settings, auth). It was referenced by eight call
-     sites but never defined, so those surfaces silently rendered 16px sans
-     labels — grouped here so the two label classes can never drift apart. */
-  .microlabel,
-  .field__label {
-    font-family: var(--mono);
-    font-size: 12px;
+  /* The small grey line above what it names: sentence case, never capitals
+     (DESIGN.md, "A label is a short grey line above what it names"). */
+  .microlabel {
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
     font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--dim);
+    line-height: 1.35;
+    letter-spacing: 0;
+    color: var(--ink-3);
   }
   .microlabel--ink {
     color: var(--ink);
@@ -52,21 +48,23 @@
      the buttons in its own section. In heading position it now sets at true
      heading scale: sans, sentence case, clearly the largest text in the
      section. Dim microlabels beside it stay micro — they're metadata. */
-  .tile__head > .microlabel--ink,
-  .bsec > .microlabel--ink {
-    font-family: var(--sans);
-    font-size: 20px;
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
-    letter-spacing: -0.01em;
+  .tile__head > .microlabel--ink {
+    font-family: var(--font-sans);
+    font-size: var(--text-section);
+    font-weight: 600;
+    letter-spacing: var(--text-section--letter-spacing);
     text-transform: none;
-    line-height: 1.3;
+    line-height: var(--text-section--line-height);
   }
+  /* Work waiting on the member (SectionLabel "attention", AttentionText):
+     in ink, set off from the grey line it sits in. Amber is for an order's
+     state dot only: as a word it comes out brown (DESIGN.md, "Colour"). */
   .microlabel--live {
-    color: var(--live);
+    color: var(--ink);
   }
   .num-giant {
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
-    font-size: clamp(40px, 5.4vw, 64px);
+    font-weight: 600;
+    font-size: var(--text-statement-xl-40-64);
     line-height: 0.95;
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
@@ -76,18 +74,34 @@
      bar that read as a loading skeleton — a new seller's hub looked like it
      was still loading. */
   .num-giant--blank {
-    color: var(--dim);
+    color: var(--ink-3);
   }
   /* Figures and names at reading size are Sans with tabular numerals: mono
      at 16px read like code ("BMW M4 Competition", "$5,480"). Mono stays for
      12px-and-under labels and data. */
   .kv {
-    font-family: var(--sans);
-    font-size: 16px;
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
     font-variant-numeric: tabular-nums;
   }
   .kv b {
     font-weight: 500;
+    color: var(--ink);
+  }
+  /* FactLine: facts as a line of text, each figure in ink with its words in
+     the secondary grey, wrapping as a sentence does. Never set large. */
+  .factline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-5);
+    margin: 0;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .factline__fact b {
+    font-weight: 600;
     color: var(--ink);
   }
 }

@@ -5,6 +5,9 @@ import { redirect } from "next/navigation";
 
 import { mapListingCategoryToMod } from "@/lib/mods/category-map";
 import { createClient } from "@/lib/supabase/server";
+import { carTitle } from "@/lib/vehicles/label";
+
+import { cameBack, ITEM_RETURNS_SELECT } from "./came-back";
 
 export type AddToCarState = { error?: string; ok?: string };
 
@@ -49,7 +52,7 @@ export async function addPurchaseToCar(
   const [{ data: item }, { data: car }] = await Promise.all([
     supabase
       .from("order_items")
-      .select("id, order_id, commercial_snapshot, orders!inner(id, buyer_id, status)")
+      .select(`id, order_id, quantity, commercial_snapshot, orders!inner(id, buyer_id, status), ${ITEM_RETURNS_SELECT}`)
       .eq("id", orderItemId)
       .maybeSingle(),
     supabase.from("cars").select("id, slug, owner_id").eq("id", carId).maybeSingle(),
@@ -66,6 +69,7 @@ export async function addPurchaseToCar(
   if (!["delivered", "completed"].includes(order.status)) {
     return { error: "You can add this once the order has arrived." };
   }
+  if (cameBack(item)) return { error: "You sent this part back, so it can't go on a car." };
 
   const snapshot = (item.commercial_snapshot ?? {}) as CommercialSnapshot;
   const title = snapshot.listing?.title?.trim();
@@ -99,17 +103,16 @@ export async function addPurchaseToCar(
     if (error.code === "23505") {
       const { data: existing } = await supabase
         .from("mod_items")
-        .select("car_id, cars!inner(name, year, make, model)")
+        .select("car_id, cars!inner(year, make, model)")
         .eq("source_order_item_id", orderItemId)
         .maybeSingle();
       const held = (existing as unknown as {
         car_id: string;
-        cars: { name: string | null; year: number | null; make: string | null; model: string | null };
+        cars: { year: number | null; make: string | null; model: string | null };
       } | null);
       if (!held || held.car_id === carId) return { ok: "That part is already on this car." };
-      const label =
-        held.cars.name || [held.cars.year, held.cars.make, held.cars.model].filter(Boolean).join(" ");
-      return { ok: `That part is already on ${label || "another of your cars"}.` };
+      const label = carTitle(held.cars);
+      return { ok: `That part is already on ${label ? `your ${label}` : "another of your cars"}.` };
     }
     if (error.code === "42501") return { error: "That purchase isn't yours." };
     return { error: error.message };

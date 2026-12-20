@@ -1,484 +1,7 @@
-/* cards feeds — part of the Livesheet stylesheet, imported in order by
+/* cards feeds — imported in order by
    src/app/globals.css. Everything here sits in @layer components. */
 @layer components {
-  /* ---------- mosaic (unlayered: sits above the utility layer, so the
-   cell's own spans win) ----------
-   The photo wall: a dense grid on one unit. 1×1 tiles, plus 2×1 wides on
-   phones (no 2×2 — it swallowed a phone viewport); `dense` back-fills holes so the wall closes flush.
-   The unit is a column wide and 1.25 columns tall — a 1×1 is a portrait
-   card, so even the smallest tile keeps a real photo above its caption.
-   Every cell is the same card the deck already uses (tile surface, padding,
-   ink text): eyebrow row → photo plate → headline → value → meta → actions. */
-.mosaicwrap {
-  container-type: inline-size;
-  container-name: wall;
-}
-.mosaic {
-  --mcols: 4;
-  --mgap: 12px;
-  display: grid;
-  grid-template-columns: repeat(var(--mcols), minmax(0, 1fr));
-  /* 1.55: the fixed 5:3 plate plus the deepest caption (an update's
-     two-line title, two-line excerpt, vehicle and byline) plus the pinned
-     engagement strip, on a 271px desktop column — the Figma card's 280×437. */
-  --mratio: 1.55;
-  grid-auto-rows: calc(((100cqw - (var(--mcols) - 1) * var(--mgap)) / var(--mcols)) * var(--mratio));
-  grid-auto-flow: dense;
-  gap: var(--mgap);
-}
-@container (max-width: 900px) {
-  .mosaic {
-    --mcols: 3;
-  }
-}
-@container (max-width: 600px) {
-  /* A phone column is ~170px: the caption is a fixed cost, so the unit
-     grows taller to keep the photo near 4:3 rather than a letterbox. 2.0
-     puts an update's photo (the deepest caption: two-line title, one-line
-     excerpt, vehicle, owner) at ~120px on a 168px cell instead of the
-     63px strip 1.8 left it once the excerpt joined the caption. */
-  .mosaic {
-    --mcols: 2;
-    --mgap: 8px;
-    --mratio: 1.75;
-  }
-}
-/* E-1. A uniform wall: every cell one square footprint, one fixed caption
-   block, and no double-width cells. The variation the mosaic was built for
-   read as editorial when the wall was mostly builds; with parts and updates
-   mixed in it reads as inconsistency, and it made the wall impossible to
-   scan for one kind of thing. Rows align, so the eye can.
-
-   The only cell allowed to break the grid is a BREAKER — a full-width row
-   between the cards (E-4), which is deliberate and reads as one. */
-.mosaic--uniform {
-  /* Rows size to their content so a breaker can be as short as it is. The
-     cards keep their one footprint by carrying the unit height themselves
-     (below) — with `grid-auto-rows` doing it, a row of chips was given a
-     whole card's height: 420px of tile around one line of links. */
-  grid-auto-rows: auto;
-}
-.mosaic--uniform > .mcell {
-  grid-column: span 1;
-  grid-row: span 1;
-  /* Content height — and every part of the content is a fixed size (the
-     eyebrow row, the 4:3 plate, the caption block below, the strip), so
-     every card comes out the same height without the grid stretching it. */
-  height: auto;
-}
-/* THE FIXED CAPTION BLOCK (E-1). The caption used to be as deep as its
-   content, and the grid row stretched each card to its tallest neighbour,
-   so a one-line build and a two-line update made rows of different heights
-   down the wall. Now it is one height on every card, sized for the deepest
-   caption a cell can carry — a part whose condition line wraps under its
-   price: title ×2, price, detail, byline, car — with the foot pinned to its
-   floor (`.mcell__foot`). A shallower caption leaves air above the foot,
-   never a shorter card. 144px on a narrow cell (phone and tablet walls); the
-   wider desktop cell is below, with the 232px caption rules. */
-.mosaic--uniform .mcell__cap {
-  min-height: 0;
-  height: 144px;
-  overflow: hidden;
-}
-/* …and the engagement strip is one height too. A part's strip carries the
-   cart square, taller than the like and comment plates on a narrow cell
-   (24px), so its card ran 8px taller — 16px on a touch screen — than the
-   build beside it. Every control on a uniform wall gets the cart's height:
-   32px, and the 40px touch floor on a touch screen. */
-.mosaic--uniform .mcell .cardeng__act {
-  min-height: 32px;
-}
-@media (pointer: coarse) {
-  .mosaic--uniform .mcell .cardeng__act {
-    min-height: var(--touch);
-  }
-}
-.mosaic--breaker {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: clamp(16px, 2vw, 20px);
-  background: var(--tile);
-  border-radius: var(--r);
-}
-
-.mcell {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-  border-radius: var(--r);
-  background: var(--tile);
-  box-shadow: inset 0 0 0 1px var(--rule-soft);
-  /* Phone-wall cells: 12px sides — 6px read cramped against the ring,
-     16px spent width a 168px column doesn't have. Wider walls: see the
-     `wall` query after the caption rules. */
-  padding: 8px 12px 8px;
-  color: var(--ink);
-  container-type: inline-size;
-  transition:
-    transform var(--t-move) var(--spring),
-    background var(--t-fast) ease;
-}
-.mcell:hover {
-  transform: translateY(-2px) scale(1.005);
-}
-.mcell--deep {
-  background: var(--tile-2);
-}
-/* The wide shape exists only on the phone wall (2 columns), where a
-   2-wide cell is still no bigger than one desktop card. At 3–4 columns every
-   cell is one card, so no photo is ever wider or taller than its 4-column
-   size. */
-@container (max-width: 600px) {
-  .mcell--wide {
-    grid-column: span 2;
-  }
-}
-/* The head: the eyebrow row (kind pill left, time right). */
-.mcell__head {
-  display: flex;
-  flex-direction: column;
-  flex: none;
-  min-width: 0;
-}
-/* Eyebrow row — mono kind label left, annotation right; the card's first
-   line, same as the deck. */
-.mcell__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  flex: none;
-  min-width: 0;
-}
-.mcell__eyebrow {
-  font-family: var(--mono);
-  font-size: 10px;
-  line-height: 14px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-/* The Kind badge (Badge variant="kind") at the wall's eyebrow size — one
-   voice for every kind: the word and icon say what the card is. Three
-   paints (ink, outline, green) read as three signals, and the green update
-   pill argued with prices. */
-.mcell__kind {
-  font-size: 9px;
-  line-height: 11px;
-  letter-spacing: 0.08em;
-  padding: 2px 8px;
-  gap: 4px;
-  min-width: 0;
-  white-space: nowrap;
-}
-.mcell__eyebrow--corner {
-  flex: none;
-}
-.mcell__flag {
-  font-family: var(--mono);
-  font-size: 10px;
-  line-height: 14px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--on-ink);
-  background: var(--ink);
-  padding: 0 8px;
-  border-radius: var(--r-chip);
-}
-/* Photo plate — takes whatever height the caption leaves. */
-.mcell__img {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  margin-top: 8px;
-  border-radius: var(--r-ctl);
-  overflow: hidden;
-  background: var(--img-fallback);
-}
-.mcell__img > * {
-  position: absolute;
-  inset: 0;
-}
-.mcell__img img,
-.mcell__img video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-/* Static before/after on a mosaic card — the same pair the post's
-   BeforeAfter plate runs, frozen at the midline: before under, after
-   clipped to the right half over it, the plate's own divider and grip
-   between. No slider (that's the post page), no composite image. */
-.mcell__img--ba {
-  position: relative;
-}
-.mcell__ba-after {
-  position: absolute;
-  inset: 0;
-  clip-path: inset(0 0 0 50%);
-}
-.mcell__ba-after > * {
-  width: 100%;
-  height: 100%;
-}
-.mcell__ba-divider {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 2px;
-  transform: translateX(-1px);
-  background: var(--on-ink);
-  box-shadow: 0 0 0 1px var(--scrim);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.mcell__ba-grip {
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.02em;
-  color: var(--ink);
-  background: var(--on-ink);
-  border-radius: var(--r-chip);
-  padding: 2px 4px;
-  box-shadow: 0 1px 6px var(--scrim);
-}
-/* Caption — ink on the tile, pinned under the plate. From 240px the plate
-   is a fixed frame and the caption takes the rest, so the engagement strip
-   sits on the card's floor (the Figma cards: content above, footer pinned).
-   Order, every kind: title → lede → value → price → detail → car → byline →
-   meta. */
-.mcell__cap {
-  display: flex;
-  flex-direction: column;
-  flex: none;
-  min-width: 0;
-  padding-top: 8px;
-  /* Two steps: tight binds a line to the one above, group opens a new
-     one. Phone cells run 4/8, wider cells 8/16 (see the 232px query). */
-  --cap-tight: 4px;
-  --cap-group: 8px;
-}
-.mcell__title {
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.008em;
-  display: -webkit-box;
-  /* Two lines at every width: the title is the one thing a card is scanned
-     by, and a one-line clamp on a phone cell cut most names mid-word. */
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-/* THE REFERENCE LINE — the vehicle under a build's name, the car a part
-   came off, the vehicle under an update's excerpt. Mono, ink, one size:
-   it names the machine, so it reads as a label rather than a footnote. */
-.mcell__value,
-.mcell__car {
-  display: block;
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.35;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* THE PRICE — a listing's one loud number, in the OK colour (the Figma
-   card's green), with the condition line beside it on the same row. */
-.mcell__pricerow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px 8px;
-  min-width: 0;
-}
-/* The price never gives way: on a 168px phone cell it used to ellipsize to
-   "$5,…" so the condition chip could keep its room. Now the detail wraps
-   under the price when both don't fit, and truncates on its own line. */
-.mcell__pricerow .mcell__price {
-  flex: none;
-  overflow: visible;
-}
-.mcell__pricerow .mcell__detail {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-.mcell__price {
-  display: block;
-  min-width: 0;
-  /* One price voice everywhere: ink, Sans semibold, tabular. Green is the
-     system's "settled / done" colour and made asking prices read as paid. */
-  font-family: var(--sans);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* Dim annotation lines: the excerpt, the condition line, the activity
-   line. One truncating line, always shown on photo cells so a row of
-   mixed kinds shares one caption height. */
-.mcell__meta {
-  display: block;
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: var(--dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* An update's excerpt — two lines before it clamps on wider cells. */
-.mcell__lede {
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow-wrap: anywhere;
-}
-/* A narrow cell earns one excerpt line; the second is the wider cell's
-   room. Two lines on a 168px phone cell crushed the photo to a strip.
-   The rest of the phone cell's chrome is trimmed here too, so a 168px
-   cell fits a 4:3 plate, every caption line and the strip in the row:
-   the byline's monogram steps down to 18px (the 22px plate made a 12px
-   line 22px tall), the caption starts 8px under the plate, and the strip
-   is a 36px band instead of 44. */
-@container (max-width: 231px) {
-  .mcell__lede {
-    -webkit-line-clamp: 1;
-  }
-  /* The monogram steps down to 18px here — see the unlayered byline
-     monogram rules beside `.vref`. */
-  .mcell__byline {
-    gap: 8px;
-    line-height: 1.35;
-  }
-  .mcell__cap {
-    padding-top: 8px;
-  }}
-/* The phone wall's 2×1 wide cell shares the square's row height, so it
-   gets the square's one excerpt line too. Queried on the wall, not the
-   cell, so a 271px desktop cell is untouched. */
-@container wall (max-width: 600px) {
-  .mcell--wide .mcell__lede {
-    -webkit-line-clamp: 1;
-  }
-}
-/* The condition chip on a listing's detail line — a state, so a tint; but
-   a neutral one: "Used" is a fact, not good news, and green beside the
-   price made it read as a discount. */
-.mcell__detail .mcell__cond {
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  padding: 2px 8px;
-  vertical-align: 1px;
-  margin-right: 2px;
-  background: var(--tile-2);
-  color: var(--ink);
-  box-shadow: none;
-}
-/* THE BYLINE — who is behind the card: a monogram plate and the name,
-   ink and medium — it leads the foot, the reference line under it. */
-.mcell__byline {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--ink);
-}
-.mcell__byline .monogram--xs {
-  width: 22px;
-  height: 22px; /* size */
-  font-size: 10px;
-  background: var(--tile-2);
-  color: var(--dim);
-  /* It carries the person's photo when they have one. */
-  overflow: hidden;
-}
-.mcell__byline__name {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* Rhythm. The head (title, excerpt, vehicle-under-name, price row)
-   binds tight. The foot (byline, then the car or the activity line, in
-   ink) binds tight inside itself and is pushed to the caption's floor:
-   at least a group step under the head, more when the row has room —
-   the Figma cards' content block is justify-between. */
-.mcell__cap > * + * {
-  margin-top: var(--cap-tight);
-}
-.mcell__foot {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cap-tight);
-  min-width: 0;
-  margin-top: auto;
-  padding-top: var(--cap-group);
-}
-.mcell__foot .mcell__meta {
-  color: var(--ink);
-}
-/* Wider cells: the Figma card. 12/16 padding, a 20px breath under the
-   eyebrow row, a fixed 12:7 plate, bigger type, wider steps. The query
-   reads the cell's CONTENT box (container queries do), so a 271px desktop
-   column with 16px sides is 239px — hence 232, not 240, on every cell
-   query below and above. */
-@container (min-width: 232px) {
-  .mcell__head + .mcell__img {
-    margin-top: 16px;
-  }
-  .mcell__cap {
-    flex: 1 1 auto;
-    padding: 16px 0 4px;
-    --cap-tight: 8px;
-    --cap-group: 16px;
-  }
-  /* E-1's fixed caption block on a desktop cell: the same deepest caption
-     at this size's type and steps (see `.mosaic--uniform .mcell__cap`). */
-  .mosaic--uniform .mcell__cap {
-    height: 184px;
-  }
-  .mcell__title {
-    font-size: 16px;
-    line-height: 1.35;
-  }
-  .mcell__lede {
-    font-size: 13px;
-    line-height: 1.3;
-  }
-  .mcell__price {
-    font-size: 22px;
-  }
-  .mcell__byline {
-    font-size: 13px;
-  }
-}
-/* The sheet is two stacked boxes (the caption inside the link, the strip
-   outside it) painted as one: same fill, no margin between them, no ring
-   on either — the outer tile's ring frames the card. *//* The cart control at the strip's end — a 32px live square, the one
+/* The cart control at the strip's end — a 32px live square, the one
    commerce action a discovery card carries. */
 .cartbtn {
   display: inline-grid;
@@ -486,20 +9,20 @@
   width: 32px;
   height: 32px;
   margin-left: 8px;
-  border-radius: var(--r-ctl);
+  border-radius: var(--r-field);
   /* Outlined at rest: a filled red square on every card dotted the grid
      with accent and left the page's real primary nothing to stand out
      from. Ink once the part is in the cart (the link to /cart). */
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--rule-mid);
+  box-shadow: inset 0 0 0 1px var(--hair);
   color: var(--ink);
   flex: none;
   transition:
-    transform var(--t-fast) var(--spring),
-    filter var(--t-fast) ease;
+    transform var(--t-fade-out) var(--ease-settle),
+    filter var(--t-fade-out) ease;
 }
 .cartbtn:hover {
-  background: var(--tile-2);
+  background: var(--canvas-2);
 }
 a.cartbtn {
   background: var(--ink);
@@ -517,17 +40,17 @@ a.cartbtn:hover {
   width: var(--touch);
   height: var(--touch);
   flex: none;
-  border-radius: var(--r-ctl);
+  border-radius: var(--r-field);
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--rule-mid);
+  box-shadow: inset 0 0 0 1px var(--hair);
   color: var(--ink);
-  transition: background var(--t-fast) ease;
+  transition: background var(--t-fade-out) ease;
 }
 .savebtn:hover {
-  background: var(--tile-2);
+  background: var(--canvas-2);
 }
 .savebtn.is-on {
-  color: var(--live);
+  color: var(--ink);
 }
 .savebtn.is-on .savebtn__ico {
   fill: currentColor;
@@ -536,9 +59,24 @@ a.cartbtn:hover {
   width: 16px;
   height: 16px;
 }
-.marketplace-card__foot .cartbtn {
-  width: var(--touch);
-  height: var(--touch);
+/* Save beside Like on the part page's price: a grey circle, no outline,
+   at the control's 44px with a 20px mark. */
+.savebtn--round {
+  width: var(--touch-control);
+  height: var(--touch-control);
+  border-radius: var(--radius-pill);
+  background: var(--canvas-2);
+  box-shadow: none;
+}
+.savebtn--round:hover {
+  background: var(--canvas-3);
+}
+.savebtn--round.is-on {
+  color: var(--ink);
+}
+.savebtn--round .savebtn__ico {
+  width: 20px;
+  height: 20px;
 }
 /* Touch screens get the 40px floor (docs/site/rules.md); a pointer keeps the
    compact 32px square that fits the wall's engagement strip. */
@@ -558,814 +96,19 @@ a.cartbtn:hover {
   width: 14px;
   height: 14px; /* size */
 }
-/* Engagement strip — the deck's, tightened. */
-.mcell .cardeng {
-  margin-top: 8px;
-  padding-top: 8px;
-  gap: 0;
-}
-@container (min-width: 232px) {
-  .mcell .cardeng {
-    margin-top: 16px;
-    padding-top: 12px;
-    gap: 8px;
-  }
-  .mcell .cardeng__ico {
-    width: 16px;
-    height: 16px;
-  }
-  .mcell .cardeng__act {
-    min-height: 32px;
-  }
-}
-.mcell .cardeng__act {
-  min-height: 32px;
-  padding: 0 4px;
-}
-.mcell .cardeng__act:first-child {
-  margin-left: -4px;
-}
-.mcell .cardeng__act--end {
-  margin-right: -4px;
-}
-.mcell .cardeng__ico {
-  width: 14px;
-  height: 14px; /* size */
-}
-/* Phone cells: a 36px strip band instead of 44 (see the caption note).
-   On the sheet card the like goes: five controls plus the 32px cart
-   square overran a 168px cell and clipped the cart at the edge. */
-@container (max-width: 231px) {
-  .mcell .cardeng {
-    margin-top: 8px;
-    padding-top: 4px;
-  }
-  .mcell .cardeng__act {
-    min-height: 24px;
-    padding: 0 4px;
-  }}
-/* No photo: the caption rises to fill, headline allowed three lines. */
-.mcell--bare .mcell__cap {
-  flex: 1 1 auto;
-  justify-content: flex-end;
-}
-.mcell--bare .mcell__title {
-  -webkit-line-clamp: 3;
-}
-
-/* ---------- garage build sheets (unlayered, see mosaic note) ----------
-   One sheet per car: cover plate with a sheet number, identity, five
-   dimension lines, the latest entry and the open work orders. The plate
-   leads on the left the way a drawing's title block carries its figure;
-   everything measured sits to its right. */
-.gsheets {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.gsheet {
-  display: grid;
-  grid-template-columns: minmax(280px, 5fr) 7fr;
-  gap: 24px;
-  padding: 20px;
-  background: var(--tile);
-  border-radius: var(--r);
-  min-width: 0;
-}
-.gsheet__plate {
-  position: relative;
-  display: block;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--r-ctl);
-  overflow: hidden;
-  background: var(--img-fallback);
-  align-self: start;
-}
-.gsheet__plate img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.7s var(--spring);
-}
-.gsheet__plate:hover img {
-  transform: scale(1.03);
-}
-/* Swipeable plate: a scroll-snapped track of the car's photos. The link
-   to the build page lies beneath the track (it only receives the pointer
-   where there's one photo and no track) and is reached by the name link
-   for keyboards. */
-.gsheet__track {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-  z-index: 1;
-}
-.gsheet__track::-webkit-scrollbar {
-  display: none;
-}
-.gsheet__track:focus-visible {
-  outline: 2px solid var(--live);
-  outline-offset: -3px;
-}
-.gsheet__slide {
-  flex: none;
-  width: 100%;
-  height: 100%;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-.gsheet__track img {
-  transition: none;
-}
-.gsheet__platelink {
-  position: absolute;
-  inset: 0;
-}
-.gsheet__plate .gsheet__no {
-  z-index: 2;
-}
-/* The controls — one compact cluster in the corner: ‹ pips 1/6 ›. Dark
-   glass so it reads on any photo without covering it. */
-.gsheet__ctl {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  color: #fff;
-}
-.gsheet__arrow {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-family: var(--mono);
-  font-size: 18px;
-  line-height: 1;
-  color: #fff;
-  transition: background var(--t-fast) ease;
-}
-.gsheet__arrow:hover {
-  background: rgba(255, 255, 255, 0.18);
-}
-.gsheet__arrow:focus-visible,
-.gsheet__pips button:focus-visible {
-  outline: 2px solid var(--live);
-  outline-offset: 1px;
-}
-.gsheet__pips {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 2px;
-}
-.gsheet__pips button {
-  width: 14px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-}
-.gsheet__pips button::before {
-  content: "";
-  width: 5px;
-  height: 5px; /* size */
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.5);
-  transition: background var(--t-fast) ease, transform var(--t-fast) var(--spring);
-}
-.gsheet__pips button.is-on::before {
-  background: #fff;
-  transform: scale(1.4);
-}
-.gsheet__count {
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  padding: 0 4px;
-  font-variant-numeric: tabular-nums;
-}
-@media (max-width: 640px) {
-  .gsheet__pips {
-    display: none;
-  }
-}
-/* Horizontal gallery — a scrollbarless thumbnail strip. The native OS
-   scrollbar never renders (it reads as a foreign white bar on dark paper);
-   overflow is signalled instead by an edge fade on whichever side has more,
-   and by paddle buttons that appear on hover/focus for pointer users. */
-.hgallery {
-  position: relative;
-}
-.hgallery__track {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-}
-.hgallery__track::-webkit-scrollbar {
-  display: none;
-}
-.hgallery__track:focus-visible {
-  outline: 2px solid var(--live);
-  outline-offset: 2px;
-  border-radius: var(--r-ctl);
-}
-/* Fades live on the wrapper so they sit above the thumbs but never block
-   the pointer. Painted with --paper so they merge into the page ground. */
-.hgallery::before,
-.hgallery::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 40px;
-  z-index: 1;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--t-fast) ease;
-}
-.hgallery::before {
-  left: 0;
-  background: linear-gradient(to right, var(--paper), transparent);
-}
-.hgallery::after {
-  right: 0;
-  background: linear-gradient(to left, var(--paper), transparent);
-}
-.hgallery.can-back::before,
-.hgallery.can-fwd::after {
-  opacity: 1;
-}
-.hgallery__paddle {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 2;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  color: #fff;
-  opacity: 0;
-  transition: opacity var(--t-fast) ease, background var(--t-fast) ease;
-}
-.hgallery__paddle--back {
-  left: 6px;
-}
-.hgallery__paddle--fwd {
-  right: 6px;
-}
-.hgallery:hover .hgallery__paddle,
-.hgallery__paddle:focus-visible {
-  opacity: 1;
-}
-.hgallery__paddle:hover {
-  background: rgba(0, 0, 0, 0.75);
-}
-.hgallery__paddle:focus-visible {
-  outline: 2px solid var(--live);
-  outline-offset: 1px;
-}
-@media (hover: none) {
-  /* Touch: the strip itself is the control — no hover paddles. */
-  .hgallery__paddle {
-    display: none;
-  }
-}
-/* Sheet number — a title-block stamp on the plate's corner. */
-.gsheet__no {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  padding: 4px 8px;
-  border-radius: var(--r-chip);
-}
-.gsheet__no--ledger {
-  left: auto;
-  right: 10px;
-  color: var(--on-ink);
-  background: var(--ink);
-  backdrop-filter: none;
-}
-.gsheet__body {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-/* ≥641px the plate sits beside the body. Folding the details must not
-   change the sheet's height or move the tool rail, so a folded pane keeps
-   its box and only hides its content (the pane fades and settles; the sheet
-   is always as tall as its open state). Phones collapse the pane's height;
-   there the fold exists to save height. The hide/show mechanics live with
-   the fold rules further down. */
-@media (min-width: 641px) {
-  .gsheet__more {
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-  .gsheet__rail {
-    flex: none;
-  }
-}
-/* Sheet number — a title-block stamp on the plate's corner. */
-.gsheet__no {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  padding: 4px 8px;
-  border-radius: var(--r-chip);
-}
-.gsheet__no--ledger {
-  left: auto;
-  right: 10px;
-  color: var(--on-ink);
-  background: var(--ink);
-  backdrop-filter: none;
-}
-.gsheet__body {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-/* ≥641px the plate sits beside the body and the sheet's height is the
-   plate's (4:3 of its column), so folding or unfolding the details never
-   moves the tool rail — the details pane scrolls inside itself if it runs
-   long. The plate column is 5/12 (desktop) or 2/5 (tablet) of the sheet's
-   inner width. */
-.gsheet__head .microlabel {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.gsheet__flag {
-  font-size: 10px;
-  padding: 2px 8px;
-}
-.gsheet__name {
-  font-size: clamp(22px, 2.2vw, 28px);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.15;
-  margin-top: 8px;
-}
-.gsheet__meta {
-  font-family: var(--mono);
-  font-size: 14px;
-  color: var(--dim);
-  margin-top: 4px;
-}
-/* Five dimensions in one row; each keeps the livedim's own spine. */
-.gsheet__dims {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 8px;
-}
-.gsheet__dims .livedim {
-  margin-top: 16px;
-  padding-left: 16px;
-}
-.gsheet__dims .livedim .val {
-  font-size: 16px;
-  font-weight: 500;
-  display: block;
-  margin-top: 2px;
-}
-/* Labels wrap at the word, never clip mid-word ("FOLLOW…"). */
-.gsheet__dims .livedim .microlabel {
-  white-space: normal;
-  overflow-wrap: normal;
-  line-height: 1.3;
-}
-/* The sheet draws itself: each dimension's spine scales in from the top
-   and its ticks follow, staggered left to right as the sheet reveals — the
-   same draw-in the horizontal dimlines already do. Reduced motion: drawn. */
-@media (prefers-reduced-motion: no-preference) {
-  .gsheet .livedim::before {
-    transform-origin: top;
-    transform: scaleY(0);
-    transition: transform var(--t-draw) var(--spring);
-  }
-  .gsheet .livedim::after,
-  .gsheet .livedim .livedim__tick {
-    opacity: 0;
-    transition: opacity 0.3s ease;
-  }
-  .gsheet.is-in .livedim::before {
-    transform: scaleY(1);
-  }
-  .gsheet.is-in .livedim::after,
-  .gsheet.is-in .livedim .livedim__tick {
-    opacity: 1;
-  }
-  .gsheet .livedim:nth-child(1)::before { transition-delay: 120ms; }
-  .gsheet .livedim:nth-child(2)::before { transition-delay: 200ms; }
-  .gsheet .livedim:nth-child(3)::before { transition-delay: 280ms; }
-  .gsheet .livedim:nth-child(4)::before { transition-delay: 360ms; }
-  .gsheet .livedim:nth-child(5)::before { transition-delay: 440ms; }
-  .gsheet .livedim:nth-child(1) .livedim__tick, .gsheet .livedim:nth-child(1)::after { transition-delay: 420ms; }
-  .gsheet .livedim:nth-child(2) .livedim__tick, .gsheet .livedim:nth-child(2)::after { transition-delay: 500ms; }
-  .gsheet .livedim:nth-child(3) .livedim__tick, .gsheet .livedim:nth-child(3)::after { transition-delay: 580ms; }
-  .gsheet .livedim:nth-child(4) .livedim__tick, .gsheet .livedim:nth-child(4)::after { transition-delay: 660ms; }
-  .gsheet .livedim:nth-child(5) .livedim__tick, .gsheet .livedim:nth-child(5)::after { transition-delay: 740ms; }
-}
-/* Latest + Next — two annotation columns under the dimensions. */
-.gsheet__notes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--rule-soft);
-}
-.gsheet__note {
-  min-width: 0;
-}
-.gsheet__latest {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px;
-  align-items: center;
-  margin-top: 8px;
-}
-.gsheet__latest:hover .gsheet__latesttitle {
-  color: var(--live);
-}
-.gsheet__thumb {
-  width: 56px;
-  height: 40px;
-  border-radius: 6px;
-  overflow: hidden;
-  background: var(--img-fallback);
-  display: block;
-}
-.gsheet__thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.gsheet__latesttitle {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--ink);
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  transition: color var(--t-fast) ease;
-}
-.gsheet__latestwhen {
-  display: block;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--dim);
-  margin-top: 4px;
-}
-.gsheet__empty {
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--dim);
-  margin-top: 8px;
-  max-width: 34ch;
-}
-.gsheet__latest {
-  max-width: 40ch;
-}
-.gsheet__orders {
-  max-width: 44ch;
-}
-/* Work orders — checkbox-ruled lines, the way a job card lists tasks. */
-.gsheet__orders {
-  margin-top: 8px;
-  display: flex;
-  flex-direction: column;
-}
-.gsheet__order {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  font-size: 13.5px;
-  color: var(--ink);
-  transition: color var(--t-fast) ease;
-}
-.gsheet__order:hover {
-  color: var(--live);
-}
-/* Each order is a link to its fix, so it ends in an arrow rather than
-   starting with a checkbox nobody can tick. */
-.gsheet__ordergo {
-  flex: none;
-  color: var(--dim);
-  transition: transform var(--t-fast) var(--spring), color var(--t-fast) ease;
-}
-.gsheet__order:hover .gsheet__ordergo {
-  color: currentColor;
-  transform: translateX(3px);
-}
-.gsheet__order--live {
-  color: var(--live);
-}
-/* Name → build page. The arrow is the nav cue; the plate is the same link
-   (tabindex -1, so the keyboard meets it once). */
-.gsheet__namelink {
-  color: inherit;
-  transition: color var(--t-fast) ease;
-}
-.gsheet__namelink:hover {
-  color: var(--live);
-}
-.gsheet__go {
-  font-family: var(--mono);
-  font-weight: 400;
-  font-size: 0.8em;
-  color: var(--dim);
-  margin-left: 8px;
-  transition: transform var(--t-fast) var(--spring), color var(--t-fast) ease;
-  display: inline-block;
-}
-.gsheet__namelink:hover .gsheet__go {
-  color: var(--live);
-  transform: translateX(4px);
-}
-/* Tool rail, pinned to the sheet's foot: one live button (Post update),
-   then the two occasional tools as quiet links beside it. */
-.gsheet__rail {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
-  margin-top: auto;
-  padding-top: 20px;
-}
-.gsheet__rail .btn {
-  white-space: nowrap;
-}
-/* The fold. Desktop: no toggle, always open. Phones: a digest line you
-   tap to unfold the dimensions and notes. */
-.gsheet__toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-  padding: 4px 0 4px 2px;
-  border-top: 1px solid var(--rule-soft);
-  border-bottom: 1px solid var(--rule-soft);
-}
-.gsheet__digest {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--dim);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The control says what it does — a small recessed pill, not a glyph. */
-.gsheet__togglebtn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 12px 0 12px;
-  border-radius: var(--r-chip);
-  background: var(--paper-deep);
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  transition: background var(--t-fast) ease;
-}
-.gsheet__togglebtn:hover {
-  background: var(--ghost-hover);
-}
-.gsheet__chevico {
-  width: 14px;
-  height: 14px; /* size */
-  transition: transform var(--t-fast) var(--spring);
-}
-.gsheet__chev-closed,
-.gsheet__toggle.is-open .gsheet__chev-closed {
-  display: none;
-}
-.gsheet__toggle.is-open .gsheet__chev-open {
-  display: inline;
-}
-.gsheet__toggle.is-open .gsheet__chevico {
-  transform: rotate(180deg);
-}
-.gsheet__toggle.is-closed .gsheet__chev-open {
-  display: none;
-}
-.gsheet__toggle.is-closed .gsheet__chev-closed {
-  display: inline;
-}
-@media (min-width: 641px) {
-  .gsheet__toggle:not(.is-closed) .gsheet__chevico {
-    transform: rotate(180deg);
-  }
-}
-@media (max-width: 640px) {
-  .gsheet__toggle:not(.is-open) .gsheet__chev-open {
-    display: none;
-  }
-  .gsheet__toggle:not(.is-open) .gsheet__chev-closed {
-    display: inline;
-  }
-}
-/* Untouched: open on desktop, folded on phones. Toggled: the class wins.
-   The fold is drawn, not cut: the pane is a single grid row that animates
-   1fr → 0fr on phones (a real unfold), while the content fades and rises.
-   Desktop never collapses the row — the sheet keeps its open height so the
-   tool rail never moves — so there the fold is the content settling in and
-   out of an otherwise steady box. */
-.gsheet__more {
-  display: grid;
-  grid-template-rows: 1fr;
-}
-.gsheet__morepane {
-  min-height: 0;
-}
-@media (min-width: 641px) {
-  .gsheet__morepane {
-    transition:
-      opacity 220ms ease,
-      translate 380ms var(--spring),
-      visibility 0s;
-  }
-  .gsheet__more.is-closed .gsheet__morepane {
-    opacity: 0;
-    translate: 0 10px;
-    visibility: hidden;
-    /* Hiding waits for the fade; showing (the base rule) is immediate. */
-    transition:
-      opacity 220ms ease,
-      translate 380ms var(--spring),
-      visibility 0s linear 220ms;
-  }
-  /* The plate runs the full height of the body beside it — its bottom edge
-     lands on the rail's bottom edge, whatever the sheet's content — instead
-     of a fixed 4:3 that left the rail hanging below the photo. */
-  .gsheet__plate {
-    align-self: stretch;
-    aspect-ratio: auto;
-    min-height: 240px;
-  }
-}
-@media (max-width: 640px) {
-  .gsheet__more {
-    transition:
-      grid-template-rows 380ms var(--spring),
-      visibility 0s;
-  }
-  .gsheet__morepane {
-    overflow: clip;
-    transition:
-      opacity 200ms ease 140ms,
-      translate 380ms var(--spring);
-  }
-  .gsheet__more.is-closed,
-  .gsheet__more:not(.is-open) {
-    grid-template-rows: 0fr;
-    visibility: hidden;
-    /* Hiding waits for the collapse; unfolding shows immediately. */
-    transition:
-      grid-template-rows 380ms var(--spring),
-      visibility 0s linear 380ms;
-  }
-  .gsheet__more.is-closed .gsheet__morepane,
-  .gsheet__more:not(.is-open) .gsheet__morepane {
-    opacity: 0;
-    translate: 0 -8px;
-    transition:
-      opacity 160ms ease,
-      translate 380ms var(--spring);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gsheet__more,
-  .gsheet__morepane {
-    transition: none;
-  }
-}
-@media (max-width: 640px) {
-  .gsheet__more .gsheet__dims {
-    margin-top: 0;
-  }
-  .gsheet__more .gsheet__notes {
-    border-top: 0;
-    padding-top: 4px;
-  }
-  .gsheet__rail {
-    padding-top: 12px;
-    gap: 8px 16px;
-  }
-  /* The one button takes the row; the two quiet links share the next. */
-  .gsheet__rail .btn {
-    min-height: var(--touch);
-    flex: 1 1 100%;
-  }
-  /* Quiet in voice, not in reach: the links keep a full 40px tap height. */
-  .gsheet__rail .jumplink {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch);
-  }
-  /* The digest wraps rather than truncating mid-word: it is only there to
-     be read at a glance, and the toggle drops to its own line under it. */
-  .gsheet__toggle {
-    flex-wrap: wrap;
-    gap: 8px 12px;
-  }
-  .gsheet__digest {
-    white-space: normal;
-    flex: 1 1 12rem;
-    line-height: 1.5;
-  }
-}
-
 @media (max-width: 980px) {
-  .gsheet {
-    grid-template-columns: minmax(220px, 2fr) 3fr;
-    gap: 16px;
+    body:has(.buybar:not(.buybar--phone)) {
+      padding-bottom: var(--buybar-room, calc(var(--bottom-surface-h, 80px) + env(safe-area-inset-bottom, 0px)));
+    }
   }
-  .gsheet__dims {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 640px) {
-  .gsheet {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 12px 12px 16px;
-  }
-  .gsheet__plate {
-    aspect-ratio: 16 / 10;
-  }
-  .gsheet__dims {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .gsheet__dims .livedim .val {
-    font-size: 14px;
-  }
-  .gsheet__dims .livedim .microlabel {
-    font-size: 10px;
-    letter-spacing: 0.08em;
-  }
-  .gsheet__notes {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-}
-
-@media (max-width: 980px) {
-    body:has(.buybar) {
-      padding-bottom: calc(var(--bottom-surface-h, 80px) + env(safe-area-inset-bottom, 0px));
+  @media (max-width: 900px) {
+    body:has(.buybar--phone) {
+      padding-bottom: var(--buybar-room, calc(var(--bottom-surface-h, 80px) + env(safe-area-inset-bottom, 0px)));
     }
   }
   @media (min-width: 981px) and (max-width: 1023px) {
     body:has(.buybar--wide) {
-      padding-bottom: calc(var(--bottom-surface-h, 80px) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: var(--buybar-room, calc(var(--bottom-surface-h, 80px) + env(safe-area-inset-bottom, 0px)));
     }
   }
   /* A cart line is a total and one action, not a price/shipping pair, so the
@@ -1377,478 +120,269 @@ a.cartbtn:hover {
     min-width: 0;
   }
   .buybar__total .microlabel {
-    font-size: 11px;
-    letter-spacing: 0.12em;
-  }
-
-  /* ---------- explore feed columns ----------
-     Column-packed masonry (the Read.cv / Cosmos pattern): plates keep their
-     natural height and pack vertically, so a short annotation sits snug
-     against its neighbours instead of stretching to a row. DOM order stays
-     chronological; visual order runs down each column — the accepted trade
-     of every packed feed. Gutter matches the .mkt grid. */
-  .feedcols {
-    columns: 2;
-    column-gap: 16px;
-  }
-  .feedcols > * {
-    display: block;
-    break-inside: avoid;
-    margin-bottom: 16px;
-  }
-  @media (min-width: 981px) {
-    .feedcols {
-      columns: 3;
-    }
-  }
-  @media (min-width: 1200px) {
-    .feedcols {
-      columns: 4;
-    }
-  }
-  /* The engagement strip — like · comment · share · save at the foot of a
-     card, above its own hairline. Rest state is dim; a fired toggle reads
-     live and fills, the same grammar as every toggle in the sheet. Counts
-     ride beside their icon in mono, small enough to be a notation. */
-  .cardeng {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-top: 16px;
-    padding-top: 12px;
-    border-top: 1px solid var(--rule-soft);
-  }
-  .cardeng--compact {
-    margin-top: 8px;
-    padding-top: 8px;
-  }
-  .cardeng__act {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-height: 32px;
-    padding: 0 8px;
-    border-radius: var(--r-ctl);
-    color: var(--dim);
-    transition:
-      color var(--t-fast) ease,
-      background var(--t-fast) ease;
-  }
-  .cardeng__act:first-child {
-    margin-left: -8px; /* icons align with the card's text edge */
-  }
-  .cardeng__act:hover {
-    color: var(--ink);
-    background: var(--ghost);
-  }
-  /* A finger needs a real target: 40px plates on touch screens, the count
-     tight to its icon. */
-  @media (pointer: coarse) {
-    .cardeng__act {
-      min-height: 40px;
-      gap: 4px;
-    }
-    /* Full-width strips get square 40px plates; a wall card's strip is
-       ~150px wide and keeps its tighter spacing so the cart square fits. */
-    .cardeng:not(.cardeng--compact) .cardeng__act {
-      min-width: 40px;
-      justify-content: center;
-    }
-  }
-  .cardeng__act.is-on {
-    color: var(--live);
-  }
-  .cardeng__act.is-on .cardeng__ico {
-    fill: currentColor;
-  }
-  .cardeng__act--end {
-    margin-left: auto;
-    margin-right: -8px;
-  }
-  .cardeng__ico {
-    width: 16px;
-    height: 16px;
-  }
-  .cardeng__count {
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Compact ledger row — Home's discovery line as a masonry plate: thumb,
-     words, one chip. The short beat between posters. */
-  /* ---------- feed card type scale ----------
-     One scale for every card in the deck, whatever the format: mono eyebrow
-     (microlabel) → title → price → meta. Sizes sit close on purpose — the
-     hierarchy comes from weight and ink, not shouting. */
-  .feedtitle {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -0.008em;
-    line-height: 1.35;
-    color: var(--ink);
-    margin-top: 12px; /* after an image plate; text-stack contexts override */
-  }
-  .feedtitle--lg {
-    font-size: 17px;
-    letter-spacing: -0.012em;
-  }
-  .feedmeta {
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: var(--dim);
-  }
-  .feedprice {
-    font-size: 15px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--ink);
-  }
-  .feedprice--lead {
-    font-size: 26px;
-    font-weight: 650;
-    letter-spacing: -0.015em;
-  }
-  .feedprice__ship {
-    font-size: 12.5px;
-    font-weight: 400;
-    color: var(--dim);
-  }
-
-  .tile--row {
-    display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    column-gap: 16px;
-    padding: 16px 20px 12px;
-  }
-  .tile__thumb {
-    width: 64px;
-    height: 64px;
-    border-radius: var(--r-ctl);
-    overflow: hidden;
-    background: var(--img-fallback);
-    display: block;
-  }
-  .tile__thumb img,
-  .tile__thumb video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .tile--row .feedtitle {
-    font-size: 14.5px;
-    margin-top: 0;
-  }
-  /* The engagement strip runs the card's full width, under thumb and text. */
-  .tile__rowfoot {
-    grid-column: 1 / -1;
-    display: block;
-    min-width: 0;
-  }
-
-  /* Horizontal split plate — photo beside the note, inside the columns. */
-  .tile--split {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    grid-template-rows: auto auto;
-    column-gap: 16px;
-    align-items: stretch;
-  }
-  .tile__img--side {
-    border-radius: var(--r-ctl);
-    overflow: hidden;
-    background: var(--img-fallback);
-    /* Fill the text's height, but keep a floor so a two-line note still
-       gets a photo, not a sliver. */
-    min-height: 120px;
-    height: 100%;
-  }
-
-  /* Plates draw onto the sheet — same voice as the Rv reveal used elsewhere. */
-  @keyframes plate-in {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .feedcols > * {
-      animation: plate-in 0.5s var(--spring) backwards;
-    }
-    .feedcols > :nth-child(2) { animation-delay: 60ms; }
-    .feedcols > :nth-child(3) { animation-delay: 120ms; }
-    .feedcols > :nth-child(4) { animation-delay: 180ms; }
-    .feedcols > :nth-child(5) { animation-delay: 240ms; }
-    .feedcols > :nth-child(6) { animation-delay: 300ms; }
-    .feedcols > :nth-child(n + 7) { animation-delay: 360ms; }
-  }
-
-  /* ---------- market grid ---------- */
-  .mkt {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px; /* unified card gutter — matches .deck */
-  }
-  /* 4 → 3 → 2 → 2: four 3:2 plates need ~1200px; below that, three. */
-  @media (max-width: 1199px) {
-    .mkt {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-  .mkt .tile__img {
-    aspect-ratio: 3 / 2;
-  }
-  .mkt__name {
-    font-weight: 600;
-    font-size: 16px;
-    margin-top: 12px;
-  }
-  /* Price is the card's single loudest element — one size step over the
-     title, medium mono, full ink. The title leads the stack; the price wins
-     on weight + value, matching how title-first marketplace cards read
-     (price on its own line, nothing bold between title and price). */
-  .mkt__price {
-    font-family: var(--mono);
-    font-size: 20px;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    font-variant-numeric: tabular-nums;
-    margin-top: 4px;
-  }
-  .mkt__ship {
-    font-family: var(--mono);
-    font-size: 12px;
-    line-height: 16px;
-    font-weight: 400;
-    letter-spacing: 0;
-    color: var(--dim);
-    margin-top: 2px;
-  }
-  /* Shipping docked to the price as an annotation — same line, quiet. */
-  .mkt__price .mkt__ship {
-    margin-top: 0;
-  }
-  .mkt__meta {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-top: 8px;
-  }
-  /* One quiet meta line replaces the chip row on market cards: condition,
-     location and fitment as dot-separated machine-metadata. Chips carry ~2×
-     the visual mass and no reference marketplace chips condition in-grid. */
-  .mkt__metaline {
-    display: block;
-    font-family: var(--mono);
-    font-size: 12px;
-    line-height: 16px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
-    margin-top: 8px;
-  }
-  /* Non-active state flag on the image corner — reference-marketplace idiom
-     (SOLD/RESERVED ride the photo, never the text stack). */
-  .mkt__flag {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    z-index: 1;
-    background: var(--ink);
-    color: var(--on-ink);
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    padding: 4px 8px;
-    border-radius: var(--r-chip);
-  }
-  /* Seller trust footer — hairline-divided strip at the card base. */
-  .mkt__seller {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--rule-soft);
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--dim);
+    font-size: var(--text-label-11);
   }
 
   .filters {
+    position: relative;
+    isolation: isolate;
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
     margin: 24px 0 32px;
   }
-  /* A one-line search row. `.ctl` is `width: 100%`, which as a flex item
-     claims the whole line and wraps the submit button onto a second one —
-     two rows of chrome above a list that has three items in it. */
-  .filters--tight {
-    align-items: center;
-    margin: 16px 0 16px;
-  }
-  .filters--tight .ctl {
-    width: auto;
-    flex: 1 1 240px;
+  /* In a block a row of filters takes no page margins: the block's own
+     spacing sets it off (Notifications, My listings). */
+  .tile .filters--scroll {
+    margin-top: 0;
+    margin-bottom: 0;
   }
 
-  /* ---------- offers list row ----------
-     A row waiting on you carries the live margin tick — the same mark the
-     rail uses for "you are here", reused for "this needs you". */
+  /* ---------- offers list row (OfferRow) ----------
+     A white card led by the amount, large and in two tones; the offer open
+     beside the list is black. Photo left, a 4:3-ish square at 80px. */
   .offerrow {
-    position: relative;
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-block);
+    background: var(--raised);
+    color: var(--ink);
+    text-decoration: none;
+    transition: scale var(--t-press-back) var(--ease-spring);
   }
-  .offerrow--needs {
-    padding-left: 12px;
+  /* Give: the offer's row gives a little under the finger. */
+  .offerrow:active {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
   }
-  .offerrow--needs::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 14px;
-    bottom: 14px;
-    width: 2px;
-    background: var(--live);
+  .offerrow:hover {
+    background: var(--canvas-2);
   }
-  .offerrow__flags {
+  .offerrow:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .offerrow.is-on,
+  .offerrow.is-on:hover {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .offerrow__img {
+    width: 80px;
+    height: 80px;
+    border-radius: var(--radius-field);
+    overflow: hidden;
+    background: var(--canvas-3);
+  }
+  .offerrow__body {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .offerrow__flag {
+    display: flex;
+    margin-bottom: var(--space-1);
+  }
+  .offerrow__amount {
+    font-size: var(--text-amount-38);
+    line-height: 1;
+    letter-spacing: -0.05em;
+    font-weight: var(--text-statement-s--font-weight);
+    font-variant-numeric: tabular-nums;
+  }
+  .offerrow__mark {
+    color: var(--ink-3);
+  }
+  .offerrow.is-on .offerrow__mark {
+    opacity: 0.6;
+    color: inherit;
+  }
+  .offerrow__against {
+    font-size: var(--text-small);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .offerrow__title {
+    margin-top: var(--space-2);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .offerrow__meta {
+    font-size: var(--text-small);
+    color: var(--ink-2);
+  }
+  .offerrow.is-on .offerrow__meta,
+  .offerrow.is-on .statusword {
+    color: inherit;
+  }
+  /* On the black, a state's dot can sit too close to it (green in light, grey
+     in dark): a ring in the row's own colour makes it a mark either way, and
+     the word still says the state. */
+  .offerrow.is-on .statusword::before {
+    outline: 1px solid currentColor;
+  }
+  .offerrow__state {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  /* A list of them: cards a step apart. */
+  .offerrows {
+    display: grid;
+    gap: var(--space-2);
   }
 
-  /* The order sheet's "next" module — a live-ruled block above the tiles. */
-  .nextaction {
-    border-left: 2px solid var(--live);
-    padding: 12px 0 12px 16px;
-    margin-bottom: 24px;
-    background: var(--tile);
-  }
-  .nextaction__what {
-    margin-top: 4px;
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    line-height: 1.25;
-  }
-  .nextaction .spec-note {
-    margin-right: 16px;
-  }
-  /* A block the "next" module links down to (the seller's Dispatch tile):
-     the jump lands it clear of the sticky bar. */
+  /* A block the top of an order links down to (the seller's Dispatch
+     tile, with a label to buy or print): the jump lands it clear of the
+     sticky bar. */
   .jumptarget {
     scroll-margin-top: 88px;
   }
 
-  /* The one thing an order row is waiting on. */
-  .ordernext {
-    display: flex;
-    align-items: center;
+  /* The top of an order (OrderNext): what to do now and the sentence on
+     the left, by when as one large figure on the right, the action under
+     the sentence, then where the order is as steps across the block. On a
+     phone the figure comes under the sentence. The rows have no gap of
+     their own: each part brings its 16px above it, so a part that isn't
+     there (no action, no steps) leaves no space behind. */
+  .onext {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "say when"
+      "act when"
+      "body body"
+      "steps steps"
+      "note note";
+    gap: 0 32px;
+    padding: 24px;
+  }
+  .onext__act,
+  .onext__body,
+  .onext__steps,
+  .onext__note {
+    margin-top: 16px;
+  }
+  .onext__say {
+    grid-area: say;
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+  .onext__when {
+    grid-area: when;
+    display: grid;
+    justify-items: end;
+    align-content: start;
+    gap: 4px;
+    text-align: right;
+  }
+  .onext__figure {
+    display: inline-flex;
+    align-items: baseline;
     gap: 8px;
-    margin-top: 8px;
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.06em;
+  }
+  .onext__unit {
+    font-size: var(--text-section);
+    font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--ink);
   }
+  .onext__whenlabel {
+    max-width: 240px;
+    font-size: var(--text-label);
+    line-height: 1.35;
+    color: var(--ink-3);
+  }
+  .onext__act {
+    grid-area: act;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .onext__body {
+    grid-area: body;
+  }
+  .onext__steps {
+    grid-area: steps;
+    margin-top: 24px;
+  }
+  .onext__note {
+    grid-area: note;
+    font-size: var(--text-small);
+    color: var(--ink-2);
+  }
+  @media (max-width: 720px) {
+    .onext {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "say" "when" "act" "body" "steps" "note";
+      gap: 0;
+      padding: 20px;
+    }
+    .onext__when {
+      margin-top: 16px;
+      grid-template-columns: auto minmax(0, 1fr);
+      justify-items: start;
+      align-items: baseline;
+      gap: 12px;
+      text-align: left;
+    }
+    .onext__act > * {
+      flex: 1 1 100%;
+    }
+  }
+
+  /* When the next move is in the body (the buyer's Pickup Pass, the seller's
+     handover code), its black button comes before the grey ones. */
+  .onext--body-first {
+    grid-template-areas:
+      "say when"
+      "body when"
+      "act act"
+      "steps steps"
+      "note note";
+  }
+  @media (max-width: 720px) {
+    .onext--body-first {
+      grid-template-areas: "say" "when" "body" "act" "steps" "note";
+    }
+  }
+
+  /* The one thing an order row is waiting on: in ink after a solid dot when
+     it is the reader's to do, grey after a ring when it is the other side's. */
+  .ordernext {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 16px;
+    color: var(--ink);
+  }
+  /* Centred on the first line (16px tall): 4px above an 8px dot. */
   .ordernext__mark {
     flex: none;
     width: 8px;
-    height: 1px;
-    background: var(--live);
-  }
-
-  /* Listing-scoped offers — the context line above a filtered list. */
-  .scopebar {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 12px 0;
-    margin-bottom: 16px;
-    border-top: 1px solid var(--rule-mid);
-    border-bottom: 1px solid var(--rule-soft);
-  }
-  .scopebar__what {
-    min-width: 0;
-  }
-  .scopebar__what b {
-    font-weight: 500;
-  }
-
-  /* ---------- operational tally ----------
-     Four numbers a seller works from, ruled like a drawing's title block.
-     Each cell is a filter or a queue; nothing here is decoration. */
-  .tally {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-top: 1px solid var(--rule-mid);
-    border-bottom: 1px solid var(--rule-soft);
-  }
-  .tally__cell {
-    display: block;
-    padding: 16px 16px 16px 0;
-    min-height: 40px;
-  }
-  .tally__cell + .tally__cell {
-    border-left: 1px solid var(--rule-soft);
-    padding-left: 16px;
-  }
-  a.tally__cell {
-    transition: background var(--t-fast) ease;
-  }
-  a.tally__cell:hover {
-    background: var(--ghost);
-  }
-  .tally__n {
-    display: block;
-    font-family: var(--mono);
-    font-size: 24px;
-    line-height: 1.1;
-    letter-spacing: -0.01em;
-    color: var(--ink);
-  }
-  .tally__n--live {
-    color: var(--live);
-  }
-  .tally__label {
-    display: block;
+    height: 8px;
     margin-top: 4px;
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
+    border-radius: var(--radius-pill);
+    background: var(--ink);
   }
-  @media (max-width: 640px) {
-    .tally {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    /* On two columns the "previous cell" rule no longer matches the visual
-       grid, so the border is redrawn per position instead. The reset has to
-       name `.tally__cell + .tally__cell` too — a bare `.tally__cell` lost to
-       it on specificity and the third cell kept its rule and indent. */
-    .tally__cell,
-    .tally__cell + .tally__cell {
-      border-left: 0;
-      padding: 12px 12px 12px 0;
-    }
-    .tally__cell:nth-child(2n) {
-      border-left: 1px solid var(--rule-soft);
-      padding-left: 12px;
-    }
-    .tally__cell:nth-child(n + 3) {
-      border-top: 1px solid var(--rule-soft);
-    }
-    .tally__n {
-      font-size: 20px;
-    }
+  .ordernext--wait {
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .ordernext--wait .ordernext__mark {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--ink-3);
   }
   /* Active-filter readout — sits between the finder and the results, only
      when filters are on. Chips are links that remove their filter. */
@@ -1859,61 +393,133 @@ a.cartbtn:hover {
     flex-wrap: wrap;
     margin: -16px 0 24px;
   }
+  /* On a phone the chips are one row that scrolls sideways, Clear filters
+     at its end, bleeding to the page's gutter as .filters--scroll does. */
+  @media (max-width: 639.98px) {
+    .filterchips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-inline: calc(var(--gutter, 0px) * -1);
+      padding: 2px var(--gutter, 0px);
+      scroll-padding-inline: var(--gutter, 0px);
+    }
+    .filterchips::-webkit-scrollbar {
+      display: none;
+    }
+    .filterchips::after {
+      content: "";
+      flex: none;
+      width: 1px;
+    }
+    /* Here a chip keeps its words on one line and the row scrolls,
+       where elsewhere it wraps and shrinks (a.chip--x). */
+    .filterchips > *,
+    .filterchips > a.chip--x {
+      flex: none;
+      white-space: nowrap;
+    }
+  }
+  /* An applied filter is a chosen thing, so it is black (DESIGN.md: black
+     is what you have chosen), and it carries the cross that lets it go. */
   a.chip--x {
-    background: var(--ghost);
-    color: var(--ink);
-    min-height: 32px;
-    transition: background var(--t-fast) ease;
-  }
-  a.chip--x:hover {
-    background: var(--ghost-strong);
-  }
-  a.chip--x span[aria-hidden] {
-    color: var(--dim);
-  }
-  .fbtn {
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 8px 12px;
-    /* The 40px touch floor stays (docs/site/rules.md); what stopped a chip
-       row reading as a wall of buttons is the hairline outline at rest
-       instead of a filled plate — ink only when on. */
     min-height: var(--touch);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    border-radius: var(--r-ctl);
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--rule-mid);
-    color: var(--dim);
-    transition:
-      background var(--t-fast) ease,
-      color var(--t-fast) ease;
-  }
-  .fbtn:hover {
-    color: var(--ink);
-  }
-  /* Primary chip rows — browse-by-category and anywhere else a chip row IS
-     the navigation, not a refinement. Same design, a full size up. */
-  .filters--roomy {
-    gap: 8px;
-  }
-  .filters--roomy .fbtn {
-    font-size: 12px;
-    letter-spacing: 0.09em;
-    padding: 12px 20px;
-  }
-  .fbtn.is-on {
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
     background: var(--ink);
     color: var(--on-ink);
-    box-shadow: none;
+    font-family: var(--font-sans);
+    /* A chip is a step under a button: the small type, at the control's
+       weight (DESIGN.md, "Shape"). */
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-weight: var(--text-control--font-weight);
+    letter-spacing: var(--text-control--letter-spacing);
+    text-transform: none;
+    /* It holds what the member typed, so unlike a tag it wraps and shrinks
+       rather than running off a narrow screen. */
+    white-space: normal;
+    flex: 0 1 auto;
+    transition:
+      transform var(--t-press-back) var(--ease-spring),
+      background var(--t-fade-out) var(--ease-fade);
   }
-  /* A chip's count is a quiet number after the label. Unstyled outside the
-     tab strip it fused into the word ("M4 COMPETITION2"). */
-  /* No opacity: at 0.6 the --dim count read 2.58:1 on paper (WCAG needs
-     4.5:1); it stays quiet by taking the chip's own --dim colour. */
+  a.chip--x:hover {
+    background: var(--ink-hover);
+  }
+  a.chip--x:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
+  a.chip--x span[aria-hidden] {
+    color: inherit;
+  }
+  /* ---------- chips — Tuner's pills ----------
+     A chip is a grey pill; the chosen one is black (DESIGN.md, "Colour").
+     In a FilterGroup with one chip chosen, the black is a separate piece
+     (`.chosen-piece`) that slides to the new choice, and the chosen chip
+     lets it show through. A long label (a car's full name) wraps inside its
+     pill rather than running off the row. */
+  .fbtn {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 100%;
+    min-height: var(--touch);
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    /* A chip is a step under a button: the small type at the control's
+       weight, still 40px tall (DESIGN.md, "Shape"). */
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-weight: var(--text-control--font-weight);
+    letter-spacing: var(--text-control--letter-spacing);
+    text-transform: none;
+    text-align: center;
+    background: var(--canvas-2);
+    color: var(--ink);
+    transition:
+      transform var(--t-press-back) var(--ease-spring),
+      background var(--t-fade-out) var(--ease-fade),
+      color var(--t-fade-out) var(--ease-fade),
+      opacity var(--t-fade-out) var(--ease-fade);
+  }
+  .fbtn:hover {
+    background: var(--canvas-3);
+  }
+  /* A choice with nothing behind it (Home's kinds and part types with no
+     part for what is chosen, as the drawing): dimmed to its 36%, its grey
+     kept under the pointer and still when pressed. It can be focused, so a
+     row of them scrolls by keyboard. An inactive control is outside WCAG's
+     contrast minimum (1.4.3); it says it is unavailable. */
+  .fbtn[aria-disabled="true"] {
+    opacity: 0.36;
+    cursor: default;
+  }
+  .fbtn[aria-disabled="true"]:hover {
+    background: var(--canvas-2);
+  }
+  .fbtn:not([aria-disabled="true"]):active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
+  .fbtn.is-on,
+  .fbtn[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  /* The piece draws the black; the chosen chip's words sit on it. */
+  .has-piece > .fbtn.is-on,
+  .has-piece > .fbtn[aria-pressed="true"] {
+    z-index: 3;
+    background: transparent;
+  }
+  /* A chip's count is a quiet number after the label, in the chip's own
+     colour: a count is never red (DESIGN.md, "Colour"). */
   .fbtn .n {
     font-variant-numeric: tabular-nums;
   }
@@ -1931,10 +537,17 @@ a.cartbtn:hover {
       margin-left: calc(var(--gutter, 0px) * -1);
       margin-right: calc(var(--gutter, 0px) * -1);
       padding: 2px var(--gutter, 0px);
-      scroll-padding-left: var(--gutter, 0px);
+      scroll-padding-inline: var(--gutter, 0px);
     }
     .filters--scroll::-webkit-scrollbar {
       display: none;
+    }
+    /* The end padding is dropped once scrolled to the end; this keeps a
+       sliver past the last chip, so its focus ring isn't cut at the edge. */
+    .filters--scroll::after {
+      content: "";
+      flex: none;
+      width: 1px;
     }
     .filters--scroll > * {
       flex: none;
@@ -1963,134 +576,1297 @@ a.cartbtn:hover {
       justify-content: center;
       gap: 4px;
       min-height: 56px;
-      padding: 8px 2px;
-      font-size: 10px;
-      letter-spacing: 0.04em;
+      padding: 8px 4px;
+      font-size: var(--text-label);
+      line-height: var(--text-label--line-height);
       min-width: 0;
       text-align: center;
     }
+  }
+  /* A segmented pair (FilterGroup `segmented`): one grey pill the width of
+     its column, its halves equal, the black piece under the chosen one, as
+     the tab strip draws it. */
+  .filters--seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+  }
+  /* FilterGroup `hug`: the pair is as wide as its words, on the left, at
+     every width; its halves stay equal. */
+  .filters--seg.filters--hug {
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+    grid-auto-columns: 1fr;
+  }
+  .filters--seg .fbtn {
+    min-width: 0;
+    background: transparent;
+    color: var(--ink-2);
+    /* A segmented pair is a page's tabs, not a row of chips: the control
+       type. */
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+  }
+  .filters--seg .fbtn:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+  .filters--seg .fbtn.is-on {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .filters--seg.has-piece .fbtn.is-on {
+    background: transparent;
   }
   /* A primary chip row that has a secondary row under it closes the gap, so
      the two read as one control block rather than two unrelated bands. */
   .filters--stack {
     margin-bottom: 8px;
   }
-  /* Home's composer entry — avatar + prompt field top-aligned under the
-     tile head, car chips on tap when there's a choice, one ruled note. */
-  .composerlite {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .composerlite__cars {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .composerlite__cars .btn {
-    padding: 8px 16px;
-    font-size: 11px;
-  }
-  /* Car chips are destinations wearing their own names — never the [ ]
-     action brackets (same suppression the garage rail uses when the
-     decoration would outweigh the word). */
-  .composerlite__cars .btn::before,
-  .composerlite__cars .btn::after {
-    content: none;
-  }
-  /* The chips arrive like the sheet drew them in — the same spring the
-     garage fold uses. */
-  @media (prefers-reduced-motion: no-preference) {
-    .composerlite__cars {
-      animation: composerlite-in 300ms var(--spring);
-    }
-  }
-  @keyframes composerlite-in {
-    from {
-      opacity: 0;
-      translate: 0 -6px;
-    }
-    to {
-      opacity: 1;
-      translate: 0 0;
-    }
-  }
-  .composerlite__hint {
-    margin: 0;
-    max-width: none;
-  }
-  /* Post, the primary, sits at the row's end — beside "Tag a part" it read
-     as one more option. */
-  .composerlite__cars > .btn--live:last-child {
-    margin-left: auto;
-  }
-  @media (max-width: 640px) {
-    .composerlite__cars .btn {
-      min-height: var(--touch);
-      flex: 1 1 auto;
-    }
-  }
-  /* The field is an invitation, not an input — it lifts a shade under the
-     hand so the whole row reads as touchable. */
-  .composerlite__field {
-    transition: background var(--t-fast) ease;
-  }
-  .composerlite__ask:hover .composerlite__field {
-    background: var(--ghost-hover);
-  }
-  /* Explore's control band: filters left, the marketplace exit right — one
-     row on desktop so the CTA never interrupts the flow down to the feed.
-     On phones the chips keep their edge-bleed scroll and the CTA drops to a
-     full-width row of its own beneath them. */
-  .explorebar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px 24px;
-    /* Tight below: the pills caption the cards they filter. */
-    margin: 24px 0 16px;
-  }
-  /* Straight under a page head the bar drops its own top margin — the head's
-     bottom padding is the spacing, and stacking the two (28 + 20 on phones)
-     pushed the control ~50px off the headline. */
-  .pagehead + .explorebar {
-    margin-top: 0;
-  }
-  .explorebar .filters {
-    flex: 1 1 auto;
-    min-width: 0;
-    margin: 0;
-  }
-
-  @media (max-width: 640px) {
-    .explorebar {
-      margin: 20px 0 16px;
-    }
-    /* Hidden on phones — the full-width row crowded the cards below, and the
-       marketplace is one tap away in the nav anyway. */
-  }
   /* Secondary refinements — quieter than the primary register above them. */
   .filters--sub {
     gap: 8px;
     margin-top: 0;
   }
+  /* Secondary refinements: the same pill, closer in. The 40px touch
+     floor holds. */
   .filters--sub .fbtn {
-    /* Quieter than the primary register, but the 40px touch floor holds —
-       the box keeps its height and gives up weight instead. */
     padding: 8px 12px;
-    font-size: 11px;
-    letter-spacing: 0.08em;
+  }
+  /* FilterGroup `deal` (DESIGN.md, Unfold): as the row appears its pills are
+     dealt out, one after another in reading order, the first at 50ms. Only
+     the pills are dealt and only pills are counted (`of .fbtn`): the
+     chosen piece, an arrow or a label in the row takes no turn. The piece
+     waits for the deal (ChosenPiece), so the chosen pill paints its own
+     black until it lands. Past the eighth they come together: those are
+     off a phone's screen. `--deal-x` (set by ChosenPiece from `dealFrom`)
+     deals each from the side of what opened the row. */
+  .filters--deal > .fbtn {
+    animation: deal var(--t-deal) var(--ease-spring) backwards;
+    animation-delay: calc(var(--t-deal-start) + var(--deal-at, 0) * var(--t-deal-step));
+  }
+  .filters--deal > .fbtn:nth-child(2 of .fbtn) {
+    --deal-at: 1;
+  }
+  .filters--deal > .fbtn:nth-child(3 of .fbtn) {
+    --deal-at: 2;
+  }
+  .filters--deal > .fbtn:nth-child(4 of .fbtn) {
+    --deal-at: 3;
+  }
+  .filters--deal > .fbtn:nth-child(5 of .fbtn) {
+    --deal-at: 4;
+  }
+  .filters--deal > .fbtn:nth-child(6 of .fbtn) {
+    --deal-at: 5;
+  }
+  .filters--deal > .fbtn:nth-child(7 of .fbtn) {
+    --deal-at: 6;
+  }
+  .filters--deal > .fbtn:nth-child(n + 8 of .fbtn) {
+    --deal-at: 7;
+  }
+  /* A choice during the deal ends it: every pill where it belongs. */
+  .filters--deal.is-dealt > .fbtn {
+    animation: none;
+  }
+  /* FilterButton `clear`: one black pill holding the chosen thing's name
+     (which still opens its sheet) and a × that lets it go. The name gives
+     way to an ellipsis before the × does. */
+  .fbtn--clear {
+    gap: 0;
+    padding: 0;
+  }
+  .fbtn__name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    max-width: 16ch;
+    min-height: inherit;
+    padding: 0 var(--space-1) 0 var(--space-4);
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+  }
+  .fbtn__words {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fbtn__x {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--touch);
+    min-height: inherit;
+    color: inherit;
+    opacity: 0.7;
+  }
+  .fbtn__x:hover {
+    opacity: 1;
+  }
+  .fbtn__name:focus-visible,
+  .fbtn__x:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: var(--radius-pill);
+  }
+  /* Category tiles (FilterGroup `tiles`, FilterLink `tile`; PRD M-13): each
+     category's shape over its name in a raised rounded square, three
+     across, black when chosen. A plain chip in the group ("All parts")
+     takes the whole row. In a sheet, which is raised itself, the tiles are
+     grey. */
+  .filters--tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+  }
+  .filters--tiles > .fbtn:not(.fbtn--tile) {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    min-height: var(--touch-control);
+    padding: 8px 20px;
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+  }
+  /* A tile's name is at label size, so the longest ("Performance") keeps
+     air on both sides of a third of the 304px column. */
+  .fbtn--tile {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 8px;
+    /* One height for every tile: a shape and a name on two lines fit, so a
+       row of one-line names is as tall as a row with a two-line one. */
+    min-height: 96px;
+    padding: 16px 4px 12px;
+    border-radius: var(--radius-photo);
+    background: var(--raised);
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+  }
+  .fbtn--tile:not(.is-on):hover {
+    background: var(--canvas-2);
+  }
+  /* With a category chosen, "All parts" is raised like the tiles beside
+     it (grey in a sheet, as they are). */
+  .filters--tiles > .fbtn:not(.fbtn--tile, .is-on) {
+    background: var(--raised);
+  }
+  .bsheet__panel .fbtn--tile:not(.is-on),
+  .bsheet__panel .filters--tiles > .fbtn:not(.fbtn--tile, .is-on) {
+    background: var(--canvas-2);
+  }
+  .bsheet__panel .fbtn--tile:not(.is-on):hover {
+    background: var(--canvas-3);
+  }
+  /* A row that stays under the top bar while the page scrolls (Home's
+     category bar, the Marketplace's phone row). It holds just under the bar
+     (64px, 56px on a phone, 68px signed out, where the bar floats 12px down)
+     and runs to the page gutter on its own background, so what scrolls
+     behind it is hidden; it draws no line. The bar at the bottom of a phone
+     sliding away moves nothing up here. After `--scroll` above, so its
+     padding wins where both apply. */
+  .filters--sticky {
+    position: sticky;
+    top: 64px;
+    z-index: 40;
+    margin-left: calc(var(--gutter, 0px) * -1);
+    margin-right: calc(var(--gutter, 0px) * -1);
+    padding: 8px var(--gutter, 0px);
+    background: var(--canvas);
+  }
+  @media (max-width: 900px) {
+    .filters--sticky {
+      top: 56px;
+    }
+  }
+  body:has(.topbar[data-signed-in="false"]) .filters--sticky {
+    top: 68px;
+  }
+  /* The room at the start of the row for one control of the page's own
+     (Home's "whose parts" button). The row keeps it in line with the chips
+     and never scrolls it away. */
+  .filters__lead {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+  /* Where the row scrolls sideways, the control holds at its start, on the
+     row's background out to the screen's edge. */
+  @media (max-width: 760px) {
+    .filters--sticky.filters--scroll .filters__lead {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      margin-left: calc(var(--gutter, 0px) * -1);
+      padding: 0 8px 0 var(--gutter, 0px);
+      background: var(--canvas);
+    }
+  }
+}
+
+/* ---------- the part card (PRD M-14, Tuner 3.5) ----------
+   A white block on the grey page: the photo in it with corners parallel to
+   the block's, then the words. On the photo's corner sit only its round
+   controls, on solid plates that read on a pale or a dark photo. Like is a
+   line heart that fills black when liked, never red. */
+@layer components {
+  .partgrid {
+    container: partgrid / inline-size;
+  }
+  .partgrid__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @container partgrid (min-width: 640px) {
+    .partgrid__list {
+      grid-template-columns: repeat(auto-fill, minmax(224px, 1fr));
+      gap: 24px 20px;
+    }
+  }
+  /* NarrowingGrid and Narrowing (Narrow): dimmed while the list asked for
+     loads. */
+  .partgrid__list[data-waiting],
+  .narrowing[data-waiting] {
+    opacity: 0.4;
+    transition: opacity var(--t-fade) var(--ease-fade);
+  }
+  /* A row or a part that went, leaving from where it stood (./narrow.ts):
+     drawn in its list, so it keeps the list's look, over the rows. */
+  .narrow__gone {
+    position: absolute;
+    margin: 0;
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+  .partgrid__item {
+    display: flex;
+    min-width: 0;
+  }
+  /* PartGrid `twoRows`: two full rows at every width, as many as the
+     columns the grid's width makes (two under 712px, three, four, five from
+     1200px). The last row is short only when there aren't enough parts. */
+  @container partgrid (max-width: 711.98px) {
+    .partgrid--rows2 .partgrid__item:nth-child(n + 5) {
+      display: none;
+    }
+  }
+  @container partgrid (min-width: 712px) and (max-width: 955.98px) {
+    .partgrid--rows2 .partgrid__item:nth-child(n + 7) {
+      display: none;
+    }
+  }
+  @container partgrid (min-width: 956px) and (max-width: 1199.98px) {
+    .partgrid--rows2 .partgrid__item:nth-child(n + 9) {
+      display: none;
+    }
+  }
+  /* ColumnWall: tiles in columns with no gaps under the short ones. The
+     count follows the wall's own width. Before its script runs it is this
+     grid, each tile its own height (so the first row never moves); after,
+     each tile is moved to its place in the shortest column. */
+  .colwall {
+    container: colwall / inline-size;
+  }
+  .colwall__list {
+    --cols: 2;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    align-items: start;
+    /* DESIGN.md, Layout: Home's wall is 12px apart on a phone (its
+       drawing's), 20 across and 24 down wider. The wall's script reads these
+       two gaps, so they are said once. */
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @container colwall (min-width: 560px) {
+    .colwall__list {
+      --cols: 3;
+      gap: 24px 20px;
+    }
+  }
+  @container colwall (min-width: 900px) {
+    .colwall__list {
+      --cols: 4;
+    }
+  }
+  @container colwall (min-width: 1280px) {
+    .colwall__list {
+      --cols: 5;
+    }
+  }
+  .colwall__item {
+    display: flex;
+    min-width: 0;
+  }
+  .colwall__list[data-placed] {
+    position: relative;
+    display: block;
+  }
+  .colwall__list[data-placed] > .colwall__item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--tw);
+    transform: translate3d(var(--x, 0px), var(--y, 0px), 0);
+    /* A tile gliding passes over one leaving (drawn after the list,
+       ./narrow.ts), so two parts' words never show through each other. */
+    z-index: 1;
+    /* A tile goes to its place at once. With reduce motion every element
+       gets a 0.01ms transition (10-unlayered-motion.css) on all properties,
+       so a new --y started one, and Back measured the part at its start,
+       at the wall's top (asked 78 for 762). The wall moves tiles itself. */
+    transition: none;
+  }
+  /* A photo that arrives with a tile added later fades up once loaded. */
+  .colwall__item img {
+    transition: opacity var(--t-fade) var(--ease-fade);
+  }
+  .colwall__item img[data-arriving] {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .colwall__item img {
+      transition: none;
+    }
+  }
+
+  .partcard {
+    container: partcard / inline-size;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 8px 16px;
+    border-radius: var(--radius-block);
+    background: var(--raised);
+    color: var(--ink);
+  }
+  .partcard__media {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-photo);
+    background: var(--canvas-3);
+    transition: scale var(--t-fade) var(--ease-spring);
+  }
+  .partcard__media--square {
+    aspect-ratio: 1;
+  }
+  .partcard__photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .partcard__photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--t-settle) var(--ease-settle);
+  }
+  /* Movement (DESIGN.md): the photo gives under the finger while the part is
+     pressed, and springs back; under a pointer it draws a little closer. */
+  .partcard:has(.partcard__photo:active, .partcard__title a:active) .partcard__media {
+    scale: var(--press-scale-photo);
+    transition-duration: var(--t-press);
+  }
+  @media (hover: hover) {
+    .partcard:has(.partcard__photo:hover, .partcard__title a:hover) .partcard__photo img {
+      transform: scale(1.035);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .partcard__media,
+    .partcard__photo img {
+      transition: none;
+    }
+  }
+  /* Through the photo filter, which the dark theme sets on every photo
+     outside the layers (00-tokens-base.css): a plain filter here would lose
+     to it, and a sold part's photo kept its colour in dark. */
+  .partcard.is-gone .partcard__photo img {
+    --photo-filter: var(--photo-filter-gone);
+    filter: var(--photo-filter);
+  }
+
+  /* The controls on the photo's corner. Each is a 40px target whose plate
+     is drawn 36px inside it, so neighbouring targets meet, never overlap. */
+  .partcard__onphoto {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    display: flex;
+  }
+  .partcard__onphoto .savebtn,
+  .partcard__onphoto .cartbtn {
+    position: relative;
+    isolation: isolate;
+    display: inline-grid;
+    place-items: center;
+    width: var(--touch);
+    height: var(--touch);
+    margin: 0;
+    flex: none;
+    border-radius: var(--radius-pill);
     background: transparent;
-    border: 1px solid var(--rule-soft);
+    box-shadow: none;
+    color: var(--photo-plate-ink);
   }
-  .filters--sub .fbtn.is-on {
-    background: var(--ink);
-    color: var(--on-ink);
-    border-color: var(--ink);
+  .partcard__onphoto .savebtn::before,
+  .partcard__onphoto .cartbtn::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    z-index: -1;
+    border-radius: var(--radius-pill);
+    background: var(--photo-plate);
+    transition: scale var(--t-press-back) var(--ease-spring);
   }
-  .fbtn[aria-pressed="true"] {
-    background: var(--live);
-    color: var(--on-ink);
+  .partcard__onphoto .savebtn__ico,
+  .partcard__onphoto .cartbtn__ico {
+    width: 18px;
+    height: 18px; /* size */
+  }
+  .partcard__onphoto .savebtn:hover,
+  .partcard__onphoto .cartbtn:hover {
+    background: transparent;
+  }
+  .partcard__onphoto .savebtn:active::before,
+  .partcard__onphoto .cartbtn:active::before {
+    scale: var(--press-scale-icon);
+    transition-duration: var(--t-press);
+  }
+  .partcard__onphoto .savebtn.is-on,
+  .partcard__onphoto a.cartbtn {
+    background: transparent;
+    color: var(--photo-plate);
+  }
+  .partcard__onphoto .savebtn.is-on::before,
+  .partcard__onphoto a.cartbtn::before {
+    background: var(--photo-plate-ink);
+  }
+  .partcard__onphoto .partcard__edit {
+    min-height: var(--touch);
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--photo-plate);
+    box-shadow: none;
+    color: var(--photo-plate-ink);
+    font-size: var(--text-small);
+    font-weight: 600;
+  }
+  .partcard__onphoto .partcard__edit::before,
+  .partcard__onphoto .partcard__edit::after {
+    display: none;
+  }
+
+  .partcard__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: var(--space-2) var(--space-2) 0;
+  }
+  .partcard__car {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .partcard__off {
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+  .partcard__car a {
+    position: relative;
+  }
+  .partcard__car a::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+  }
+  .partcard__title {
+    font-size: var(--text-body);
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  /* Home's phone cards, two across, allow a third line of title. */
+  @container colwall (max-width: 559px) {
+    .partcard--home .partcard__title {
+      -webkit-line-clamp: 3;
+    }
+  }
+  .partcard__title a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* The price, large, with the condition (or Sold) beside it. */
+  .partcard__priceline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+  }
+  /* Home's card (Tuner's wall tile): 12 under the text, which sits 16 in
+     from the card's edge, under the price at 8. The title is in the body's
+     weight-500 voice, so the price leads. */
+  .partcard--home {
+    padding-bottom: var(--space-3);
+  }
+  .partcard--home .partcard__body {
+    padding: var(--space-2) var(--space-2) 0;
+  }
+  .partcard--home .partcard__title {
+    font-weight: 500;
+  }
+  .partcard--home .partcard__priceline {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .partcard__price {
+    font-size: var(--text-price-22);
+    line-height: var(--text-price--line-height);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .partcard.is-gone .partcard__price {
+    color: var(--ink-3);
+  }
+  .partcard__beside,
+  .partcard__meta {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-3);
+  }
+  /* FitLine: the one line of fit, on the part card and the part page. */
+  .fitline {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-3);
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .fitline.is-stated {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  /* A line being read again: its room, nothing seen (FitLine `held`). */
+  .fitline.is-held {
+    visibility: hidden;
+  }
+  /* A second fact after the fit, grey whatever the fit's tone. */
+  .fitline__more {
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+  .fitline__tick {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px; /* size */
+  }
+  .partcard__foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+  .partcard__seller {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: var(--touch);
+    font-size: var(--text-small);
+    color: var(--ink);
+  }
+  .partcard__sellername {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .partcard__face {
+    flex: none;
+  }
+  /* Like: a line heart in a 40px target, black and filled once liked. Its
+     target reaches past the line's ends so the heart sits on the text edge. */
+  .likebtn {
+    display: inline-grid;
+    place-items: center;
+    width: var(--touch);
+    height: var(--touch);
+    margin: -8px -12px -8px 0;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink-3);
+  }
+  /* Alone on a card's foot (no seller beside it), the heart starts the
+     line: its target reaches past the left edge instead, so the drawn
+     heart lines up with the text above. */
+  .partcard__foot > .likebtn:first-child {
+    margin: -8px 0 -8px -12px;
+  }
+  .likebtn.is-on {
+    color: var(--ink);
+  }
+  .likebtn__ico {
+    width: 20px;
+    height: 20px;
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give (DESIGN.md): a mark the member turns on springs in from 70%, once.
+     Never when a page draws it already on (the button marks the turn). */
+  .likebtn[data-turned] .likebtn__ico,
+  .savebtn[data-turned] .savebtn__ico {
+    animation: mark-on var(--t-grow) var(--ease-spring);
+  }
+  /* Give (DESIGN.md): a round icon button gives further than a pill. */
+  .likebtn:active .likebtn__ico {
+    scale: var(--press-scale-icon);
+    transition-duration: var(--t-press);
+  }
+  .likebtn.is-on .likebtn__ico {
+    fill: currentColor;
+  }
+  /* Like beside Save on the part page's price: the same grey circle. */
+  .likebtn--round {
+    width: var(--touch-control);
+    height: var(--touch-control);
+    margin: 0;
+    background: var(--canvas-2);
+    color: var(--ink);
+    transition: background var(--t-fade-out) ease;
+  }
+  .likebtn--round:hover {
+    background: var(--canvas-3);
+  }
+  .likebtn--round .likebtn__ico {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* ---------- The Garage's cards (G-7) ----------
+     One card per car at a fixed width, and twelve wrap; one or two cars are
+     laid two across so they fill the row (one car is one card, not a
+     stretched one). On a phone each card lies sideways, its photo a fixed
+     120px wide so a long name wraps beside it and never squeezes it, and as
+     tall as the card. */
+  .garagecards {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* The cards in a row end level: each fills its row's height, and List a
+     part and Manage sit at its foot. */
+  .garagecards > li {
+    display: grid;
+  }
+  .gcard {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-2);
+    border-radius: var(--radius-block);
+    background: var(--raised);
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give: the car's card gives a little when its photo or its name is
+     pressed, never for the buttons under it. */
+  .gcard:has(.gcard__photo:active, .gcard__name a:active) {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
+  }
+  .gcard__photo {
+    position: relative;
+    display: block;
+    align-self: stretch;
+    min-height: 120px;
+    overflow: hidden;
+    border-radius: var(--radius-photo);
+    background: var(--canvas-3);
+  }
+  /* The photo fills its column, whatever height the name gives the card. */
+  .gcard__photo > * {
+    position: absolute;
+    inset: 0;
+  }
+  .gcard__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    padding-block: var(--space-1);
+  }
+  .gcard__name {
+    margin: 0;
+    font-size: var(--text-body-17);
+    line-height: var(--text-price--line-height);
+    letter-spacing: var(--text-price--letter-spacing);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .gcard__name a {
+    color: var(--ink);
+  }
+  .gcard .factline {
+    gap: 0 var(--space-3);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+  .gcard__listed {
+    margin: 0;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-2);
+  }
+  .gcard__listed a {
+    font-weight: 600;
+    color: var(--ink);
+    /* The arrow stays with its words. */
+    white-space: nowrap;
+  }
+  .gcard__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-top: auto;
+    padding-top: var(--space-2);
+  }
+  @media (min-width: 640px) {
+    .garagecards {
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: var(--space-4);
+    }
+    .garagecards:has(> li:only-child),
+    .garagecards:has(> li:nth-child(2):last-child) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .gcard {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+    }
+    .gcard__photo {
+      align-self: auto;
+      min-height: 0;
+      aspect-ratio: 4 / 3;
+    }
+    .gcard__body {
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-2) var(--space-1);
+    }
+    .gcard__name {
+      font-size: var(--text-section);
+      line-height: var(--text-section--line-height);
+      letter-spacing: var(--text-section--letter-spacing);
+    }
+  }
+}
+
+/* ---------- Home's wall (PRD H-15 to H-21, Tuner 5.2) ----------
+   The sentence, the band of whose parts, the category bar that stays at the
+   top, then the parts and the end. While a choice loads the parts dim and
+   the wall says it is busy; the next tap wins. */
+@layer components {
+  .wallhead {
+    display: grid;
+    /* One column that may be narrower than the band: the band scrolls in
+       its own row, never the page. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    /* Close under the top bar, and a little room above the category bar
+       (Tuner's Home: 8 and 8 on a phone, 24 and 8 wide). */
+    padding: var(--space-2) 0;
+  }
+  @media (min-width: 901px) {
+    .wallhead {
+      padding-top: var(--space-6);
+    }
+  }
+  .wallhead__ask {
+    color: var(--ink-2);
+  }
+  .wallhead__ask a {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+  /* The sentence is one size at each width and wraps as it needs to
+     (Tuner's Home). The head keeps the height of three lines on a phone and
+     two wide, so the band below stays put as kinds are tapped; a name long
+     enough to need more takes another line, and what is below slides, once
+     (useSlideBelow). Clear keeps its room whether it shows or not, so its
+     coming and going never re-wraps the words. */
+  .wallhead__said {
+    position: relative;
+    min-height: 3lh;
+  }
+  /* Home's sentence at its drawing's own size on a phone (30, where a
+     statement is 32): "9 parts for your 2022 BMW M4 Competition" is then
+     two lines, not three. Through the head, so the statement's size gives
+     way. */
+  .wallhead .wallhead__said {
+    font-size: var(--text-statement-s-30);
+    line-height: var(--text-statement-s-30--line-height);
+    letter-spacing: var(--text-statement-s-30--letter-spacing);
+  }
+  /* How far the band's words stand under the sentence's room, as the
+     drawing has it (measured there: 22 under three lines on a phone, 40
+     under two wide): 8 and the head's 16 between on a phone, 24 and the 16
+     wide. Counted from the room, which already holds the empty line, never
+     from the last line of words. Through the head, so the statement's own
+     margin of none gives way. */
+  .wallhead > .wallhead__said {
+    margin-bottom: var(--space-2);
+  }
+  /* After the phone's rule: the two are as specific as each other, so the
+     later one wins. */
+  @media (min-width: 901px) {
+    .wallhead > .wallhead__said {
+      margin-bottom: var(--space-6);
+    }
+  }
+  /* Inline, so Clear can follow its last word in the same flow. */
+  .wallhead__h1 {
+    display: inline;
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+  /* Clear follows the last word of the sentence it clears, wrapping with
+     the words, so it has room however long the car's name is: the small
+     pill (32, with its 40 reach), centred on the line it ends. Its margins
+     take back 8px above and below, so it never makes its line taller than
+     the words' (the head's height stays three lines); its reach is its own
+     edge, not its margin. Appear beside (DESIGN.md): it springs in from 70%
+     after what it clears has answered; it goes at once. */
+  .wallhead__clear {
+    vertical-align: middle;
+    margin-block: calc(-1 * var(--space-2));
+    transition:
+      scale var(--t-appear) var(--ease-spring) var(--t-fade-out),
+      opacity var(--t-fade) var(--ease-fade) var(--t-fade-out),
+      transform var(--t-press-back) var(--ease-spring),
+      background var(--t-fade-out) var(--ease-fade);
+  }
+  .wallhead__clear.is-off {
+    visibility: hidden;
+    scale: 0.7;
+    opacity: 0;
+    transition: none;
+  }
+  /* A tap's new words arrive once, over the old as they fade out, in place
+     (round 9): the old copy lies over the new and neither moves. */
+  .wallhead__leaving {
+    display: block;
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+    animation: wallhead-leave var(--t-say-leave) var(--ease-fade) both;
+  }
+  .wallhead__h1.is-arriving {
+    position: relative;
+    animation: wallhead-arrive var(--t-say) var(--ease-settle) both;
+  }
+  @keyframes wallhead-leave {
+    to {
+      opacity: 0;
+    }
+  }
+  /* Say (DESIGN.md): the new words fade up from 8px below. By `top`, not a
+     translate: the heading is inline, and an inline box takes no transform. */
+  @keyframes wallhead-arrive {
+    from {
+      opacity: 0;
+      top: var(--space-2);
+    }
+    to {
+      opacity: 1;
+      top: 0;
+    }
+  }
+  /* With less movement, the words are a cut: no old copy, no rise. */
+  @media (prefers-reduced-motion: reduce) {
+    .wallhead__leaving {
+      display: none;
+    }
+    .wallhead__h1.is-arriving {
+      animation: none;
+    }
+  }
+  /* Wide, the sentence grows with the window as Tuner's does (44 at 901,
+     66 from about 1535), at most 19 of its size wide, and the head keeps
+     two lines' height. */
+  @media (min-width: 901px) {
+    .wallhead .wallhead__said {
+      max-width: 19em;
+      min-height: 2lh;
+      font-size: var(--text-statement-xl-44-66);
+      line-height: var(--text-statement-xl-44-66--line-height);
+      letter-spacing: var(--text-statement-xl-44-66--letter-spacing);
+    }
+  }
+  /* The wall's end: what is everything and the way wider, then the six
+     shapes; beside each other wide, the shapes at the foot. */
+  .wallend__say {
+    display: grid;
+    gap: var(--space-6);
+  }
+  @media (min-width: 901px) {
+    /* Through the wall: the panel's own rules come later in the cascade. */
+    .wall .wallend {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: var(--space-10);
+    }
+  }
+  /* The bar: whose (once the band has gone), then the kinds and a chosen
+     kind's own row, holding under the top bar (64px, 56px on a phone) on
+     the page's background out to its gutter. */
+  .wallbar {
+    position: sticky;
+    top: 64px;
+    z-index: 40;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: 0 calc(var(--gutter, 0px) * -1);
+    padding: var(--space-2) var(--gutter, 0px);
+    background: var(--canvas);
+  }
+  @media (max-width: 900px) {
+    .wallbar {
+      top: 56px;
+    }
+  }
+  /* The rows run on to the screen's edge, so what does not fit scrolls
+     under a fade there (the gutter's width); a row that fits ends before it. */
+  .wallbar__rows {
+    flex: 1;
+    min-width: 0;
+    /* As tall as whose (48px), so the bar keeps its height when whose
+       appears as the band scrolls away: the wall under it never jumps. */
+    min-height: 48px;
+    display: grid;
+    align-content: start;
+    /* The pills are 40 and whose 48: 4 above the first row centres them
+       on whose, and 12 between rows puts the second row's pills 52 below
+       the first, as Tuner's drawing has them (a bar of 112 with both). */
+    gap: var(--space-3);
+    padding-top: var(--space-1);
+    margin-right: calc(var(--gutter, 0px) * -1);
+  }
+  /* Each row is one line at every width and scrolls sideways when it has to.
+     It starts where the page does (a phone's scrolling row would bleed into
+     the gutter: the bar already has it). A scroller clips what spills out
+     of it, so it keeps 8px of room round its pills for a focus ring (2px,
+     3px out), and gives the room back with a negative margin: the pills
+     stand where they would without it. */
+  .wallbar .filters {
+    --ring-room: var(--space-2);
+    flex-wrap: nowrap;
+    margin: calc(-1 * var(--ring-room)) 0 calc(-1 * var(--ring-room)) calc(-1 * var(--ring-room));
+    padding: var(--ring-room) var(--gutter, var(--ring-room)) var(--ring-room) var(--ring-room);
+    scroll-padding-inline: var(--ring-room) var(--gutter, var(--ring-room));
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, black calc(100% - var(--gutter, 0px)), transparent);
+    mask-image: linear-gradient(90deg, black calc(100% - var(--gutter, 0px)), transparent);
+  }
+  .wallbar .filters::-webkit-scrollbar {
+    display: none;
+  }
+  .wallbar .filters > * {
+    flex: none;
+  }
+  /* Home's kinds keep the control type: the bar is the page's own way in,
+     drawn as Home's drawing has it, not a row of chips. */
+  .wallbar .fbtn {
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+  }
+  .wallbar__shape {
+    width: 20px;
+    height: 20px;
+  }
+  .wallbar__full {
+    display: none;
+  }
+  @media (min-width: 1280px) {
+    .wallbar__short {
+      display: none;
+    }
+    .wallbar__full {
+      display: inline;
+    }
+  }
+  /* A chosen kind's ×: pressing it again clears it. */
+  /* Choose (DESIGN.md): the × grows in after the word. */
+  .wallbar__x {
+    width: 16px;
+    height: 16px;
+    opacity: 0.7;
+    animation: grow-in var(--t-grow) var(--ease-settle) both;
+  }
+  /* The turn at the start of a kind's own row: it follows from the kind. */
+  .wallbar__step {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    min-height: 40px;
+    color: var(--ink-2);
+  }
+  /* Unfold (DESIGN.md): the turn draws itself before the pills are dealt. */
+  .wallbar__step path {
+    stroke-dasharray: 40;
+    animation: trace var(--t-trace) var(--ease-fade) var(--t-trace-start) both;
+  }
+  /* Unfold: a kind's own row opens to its height when a kind is first
+     chosen; choosing another kind keeps it open and deals its pills again.
+     The clip keeps the row's 8px of ring room above, below and at its
+     start, so a pill's ring is never cut; not at its end, which is the
+     screen's edge (the rows run to it): room there would widen the page,
+     and the row's own end room is inside its scroller. Keyboard focus
+     arriving mid-way opens it, and lands its pills, at once. */
+  .wallbar__fold {
+    display: grid;
+    grid-template-rows: 1fr;
+    animation: unfold var(--t-unfold) var(--ease-settle) both;
+  }
+  .wallbar__fold:focus-within,
+  .wallbar__fold:focus-within .filters--deal > .fbtn {
+    animation: none;
+  }
+  .wallbar__clip {
+    min-height: 0;
+    overflow: hidden;
+    margin: calc(-1 * var(--space-2)) 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
+    padding: var(--space-2) 0 var(--space-2) var(--space-2);
+  }
+  /* Whose, made small (a Menu's opener): a grey pill with the choice's
+     picture and a chevron, at the start of the bar. */
+  .wallwhose {
+    min-height: 48px;
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink);
+  }
+  .wallwhose .menu__pic {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-pill);
+  }
+  /* Where a whose choice made far down the wall takes the member: the top
+     of the wall, clear of the top bar (64px, 56px on a phone). */
+  .wallbar__top {
+    margin-top: var(--space-2);
+    scroll-margin-top: 64px;
+  }
+  @media (max-width: 900px) {
+    .wallbar__top {
+      /* The drawing has 38px from the row of cars to the bar on a phone:
+         the band's 32 and the head's 8 make 40, with nothing more here. */
+      margin-top: 0;
+      scroll-margin-top: 56px;
+    }
+  }
+  .wall {
+    display: grid;
+    gap: var(--space-6);
+    /* With the bar's own 8px, 16px from the bar to the parts. */
+    margin-top: var(--space-2);
+    transition: opacity var(--t-fade) var(--ease-fade);
+  }
+  .wall[data-pending] {
+    opacity: 0.5;
+  }
+  .wall__more {
+    display: flex;
+    justify-content: center;
+  }
+  .wallsellers {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+  .wallsellers__title {
+    font-size: var(--text-section);
+    line-height: var(--text-section--line-height);
+    letter-spacing: var(--text-section--letter-spacing);
+    font-weight: var(--text-section--font-weight);
+  }
+
+  /* ---------- CategoryTiles: the six categories as ways in ----------
+     Each shape over its name, three across. `--large` (the front door)
+     lays a photographed part on each shape; the part answers a hover or a
+     press with one small move, and the tile gives to 96% when pressed. */
+  .shapetiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 0;
+  }
+  .shapetile {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--ink-2);
+    text-decoration: none;
+    border-radius: var(--radius-block);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .shapetile:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+  }
+  .shapetile__fig {
+    position: relative;
+    display: block;
+    width: 48px;
+    aspect-ratio: 1 / 1;
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  .shapetile:active .shapetile__fig {
+    scale: 0.96;
+    transition-duration: var(--t-press);
+  }
+  .shapetile__shape {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .shapetile__name {
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
+    transition: color var(--t-fade-out) var(--ease-fade);
+  }
+  .shapetile:is(:hover, :focus-visible, :active) .shapetile__name {
+    color: var(--ink);
+  }
+  /* The front door's large shapes fill their column, as drawn. */
+  .shapetiles--large .shapetile__fig {
+    width: 100%;
+  }
+  .shapetile--a .shapetile__shape {
+    color: var(--shape-a);
+  }
+  .shapetile--b .shapetile__shape {
+    color: var(--shape-b);
+  }
+  .shapetile__part {
+    position: absolute;
+    left: var(--part-left);
+    top: var(--part-top);
+    width: var(--part-width);
+    height: auto;
+    max-width: none;
+    pointer-events: none;
+    transition: transform var(--t-settle) var(--ease-settle);
+  }
+  /* Where each part sits on its shape, from the Tuner drawing. */
+  .shapetile--engine {
+    --part-left: 12%;
+    --part-top: 12%;
+    --part-width: 80%;
+  }
+  .shapetile--wheels-tires {
+    --part-left: 17%;
+    --part-top: 17%;
+    --part-width: 66%;
+  }
+  .shapetile--performance {
+    --part-left: 9%;
+    --part-top: 11%;
+    --part-width: 84%;
+  }
+  .shapetile--interior-lighting {
+    --part-left: 21.5%;
+    --part-top: 13.5%;
+    --part-width: 57%;
+  }
+  .shapetile--brakes-suspension {
+    --part-left: 3%;
+    --part-top: 0%;
+    --part-width: 96%;
+  }
+  .shapetile--exterior-body {
+    --part-left: 12.5%;
+    --part-top: 27.5%;
+    --part-width: 75%;
+  }
+  .shapetile--exterior-body .shapetile__part {
+    rotate: -4deg;
+  }
+  /* One small move each, on a hover, a press or the keyboard's focus. */
+  .shapetile:is(:active, :focus-visible) .shapetile__part {
+    transform: translateY(-4%);
+  }
+  .shapetile--wheels-tires:is(:active, :focus-visible) .shapetile__part {
+    transform: rotate(22deg);
+  }
+  @media (hover: hover) {
+    .shapetile:hover .shapetile__part {
+      transform: translateY(-4%);
+    }
+    .shapetile--wheels-tires:hover .shapetile__part {
+      transform: rotate(22deg);
+    }
+  }
+  @media (max-width: 639px) {
+    .shapetiles {
+      gap: 16px 8px;
+    }
+  }
+  /* The large shapes' names a step up on a wide screen. */
+  @media (min-width: 1024px) {
+    .shapetiles--large .shapetile__name {
+      font-size: var(--text-body-15);
+    }
   }
 }

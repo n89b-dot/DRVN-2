@@ -1,7 +1,7 @@
-import Link from "next/link";
 
 import { conditionLabel } from "@/lib/marketplace/taxonomy";
 import { clearRefinements, marketplaceHref, refinementCount } from "@/lib/marketplace/state";
+import { ActiveFilterChip, FilterLabel, TextLink } from "@/components/ui";
 
 type Filters = Record<string, string | undefined>;
 
@@ -20,8 +20,13 @@ function href(basePath: string, filters: Filters, remove: string[]) {
 
 /**
  * Active-filter readout — one removable chip per applied filter, plus
- * "Clear all". Renders nothing when no filters are on, so the browse
- * state stays clean. Each chip is a link back to the same path with that
+ * "Clear filters". Renders nothing when no filters are on, so the browse
+ * state stays clean. The search is not a filter: it is in the field (with
+ * its own clear) and in the results' heading, so it has no chip here. Nor
+ * is the vehicle: it is the black pill in the vehicle row just above, with
+ * its own Clear vehicle, and a chip under it named it a second time.
+ * `clear={false}` leaves "Clear filters" out, for when nothing matches and
+ * the empty state offers it. Each chip is a link back to the same path with that
  * one filter dropped (and `page` reset), so it works without client JS
  * and is announced as "Remove filter: …" to screen readers.
  */
@@ -29,17 +34,15 @@ export function ActiveFilters({
   basePath,
   filters,
   fitCarLabel,
-  vehicleLabel,
+  clear = true,
 }: {
+  clear?: boolean;
   basePath: string;
   filters: Filters;
   fitCarLabel?: string | null;
-  vehicleLabel?: string | null;
 }) {
   const chips: { keys: string[]; label: string }[] = [];
 
-  if (filters.q) chips.push({ keys: ["q"], label: `“${filters.q}”` });
-  if (filters.vehicle) chips.push({ keys: ["vehicle"], label: vehicleLabel ?? "Selected vehicle" });
   if (filters.ymin || filters.ymax) chips.push({ keys: ["ymin", "ymax"], label: `Source-car year: ${filters.ymin ?? "Any"}–${filters.ymax ?? "Any"}` });
   if (filters.condition) {
     const label = conditionLabel(filters.condition);
@@ -69,19 +72,17 @@ export function ActiveFilters({
 
   return (
     <div className="filterchips" role="group" aria-label="Active filters">
-      <span className="microlabel filters__label">Filtered by</span>
+      <FilterLabel>Filtered by</FilterLabel>
       {chips.map((chip) => (
-        <Link
+        <ActiveFilterChip
           key={chip.keys.join("-")}
           href={href(basePath, filters, chip.keys)}
-          className="chip chip--x"
-          aria-label={`Remove filter: ${chip.label}`}
+          label={`Remove filter: ${chip.label}`}
         >
-          <span className="marketplace-filter-label">{chip.label}</span>
-          <span aria-hidden="true">×</span>
-        </Link>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{chip.label}</span>
+        </ActiveFilterChip>
       ))}
-      {refinementCount(filters) > 0 && <Link href={marketplaceHref(clearRefinements(filters))} className="jumplink">Clear filters</Link>}
+      {clear && refinementCount(filters) > 0 && <TextLink href={marketplaceHref(clearRefinements(filters))}>Clear filters</TextLink>}
     </div>
   );
 }

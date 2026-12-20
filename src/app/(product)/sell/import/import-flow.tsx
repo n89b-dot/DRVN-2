@@ -1,9 +1,32 @@
 "use client";
 
 import { unstable_rethrow, useRouter } from "next/navigation";
-import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react";
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 
-import { Alert, Button, Checkbox, Stepper, TextArea, TextField } from "@/components/ui";
+import {
+  Alert,
+  Block,
+  Button,
+  Checkbox,
+  Deck,
+  HiddenField,
+  Note,
+  ObjectRow,
+  RowList,
+  Ruler,
+  Statement,
+  Stepper,
+  TextArea,
+  TextField,
+  TextLink,
+} from "@/components/ui";
 import type { ImportProgress } from "@/lib/listing-import/engine";
 
 import {
@@ -54,29 +77,37 @@ function progressSteps(progress: ImportProgress | null) {
 export function ImportFlow({
   attested,
   resumeImportId,
+  initialUrl = null,
+  startInPaste = false,
 }: {
   /** Content-rights acknowledgement already on file for this account. */
   attested: boolean;
   /** An in-flight import to pick back up (deep link / bounce-back). */
   resumeImportId: string | null;
+  /** A link handed over from List a part (`?url=`): it fills the field, and nothing is read until Import listing. */
+  initialUrl?: string | null;
+  /** Open on the paste form (`?paste=1`). */
+  startInPaste?: boolean;
 }) {
   const router = useRouter();
   /** Overrides the action-derived import id: a fresh id (resume) or "cleared". */
-  const [importOverride, setImportOverride] = useState<string | null>(resumeImportId);
+  const [importOverride, setImportOverride] = useState<string | null>(
+    resumeImportId,
+  );
   const [progress, setProgress] = useState<ImportProgress | null>(null);
-  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteOpen, setPasteOpen] = useState(startInPaste);
   const [fatal, setFatal] = useState<string | null>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const pollingRef = useRef(false);
 
-  const [urlState, urlAction, urlPending] = useActionState<ImportStartState, FormData>(
-    startUrlImport,
-    null
-  );
-  const [pasteState, pasteAction, pastePending] = useActionState<ImportStartState, FormData>(
-    startPasteImport,
-    null
-  );
+  const [urlState, urlAction, urlPending] = useActionState<
+    ImportStartState,
+    FormData
+  >(startUrlImport, null);
+  const [pasteState, pasteAction, pastePending] = useActionState<
+    ImportStartState,
+    FormData
+  >(startPasteImport, null);
   const [fallbackState, fallbackAction, fallbackPending] = useActionState<
     ImportStartState,
     FormData
@@ -85,7 +116,10 @@ export function ImportFlow({
   // The import being worked: derived from whichever start action produced
   // one, unless explicitly overridden (resume deep-link, or "start over").
   const startedId =
-    fallbackState?.importId ?? pasteState?.importId ?? urlState?.importId ?? null;
+    fallbackState?.importId ??
+    pasteState?.importId ??
+    urlState?.importId ??
+    null;
 
   // Adjust-state-during-render: a NEW start-action result supersedes any
   // earlier "cleared" override and stale progress/error.
@@ -99,7 +133,8 @@ export function ImportFlow({
     }
   }
 
-  const importId = importOverride === "cleared" ? null : (importOverride ?? startedId);
+  const importId =
+    importOverride === "cleared" ? null : (importOverride ?? startedId);
 
   // Choosing an item and retrying are Server Actions called from a click.
   // They run in a transition, so a redirect the action already followed —
@@ -176,7 +211,7 @@ export function ImportFlow({
   if (!importId && !progress) {
     const pasteRequired = urlState?.pasteRequired;
     return (
-      <div className="deck !pb-0">
+      <Deck className="!pb-0">
         {fatal && (
           <div ref={errorRef} tabIndex={-1}>
             <Alert tone="live" role="alert" title="That import didn't make it">
@@ -185,102 +220,114 @@ export function ImportFlow({
           </div>
         )}
 
-        {!pasteOpen && !pasteRequired && (
-          <form action={urlAction} className="flex flex-col gap-3">
-            <TextField
-              id="import-url"
-              name="source_url"
-              label="Paste the listing URL"
-              placeholder="https://…  — Facebook Marketplace, a forum thread, anywhere"
-              inputMode="url"
-              autoComplete="off"
-              className="max-w-none"
-              error={urlState?.error}
-              hint="We read that one page — nothing else — and build your DRVN listing from it."
-            />
-            {attestField}
-            <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" variant="live" disabled={urlPending}>
-                {urlPending ? "Starting…" : "Import listing"}
-              </Button>
-              <button
-                type="button"
-                className="jumplink"
-                onClick={() => setPasteOpen(true)}
-              >
-                Paste your post instead →
-              </button>
-            </div>
-          </form>
-        )}
+        <Block className="flex flex-col gap-4">
+          {!pasteOpen && !pasteRequired && (
+            <form action={urlAction} className="flex flex-col gap-3">
+              <TextField
+                id="import-url"
+                name="source_url"
+                label="Paste the listing URL"
+                placeholder="https://…"
+                hint="Facebook Marketplace, a forum thread, anywhere."
+                inputMode="url"
+                autoComplete="off"
+                className="max-w-none"
+                defaultValue={initialUrl ?? undefined}
+                error={urlState?.error}
+              />
+              {attestField}
+              <div className="flex flex-wrap items-center gap-3">
+                {/* The page's one action: the large pill, across the block on a phone. */}
+                <Button type="submit" variant="live" size="l" disabled={urlPending} className="max-[700px]:w-full">
+                  {urlPending ? "Starting…" : "Import listing"}
+                </Button>
+                <TextLink onClick={() => setPasteOpen(true)}>
+                  Paste your listing&apos;s text instead →
+                </TextLink>
+              </div>
+            </form>
+          )}
 
-        {(pasteOpen || pasteRequired) && (
-          <form action={pasteAction} className="flex flex-col gap-3">
-            {pasteRequired && (
-              <>
-                <Alert title={`${pasteRequired.label} can't be read directly`}>
-                  Paste the post you&apos;ve already written and we&apos;ll do the rest — the
-                  link stays attached to your listing&apos;s history.
-                </Alert>
-                <input type="hidden" name="source_url" value={pasteRequired.url} />
-              </>
-            )}
-            <TextArea
-              id="import-paste"
-              name="post_text"
-              label="Your existing post"
-              rows={8}
-              maxLength={20000}
-              placeholder="Paste the whole post"
-              className="!max-w-none"
-              error={pasteState?.error}
-              hint={'Any format, any mess — e.g. "FS: IE intercooler mk7 GTI/R, some bent fins, $450 shipped OBO". We\'ll organize it; you add photos on the next screen.'}
-            />
-            {attestField}
-            <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" variant="live" disabled={pastePending}>
-                {pastePending ? "Starting…" : "Build my listing"}
-              </Button>
-              {!pasteRequired && (
-                <button type="button" className="jumplink" onClick={() => setPasteOpen(false)}>
-                  ← Back to the link
-                </button>
+          {(pasteOpen || pasteRequired) && (
+            <form action={pasteAction} className="flex flex-col gap-3">
+              {pasteRequired && (
+                <>
+                  <Alert
+                    title={`${pasteRequired.label} can't be read directly`}
+                  >
+                    Paste the listing you&apos;ve already written and we&apos;ll do
+                    the rest — the link stays attached to your listing&apos;s
+                    history.
+                  </Alert>
+                  <HiddenField name="source_url" value={pasteRequired.url} />
+                </>
               )}
-            </div>
-          </form>
-        )}
-      </div>
+              <TextArea
+                id="import-paste"
+                name="post_text"
+                label="Your existing listing"
+                rows={8}
+                maxLength={20000}
+                placeholder="Paste the whole listing"
+                className="!max-w-none"
+                error={pasteState?.error}
+                hint={
+                  'Any format, any mess — e.g. "FS: IE intercooler mk7 GTI/R, some bent fins, $450 shipped OBO". We\'ll organize it; you add photos on the next screen.'
+                }
+              />
+              {attestField}
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="submit" variant="live" size="l" disabled={pastePending} className="max-[700px]:w-full">
+                  {pastePending ? "Starting…" : "Build my listing"}
+                </Button>
+                {!pasteRequired && (
+                  <TextLink onClick={() => setPasteOpen(false)}>
+                    ← Back to the link
+                  </TextLink>
+                )}
+              </div>
+            </form>
+          )}
+          {/* Said once on the page: the foot leaves the 48 hours out. Blocks
+              are told apart by colour, so no line above it. */}
+          <Note plain>
+            DRVN reads only the page you paste. Nothing publishes without you,
+            and an import you do not finish expires after 48 hours.
+          </Note>
+        </Block>
+      </Deck>
     );
   }
 
   // ---------------------------------------------------------- multi-item
-  if (progress?.status === "ready" && progress.multipleItems && progress.items?.length) {
+  if (
+    progress?.status === "ready" &&
+    progress.multipleItems &&
+    progress.items?.length
+  ) {
     return (
-      <div className="deck !pb-0">
-        <Alert title={`We found ${progress.items.length} parts in this post`} role="status">
+      <Deck className="!pb-0">
+        <Alert
+          title={`We found ${progress.items.length} parts in this listing`}
+          role="status"
+        >
           Which one are you listing? You can import the others afterwards.
         </Alert>
-        <ul className="flex list-none flex-col gap-2 p-0">
-          {progress.items.map((item, index) => (
-            <li key={`${index}-${item.label}`}>
-              <button
-                type="button"
-                className="tile w-full text-left transition hover:border-[var(--ink)]"
-                onClick={() => runStep(() => chooseImportItem(progress.id, index))}
-              >
-                <span className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-body">{item.label}</span>
-                  {item.priceText && (
-                    <span className="font-mono text-micro uppercase tracking-[0.08em] text-dim">
-                      {item.priceText}
-                    </span>
-                  )}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
+        <Block>
+          <RowList>
+            {progress.items.map((item, index) => (
+              <ObjectRow
+                key={`${index}-${item.label}`}
+                title={item.label}
+                meta={item.priceText || undefined}
+                onClick={() =>
+                  runStep(() => chooseImportItem(progress.id, index))
+                }
+              />
+            ))}
+          </RowList>
+        </Block>
+      </Deck>
     );
   }
 
@@ -288,12 +335,14 @@ export function ImportFlow({
   if (progress?.status === "failed" || progress?.status === "expired") {
     const expired = progress.status === "expired";
     return (
-      <div className="deck !pb-0">
+      <Deck className="!pb-0">
         <div ref={errorRef} tabIndex={-1}>
           <Alert
             tone="live"
             role="alert"
-            title={expired ? "This import expired" : "We hit a wall reading that"}
+            title={
+              expired ? "This import expired" : "We hit a wall reading that"
+            }
           >
             {expired
               ? "Imports keep for 48 hours. Start it again — it only takes a moment."
@@ -302,15 +351,15 @@ export function ImportFlow({
         </div>
 
         {progress.needsPaste && !expired && (
-          <form action={fallbackAction} className="flex flex-col gap-3">
-            <input type="hidden" name="import_id" value={progress.id} />
+          <Block as="form" action={fallbackAction} className="flex flex-col gap-3">
+            <HiddenField name="import_id" value={progress.id} />
             <TextArea
               id="import-fallback"
               name="post_text"
-              label="Paste the post you already wrote"
+              label="Paste the listing you already wrote"
               rows={8}
               maxLength={20000}
-              placeholder="Copy your listing text from the original post and drop it here."
+              placeholder="Copy the text of your original listing and drop it here."
               className="!max-w-none"
               error={fallbackState?.error}
               hint="Same import — the link stays attached, nothing starts over."
@@ -320,22 +369,22 @@ export function ImportFlow({
                 {fallbackPending ? "Continuing…" : "Finish the import"}
               </Button>
             </div>
-          </form>
+          </Block>
         )}
 
         <div className="flex flex-wrap items-center gap-3">
           {progress.retryable && !expired && (
+            // The one next thing, black; beside the paste form, whose
+            // Finish the import is the black one, it stays outlined.
             <Button
               type="button"
-              variant="ghost"
+              variant={progress.needsPaste ? "ghost" : "live"}
               onClick={() => runStep(() => retryImport(progress.id))}
             >
               Try again
             </Button>
           )}
-          <button
-            type="button"
-            className="jumplink"
+          <TextLink
             onClick={() => {
               setImportOverride("cleared");
               setProgress(null);
@@ -343,22 +392,34 @@ export function ImportFlow({
             }}
           >
             Start a different import →
-          </button>
+          </TextLink>
         </div>
-      </div>
+      </Deck>
     );
   }
 
   // --------------------------------------------------------------- working
   return (
-    <div className="deck !pb-0" role="status" aria-live="polite">
-      <p className="microlabel microlabel--ink">
-        {ready ? "Ready — opening your listing…" : `Reading from ${progress?.sourceLabel ?? "your source"}`}
-      </p>
-      <Stepper steps={progressSteps(progress)} label="Import progress" />
-      <p className="spec-note">
-        This usually takes under half a minute. Nothing publishes without your say-so.
-      </p>
-    </div>
+    <Deck className="!pb-0">
+      <Block role="status" aria-live="polite" className="flex flex-col gap-6">
+        <Statement as="p" size="xs">
+          {ready ? (
+            <>
+              <strong>Ready</strong> — opening your listing…
+            </>
+          ) : (
+            <>
+              Building <strong>your draft</strong>
+            </>
+          )}
+        </Statement>
+        {!ready && <Ruler sweep />}
+        <Stepper steps={progressSteps(progress)} label="Import progress" />
+        <Note>
+          This usually takes under half a minute. Nothing publishes without your
+          say-so.
+        </Note>
+      </Block>
+    </Deck>
   );
 }

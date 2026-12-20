@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-import { FilterGroup, FilterLink, Media } from "@/components/ui";
+import { FilterGroup, FilterLink } from "@/components/ui";
+import { carTitle } from "@/lib/vehicles/label";
 
 import type { GarageSheet } from "./garage-data";
 import { SwitcherFocus } from "./switcher-focus";
@@ -12,11 +13,10 @@ import { SwitcherFocus } from "./switcher-focus";
  *
  * `FilterGroup scroll` + `FilterLink` rather than a new component: it is a
  * row of links that scrolls sideways on a phone, which is exactly what that
- * pair already does. The thumbnails are `Media` children inside the links.
+ * pair already does. Each is the car's name only, as the drawing has it.
  *
- * "All cars" is the list the garage has always been, kept as a destination
- * rather than replaced — with four cars the overview is still the useful
- * view, and the focused one is for when you are working on one of them.
+ * "All cars" is the Garage's cards (G-7), where `/garage` opens; a car's own
+ * pill opens it to manage (G-8).
  */
 export function GarageSwitcher({
   sheets,
@@ -31,9 +31,9 @@ export function GarageSwitcher({
 }) {
   if (sheets.length === 0) return null;
   return (
-    <div className="garageswitch">
+    <div data-garage-switch="">
       <FilterGroup label="Cars" ariaLabel="Choose a car" stack scroll>
-        <FilterLink href="/garage?car=all" selected={!currentCarId}>
+        <FilterLink href="/garage" selected={!currentCarId}>
           All cars
         </FilterLink>
         {sheets.map((sheet) => (
@@ -42,13 +42,7 @@ export function GarageSwitcher({
             href={`/garage?car=${sheet.id}`}
             selected={currentCarId === sheet.id}
           >
-            <Media
-              src={sheet.cover_image_url ?? undefined}
-              alt=""
-              className="garageswitch__thumb"
-              role="avatar"
-            />
-            {sheet.name}
+            {carTitle(sheet)}
           </FilterLink>
         ))}
         {add}

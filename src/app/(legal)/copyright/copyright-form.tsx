@@ -92,7 +92,7 @@ export function CopyrightForm() {
         rows={4}
         required
         className="max-w-none"
-        hint={`One link per line, up to ${COPYRIGHT_URL_LIMIT}: a listing, a post, or the photo itself (right-click → copy image address).`}
+        hint={`One link per line, up to ${COPYRIGHT_URL_LIMIT}: a listing, or the photo itself (right-click → copy image address).`}
         error={errors.content_urls}
       />
       <Checkbox

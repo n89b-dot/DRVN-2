@@ -51,7 +51,7 @@ async function buyListing(
   await page.goto(listingPath);
   // Wait for the in-place confirmation — navigating before the server action
   // lands loses the cart cookie (same rationale as golden-path.spec.ts).
-  await page.getByRole("button", { name: /add to cart/i }).first().click();
+  await page.getByRole("button", { name: "Add to cart", exact: true }).first().click();
   // No toast since 3daf293: the button turns into the cart link.
   await expect(page.getByRole("link", { name: /in cart.*view cart/i })).toBeVisible();
   await page.goto("/cart");
@@ -194,7 +194,7 @@ test("Flow C — local pickup: ready → pass → redeem → delivered", async (
 
   // Buyer opens the pass and reads the six-digit code.
   await buyer.goto(orderPath);
-  const codeEl = buyer.locator("p.font-mono");
+  const codeEl = buyer.getByTestId("pickup-code");
   await clickUntil(buyer, /show pickup pass/i, () => codeEl.isVisible());
   const code = ((await codeEl.textContent()) ?? "").replace(/\D/g, "");
   expect(code).toHaveLength(6);
@@ -229,7 +229,7 @@ test("Flow A — DRVN Shipping: rates → label → webhook delivery", async ({ 
   await signUp(buyer, buyerA);
 
   // Seller ship-from profile (stub provider verifies instantly).
-  await seller.goto("/settings#shipping");
+  await seller.goto("/settings/shipping");
   await seller.getByLabel(/^name$/i).fill("E2E Seller");
   await seller.getByLabel(/street address/i).fill("2 Seller Way");
   await seller.getByLabel(/^city$/i).fill("Boise");
@@ -360,7 +360,13 @@ test("Flow D — partial refund: buyer keeps the item, dispute settles", async (
   // Seller offers a PARTIAL refund; the buyer keeps the part. Success = the
   // sheet shows the outstanding offer (the form unmounts on RSC refresh).
   await seller.goto(orderPath);
-  await seller.getByLabel(/refund amount/i).fill("50");
+  // Offer a refund opens its dialog from the top of the order (pressed until
+  // it opens: a press before the page is live does nothing).
+  await expect(async () => {
+    await seller.getByRole("button", { name: "Offer a refund", exact: true }).click({ timeout: 2_000 });
+    await expect(seller.getByRole("dialog", { name: "Offer a refund" })).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await seller.getByRole("dialog", { name: "Offer a refund" }).getByLabel(/refund amount/i).fill("50");
   await clickUntil(seller, /offer this refund/i, () =>
     seller.getByText(/waiting on the buyer|offered a refund of \$50/i).first().isVisible()
   );
@@ -388,7 +394,7 @@ test("Flow E — return for refund: item travels back before money", async ({ br
   await signUp(seller, s);
   await enableSellerPayouts(s.username);
   // Return labels rate from the seller's ship-from profile.
-  await seller.goto("/settings#shipping");
+  await seller.goto("/settings/shipping");
   await seller.getByLabel(/^name$/i).fill("E2E Seller E");
   await seller.getByLabel(/street address/i).fill("3 Seller Way");
   await seller.getByLabel(/^city$/i).fill("Boise");
@@ -414,7 +420,7 @@ test("Flow E — return for refund: item travels back before money", async ({ br
   // awaiting the buyer's shipment.
   await seller.goto(orderPath);
   await clickUntil(seller, /ask for the item back/i, () =>
-    seller.getByText(/awaiting shipment/i).first().isVisible()
+    seller.getByText(/to be sent back/i).first().isVisible()
   );
 
   // Buyer: prepaid label (stub, seller-responsible) — the return shipment
@@ -431,7 +437,7 @@ test("Flow E — return for refund: item travels back before money", async ({ br
       .first()
       .isVisible()
       .catch(() => false));
-    return panelGone && (await buyer.getByText(/in transit/i).first().isVisible());
+    return panelGone && (await buyer.getByText(/on its way back/i).first().isVisible());
   });
 
   // Seller: it's back — the agreed refund (item + original shipping = the

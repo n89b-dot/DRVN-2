@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 /**
  * R-audit-sell — a seller without payouts learns it before investing in the
  * form, not from the checklist above Publish, and the greyed-out Publish
- * button says why beside itself (desktop row and the phone's pinned bar).
+ * button says why beside itself, in the floating bar (6.3c: one bar at
+ * every width, so one Publish button).
  */
 
 vi.mock("next/link", () => ({
@@ -15,7 +16,7 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("next/navigation", () => ({ unstable_rethrow: () => {} }));
+vi.mock("next/navigation", () => ({ unstable_rethrow: () => {}, useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("./actions", () => ({ checkListingEdit: vi.fn(), createListing: vi.fn(), updateListing: vi.fn() }));
 vi.mock("@/lib/media-staging", () => ({ deleteStagedIfUnconsumed: vi.fn() }));
 vi.mock("@/lib/media-upload", () => ({ uploadImages: vi.fn() }));
@@ -24,7 +25,7 @@ const { SellForm } = await import("./sell-form");
 
 function render(canPublish: boolean) {
   return renderToStaticMarkup(
-    <SellForm cars={[]} makes={[]} userId="00000000-0000-4000-8000-000000000001" canPublish={canPublish} />
+    <SellForm cars={[]} userId="00000000-0000-4000-8000-000000000001" canPublish={canPublish} />
   );
 }
 
@@ -43,15 +44,16 @@ describe("sell form without payouts (R-audit-sell)", () => {
     expect(text(head)).toMatch(/save it as a draft now/i);
   });
 
-  it("explains the disabled Publish beside the button, and on the phone bar", () => {
+  it("explains the disabled Publish beside the button, in the floating bar", () => {
     const html = render(false);
     expect(html).toMatch(/id="publish-blocked-note"/);
     expect(text(html)).toMatch(/Publish is off until payouts are set up/);
     expect(text(html)).toMatch(/Payouts needed to publish/);
-    // Both copies of the commit button (the row and the phone's pinned bar)
-    // stay focusable and point at the visible note first.
+    // The one commit button (the floating bar replaced the phone's pinned
+    // bar, which was a second copy) stays focusable and points at the
+    // visible note first.
     const publish = html.match(/<button[^>]*>Publish<\/button>/g) ?? [];
-    expect(publish).toHaveLength(2);
+    expect(publish).toHaveLength(1);
     for (const button of publish) {
       expect(button).toContain('aria-disabled="true"');
       expect(button).toContain('aria-describedby="publish-blocked-note publish-checklist"');

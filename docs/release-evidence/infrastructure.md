@@ -59,9 +59,9 @@ Set in the host's environment for each project (never in the repository). `job_c
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | required (live) | | | | |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | required (live) | | | | |
 | `SENTRY_DSN` | required (live) | | | | |
-| `EMAIL_PROVIDER` | recommended (live) | | | | `resend` (#116) |
-| `EMAIL_FROM` | with `EMAIL_PROVIDER` | | | | |
-| `RESEND_API_KEY` | with `EMAIL_PROVIDER=resend` | | | | |
+| `EMAIL_PROVIDER` | required (live key) | | | | `resend` (#116); on at launch |
+| `EMAIL_FROM` | required (live key) | | | | |
+| `RESEND_API_KEY` | required (live key) | | | | |
 | `ADMIN_ALERT_WEBHOOK_URL` | required (live), `https:` | | | | |
 | `NEXT_PUBLIC_SITE_URL` | required (live), `https:` | | | | |
 | `DRVN_DEPLOY_ENV` | required (hosted): `production` or `staging` | | | | Only `production` is indexable (#121) |
@@ -80,6 +80,7 @@ Set in the host's environment for each project (never in the repository). `job_c
 | `AGENT_WORKER_DATABASE_URL` | required for the agent to act | | | | |
 | `E2E_TEST_PROJECT_REF` | never in production | | | | |
 | `DRVN_PUBLIC_CACHE` | optional | | | | |
+| `HOME_CAR_KINDS` | optional | | | | |
 | `DRVN_SITE_ORIGIN` | optional (operator shell) | | | | |
 | `DRVN_MONITOR_ALERT_URL`, `DRVN_MONITOR_HEARTBEAT_URL`, `DRVN_MONITOR_STATE_FILE`, `DRVN_MONITOR_INTERVAL_MS` | monitor host only | | | | |
 | `TYPESENSE_URL`, `TYPESENSE_API_KEY` | optional | | | | |

@@ -20,8 +20,6 @@ export const AUTH_INTENTS = [
   "follow",
   "sell",
   "like",
-  "reply",
-  "react",
 ] as const;
 
 export type AuthIntent = (typeof AUTH_INTENTS)[number];
@@ -79,9 +77,9 @@ export const AUTH_INTENT_COPY: Record<AuthIntent, AuthIntentCopy> = {
   },
   follow: {
     title: "Sign in to follow",
-    lead: "Following is how DRVN knows whose builds to put in front of you.",
+    lead: "Following is how DRVN knows whose parts to show you first.",
     reasons: [
-      "New activity from who you follow shows up on Home",
+      "New parts from sellers you follow show up on Home",
       "Kept across devices, not just this browser",
     ],
     signIn: "Sign in",
@@ -100,50 +98,60 @@ export const AUTH_INTENT_COPY: Record<AuthIntent, AuthIntentCopy> = {
   },
   like: {
     title: "Sign in to like this",
-    lead: "A like tells the person behind it that someone noticed — so it comes from an account.",
+    lead: "A like is counted once per person, so it comes from an account.",
     reasons: [
-      "They see who liked their build, update or part",
-      "What you like helps shape what Explore shows you",
+      "One like per person, so the count means something",
+      "It stays on your account, and you can take it back",
     ],
     signIn: "Sign in",
-    returnNote: "You'll come straight back to this page when you're in.",
-  },
-  reply: {
-    title: "Sign in to reply",
-    lead: "Replies are signed with your name, so the conversation knows who's talking.",
-    reasons: [
-      "Your reply shows under this update with your name on it",
-      "You're notified when someone answers you",
-    ],
-    signIn: "Sign in",
-    returnNote: "You'll come straight back to this update when you're in.",
-  },
-  react: {
-    title: "Sign in to react",
-    lead: "A reaction is a quick nod to the builder, and it's counted against your account.",
-    reasons: [
-      "The builder sees who reacted",
-      "One reaction per person, so the counts mean something",
-    ],
-    signIn: "Sign in",
-    returnNote: "You'll come straight back to this update when you're in.",
+    returnNote: "You'll come back to this part, liked, when you're in.",
   },
 };
 
-/** What a signed-out save is about — the dialog names it rather than
- *  calling every build a part. */
-export type AuthIntentSubject = "part" | "build" | "update";
+/** What a signed-out save or like is about — the dialog names it rather
+ *  than calling every car a part. */
+export type AuthIntentSubject = "part" | "car";
+
+/**
+ * The sign-in page's own head when the visitor came from an action (7.2,
+ * ruling 12): "Sign in to make an offer." From this fixed list only, keyed
+ * by the intent; never words from the address. `to` is the part after "Sign
+ * in", drawn grey.
+ */
+export const AUTH_SIGN_IN_HEAD: Record<AuthIntent, { to: string; back: string }> = {
+  offer: { to: "to make an offer.", back: "You'll be back on the part straight after." },
+  save: { to: "to save it.", back: "You'll be back where you were straight after." },
+  save_search: { to: "to save this search.", back: "You'll be back on these results straight after." },
+  follow: { to: "to follow them.", back: "You'll be back where you were straight after." },
+  sell: { to: "to list a part.", back: "You'll go straight on to listing it." },
+  like: { to: "to like it.", back: "You'll be back where you were straight after." },
+};
+
+/**
+ * The intent a sign-in's `next` carries (`/listings/1?action=offer`), or
+ * null. Only an internal path is read, and only its `action`, through
+ * parseAuthIntent: anything else says nothing.
+ */
+export function authIntentFromNext(next: string | null | undefined): AuthIntent | null {
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return null;
+  const query = next.indexOf("?");
+  if (query < 0) return null;
+  return parseAuthIntent(new URLSearchParams(next.slice(query + 1).split("#")[0]).get("action"));
+}
 
 const SAVE_LEAD: Record<AuthIntentSubject, string> = {
   part: "Saved parts live on your account so they're there on your next visit.",
-  build: "Saved builds live on your account, so you can find this car again.",
-  update: "Saved updates live on your account, so you can come back to this one.",
+  car: "Saved cars live on your account, so you can find this one again.",
 };
 
 const LIKE_TITLE: Record<AuthIntentSubject, string> = {
   part: "Sign in to like this part",
-  build: "Sign in to like this build",
-  update: "Sign in to like this update",
+  car: "Sign in to like this car",
+};
+
+const LIKE_RETURN: Record<AuthIntentSubject, string> = {
+  part: "You'll come back to this part, liked, when you're in.",
+  car: "You'll come back to this car, liked, when you're in.",
 };
 
 /** The copy for an intent, worded for what it's about when that's known. */
@@ -151,7 +159,7 @@ export function authIntentCopy(intent: AuthIntent, subject?: AuthIntentSubject):
   const copy = AUTH_INTENT_COPY[intent];
   if (!subject) return copy;
   if (intent === "save") return { ...copy, lead: SAVE_LEAD[subject] };
-  if (intent === "like") return { ...copy, title: LIKE_TITLE[subject] };
+  if (intent === "like") return { ...copy, title: LIKE_TITLE[subject], returnNote: LIKE_RETURN[subject] };
   return copy;
 }
 
@@ -171,4 +179,59 @@ export function authReturnTo(path: string, intent: AuthIntent): string {
 /** `/login?next=…` — the same builder for both auth entry points. */
 export function authHref(target: "/login" | "/signup", returnTo: string): string {
   return `${target}?next=${encodeURIComponent(returnTo)}`;
+}
+
+/**
+ * The intent a visitor set out to finish, kept in this browser while they
+ * sign in. A link carrying `?action=like` or `?action=save` acts only when
+ * this matches it: otherwise anyone could share such a link and every
+ * signed-in member who opened it would like or save the part without
+ * pressing anything. Kept in `localStorage` (not the session) so a sign-in
+ * that finishes in another tab, from an emailed link, still counts.
+ */
+const REMEMBERED_INTENT_KEY = "drvn:auth-intent";
+/** How long a remembered intent stays good: a sign-in, not a visit next week. */
+export const REMEMBERED_INTENT_TTL_MS = 30 * 60 * 1000;
+
+type RememberedIntent = { intent: AuthIntent; path: string; at: number };
+
+function pathOnly(path: string): string {
+  return path.split(/[?#]/)[0];
+}
+
+/** Notes, as the visitor leaves to sign in, what they were doing and where. */
+export function rememberAuthIntent(intent: AuthIntent, returnPath: string, now = Date.now()): void {
+  try {
+    const entry: RememberedIntent = { intent, path: pathOnly(returnPath), at: now };
+    window.localStorage.setItem(REMEMBERED_INTENT_KEY, JSON.stringify(entry));
+  } catch {
+    // Storage refused (private mode, full): the action just won't resume.
+  }
+}
+
+/**
+ * Whether this page may finish `intent`: true once, when this browser noted
+ * it for this page within the last half hour. The note is used up either
+ * way it matches, so a reload never acts twice.
+ */
+export function takeAuthIntent(intent: AuthIntent, path: string, now = Date.now()): boolean {
+  try {
+    const raw = window.localStorage.getItem(REMEMBERED_INTENT_KEY);
+    if (!raw) return false;
+    const entry = JSON.parse(raw) as Partial<RememberedIntent>;
+    if (entry.intent !== intent || entry.path !== pathOnly(path)) return false;
+    window.localStorage.removeItem(REMEMBERED_INTENT_KEY);
+    return typeof entry.at === "number" && now - entry.at >= 0 && now - entry.at <= REMEMBERED_INTENT_TTL_MS;
+  } catch {
+    return false;
+  }
+}
+
+/** Takes `?action=<intent>` off the address, whether or not it was acted on. */
+export function clearActionFromAddress(intent: AuthIntent, path: string): void {
+  const url = new URL(window.location.href);
+  if (url.pathname === pathOnly(path) && url.searchParams.get("action") === intent) {
+    url.searchParams.delete("action");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }
 }

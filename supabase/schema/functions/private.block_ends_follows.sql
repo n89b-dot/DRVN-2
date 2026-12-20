@@ -10,11 +10,7 @@ begin
   perform private.lock_member_pair(new.blocker_id, new.blocked_id);
   delete from public.follows f
    where (f.follower_id = new.blocker_id and f.target_type = 'profile' and f.target_id = new.blocked_id)
-      or (f.follower_id = new.blocked_id and f.target_type = 'profile' and f.target_id = new.blocker_id)
-      or (f.follower_id = new.blocker_id and f.target_type = 'car'
-          and f.target_id in (select c.id from public.cars c where c.owner_id = new.blocked_id))
-      or (f.follower_id = new.blocked_id and f.target_type = 'car'
-          and f.target_id in (select c.id from public.cars c where c.owner_id = new.blocker_id));
+      or (f.follower_id = new.blocked_id and f.target_type = 'profile' and f.target_id = new.blocker_id);
   return new;
 end;
 $function$;

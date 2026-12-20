@@ -6,7 +6,7 @@ CREATE OR REPLACE FUNCTION public.execute_admin_command(p_action text, p_subject
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-declare actor uuid:=auth.uid(); subject_type text; result jsonb:='{}'; l public.listings; ord public.orders; c public.ops_cases; ids uuid[]; n int; prior public.order_dispute_history;
+declare actor uuid:=auth.uid(); subject_type text; result jsonb:='{}'; l public.listings; ord public.orders; c public.ops_cases; ids uuid[]; n int; prior public.order_dispute_history; rec public.payment_recoveries; pr public.payment_requests; req_key text; ret public.returns; amt int;
 begin
  if not public.is_admin() or public.admin_role()<>'admin' or not exists(
  select 1 from jsonb_array_elements(coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb->'amr','[]'::jsonb)) m
@@ -46,6 +46,50 @@ begin
  when 'recovery.recovered','recovery.written_off' then
   subject_type:='payment'; update public.payment_recoveries set status=split_part(p_action,'.',2),resolved_by=actor,resolved_at=now(),resolution_note=p_reason where id=p_subject and status='open';
   if not found then raise exception 'Recovery is already closed or missing'; end if;
+ when 'recovery.retry_refund' then
+  -- 20261223090000: staff fixed what stopped an automatic refund. Its
+  -- refusals no longer hold the order's case back; the case stays open
+  -- until the refund goes through or staff close it.
+  subject_type:='payment';
+  select * into rec from public.payment_recoveries where id=p_subject;
+  if not found or rec.status<>'open' or rec.kind<>'refund_failed' then raise exception 'This is not an open refund case'; end if;
+  select array_agg(distinct op.order_id) into ids from public.refund_operations op where op.recovery_id=p_subject;
+  if ids is null then raise exception 'This case has no refund to try again'; end if;
+  perform 1 from public.orders where id=any(ids) order by id for update;
+  update public.refund_operations op set failure_cleared_at=now()
+   where op.status='failed' and op.failed_at is not null and op.failure_cleared_at is null
+     and exists(select 1 from public.refund_operations linked where linked.recovery_id=p_subject
+                and linked.order_id=op.order_id and linked.dispute_opened_at is not distinct from op.dispute_opened_at);
+  get diagnostics n=row_count;
+  if n=0 then raise exception 'Nothing is held back on this refund: it is already tried again automatically'; end if;
+  update public.payment_recoveries set last_seen_at=now() where id=p_subject;
+  result:=jsonb_build_object('cleared',n,'orderId',ids[1]);
+ when 'recovery.release_uncreated' then
+  -- 20261221190000: staff confirmed with Stripe that a checkout's payment was
+  -- never created. Reconciliation never takes an empty search as that proof,
+  -- so this is the one way such a checkout's parts go back on sale: the
+  -- request is refused and its orders released (record_payment_request_
+  -- rejection, under its own listing → orders → request locks, which refuses
+  -- a request with a reference), the case closes, and this row audits it.
+  subject_type:='payment';
+  select * into rec from public.payment_recoveries where id=p_subject;
+  if not found or rec.status<>'open' or rec.recovery_key is null or rec.recovery_key not like 'request:%' then
+   raise exception 'This case is not an open, unmapped payment request';
+  end if;
+  req_key:=substr(rec.recovery_key,length('request:')+1);
+  select * into pr from public.payment_requests where operation_key=req_key;
+  if not found then raise exception 'The payment request for this case is not on record'; end if;
+  if pr.provider_reference is not null then raise exception 'This payment request has a Stripe reference; reconcile it instead'; end if;
+  if pr.provider_rejected_at is not null then raise exception 'This payment request was already refused'; end if;
+  -- Until then the payment could still be created: checkout retries it for
+  -- 23 hours and Stripe keeps its idempotency key for 24.
+  if pr.created_at>now()-interval '24 hours' then
+   raise exception 'Wait until 24 hours after the checkout began (%): until then its payment could still be created', pr.created_at;
+  end if;
+  result:=public.record_payment_request_rejection(req_key,'DRVN staff confirmed with Stripe that no payment was created');
+  update public.payment_recoveries set status='recovered',resolved_by=actor,resolved_at=now(),resolution_note=p_reason where id=p_subject and status='open';
+  if not found then raise exception 'Recovery is already closed or missing'; end if;
+  result:=result||jsonb_build_object('operationKey',req_key,'correlationId',pr.correlation_id);
  when 'note.internal' then
   subject_type:=p_data->>'subjectType';
   if subject_type not in ('user','listing','order','report','payment','dispute') then raise exception 'Invalid note subject'; end if;
@@ -104,6 +148,30 @@ begin
    if exists(select 1 from jsonb_array_elements_text(p_data->'labels') label where length(label)>30) then raise exception 'Case label too long'; end if;
    update public.ops_cases set priority=p_data->>'priority',labels=array(select jsonb_array_elements_text(p_data->'labels')),updated_at=now() where id=c.id;
    result:=jsonb_build_object('priority',p_data->>'priority','labels',p_data->'labels');
+  end if;
+
+ when 'return.settle','return.reject' then
+  -- 20261222050000: support decides an escalated return. Settling moves it
+  -- to received with the amount support decided (never above what is left
+  -- to refund on the order), and its normal completion refunds that amount.
+  -- Rejecting decides it for the seller. The order is locked first, then
+  -- the return, as everywhere else.
+  subject_type:='return';
+  select * into strict ret from public.returns where id=p_subject;
+  select * into strict ord from public.orders where id=ret.order_id for update;
+  select * into strict ret from public.returns where id=p_subject for update;
+  if ret.status<>'escalated' then raise exception 'Only an escalated return can be decided by support'; end if;
+  if p_action='return.settle' then
+   amt:=(p_data->>'amountCents')::int;
+   if amt is null or amt<1 then raise exception 'Enter the amount the buyer is owed'; end if;
+   if amt>private.order_refundable_cents(ord.id) then raise exception 'That is more than is left to refund on this order'; end if;
+   update public.returns set status='received',received_at=coalesce(received_at,now()),refund_amount_cents=amt,label_deduction_cents=0 where id=p_subject;
+   result:=jsonb_build_object('amountCents',amt,'orderId',ord.id);
+  else
+   update public.returns set status='rejected' where id=p_subject;
+   insert into public.notifications(user_id,kind,section,title,body,href)
+   select uid,'admin_action','marketplace','DRVN support decided this return','Support reviewed the returned part and decided the return in the seller''s favour.','/orders/'||ord.id from unnest(array[ord.buyer_id,ord.seller_id]) uid where uid is not null;
+   result:=jsonb_build_object('orderId',ord.id);
   end if;
 
  else raise exception 'Unsupported admin command';

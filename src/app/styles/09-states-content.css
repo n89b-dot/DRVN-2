@@ -2,45 +2,77 @@
    src/app/globals.css. Everything here sits in @layer components. */
 @layer components {
   /* ---------- EMPTY STATES — "the sheet is blank" ---------- */
+  /* An empty state is a quiet grey block, told from the page by its colour,
+     with no outline (DESIGN.md: blocks are told apart by colour). */
   .undrawn {
-    border: 1px dashed var(--dimline);
-    border-radius: var(--r);
-    background: var(--ghost);
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
     display: grid;
     place-items: center;
+    /* Mark, heading and words stay together at the middle, however tall
+       the box is drawn (the part page's photo place at 1440). */
+    align-content: center;
     text-align: center;
     padding: clamp(24px, 5vw, 40px) 20px;
     gap: 8px;
   }
+  /* Its mark: a raised circle with the glyph on it, as the photo drop area
+     has. No lines. */
   .undrawn__mark {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--r-ctl);
-    border: 1px dashed var(--dimline);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--raised);
     display: grid;
     place-items: center;
-    color: var(--dim);
-    font-size: 20px;
+    color: var(--ink-3);
+    font-size: var(--text-section);
   }
   .undrawn h3 {
-    font-size: 20px;
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
+    font-size: var(--text-section);
+    font-weight: 600;
     letter-spacing: -0.01em;
   }
   .undrawn p {
-    color: var(--dim);
-    font-size: 16px;
+    color: var(--ink-3);
+    font-size: var(--text-body);
     max-width: 42ch;
     margin: 0 auto;
   }
   .undrawn--hero {
     min-height: clamp(200px, 34vw, 320px);
   }
-  /* 404 — recovery under the page head: search first, then the two doors. */
+  /* plain: a white block that leads with its words, left-aligned, at the
+     lead size, its button under them (the empty cart). */
+  .undrawn--plain {
+    background: var(--raised);
+    place-items: start;
+    text-align: left;
+    padding: var(--space-6) var(--space-5);
+    gap: var(--space-4);
+  }
+  .undrawn--plain p {
+    margin: 0;
+    max-width: 34ch;
+    color: var(--ink);
+    font-size: var(--text-body-17);
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  @media (min-width: 768px) {
+    .undrawn--plain {
+      padding: var(--space-8);
+    }
+    .undrawn--plain p {
+      font-size: var(--text-section);
+    }
+  }
+  /* Its grey button is drawn white: the shared rule in 04-actions-rows. */
+  /* 404: under the statement (PageProblem's actions), search first on a
+     phone, then Shop parts. */
   .notfound__actions {
     display: grid;
     gap: 16px;
-    margin-top: 24px;
     max-width: 560px;
   }
   .notfound__search {
@@ -53,23 +85,41 @@
     }
   }
   /* Where the bar carries its own search, a second field would duplicate it. */
-  @media (min-width: 980px) {
+  @media (min-width: 901px) {
     .notfound__search {
       display: none;
     }
   }
-  /* A ghost button's paper-deep fill all but vanishes on the plate's ghost
-     wash — inside the plate it stands on the tile surface with a hairline,
-     so the one action reads as a button rather than a line of text. */
-  .undrawn .btn--ghost {
-    background: var(--tile);
-    box-shadow: inset 0 0 0 1px var(--rule-mid);
+
+  /* A page with nothing to show (PageProblem): the reference under the
+     line, then the one way on. */
+  .pageproblem__ref {
+    margin-top: 12px;
+    font-size: var(--text-small-13);
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .pageproblem__actions {
+    margin-top: 24px;
+  }
+  .pageproblem__box {
+    max-width: 720px;
+  }
+  .pageproblem__text {
+    color: var(--ink);
+  }
+  .pageproblem__box .pageproblem__ref {
+    margin-top: 8px;
+  }
+  .pageproblem__box .pageproblem__actions {
+    margin-top: 16px;
   }
 
   /* ghost rows — the shape of rows that don't exist yet */
+  /* Two columns, the photo box (64px) and its lines, at every width. */
   .ghostrow {
     display: grid;
-    grid-template-columns: 56px 1fr 76px;
+    grid-template-columns: 64px minmax(0, 1fr);
     gap: 16px;
     align-items: center;
     padding: 12px 2px;
@@ -78,20 +128,23 @@
   .ghostrow:first-child {
     border-top: 0;
   }
+  /* Loading: grey shapes where the words and photos will be — canvas-2 for
+     a line of text, canvas-3 for a photo (DESIGN.md: the space a photo
+     loads into). */
   .gbar {
     height: 8px;
-    border-radius: var(--r-meter);
-    background: var(--ghost-strong);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-3);
   }
   .gbar--sm {
     height: 8px;
-    background: var(--ghost);
+    background: var(--canvas-2);
   }
   .gbox {
-    width: 56px;
-    height: 40px;
-    border-radius: var(--r-ctl);
-    background: var(--ghost-strong);
+    width: 64px;
+    height: 48px;
+    border-radius: var(--radius-field);
+    background: var(--canvas-3);
   }
   .ghostrow .stack {
     display: grid;
@@ -107,20 +160,25 @@
   /* loading: the same ghosts, drawing themselves */
   .is-loading .gbar,
   .is-loading .gbox {
-    background: linear-gradient(90deg, var(--ghost) 0%, var(--ghost-strong) 50%, var(--ghost) 100%);
+    background: linear-gradient(90deg, var(--canvas-2) 0%, var(--canvas-3) 50%, var(--canvas-2) 100%);
     background-size: 200% 100%;
     animation: draw 1.5s ease-in-out infinite;
   }
 
   /* catalog page furniture */
   .spec-note {
-    font-size: 13px;
+    font-size: var(--text-small-13);
     line-height: 1.6;
-    color: var(--dim);
-    max-width: 76ch;
+    color: var(--ink-3);
     border-top: 1px solid var(--rule-soft);
     margin-top: 16px;
     padding-top: 12px;
+  }
+  /* Inside a block: no rule, close under what it explains. */
+  .spec-note--plain {
+    border-top: 0;
+    margin-top: 8px;
+    padding-top: 0;
   }
   .spec-note b {
     color: var(--ink);
@@ -136,14 +194,27 @@
   .field > .microlabel {
     display: block;
   }
+  /* A field's label: a short grey line above the field, in sentence case
+     (DESIGN.md, Type). */
   .field__label {
-    display: block; /* recipe shared with .microlabel — see type utilities */
+    display: block;
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  /* "optional", a quiet word after the label (DESIGN.md: never a dash and
+     never capitals). */
+  .field__opt {
+    font-weight: 400;
+    color: var(--ink-3);
   }
   .field__hint {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--dim);
-    line-height: 1.5;
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    color: var(--ink-3);
+    line-height: var(--text-small--line-height);
   }
   /* Label row with a live character counter on the right — only on fields
      with a real server-enforced limit ("12 of 160"). */
@@ -153,10 +224,15 @@
     justify-content: space-between;
     gap: 12px;
   }
+  /* What sits at the end of a label's row (Forgot?, a counter) is set at the
+     label's size. */
+  .field__labelrow > :not(.field__label) {
+    font-size: var(--text-small);
+  }
   .field__count {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--dim);
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    color: var(--ink-3);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -164,11 +240,14 @@
      default to display:none and be revealed only by .field.is-invalid, which
      meant every server-action error site had to force it open with an inline
      style. Empty errors are hidden via :empty instead. */
+  /* An error is said in words, in the danger colour; the field takes a
+     thin ring of the same colour. Never a red block. */
   .field__err {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--live);
-    line-height: 1.5;
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--danger);
+    line-height: var(--text-small--line-height);
     display: flex;
     align-items: baseline;
     gap: 8px;
@@ -176,52 +255,102 @@
   .field__err:empty {
     display: none;
   }
-  .field__err::before {
-    content: "▸";
-  }
-  .field.is-invalid .ctl {
-    border-color: var(--live);
-    background: var(--live-tint);
+  .field.is-invalid .ctl,
+  .ctl[aria-invalid="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--danger);
   }
   .field.is-ok .ctl {
-    border-color: var(--ok);
+    box-shadow: inset 0 0 0 1.5px var(--ok);
   }
   .field__ok {
-    font-family: var(--mono);
-    font-size: 12px;
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    font-weight: 500;
     color: var(--ok);
     display: none;
   }
   .field.is-ok .field__ok {
     display: block;
   }
-  /* Numbered form section (FormSection). The body's gap is the field
-     rhythm; fields and paired rows inside it drop their own bottom margin so
-     spacing is decided in one place, not per call site. Compact widths give
-     the controls the tile's side padding back. */
+  /* Numbered form section (FormSection): a white block, its number and
+     name at a section heading's size, a grey hint, then the fields. The
+     body's gap is the field rhythm; fields and paired rows inside it drop
+     their own bottom margin so spacing is decided in one place, not per
+     call site. Jumped to, a section stops clear of the top bar and the
+     sticky band over the form (FormSectionNav); on a short screen the band
+     scrolls away, so only the top bar is cleared. Compact widths give the
+     controls the tile's side padding back. */
+  .formsec {
+    display: grid;
+    gap: 24px;
+    padding: 32px;
+    scroll-margin-top: 148px;
+  }
+  .formsec__head {
+    display: grid;
+    gap: 8px;
+  }
+  .formsec__title {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-size: var(--text-title-26);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+  }
+  .formsec__n {
+    flex: none;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .formsec__zero {
+    color: var(--ink-3);
+  }
   .formsec__body {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    margin-top: 16px;
+    gap: 24px;
   }
   .formsec__body > .field,
-  .formsec__body > .field--row > .field {
+  .formsec__body > .field--row > .field,
+  .fieldset > .field,
+  .fieldset > .field--row > .field {
     margin-bottom: 0;
   }
-  @media (max-width: 640px) {
+  /* A named set of fields outside a FormSection (checkout's "Where it
+     ships"): 16px under its name and 16px between fields, rows included,
+     decided here and not per field. */
+  .fieldset {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .fieldset > legend {
+    margin-bottom: 16px;
+    padding: 0;
+  }
+  @media (max-width: 900px) {
     .formsec {
-      padding: 20px 16px;
+      padding: 24px 16px;
+      scroll-margin-top: 128px;
+    }
+  }
+  @media (max-height: 560px) {
+    .formsec {
+      scroll-margin-top: 80px;
     }
   }
   /* A prefixed control ("$") paints its whole plate on error, prefix
      included — the input alone tinting left the "$" looking valid. */
   .field.is-invalid .ctl__prefix {
-    border-color: var(--live);
-    background: var(--live-tint);
+    box-shadow: inset 0 0 0 1.5px var(--danger);
   }
   .field.is-invalid .ctl__prefix .ctl {
     background: transparent;
+    box-shadow: none;
   }
   /* Photo grid with the cover as a 2×2 slot — the cover is the listing's
      face on every card, so it is edited at a size where you can judge it. */
@@ -243,23 +372,26 @@
   .field--row > .field {
     align-content: start;
   }
-
-  .ctl--block {
-    width: 100%;
-  }
   .ctl__prefix {
     display: flex;
     align-items: center;
     gap: 0;
-    border: 1px solid var(--rule-mid);
-    border-radius: var(--r-ctl);
-    background: var(--paper-deep);
+    border: 1px solid transparent;
+    border-radius: var(--radius-field);
+    background: var(--canvas-2);
     overflow: hidden;
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      box-shadow var(--t-fade-out) var(--ease-fade);
+  }
+  /* On a grey (quiet) block, white like a plain field there. */
+  .tile--deep .ctl__prefix {
+    background: var(--raised);
   }
   .ctl__prefix span {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--dim);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    color: var(--ink-3);
     padding: 0 4px 0 16px;
     flex: none;
   }
@@ -272,45 +404,72 @@
   }
   /* One ring around the whole field, "$" included — on the inner input it
      wrapped 320px of a 436px control and the field looked broken. (The
-     inner input's reset is unlayered, beside `.peoplerows`: the global
+     inner input's reset is unlayered: the global
      `:focus-visible` ring is unlayered and would win from in here.) */
   .ctl__prefix:focus-within {
-    outline: 2px solid var(--live);
-    outline-offset: 2px;
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  /* The one large amount on a form (TextField money): the asking price,
+     "$" in the second tone and the figures at a statement's size. */
+  .ctl__prefix--money {
+    min-height: 88px;
+    border-radius: var(--radius-block);
+  }
+  /* The "$" in the statement's second tone, as large as the figures. */
+  .ctl__prefix--money span {
+    padding: 0 0 0 20px;
+    font-size: var(--text-price-44-48);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    color: var(--tone);
+  }
+  .ctl__prefix--money .ctl {
+    min-height: 88px;
+    padding-left: 4px;
+    font-size: var(--text-price-44-48);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
-  /* ---------- dropzone — the blank-sheet dashed language ---------- */
+  /* ---------- dropzone — a grey block that holds photos to come: a
+     round white mark, what to do in bold, and a line on what makes a
+     good photo. Darker while hovered or while photos are held over it. */
   .drop {
-    border: 1px dashed var(--dimline);
-    border-radius: var(--r);
-    background: var(--ghost);
+    border-radius: var(--radius-photo);
+    background: var(--canvas-2);
     display: grid;
     place-items: center;
     text-align: center;
-    gap: 8px;
-    padding: clamp(20px, 4vw, 32px) 20px;
+    gap: 4px;
+    padding: 32px 16px;
     cursor: pointer;
-    transition:
-      border-color var(--t-fast) ease,
-      background var(--t-fast) ease;
+    transition: background var(--t-fade-out) var(--ease-fade);
   }
   .drop:hover,
   .drop:focus-visible,
   .drop.is-over {
-    border-color: var(--live);
-    background: var(--live-tint);
+    background: var(--canvas-3);
   }
   .drop__mark {
-    font-size: 24px;
-    color: var(--dim);
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--raised);
+    font-size: var(--text-title);
+    color: var(--ink);
   }
   .drop h4 {
-    font-size: 16px;
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
+    font-size: var(--text-body-17);
+    font-weight: 600;
   }
   .drop p {
-    font-size: 16px;
-    color: var(--dim);
+    font-size: var(--text-small);
+    color: var(--ink-2);
   }
 
   .thumbs {
@@ -336,9 +495,9 @@
   .thumb {
     position: relative;
     aspect-ratio: 4/3;
-    border-radius: var(--r-ctl);
+    border-radius: var(--r-field);
     overflow: hidden;
-    background: var(--img-fallback);
+    background: var(--canvas-3);
   }
   .thumb img {
     width: 100%;
@@ -354,7 +513,7 @@
     border-radius: 50%;
     background: var(--ink);
     color: var(--on-ink);
-    font-size: 12px;
+    font-size: var(--text-label);
     display: grid;
     place-items: center;
   }
@@ -374,104 +533,182 @@
   .thumb__ctl--second {
     top: 48px;
   }
-  /* Touch pointers get a bigger cell and real separation between controls.
-     The 84px cell is a mouse instrument: at 375px it packs three columns of
-     ~96px, and six 44px hit areas over a 96px tile cannot help but collide —
-     measured at twelve overlapping pairs before this. The badges stay 24px;
-     the icons were never the problem. What changes is the room around them, so
-     `.thumb__x`'s existing ±10px hit extender has somewhere to go without
-     meeting its neighbour: 20px between badges is the least that keeps two
-     44px targets apart, and the second bar drops to clear the first bar's hit
-     area (4px top + 24px badge + 20px) rather than merely its badge. */
-  @media (pointer: coarse) {
+  /* The row beneath a car's photo: its tag, then its actions, wrapping onto
+     a second line on a narrow tile. The 20px gap keeps the 44px targets of
+     neighbouring 24px badges apart, across and down. */
+  .thumb__under {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 40px;
+    padding-inline: 4px;
   }
+  /* A photo's tag ("Cover"): a word on a black pill, not set in capitals. */
   .thumb__tag {
     position: absolute;
     left: 4px;
     bottom: 4px;
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    font-weight: 600;
     background: var(--ink);
     color: var(--on-ink);
     padding: 2px 8px;
-    border-radius: var(--r-chip);
+    border-radius: var(--radius-pill);
   }
-  .thumb--ghost {
-    border: 1px dashed var(--dimline);
-    background: var(--ghost);
+  .thumb__tag--under {
+    position: static;
+    margin-right: auto;
   }
 
-  /* A one-tap inference ("Suggested · Fits 2003 BMW M3 · + Add") — dashed
-     like every not-yet-real thing in the system, so it can't be mistaken
-     for a row already added or for the plain "Add" control beside it. */
-  .suggestchip {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    min-height: var(--touch);
-    padding: 8px 16px;
-    border: 1px dashed var(--dimline);
-    border-radius: var(--r-ctl);
-    background: transparent;
-    color: var(--ink);
-    font-size: 14px;
-    text-align: left;
-    transition:
-      border-color var(--t-fast) ease,
-      background var(--t-fast) ease;
+  /* ---------- a car's photos: VehicleGallery (src/components/ui/gallery.tsx) ----------
+     An even grid, tops level: each tile its photo's shape (4:3 wide,
+     square otherwise), the same corner on all four sides. */
+  .vgallery {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .suggestchip:hover,
-  .suggestchip:focus-visible {
-    border-color: var(--live);
-    background: var(--live-tint);
+  .vgallery__tile {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-block);
+    overflow: hidden;
+    background: var(--canvas-3);
   }
-  .suggestchip__k {
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
+  .vgallery__tile--square {
+    aspect-ratio: 1;
   }
-  .suggestchip__add {
-    font-weight: 500;
-    color: var(--live);
+  button.vgallery__tile {
+    cursor: zoom-in;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (min-width: 640px) {
+    .vgallery {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .vgallery {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 
   /* ---------- interactive gallery + lightbox (src/components/ui/gallery.tsx) ---------- */
   .gallery__hero {
+    position: relative;
     display: block;
     width: 100%;
+    aspect-ratio: 4 / 3;
     padding: 0;
     border: 0;
+    border-radius: var(--radius-stage);
+    overflow: hidden;
+    background: var(--canvas-3);
     cursor: zoom-in;
     -webkit-tap-highlight-color: transparent;
   }
+  /* A square or upright cover photo is framed square, as on its card. */
+  .gallery__hero--square {
+    aspect-ratio: 1;
+  }
+  /* "1 / 12": which photo this is, on a small ink pill in the corner. */
+  .gallery__count {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 4px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--on-ink);
+    font-size: var(--text-label);
+    font-weight: 600;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  /* The ruler's own -8px reaches past the photo; here it starts 8px below. */
+  .gallery .gallery__ruler {
+    margin-top: 0;
+  }
   .gallery__thumbs {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    display: flex;
     gap: 8px;
-    margin-top: 8px;
   }
   .gallery__thumb {
-    /* min 40px touch target even where the grid would otherwise pack tighter */
-    min-height: var(--touch);
+    position: relative;
+    flex: none;
+    width: 64px;
+    height: 64px;
     padding: 0;
     border: 0;
+    border-radius: var(--radius-field);
+    overflow: hidden;
+    background: var(--canvas-3);
     cursor: pointer;
-    opacity: 0.55;
-    transition: opacity var(--t-fast) ease, outline-color var(--t-fast) ease;
     outline: 2px solid transparent;
     outline-offset: 2px;
-  }
-  .gallery__thumb:hover {
-    opacity: 0.85;
+    transition: outline-color var(--t-fade-out) ease;
   }
   .gallery__thumb.is-active {
-    opacity: 1;
-    outline-color: var(--live);
+    outline-color: var(--ink);
+  }
+
+  /* ---------- FactGrid: a few facts as small raised tiles ---------- */
+  .factgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  /* A fact is a small raised tile, not a field: a block's corners. */
+  .factgrid__item {
+    display: grid;
+    gap: 4px;
+    padding: 16px;
+    border-radius: var(--radius-block);
+    background: var(--raised);
+    min-width: 0;
+  }
+  .factgrid__label {
+    font-size: var(--text-label);
+    line-height: 16px;
+    color: var(--ink-3);
+  }
+  .factgrid__value {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  @media (min-width: 768px) {
+    .factgrid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  /* Sums side by side (Payouts): two across at every width, no tiles. */
+  .factgrid.factgrid--figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+  }
+  .factgrid--figures > .factgrid__item {
+    padding: 0;
+    background: none;
+  }
+  .factgrid--figures .factgrid__value {
+    font-size: var(--text-section);
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: lining-nums tabular-nums;
   }
 
   /* A true full-screen stage: the page behind a photo is gone (a 45% scrim
@@ -498,7 +735,7 @@
     min-height: var(--touch);
     min-width: var(--touch);
     padding: 0 12px;
-    font-size: 14px;
+    font-size: var(--text-small);
     color: var(--on-photo);
   }
   .lightbox .dialogbox__close:hover {
@@ -532,9 +769,9 @@
     max-height: calc(100dvh - 120px);
     width: auto;
     height: auto;
-    border-radius: var(--r);
+    border-radius: var(--r-block);
     object-fit: contain;
-    transition: transform var(--t-move) var(--spring);
+    transition: transform var(--t-settle) var(--ease-settle);
   }
   .lightbox__img.is-zoomed {
     cursor: zoom-out;
@@ -556,11 +793,11 @@
     border-radius: 50%;
     background: var(--ink);
     color: var(--on-ink);
-    font-size: 24px;
+    font-size: var(--text-title);
     line-height: 1;
   }
   .lightbox__nav:hover {
-    background: var(--live);
+    background: var(--ink);
   }
   .lightbox__foot {
     display: flex;
@@ -572,25 +809,25 @@
     color: var(--on-photo);
   }
   .lightbox__alt {
-    font-size: 13px;
+    font-size: var(--text-small-13);
     color: var(--on-photo-dim);
     max-width: 62ch;
   }
   .lightbox__count {
-    font-family: var(--mono);
-    font-size: 12px;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
     letter-spacing: 0.08em;
     color: var(--on-photo-dim);
     white-space: nowrap;
   }
+  /* On the dark photo viewer the quiet pill takes the photo's light ink. */
   .lightbox .relbtn {
     align-self: flex-start;
-    color: var(--on-ink);
-    border-color: rgba(248, 246, 240, 0.4);
+    color: var(--on-photo);
   }
   .lightbox .relbtn:hover {
-    color: var(--live);
-    border-color: var(--live);
+    color: var(--on-photo);
+    background: var(--photo-scrim);
   }
 
   /* ---------- numbered ruled steps ---------- */
@@ -609,35 +846,100 @@
     border-top: 0;
   }
   .step__n {
+    position: relative;
     counter-increment: s;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--dim);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    color: var(--ink-3);
     letter-spacing: 0.1em;
+  }
+  /* Tick (DESIGN.md, Movement): a step done in front of the person draws
+     its tick, left to right, over its numeral's place. A transition, so a
+     page that opens with steps done draws them still. */
+  .step__n::after {
+    content: "✓";
+    position: absolute;
+    top: 0;
+    left: 0;
+    color: var(--ok);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path var(--t-tick) var(--ease-settle);
+  }
+  .step.is-done .step__n::after {
+    clip-path: inset(0);
   }
   .step__n::before {
     content: "0" counter(s);
   }
   .step__t {
-    font-size: 16px;
+    font-size: var(--text-body);
     font-weight: 600;
     letter-spacing: -0.01em;
   }
   .step__d {
     grid-column: 2;
-    font-size: 16px;
+    font-size: var(--text-body);
     line-height: 1.55;
-    color: var(--dim);
+    color: var(--ink-3);
   }
   .step.is-now .step__n {
-    color: var(--live);
+    color: var(--ink);
   }
   .step.is-now .step__t {
     color: var(--ink);
   }
   .step.is-done .step__t,
-  .step.is-done .step__d {
-    color: var(--dim);
+  .step.is-done .step__d,
+  .step.is-todo .step__t {
+    color: var(--ink-3);
+  }
+  .step.is-done .step__n {
+    color: var(--ok);
+  }
+  .step.is-done .step__n::before {
+    content: "✓";
+    visibility: hidden;
+  }
+  .step.is-stop .step__n {
+    color: var(--ink);
+  }
+  .step.is-stop .step__n::before {
+    content: "—";
+  }
+
+  /* Side by side (Stepper flow="row"): where an order is. Each step sits
+     under a short rule, ink once reached and grey still to come, with the
+     numeral over the word. */
+  /* Each column is at least its longest word wide, so five steps at 360
+     share the row by what they say rather than overflowing equal quarters. */
+  .steps--row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(min-content, 1fr);
+    gap: 8px;
+  }
+  .steps--row .step {
+    grid-template-columns: none;
+    align-content: start;
+    gap: 4px;
+    padding: 12px 0 0;
+    border-top: 2px solid var(--rule-soft);
+  }
+  .steps--row .step.is-done,
+  .steps--row .step.is-now,
+  .steps--row .step.is-stop {
+    border-top-color: var(--ink);
+  }
+  /* A step's name never breaks inside a word: it wraps between words
+     ("Payment / failed") and never inside one. */
+  .steps--row .step__t {
+    font-size: var(--text-small);
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+  .steps--row .step__d {
+    grid-column: auto;
+    font-size: var(--text-label);
   }
 
   /* ---------- message thread — annotations, not chat bubbles ---------- */
@@ -645,80 +947,56 @@
     display: grid;
     gap: 2px;
   }
+  /* A message: who wrote it, small and grey, over what they wrote in a
+     grey block; yours is black. No lines (DESIGN.md: blocks are told apart
+     by colour). */
   .msg {
     display: grid;
-    gap: 8px;
-    padding: 16px 0 16px 16px;
-    border-left: 2px solid var(--rule-mid);
+    gap: 4px;
+    justify-items: start;
+    padding: 8px 0;
     position: relative;
   }
-  .msg--me {
-    border-left-color: var(--live);
-  }
-  .msg--sys {
-    border-left-style: dashed;
-  }
   .msg__who {
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--dim);
-  }
-  .msg--me .msg__who {
-    color: var(--live);
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--ink-3);
   }
   .msg__body {
-    font-size: 16px;
-    line-height: 1.55;
+    font-size: var(--text-body);
+    line-height: 1.5;
     max-width: 62ch;
+    padding: 12px 16px;
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
+    color: var(--ink);
+  }
+  .msg--me .msg__body {
+    background: var(--ink);
+    color: var(--on-ink);
   }
   .msg__meta {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--dim);
-  }
-  .msg__attach {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 4px;
-    background: var(--paper-deep);
-    border-radius: var(--r-ctl);
-    padding: 8px 12px;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    color: var(--ink-3);
   }
   .composer {
     display: grid;
     gap: 8px;
     margin-top: 8px;
-    border-top: 1px solid var(--rule-soft);
     padding-top: 16px;
-  }
-  /* Conversation-native composer (message thread, handheld widths): the
-     reply row pins to the bottom of the viewport while the thread scrolls,
-     bleeding to its tile's edges so pinned messages pass behind an opaque
-     plate, with home-indicator clearance. Part of the bottom-surface
-     contract — a thread route must not also mount a buybar/savebar. ≥769px
-     the thread reads as a document again and the composer returns to flow. */
-  @media (max-width: 768px) {
-    .composer--pin {
-      position: sticky;
-      bottom: 0;
-      z-index: 40;
-      background: var(--tile);
-      margin: 0 -20px -20px;
-      padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px));
-      border-top: 1px solid var(--rule-soft);
-    }
   }
   .composer__row {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
+  }
+  /* The ask field is a pill, as the Ask button beside it is. */
+  .composer .ctl {
+    border-radius: var(--radius-pill);
+    padding-inline: var(--space-5);
   }
   /* Measured, not guessed. The row survives on one line all the way down to
      320px — it never overflowed — but the field it leaves behind shrinks with
@@ -732,9 +1010,6 @@
     .composer__row > .btn {
       flex: 1 0 100%;
       width: 100%;
-    }
-    .composer__row > .btn {
-      min-height: var(--touch);
     }
   }
 
@@ -761,20 +1036,20 @@
     align-items: center;
     gap: 4px 8px;
     padding: 0 4px 2px;
-    font-size: 13px;
-    color: var(--dim);
+    font-size: var(--text-small-13);
+    color: var(--ink-3);
   }
   .msgrun__who {
     color: var(--ink);
     font-weight: 500;
   }
   .msgrun__about {
-    font-size: 12px;
+    font-size: var(--text-label);
     line-height: 1;
     padding: 4px 8px;
-    border-radius: var(--r-chip);
-    background: var(--ghost);
-    color: var(--dim);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink-2);
     max-width: 22ch;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -782,34 +1057,50 @@
   }
   .msgrun__foot {
     padding: 2px 4px 0;
-    font-size: 12px;
-    color: var(--dim);
+    font-size: var(--text-label);
+    color: var(--ink-3);
   }
   .bubble {
     display: grid;
     gap: 8px;
     padding: 12px 16px;
-    border-radius: var(--r);
-    background: var(--tile);
-    border: 1px solid var(--rule-soft);
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
     color: var(--ink);
-    font-size: 16px;
+    font-size: var(--text-body);
     line-height: 1.5;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     min-width: 0;
   }
+  /* Send (DESIGN.md, Movement): the message just sent lifts into its place
+     from 8px below and 96%, on the spring (`--t-send`). */
+  .bubble.is-sent {
+    animation: send-lift var(--t-send) var(--ease-spring) both;
+    transform-origin: 100% 100%;
+  }
+  /* Every bubble has the block's corners. Where a run joins, the corners
+     that meet on the sender's side are a field's: theirs on the left, yours
+     on the right. A bubble on its own is round all over. (The older
+     "chip" corner here was a pill's 999px, which the browser shared out
+     against the bubble's height: one huge curve, the far side square.) */
   .msgrun > .bubble + .bubble {
-    border-top-left-radius: var(--r-chip);
+    border-top-left-radius: var(--radius-field);
+  }
+  .msgrun > .bubble:has(+ .bubble) {
+    border-bottom-left-radius: var(--radius-field);
   }
   .msgrun--me > .bubble {
     background: var(--ink);
-    border-color: var(--ink);
     color: var(--on-ink);
   }
   .msgrun--me > .bubble + .bubble {
-    border-top-left-radius: var(--r);
-    border-top-right-radius: var(--r-chip);
+    border-top-left-radius: var(--radius-block);
+    border-top-right-radius: var(--radius-field);
+  }
+  .msgrun--me > .bubble:has(+ .bubble) {
+    border-bottom-left-radius: var(--radius-block);
+    border-bottom-right-radius: var(--radius-field);
   }
   .bubble--photos {
     padding: 4px;
@@ -828,7 +1119,7 @@
     width: 100%;
     max-width: 100%;
     min-width: 120px;
-    border-radius: var(--r-ctl);
+    border-radius: var(--r-field);
     overflow: hidden;
   }
   .bubble__photo img {
@@ -849,12 +1140,9 @@
     max-width: min(92%, 520px);
     margin-top: 8px;
     padding: 8px 12px;
-    border-radius: var(--r-ctl);
-    border: 1px dashed var(--rule-mid);
-    background: var(--tile);
-    font-size: 13px;
+    font-size: var(--text-small);
     line-height: 1.4;
-    color: var(--dim);
+    color: var(--ink-3);
     text-align: center;
   }
   .tevent b {
@@ -862,8 +1150,8 @@
     font-weight: 500;
   }
   .tevent--live {
-    border-color: var(--live);
-    color: var(--live-text);
+    color: var(--ink);
+    font-weight: 500;
   }
   .convthread {
     display: grid;
@@ -876,8 +1164,9 @@
     margin: 16px 0 2px;
   }
 
-  /* The composer: an auto-growing field, a photo button, one Send. Pinned to
-     the bottom of the viewport so the reply box is always reachable. */
+  /* The composer: one grey pill holding a photo button, an auto-growing
+     field and a black Send. Pinned to the bottom of the viewport so the
+     reply box is always reachable; no line above it, no outlines in it. */
   .chatbox {
     position: sticky;
     bottom: 0;
@@ -886,8 +1175,7 @@
     gap: 8px;
     margin-top: 12px;
     padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
-    background: var(--paper);
-    border-top: 1px solid var(--rule-soft);
+    background: var(--canvas);
   }
   /* Floats above the pinned composer (the sticky .chatbox is its containing
      block), centred over the thread — the "N new messages" jump. */
@@ -903,30 +1191,43 @@
   .chatbox__float > * {
     pointer-events: auto;
   }
+  /* A pill while the field is one line; as it grows the ends stay round. */
   .chatbox__row {
     display: flex;
     align-items: flex-end;
-    gap: 8px;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
+  }
+  /* Writing, the pill draws the one ring round all of it (the field's own is
+     off: see `.chatbox__input:focus-visible` in 00-tokens-base.css). The
+     photo button and Send keep their own rings, so the pill has none then. */
+  .chatbox__row:has(.chatbox__input:focus) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
   .chatbox__input {
     flex: 1;
+    /* A textarea is as wide as its 20 columns by default, which kept the row
+       wider than a narrow column; the row gives it its width instead. */
+    width: 0;
     min-width: 0;
     min-height: var(--touch);
     max-height: 40vh;
     resize: none;
     overflow-y: auto;
-    padding: calc(8px - 1px) 12px;
-    border-radius: var(--r-ctl);
-    border: 1px solid var(--rule-mid);
-    background: var(--tile);
+    padding: 8px 12px;
+    border: 0;
+    border-radius: var(--radius-field);
+    background: transparent;
     color: var(--ink);
     font: inherit;
-    font-size: 16px;
-    line-height: 1.45;
+    font-size: var(--text-control);
+    line-height: 1.5;
   }
-  .chatbox__input:focus-visible {
-    outline: 2px solid var(--live);
-    outline-offset: 1px;
+  .chatbox__input::placeholder {
+    color: var(--ink-3);
   }
   .chatbox__attach {
     flex: none;
@@ -934,38 +1235,54 @@
     height: var(--touch);
     display: grid;
     place-items: center;
-    border-radius: var(--r-ctl);
-    border: 1px solid var(--rule-mid);
-    background: var(--tile);
-    color: var(--dim);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-2);
     cursor: pointer;
   }
-  .chatbox__attach:hover {
-    color: var(--ink);
+  /* The file input inside is out of sight: its focus rings the round button. */
+  .chatbox__attach:has(input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
-  .chatbox__attach:focus-within {
-    outline: 2px solid var(--live);
-    outline-offset: 1px;
+  .chatbox__attach:hover {
+    background: var(--canvas-3);
+    color: var(--ink);
   }
   .chatbox__row > .btn {
     flex: none;
-    min-height: var(--touch);
+  }
+  /* Switched off, Send is a white pill with grey words: still readable on
+     the composer's grey, never mistaken for the thing to press. */
+  .chatbox__row > .btn--live:disabled:not([aria-busy]) {
+    background: var(--raised);
+    color: var(--ink-3);
+  }
+  /* Below 360 the field would be ten characters wide: the photo button and
+     the field share the first line, Send takes the whole second one. */
+  @media (max-width: 359.98px) {
+    .chatbox__row {
+      flex-wrap: wrap;
+    }
+    .chatbox__row > .btn {
+      flex: 1 0 100%;
+    }
   }
   .chatbox__topic {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
-    color: var(--dim);
+    font-size: var(--text-small-13);
+    color: var(--ink-3);
   }
   .chatbox__topic select {
     font: inherit;
-    font-size: 13px;
+    font-size: var(--text-small-13);
     color: var(--ink);
     background: transparent;
     border: 0;
-    border-bottom: 1px dashed var(--rule-mid);
+    border-bottom: 1px dashed var(--hair);
     padding: 2px 0;
     max-width: 100%;
     min-width: 0;
@@ -979,7 +1296,7 @@
     position: relative;
     width: 64px;
     height: 64px;
-    border-radius: var(--r-ctl);
+    border-radius: var(--r-field);
     overflow: hidden;
     background: var(--ghost);
   }
@@ -988,6 +1305,10 @@
     height: 100%;
     object-fit: cover;
     display: block;
+  }
+  /* Still uploading: faded until it is ready to send. */
+  .chatbox__thumb img.is-waiting {
+    opacity: 0.5;
   }
   /* Remove: a 40px hit area (the touch floor) at the thumb's corner, drawing
      the same 24px disc it always did — the gradient is the disc, centred
@@ -1005,7 +1326,7 @@
     border: 0;
     background: radial-gradient(circle at 28px 15px, var(--ink) 11.5px, transparent 12.5px);
     color: var(--on-ink);
-    font-size: 14px;
+    font-size: var(--text-small);
     line-height: 1;
     cursor: pointer;
   }
@@ -1016,10 +1337,17 @@
     grid-template-columns: 40px minmax(0, 1fr);
     gap: 12px;
     padding: 12px 12px 12px 16px;
-    border-radius: var(--r-ctl);
+    /* A block's corners, as the drawing's chosen row and every other block. */
+    border-radius: var(--radius-block);
     position: relative;
     color: inherit;
     text-decoration: none;
+    transition: scale var(--t-press-back) var(--ease-spring);
+  }
+  /* Give: a conversation's row gives a little under the finger. */
+  .convrow:active {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
   }
   .convrow + .convrow {
     margin-top: 2px;
@@ -1028,32 +1356,28 @@
     background: var(--ghost);
   }
   .convrow:focus-visible {
-    outline: 2px solid var(--live);
+    outline: 2px solid var(--ink);
     outline-offset: -2px;
   }
-  .convrow.is-on {
-    background: var(--ghost-strong);
+  /* The chosen conversation is black, its words in the page colour. */
+  .convrow.is-on,
+  .convrow.is-on:hover {
+    background: var(--ink);
+    color: var(--canvas);
   }
-  .convrow.is-on::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 10px;
-    bottom: 10px;
-    width: 3px;
-    border-radius: 0 var(--r-meter) var(--r-meter) 0;
-    background: var(--live);
+  .convrow.is-on:focus-visible {
+    outline-offset: 2px;
   }
   .convrow__avatar {
     width: 40px;
     height: 40px;
-    border-radius: var(--r-ctl);
+    border-radius: 50%;
     overflow: hidden;
   }
   .convrow__avatar > .monogram {
     width: 40px;
     height: 40px;
-    font-size: 14px;
+    font-size: var(--text-small);
   }
   .convrow__body {
     display: grid;
@@ -1066,49 +1390,62 @@
     justify-content: space-between;
     gap: 8px;
   }
+  /* Every name in 600; unread is told by the red dot (and the line's ink). */
   .convrow__name {
-    font-size: 16px;
-    font-weight: 500;
+    font-size: var(--text-body);
+    font-weight: 600;
+    letter-spacing: var(--text-control--letter-spacing);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .convrow__end {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
   }
   .convrow__when {
     flex: none;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--dim);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    color: var(--ink-3);
   }
   .convrow__preview {
-    font-size: 14px;
-    color: var(--dim);
+    font-size: var(--text-small);
+    color: var(--ink-2);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .convrow.is-unread .convrow__name {
-    font-weight: 600;
+  .convrow.is-on .convrow__preview,
+  .convrow.is-on .convrow__when,
+  .convrow.is-on .dealchip--plain,
+  .convrow.is-on .dealchip--plain .dealchip__title {
+    color: var(--canvas);
   }
-  .convrow.is-unread .convrow__preview {
+  .convrow.is-unread:not(.is-on) .convrow__preview {
     color: var(--ink);
   }
-  .convrow.is-unread .convrow__when {
-    color: var(--live);
+  .convrow.is-unread:not(.is-on) .convrow__when {
+    color: var(--ink);
   }
   .convrow__dot {
     display: inline-block;
+    flex: none;
     width: 8px;
     height: 8px;
-    margin-left: 8px;
     border-radius: 50%;
-    background: var(--live);
+    background: var(--signal);
     vertical-align: middle;
   }
+  /* On the chosen row's black the red would be lost: the dot is white. */
+  .convrow.is-on .convrow__dot {
+    background: var(--canvas);
+  }
+  /* The row's second line: the deal said as words (a plain DealChip). */
   .convrow__deals {
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 4px;
     min-width: 0;
   }
   .dealchip {
@@ -1118,10 +1455,10 @@
     max-width: 100%;
     min-width: 0;
     padding: 4px 8px;
-    border-radius: var(--r-chip);
-    background: var(--ghost);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
     color: var(--ink);
-    font-size: 12px;
+    font-size: var(--text-label);
     line-height: 1.2;
     white-space: nowrap;
   }
@@ -1133,39 +1470,71 @@
     max-width: 16ch;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--dim);
+    color: var(--ink-2);
   }
+  /* A deal waiting on the member ("Ship it"): their turn is said in ink
+     and weight, not a colour (6.4c). The tag stays grey. */
   .dealchip--move {
-    background: var(--live-tint);
-    color: var(--live-text);
+    color: var(--ink);
+    font-weight: 600;
   }
   .dealchip--move .dealchip__title {
     color: inherit;
   }
   .dealchip--ok {
-    background: var(--ok-tint);
-    color: var(--ok-text);
+    color: var(--ok);
   }
   .dealchip--ok .dealchip__title {
     color: inherit;
   }
+  /* Plain: the same words on a line, unfilled, at the row's small size; the
+     part's name gives way first. */
+  .dealchip--plain {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    overflow: hidden;
+  }
+  .dealchip--plain .dealchip__side {
+    font-weight: 400;
+  }
+  .dealchip--plain .dealchip__title {
+    flex: 0 1 auto;
+    max-width: none;
+  }
+  .dealchip--plain :is(.dealchip__side, .dealchip__label, .dealchip__more) {
+    flex: none;
+  }
+  .dealchip--plain.dealchip--move {
+    color: var(--ink);
+  }
 
-  /* A deal between the two people, in the conversation header. */
+  /* A deal between the two people, in the conversation header: a raised
+     white block on the grey page, no outline. */
   .dealcard {
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    border-radius: var(--r-ctl);
-    border: 1px solid var(--rule-mid);
-    background: var(--tile);
+    gap: 12px;
+    padding: 8px 12px 8px 8px;
+    border-radius: var(--radius-block);
+    background: var(--raised);
     min-width: 0;
+    transition: scale var(--t-press-back) var(--ease-spring);
   }
+  /* Give: the deal's card gives a little when its title is pressed. */
+  .dealcard:has(.dealcard__title:active) {
+    scale: var(--press-scale-row);
+    transition-duration: var(--t-press);
+  }
+  /* A part's photo: a rounded square (a person is round). */
   .dealcard__img {
     width: 48px;
     height: 48px;
-    border-radius: var(--r-chip);
+    border-radius: var(--radius-field);
     overflow: hidden;
   }
   .dealcard__text {
@@ -1174,18 +1543,19 @@
     min-width: 0;
     line-height: 1.3;
   }
+  /* The small label above a deal: a grey line in sentence case. */
   .dealcard__eyebrow {
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--dim);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    font-weight: 500;
+    color: var(--ink-3);
   }
   .dealcard--move .dealcard__eyebrow {
-    color: var(--live-text);
+    color: var(--ink);
+    font-weight: 600;
   }
   .dealcard__title {
-    font-size: 14px;
+    font-size: var(--text-small);
     font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1197,9 +1567,29 @@
     text-underline-offset: 3px;
   }
   .dealcard__amount {
-    font-size: 13px;
-    color: var(--dim);
+    font-size: var(--text-small-13);
+    color: var(--ink-3);
     font-variant-numeric: tabular-nums;
+  }
+  /* Under 480px the action takes its own line under the words, so the
+     part's name has the card's width and two lines. */
+  @media (max-width: 479.98px) {
+    .dealcard {
+      grid-template-columns: 48px minmax(0, 1fr);
+    }
+    .dealcard > .btn {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+    .dealcard__title {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      white-space: normal;
+      font-size: var(--text-body-15);
+      font-weight: 600;
+    }
   }
   .dealstrip {
     display: grid;
@@ -1215,19 +1605,38 @@
     width: min(440px, 100%);
     margin-top: 12px;
     padding: 12px 16px;
-    border-radius: var(--r);
-    border: 1px solid var(--rule-mid);
-    background: var(--tile);
+    border-radius: var(--radius-block);
+    /* A block of colour, no outline: raised white while the thread sits on
+       the grey page; on a white thread it becomes the grey block. */
+    background: var(--raised);
   }
-  .offercard--move {
-    border-color: var(--live);
-  }
+  /* On the offer page the decision sits straight on the offer's white
+     block: no card of its own, its grey buttons grey. */
   .offercard--block {
     justify-self: stretch;
     width: 100%;
     margin-top: 0;
-    padding: 16px 20px;
-    border-radius: var(--r);
+    padding: 0;
+    background: none;
+  }
+  /* The counter being written, in place of the decision's choices: the
+     amount, the needle between its two ends, then Send and Cancel. */
+  .offercounter {
+    display: grid;
+    gap: 16px;
+  }
+  .offercounter__range {
+    display: grid;
+    gap: 8px;
+  }
+  .offercounter__ends {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: var(--text-label);
+    font-weight: 600;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums lining-nums;
   }
   .offercard__top {
     display: flex;
@@ -1236,61 +1645,168 @@
     gap: 12px;
   }
   .offercard__amount {
-    font-size: 22px;
+    font-size: var(--text-price-22);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   .offercard__note {
-    font-size: 14px;
-    color: var(--dim);
+    font-size: var(--text-small);
+    color: var(--ink-3);
+  }
+  /* The decision's choices: the black one is the wide one, the grey ones
+     beside it. On a phone the black one takes its own row and the grey
+     ones share the next, so none is ever left on a line alone. */
+  .offercard__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .offercard__choices > .btn--live {
+    flex: 1 1 auto;
+  }
+  @media (max-width: 767px) {
+    .offercard__choices > .btn {
+      flex: 1 1 0;
+    }
+    .offercard__choices > .btn--live {
+      flex: 1 1 100%;
+    }
   }
 
-  /* ---------- messages layout: people list beside the conversation ---------- */
-  .msgsplit {
+  /* ---------- SplitView inbox: a list beside the one thing open ----------
+     Messages, and an offer beside the offers list. Two columns only when
+     the content has the room (860px of its own width, not the window's: the
+     side menu takes some). Narrower, the route shows one: the list (--list)
+     or the thing open (--detail). The thing open sits in one white block,
+     and what is raised inside it turns grey. */
+  .splitinbox-room {
+    container-type: inline-size;
+  }
+  .splitinbox {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     align-items: start;
   }
-  .msgsplit__list {
+  .splitinbox__list {
     min-width: 0;
   }
-  .msgsplit__pane {
+  .splitinbox__pane {
     min-width: 0;
     display: grid;
-    gap: 16px;
+    /* One column that never grows past the pane: an unbreakable word
+       (a long username) wraps instead of widening the block. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
     align-content: start;
+    padding: var(--space-4);
+    border-radius: var(--radius-block);
+    background: var(--raised);
   }
-  .msgsplit__empty {
+  .splitinbox__pane :is(.dealcard, .offercard:not(.offercard--block)) {
+    background: var(--canvas-2);
+  }
+  /* A grey button on the card's grey is drawn white, as Send is on the
+     composer's grey, so its fill still shows; the black one stays black. */
+  .splitinbox__pane :is(.dealcard, .offercard:not(.offercard--block)) .btn:not(.btn--live, .btn--ghost) {
+    background: var(--raised);
+  }
+  .splitinbox__pane :is(.dealcard, .offercard:not(.offercard--block)) .btn:not(.btn--live, .btn--ghost):hover {
+    background: var(--canvas-3);
+  }
+  .splitinbox__pane .chatbox {
+    background: var(--raised);
+  }
+  .splitinbox__empty {
     display: none;
   }
-  @media (max-width: 980px) {
-    .msgsplit--thread > .msgsplit__list {
+  @container (max-width: 859.98px) {
+    .splitinbox--detail > .splitinbox__list {
       display: none;
     }
-    .msgsplit--inbox > .msgsplit__pane {
+    /* The newest conversation is open beside the list only on a wide
+       screen; a phone's list draws its row as any other. */
+    .convrow.is-peek {
+      background: transparent;
+      color: inherit;
+    }
+    .convrow.is-peek:hover {
+      background: var(--ghost);
+    }
+    .convrow.is-peek .convrow__when {
+      color: var(--ink-3);
+    }
+    .convrow.is-peek .convrow__preview,
+    .convrow.is-peek .dealchip--plain,
+    .convrow.is-peek .dealchip--plain .dealchip__title {
+      color: var(--ink-2);
+    }
+    .convrow.is-peek .convrow__dot {
+      background: var(--signal);
+    }
+    .splitinbox--list > .splitinbox__pane {
       display: none;
+    }
+    .splitinbox__head--detail {
+      display: none;
+    }
+    /* With the head gone, the open thing keeps 12px from what is above it
+       (Selling's tabs), never touching them. */
+    .splitinbox--detail {
+      margin-top: var(--space-3);
     }
   }
-  @media (min-width: 981px) {
-    .msgsplit {
-      grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-      gap: 32px;
+  @container (min-width: 860px) {
+    .splitinbox {
+      grid-template-columns: minmax(280px, 372px) minmax(0, 1fr);
+      gap: var(--space-5);
     }
-    .msgsplit__list {
+    /* On a tall window an open conversation is a column that fits the
+       window under the top bar and Messages' head: the person and the deal
+       stay at its top, the composer at its foot, and the history scrolls
+       between them (ThreadView lands on its newest). It ends 16px above the
+       window's foot, from where it starts (--pane-top, measured by the
+       conversation). Under 860px tall that column would leave the history
+       about 200px, so a shorter window keeps the drawing's conversation: it
+       grows with its history, the page scrolls, and the composer is pinned
+       to the window's foot (.chatbox). */
+    @media (min-height: 860px) {
+      .splitinbox__pane:has(> .convthread) {
+        display: flex;
+        flex-direction: column;
+        height: calc(100dvh - var(--pane-top, 224px) - var(--space-4));
+      }
+      .splitinbox__pane > .convthread {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        align-content: start;
+        margin-inline: calc(var(--space-2) * -1);
+        padding-inline: var(--space-2);
+      }
+    }
+    .splitinbox__list {
       position: sticky;
       top: 84px;
       max-height: calc(100dvh - 104px);
       overflow-y: auto;
       overscroll-behavior: contain;
-      padding-right: 4px;
+      padding-right: var(--space-1);
     }
-    .msgsplit__empty {
+    .splitinbox__pane {
+      padding: var(--space-6);
+    }
+    .splitinbox__empty {
       display: grid;
       place-items: center;
       min-height: 60vh;
     }
-    .msgsplit__back {
+    .splitinbox__empty--top {
+      place-items: start stretch;
+      min-height: 0;
+    }
+    .splitinbox__back {
       display: none;
     }
   }
@@ -1300,22 +1816,38 @@
     gap: 12px;
     min-width: 0;
   }
+  /* Who takes the room left beside More, on a phone too: More stays on
+     the name's line, and the grey line under the name wraps instead. */
   .convhead__who {
+    flex: 1 1 0;
     display: grid;
+    gap: 2px;
     min-width: 0;
-    line-height: 1.25;
   }
   .convhead__name {
-    font-size: 20px;
+    font-size: var(--text-section);
     font-weight: 600;
-    letter-spacing: -0.01em;
+    line-height: 1.1;
+    letter-spacing: var(--text-section--letter-spacing);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .convhead__sub {
-    font-size: 13px;
-    color: var(--dim);
+    font-size: var(--text-small-13);
+    color: var(--ink-2);
+  }
+  /* On a phone the person stays in view under the top bar while the
+     history scrolls under them. */
+  @container (max-width: 859.98px) {
+    .splitinbox__pane > .convhead {
+      position: sticky;
+      top: 64px;
+      z-index: 2;
+      margin-inline: calc(var(--space-4) * -1);
+      padding: var(--space-2) var(--space-4);
+      background: var(--raised);
+    }
   }
   .convhead__end {
     margin-left: auto;
@@ -1325,251 +1857,353 @@
     flex: none;
   }
 
-  /* ---------- email / transactional preview ---------- */
-  .mail {
-    border: 1px solid var(--rule-mid);
-    border-radius: var(--r);
-    overflow: hidden;
-    background: var(--tile);
-  }
-  .mail__bar {
-    display: grid;
-    gap: 4px;
-    padding: 12px 16px;
-    background: var(--paper-deep);
-    border-bottom: 1px solid var(--rule-mid);
-  }
-  .mail__subj {
-    font-size: 16px;
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
-  }
-  .mail__body {
-    padding: 20px 16px;
-    display: grid;
-    gap: 12px;
-  }
-  .mail__body p {
-    font-size: 16px;
-    line-height: 1.6;
-    max-width: 58ch;
-  }
-  .mail__cta {
-    justify-self: start;
-  }
-  .mail__foot {
-    border-top: 1px solid var(--rule-soft);
-    padding: 12px 16px;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--dim);
-    line-height: 1.6;
-  }
-
   /* ---------- alert banner ---------- */
   .alert {
     display: grid;
     grid-template-columns: auto 1fr;
     gap: 4px 12px;
     align-items: start;
-    padding: 16px;
-    border-radius: var(--r-ctl);
-    background: var(--paper-deep);
+    padding: 16px 20px;
+    border-radius: var(--radius-block);
+    background: var(--canvas-2);
+  }
+  /* Figures under an alert stand the same distance off it as from each
+     other, so a white alert never runs into the white tiles. */
+  .alert + .deck--kpi {
+    margin-top: 16px;
   }
   .alert__ico {
-    font-size: 16px;
-    color: var(--dim);
+    font-size: var(--text-body);
+    color: var(--ink-3);
     grid-row: span 2;
   }
+  /* Everything but the mark sits in the text's column, `after` included
+     (a button or a link under the sentence), never under the mark. */
+  .alert > :not(.alert__ico) {
+    grid-column: 2;
+  }
+  /* A button in an alert is as wide as its words, under the text, at every
+     width (Answer it, Try again). */
+  .alert > .btn {
+    justify-self: start;
+    margin-top: 8px;
+  }
   .alert h4 {
-    font-size: 16px;
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
+    font-size: var(--text-body);
+    font-weight: 600;
   }
   .alert p {
-    font-size: 16px;
-    color: var(--dim);
+    font-size: var(--text-body);
+    /* ink-2, not the small grey: on a state's wash the small grey falls
+       under 4.5 to 1 (token-contrast.test.ts). */
+    color: var(--ink-2);
     line-height: 1.55;
     max-width: 62ch;
   }
+  /* State colours go on the mark only, never the block (DESIGN.md: red is a
+     mark and never a surface). An alert that asks for something stands out
+     as the raised white block; the others stay the quiet grey one. */
   .alert--live {
-    background: var(--live-tint);
+    background: var(--raised);
   }
   .alert--live .alert__ico {
-    color: var(--live);
+    color: var(--danger);
   }
   .alert--ok {
-    background: var(--ok-tint);
+    background: var(--canvas-2);
   }
   .alert--ok .alert__ico {
     color: var(--ok);
   }
-
-  /* ---------- price guidance bar ---------- */
-  .guide {
-    display: grid;
-    gap: 8px;
-    margin-top: 4px;
+  .alert--warn {
+    background: var(--canvas-2);
   }
-  .guide__track {
-    height: 8px;
-    border-radius: var(--r-meter);
-    background: var(--ghost-strong);
-    position: relative;
-  }
-  .guide__band {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    background: var(--ok-tint);
-    border-radius: var(--r-meter);
-  }
-  .guide__you {
-    position: absolute;
-    top: -4px;
-    width: 2px;
-    height: 16px;
-    background: var(--live);
-  }
-  .guide__scale {
-    display: flex;
-    justify-content: space-between;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--dim);
+  .alert--warn .alert__ico {
+    color: var(--warn);
   }
 
-  /* ---------- legal / long-form prose ---------- */
-  .prose {
-    max-width: 68ch;
+  /* ---------- Prose: long text to read (the policies) ----------
+     Inter Tight at reading size in a 720px column. Only the text's own
+     paragraphs, lists and h2s take this type (child selectors), so a notice,
+     a row or a form set inside it keeps its own. With `--contents`, the
+     contents list sits beside the text from 1024px and folds above it on a
+     phone. */
+  .prose__text {
+    max-width: 720px;
+    min-width: 0;
   }
-  .prose h2 {
-    font-size: 20px;
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
-    letter-spacing: -0.01em;
-    margin: 32px 0 8px;
+  .prose__text > h2 {
+    font-size: var(--text-title);
+    font-weight: 600;
+    line-height: var(--text-title--line-height);
+    letter-spacing: var(--text-title--letter-spacing);
+    margin: 48px 0 16px;
+    scroll-margin-top: 96px;
   }
-  .prose h2:first-child {
+  .prose__text > h2:first-child {
     margin-top: 0;
   }
-  .prose h3 {
-    font-size: 16px;
-    font-weight: 600; /* was 650, not a loaded Plex Sans cut */
-    margin: 24px 0 8px;
+  .prose__text > h3 {
+    font-size: var(--text-section);
+    font-weight: 600;
+    line-height: var(--text-section--line-height);
+    margin: 32px 0 8px;
   }
-  .prose p,
-  .prose li {
-    font-size: 16px;
-    line-height: 1.7;
+  .prose__text > p,
+  .prose__text > ul > li,
+  .prose__text > ol > li {
+    font-size: var(--text-body-17);
+    line-height: 1.6;
     color: var(--ink);
-    margin-bottom: 12px;
   }
-  .prose ul,
-  .prose ol {
+  .prose__text > p {
+    margin-bottom: 16px;
+  }
+  .prose__text > ul,
+  .prose__text > ol {
     padding-left: 20px;
-    margin-bottom: 12px;
+    margin-bottom: 16px;
   }
-  .prose li {
+  .prose__text > ul {
+    list-style: disc;
+  }
+  .prose__text > ol {
+    list-style: decimal;
+  }
+  .prose__text > ul > li,
+  .prose__text > ol > li {
     margin-bottom: 8px;
+    padding-left: 4px;
   }
-  .prose .microlabel {
-    display: block;
-    margin-top: 24px;
+  .prose__text > p a,
+  .prose__text > ul > li a,
+  .prose__text > ol > li a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
   }
-  .toc {
-    display: grid;
-    gap: 2px;
-  }
-  .toc a {
-    font-family: var(--mono);
-    font-size: 16px;
-    padding: 8px 0;
-    color: var(--dim);
+  .prose__foot {
+    margin-top: 48px;
+    padding-top: 32px;
     border-top: 1px solid var(--rule-soft);
-    transition: color var(--t-fast) ease;
   }
-  .toc a:first-child {
-    border-top: 0;
-  }
-  .toc a:hover {
-    color: var(--live);
+  @media (min-width: 1024px) {
+    .prose--contents {
+      display: grid;
+      grid-template-columns: 232px minmax(0, 720px);
+      gap: 48px;
+      align-items: start;
+    }
   }
 
-  /* ---------- auth layout ---------- */
-  .authwrap {
-    max-width: 420px;
-    margin: 0 auto;
-    padding: clamp(24px, 6vh, 64px) 0;
-    position: relative;
-    z-index: 1;
+  /* The contents list (Prose `contents`). Beside the text from 1024px,
+     held in view, the section being read a black pill; folded at the top
+     of the text on a phone, saying how many sections there are. */
+  .toc__list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  /* Live-marketplace backdrop behind the auth card (read.cv gate pattern:
-     the product itself is the pitch behind the dialog). Inert and
-     aria-hidden in markup; the scrim is the same token the sheets use. */
-  .authstage {
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
+  .toc__link {
+    display: block;
+    padding: 8px 12px;
+    border-radius: var(--r-pill);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-3);
+    transition:
+      background-color var(--t-fade-out) ease,
+      color var(--t-fade-out) ease;
   }
-  .authstage::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--scrim);
+  .toc__link:hover {
+    color: var(--ink);
   }
-  .authcard {
-    background: var(--tile);
-    border-radius: var(--r);
-    padding: clamp(20px, 4vw, 24px);
+  .toc__link.is-on {
+    background: var(--ink);
+    color: var(--on-ink);
+    font-weight: 600;
   }
-  /* The gate's top row: lockup left, the way out right — each on a paper
-     plate so it stays legible over the scrimmed backdrop photos. */
-  .authtop {
+  .toc__label {
+    padding: 0 12px;
+    margin-bottom: 8px;
+    font-size: var(--text-label);
+    color: var(--ink-3);
+  }
+  .toc--side {
+    display: none;
+  }
+  .toc--fold {
+    margin-bottom: 24px;
+    border-radius: var(--r-field);
+    background: var(--canvas-2);
+  }
+  .toc__summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
+    gap: 16px;
+    padding: 12px 20px;
+    min-height: 48px;
+    list-style: none;
+    font-weight: 600;
+    cursor: pointer;
   }
-  .authtop__plate {
-    display: inline-flex;
+  .toc__summary::-webkit-details-marker {
+    display: none;
+  }
+  .toc__count {
+    font-weight: 400;
+    color: var(--ink-3);
+  }
+  .toc--fold .toc__list {
+    padding: 0 8px 12px;
+  }
+  @media (min-width: 1024px) {
+    .toc--side {
+      display: block;
+      position: sticky;
+      top: 96px;
+    }
+    .toc--fold {
+      display: none;
+    }
+  }
+
+  /* ---------- AuthFrame: the sign-in pages, sign-up, the emailed links
+     and onboarding (Tuner 7.2) ----------
+     Under the page's own bar. The form is one white block; with an aside
+     ("For sale now") it sits on the left and the aside on the right from
+     1024px. On a phone the block starts near the top: a keyboard is
+     coming. */
+  .authpage {
+    min-height: 100dvh;
+  }
+  .authframe {
+    display: grid;
+    grid-template-columns: minmax(0, 560px);
+    justify-content: center;
+    align-items: start;
+    gap: var(--space-6);
+    padding: var(--space-4) var(--space-4) var(--space-10);
+  }
+  .authframe__form {
+    display: grid;
+    gap: var(--space-6);
+    align-content: start;
+    padding: var(--space-6) var(--space-5);
+    border-radius: var(--radius-block);
+    background: var(--raised);
+  }
+  /* In this frame a field runs the frame's width, the same as the buttons
+     under it: `.ctl` caps itself at 320px elsewhere. */
+  .authframe__form .ctl {
+    max-width: none;
+  }
+  .authframe__side {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    min-width: 0;
+  }
+  @media (min-width: 641px) {
+    .authframe {
+      padding-top: var(--space-10);
+    }
+    .authframe__form {
+      padding: var(--space-8);
+    }
+  }
+  @media (min-width: 1024px) {
+    .authframe {
+      padding-top: var(--space-16);
+    }
+    .authframe--side {
+      grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+      gap: var(--space-12);
+      max-width: 1248px;
+      margin: 0 auto;
+      justify-content: stretch;
+    }
+  }
+  /* Onboarding's own row over the frame: the wordmark, and the way out. */
+  .authbar {
+    display: flex;
     align-items: center;
-    min-height: var(--touch);
-    padding: 0 16px;
-    background: var(--tile);
-    color: var(--ink);
-    border-radius: var(--r-ctl);
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-height: 72px;
   }
-  .authtop__close {
-    gap: 8px;
-    font-size: 14px;
-    font-weight: 500;
-    transition: background var(--t-fast) ease;
+  .authbar > .wordmark {
+    flex-shrink: 0;
   }
-  .authtop__close span {
-    font-size: 18px;
-    line-height: 1;
+  /* One line at every width: a long email ends in an ellipsis, and Sign out
+     stays whole beside it. */
+  .authbar__out {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    min-width: 0;
+    font-size: var(--text-small);
+    color: var(--ink-3);
+    white-space: nowrap;
   }
-  .authtop__close:hover {
-    background: var(--tile-2);
+  .authbar__out > .btn {
+    flex-shrink: 0;
+  }
+  .authbar__who {
+    display: flex;
+    min-width: 0;
+  }
+  .authbar__email {
+    min-width: 0;
+    margin-inline-start: 0.25em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .authhead {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .authhead__step {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-small);
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+  .authhead__lede {
+    margin: 0;
+    color: var(--ink-3);
+  }
+  .authframe__or {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--space-4);
+    margin: 0;
+    font-size: var(--text-small);
+    color: var(--ink-3);
+  }
+  .authframe__or::before,
+  .authframe__or::after {
+    content: "";
+    border-top: 1px solid var(--rule-soft);
   }
   .authswap {
     display: flex;
-    gap: 16px;
-    margin-top: 16px;
-    font-family: var(--mono);
-    font-size: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1);
+    margin: 0;
+    color: var(--ink-3);
   }
 
   /* ---------- edge-case helpers ---------- */
   .clamp2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .clamp3 {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
@@ -1580,8 +2214,675 @@
     min-width: 0;
   }
   .order__name,
-  .mkt__name,
   .bline__val {
     overflow-wrap: anywhere;
+  }
+
+  /* ---------- TUNER'S SIGNATURE PIECES (DESIGN.md, "Signature pieces") ----------
+     Statement, Panel, Ruler, Readout and the six category shapes. Each is a
+     component in src/components/ui; pages draw them, never these names. */
+
+  /* Say (DESIGN.md, Movement): words that change in place (Said). The new
+     words fade up from 8px below as the old fade out over them, sooner.
+     In a line the words stay inline, so a link's underline still runs under
+     them: the old copy lies over the new from its start, and the new rise
+     by `top` (a relative inline box moves; a translated one does not). A
+     line of its own (`--block`) stands both in one cell, the wider of the
+     two. Neither moves the words around them. */
+  .said {
+    position: relative;
+  }
+  .said--block {
+    display: grid;
+  }
+  .said--block > * {
+    grid-area: 1 / 1;
+  }
+  .said__now {
+    position: relative;
+  }
+  .said__now.is-arriving {
+    animation: said-arrive var(--t-say) var(--ease-settle) both;
+  }
+  .said__was {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+    pointer-events: none;
+    animation: said-leave var(--t-say-leave) var(--ease-fade) both;
+  }
+  .said--block > .said__was {
+    position: static;
+    white-space: normal;
+  }
+  /* ---------- Lead: a page's few sentences after its statement ----------
+     18 on a phone, 20 from 768px, weight 500. The picked words black, the
+     rest the dark grey (the statement's lighter tone is for 24px and up). */
+  .lead {
+    margin: 0;
+    max-width: 34ch;
+    font-size: var(--text-lead);
+    line-height: var(--text-lead--line-height);
+    letter-spacing: var(--text-lead--letter-spacing);
+    font-weight: var(--text-lead--font-weight);
+    color: var(--ink-2);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .lead strong,
+  .lead b {
+    font-weight: inherit;
+    color: var(--ink);
+  }
+  @media (min-width: 768px) {
+    .lead {
+      font-size: var(--text-lead-wide);
+    }
+  }
+  /* Statement: grey, with the words that carry it (<strong>) in black; with
+     none picked out, all black. Phone sizes here, wide ones below. */
+  .statement {
+    margin: 0;
+    font-size: var(--text-statement-s);
+    line-height: var(--text-statement-s--line-height);
+    letter-spacing: var(--text-statement-s--letter-spacing);
+    font-weight: 600;
+    color: var(--tone);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .statement strong,
+  .statement b {
+    font-weight: inherit;
+    color: var(--ink);
+  }
+  .statement:not(:has(strong, b)) {
+    color: var(--ink);
+  }
+  .statement--l {
+    font-size: var(--text-statement);
+    line-height: var(--text-statement--line-height);
+    letter-spacing: var(--text-statement--letter-spacing);
+  }
+  .statement--xl {
+    font-size: var(--text-statement-l);
+    line-height: var(--text-statement-l--line-height);
+    letter-spacing: var(--text-statement-l--letter-spacing);
+  }
+  /* page: a page's own name in a large head (Marketplace): 40 on a
+     phone, growing with the window to 64. */
+  .statement--page {
+    font-size: var(--text-statement-xl-40-64);
+    line-height: var(--text-statement-xl--line-height);
+    letter-spacing: var(--text-statement-xl--letter-spacing);
+  }
+  /* xs: the small statement inside a block (StatementBlock). 24, then 32
+     from 1181px. */
+  .statement--xs {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    letter-spacing: var(--text-title--letter-spacing);
+  }
+  @media (min-width: 1181px) {
+    .statement--xs {
+      font-size: var(--text-statement-s);
+      line-height: var(--text-statement-s--line-height);
+      letter-spacing: var(--text-statement-s--letter-spacing);
+    }
+  }
+  /* lead: a page that is its sentence. 32 (the base) until 1200px, then 64. */
+  @media (min-width: 1200px) {
+    .statement--lead {
+      font-size: var(--text-statement-xl);
+      line-height: var(--text-statement-xl--line-height);
+      letter-spacing: var(--text-statement-xl--letter-spacing);
+    }
+  }
+
+  /* Panel: black with fine vertical lines; white in dark. Inside it, the
+     page's colour names are the panel's, so anything put in it (a button, a
+     label, a statement's two tones, a ruler, a readout) turns over with it
+     in both themes. */
+  .panel {
+    --ink: var(--panel-ink);
+    --ink-2: color-mix(in srgb, var(--panel-ink) 78%, var(--panel));
+    --ink-3: var(--panel-tone);
+    --tone: var(--panel-tone);
+    --on-ink: var(--panel);
+    --hair: color-mix(in srgb, var(--panel-ink) 14%, transparent);
+    /* An outlined pill's line, and the black pill's hover: the buttons
+       read these, so a button in a panel needs no rule of its own. */
+    --hair-strong: color-mix(in srgb, var(--panel-ink) 30%, transparent);
+    --ink-hover: color-mix(in srgb, var(--panel-ink) 86%, var(--panel));
+    --canvas: var(--panel);
+    --canvas-2: color-mix(in srgb, var(--panel-ink) 14%, var(--panel));
+    --canvas-3: color-mix(in srgb, var(--panel-ink) 22%, var(--panel));
+    --raised: color-mix(in srgb, var(--panel-ink) 8%, var(--panel));
+    --live: var(--panel-ink);
+    --live-text: var(--panel-ink);
+    --dim: var(--panel-tone);
+    --paper: var(--panel);
+    --tile: var(--raised);
+    --ghost-hover: var(--canvas-3);
+    --rule-mid: var(--hair);
+    /* Tailwind's colour utilities read these, resolved where they are
+       declared: declared again here, `text-ink-2` in a panel is the
+       panel's grey, not the page's. */
+    --color-ink: var(--ink);
+    --color-ink-2: var(--ink-2);
+    --color-ink-3: var(--ink-3);
+    --color-tone: var(--tone);
+    --color-dim: var(--ink-3);
+    position: relative;
+    display: grid;
+    gap: 24px;
+    align-content: space-between;
+    padding: 24px;
+    border-radius: var(--radius-block);
+    background-color: var(--panel);
+    background-image: var(--panel-lines);
+    color: var(--panel-ink);
+    overflow: hidden;
+  }
+
+  /* StatementBlock: the label at the top; the statement, its grey line and
+     its link together at the foot, the space between them and the label.
+     As a tile or as the Panel, the same rows. */
+  .stmtblock {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  /* The label at a tile title's weight, not a 12px microlabel. */
+  .stmtblock__label {
+    margin: 0;
+    font-size: var(--text-body);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .stmtblock__say {
+    margin-top: auto;
+  }
+  .stmtblock__line {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    margin: 0;
+    font-size: var(--text-small);
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .stmtblock__go {
+    align-self: flex-start;
+  }
+  /* The things a block is about, as pills that wrap, under its line. */
+  .stmtblock__more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  /* As a row: the words at the left, the link at the right, as tall as the
+     words need. On a phone the link drops under them. */
+  .stmtblock--row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2) var(--space-6);
+  }
+  .stmtblock--row .stmtblock__say {
+    margin-top: 0;
+  }
+  /* A row is as tall as its words: its line is never cut. */
+  .stmtblock--row .stmtblock__line {
+    display: block;
+  }
+  @media (min-width: 901px) {
+    .stmtblock--row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+    }
+    .stmtblock--row .stmtblock__go {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: end;
+    }
+    .stmtblock--row .stmtblock__more {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 1181px) {
+    .stmtblock {
+      min-height: 208px;
+    }
+    .stmtblock--row {
+      min-height: 0;
+    }
+  }
+
+  /* Ruler: a row of ticks under a row of choices, with the red needle under
+     the chosen one (--nx, set by the component). The ticks by the needle
+     stand taller. It scrolls sideways with a row wider than the screen. */
+  /* A scrolling row clips on every side, so it keeps 8px of room all round
+     for a choice's focus ring (2px drawn 3px out), and takes the same back
+     with its margin so it sits where it would without it. */
+  .ruler {
+    --fade-start: 0px;
+    --fade-end: 0px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 8px;
+    margin: -8px;
+    /* An end with more past it fades out, so the row reads as going on. */
+    -webkit-mask-image: linear-gradient(90deg, transparent, black var(--fade-start), black calc(100% - var(--fade-end)), transparent);
+    mask-image: linear-gradient(90deg, transparent, black var(--fade-start), black calc(100% - var(--fade-end)), transparent);
+  }
+  .ruler[data-more-start] {
+    --fade-start: 32px;
+  }
+  .ruler[data-more-end] {
+    --fade-end: 32px;
+  }
+  .ruler::-webkit-scrollbar {
+    display: none;
+  }
+  .ruler__in {
+    position: relative;
+    width: max-content;
+    min-width: 100%;
+    padding-bottom: 32px;
+  }
+  .ruler__in[data-live] {
+    transition: --nx var(--t-slide) var(--ease-spring);
+  }
+  .ruler__ticks {
+    --tick: color-mix(in srgb, var(--ink) 30%, transparent);
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 24px;
+    pointer-events: none;
+  }
+  .ruler__ticks::before,
+  .ruler__ticks::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    background-repeat: repeat-x;
+    background-position: 0 100%;
+    background-size: 6px 100%;
+  }
+  .ruler__ticks::before {
+    height: 8px;
+    background-image: linear-gradient(90deg, var(--tick) 0 1px, transparent 1px);
+  }
+  .ruler__ticks::after {
+    height: 20px;
+    background-image: linear-gradient(90deg, var(--ink) 0 1px, transparent 1px);
+    opacity: 0.7;
+    -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--nx) - 56px), black calc(var(--nx) - 8px), black calc(var(--nx) + 8px), transparent calc(var(--nx) + 56px));
+    mask-image: linear-gradient(90deg, transparent calc(var(--nx) - 56px), black calc(var(--nx) - 8px), black calc(var(--nx) + 8px), transparent calc(var(--nx) + 56px));
+  }
+  .ruler__needle {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 2px;
+    height: 24px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: var(--signal);
+    transform: translateX(var(--nx));
+  }
+  .ruler__in:not([data-at]) .ruler__needle,
+  .ruler__in:not([data-at]) .ruler__ticks::after {
+    display: none;
+  }
+  /* sweep: no choices, the needle runs along the ticks and back while
+     something is read (the movement is in 10-unlayered-motion.css). With
+     reduced movement it stands in the middle. */
+  .ruler--sweep {
+    container-type: inline-size;
+  }
+  .ruler--sweep .ruler__in {
+    --nx: 50cqi;
+    padding-bottom: 24px;
+  }
+  /* gauge: no choices, the needle at a fraction (--at, 0 to 1) of the way
+     between two ends, which the words beside it name. */
+  .ruler--gauge {
+    container-type: inline-size;
+  }
+  .ruler--gauge .ruler__in {
+    --nx: calc(1px + var(--at, 0) * (100cqi - 2px));
+    padding-bottom: 24px;
+  }
+
+  /* CarBand: your cars as a line of large words on a Ruler (DESIGN.md,
+     "Band"). Grey until chosen; the chosen one is ink, its photo in colour.
+     A name wraps to two lines at most, so the next choice still shows. */
+  .carband__in {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .carband__who {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    max-width: 16em;
+    border-radius: var(--radius-field);
+    color: var(--tone);
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    letter-spacing: var(--text-title--letter-spacing);
+    font-weight: var(--text-title--font-weight);
+    text-align: start;
+    transition:
+      color var(--t-fade) var(--ease-fade),
+      scale var(--t-press) var(--ease-fade);
+  }
+  .carband__who:hover {
+    color: var(--ink-3);
+  }
+  .carband__who:active {
+    scale: 0.97;
+  }
+  .carband__who[aria-current="true"] {
+    color: var(--ink);
+  }
+  .carband__name {
+    overflow-wrap: anywhere;
+  }
+  .carband__img {
+    flex: none;
+    width: 48px;
+    height: 32px;
+    border-radius: var(--radius-field);
+    background: var(--canvas-3);
+  }
+  .carband__img img {
+    filter: grayscale(1);
+    opacity: 0.55;
+    transition:
+      filter var(--t-fade) var(--ease-fade),
+      opacity var(--t-fade) var(--ease-fade);
+  }
+  .carband__who[aria-current="true"] .carband__img img {
+    filter: none;
+    opacity: 1;
+  }
+  @media (min-width: 768px) {
+    .carband__in {
+      gap: 32px;
+    }
+    /* 3:2 at both sizes, as "Frame the cover" previews it (round 9, 19). */
+    .carband__img {
+      width: 60px;
+      height: 40px;
+    }
+  }
+
+  /* Readout: a very large figure; padding zeros and the marks before it in
+     the second tone. Each digit is a strip of 0 to 9 moved to its figure
+     (--d), units first (--i is its order from the right). Statement's sizes,
+     one step up from 768px wide; the grey parts say their size in the same
+     rule, so the second tone is never under 24px. */
+  .readout {
+    display: inline-flex;
+    line-height: 1;
+    letter-spacing: var(--text-statement-s--letter-spacing);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--ink);
+  }
+  .readout__fig {
+    display: inline-flex;
+  }
+  .readout--s,
+  .readout--m {
+    font-size: var(--text-statement-s);
+  }
+  .readout--s .readout__mark,
+  .readout--s .readout__d.is-lead,
+  .readout--m .readout__mark,
+  .readout--m .readout__d.is-lead {
+    font-size: var(--text-statement-s);
+    color: var(--tone);
+  }
+  .readout--l {
+    font-size: var(--text-statement);
+  }
+  .readout--l .readout__mark,
+  .readout--l .readout__d.is-lead {
+    font-size: var(--text-statement);
+    color: var(--tone);
+  }
+  .readout--xl {
+    font-size: var(--text-statement-l);
+  }
+  .readout--xl .readout__mark,
+  .readout--xl .readout__d.is-lead {
+    font-size: var(--text-statement-l);
+    color: var(--tone);
+  }
+  /* The fitted display figures: a box as wide as where they sit, which
+     their size is measured against, so a long amount shrinks to fit. */
+  .readout-box {
+    display: block;
+    container-type: inline-size;
+  }
+  .readout--2xl,
+  .readout--2xl .readout__mark {
+    font-size: var(--text-readout-2xl);
+    letter-spacing: var(--text-readout-2xl--letter-spacing);
+  }
+  .readout--2xl.is-long,
+  .readout--2xl.is-long .readout__mark {
+    font-size: var(--text-readout-2xl-long);
+  }
+  .readout--3xl,
+  .readout--3xl .readout__mark {
+    font-size: var(--text-readout-3xl);
+    letter-spacing: var(--text-readout-3xl--letter-spacing);
+  }
+  .readout--3xl.is-long,
+  .readout--3xl.is-long .readout__mark {
+    font-size: var(--text-readout-3xl-long);
+  }
+  .readout--2xl .readout__mark {
+    font-size: var(--text-readout-2xl);
+    color: var(--tone);
+  }
+  .readout--3xl .readout__mark {
+    font-size: var(--text-readout-3xl);
+    color: var(--tone);
+  }
+  .readout__sep {
+    display: block;
+    height: 1em; /* size */
+  }
+  /* A digit's window shows one figure of its strip. The tight letter
+     spacing makes the box narrower than a figure's ink, so the window
+     reaches 0.1em past it on the right (and gives that back to the next
+     digit), or every 0 loses its right edge. */
+  .readout__d {
+    display: block;
+    height: 1em; /* size */
+    overflow: hidden;
+    padding-right: 0.1em;
+    margin-right: -0.1em;
+  }
+  .readout__strip {
+    display: block;
+    transform: translateY(calc(var(--d) * -10%));
+    transition: transform var(--t-roll) var(--ease-settle) calc(var(--i) * var(--t-roll-step));
+  }
+  .readout__strip > span {
+    display: block;
+    height: 1em; /* size */
+  }
+
+  /* RollingFigure: a count as a word in a sentence. Still, it is plain text.
+     While it rolls, each digit (inline, so it is read as one word) is kept
+     for its width and for what is read, unseen, and a strip of 0 to 9 is
+     drawn over it, a line a digit, coming from the figure it was, units
+     first. The figure is clipped to its line; the strip is never read out.
+     The strip's lines start half a line above the digit's middle, so its
+     figure stands exactly where the digit's own would. */
+  .rollfig.is-rolling {
+    display: inline-block;
+    overflow: hidden;
+    height: 1lh;
+    vertical-align: top;
+    /* Room for a digit's overhang at the clip. */
+    padding-inline: 0.05em;
+    margin-inline: -0.05em;
+  }
+  .rollfig.is-rolling .rollfig__d {
+    position: relative;
+    -webkit-text-fill-color: transparent;
+  }
+  .rollfig.is-rolling .rollfig__d::before {
+    content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+    content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9" / "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    white-space: pre;
+    -webkit-text-fill-color: currentColor;
+    translate: 0 calc(-0.5lh + var(--d) * -1lh);
+    animation: rollfig-roll var(--t-roll) var(--ease-settle) calc(var(--i) * var(--t-roll-step)) both;
+  }
+
+  /* The six category shapes: solid, the colour of the words beside them. */
+  .catshape {
+    flex: none;
+    fill: currentColor;
+    stroke: none;
+  }
+  /* Choose (DESIGN.md): a shape in a pill that has just been chosen answers
+     in its own way; the square springs. */
+  :is([aria-pressed="true"], .is-on) > .catshape {
+    animation: shape-pop var(--t-choose) var(--ease-spring);
+  }
+  :is([aria-pressed="true"], .is-on) > .catshape--performance {
+    animation-name: shape-turn;
+  }
+  :is([aria-pressed="true"], .is-on) > .catshape--engine {
+    animation-name: shape-nut;
+  }
+  :is([aria-pressed="true"], .is-on) > .catshape--interior-lighting {
+    animation-name: shape-flip;
+  }
+  :is([aria-pressed="true"], .is-on) > .catshape--brakes-suspension {
+    animation-name: shape-press;
+  }
+  :is([aria-pressed="true"], .is-on) > .catshape--wheels-tires {
+    animation-name: shape-roll;
+  }
+
+  /* CategoryShapeRow: the six shapes as one mark. The chosen one stays in
+     ink and the others step back. One row on a phone; two of three wide. */
+  .shaperow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .shaperow__s {
+    display: grid;
+    color: var(--ink);
+    transition: color var(--t-fade) var(--ease-fade);
+  }
+  .shaperow__s.is-off {
+    color: color-mix(in srgb, var(--ink-3) 46%, var(--canvas));
+  }
+  .shaperow__shape {
+    width: 32px;
+    height: 32px;
+  }
+  @media (min-width: 901px) {
+    .shaperow {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      gap: var(--space-4);
+    }
+    .shaperow__shape {
+      width: 48px;
+      height: 48px;
+    }
+  }
+  /* Close (DESIGN.md): with `reveal`, the shapes wait, then rise and turn
+     into place one after another the first time the row is seen. */
+  .shaperow--reveal .shaperow__s {
+    animation: close-in var(--t-close) var(--ease-spring) both paused;
+    animation-delay: calc(var(--close-at, 0) * var(--t-close-step));
+  }
+  .shaperow--reveal.is-seen .shaperow__s {
+    animation-play-state: running;
+  }
+  .shaperow__s:nth-child(2) {
+    --close-at: 1;
+  }
+  .shaperow__s:nth-child(3) {
+    --close-at: 2;
+  }
+  .shaperow__s:nth-child(4) {
+    --close-at: 3;
+  }
+  .shaperow__s:nth-child(5) {
+    --close-at: 4;
+  }
+  .shaperow__s:nth-child(6) {
+    --close-at: 5;
+  }
+  /* With less movement the shapes are simply there: nothing waits. */
+  @media (prefers-reduced-motion: reduce) {
+    .shaperow--reveal .shaperow__s {
+      animation: none;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .statement--m {
+      font-size: var(--text-statement);
+      line-height: var(--text-statement--line-height);
+      letter-spacing: var(--text-statement--letter-spacing);
+    }
+    .statement--l {
+      font-size: var(--text-statement-l);
+      line-height: var(--text-statement-l--line-height);
+      letter-spacing: var(--text-statement-l--letter-spacing);
+    }
+    .statement--xl {
+      font-size: var(--text-statement-xl);
+      line-height: var(--text-statement-xl--line-height);
+      letter-spacing: var(--text-statement-xl--letter-spacing);
+    }
+    .readout--m,
+    .readout--m .readout__mark,
+    .readout--m .readout__d.is-lead {
+      font-size: var(--text-statement);
+    }
+    .readout--l,
+    .readout--l .readout__mark,
+    .readout--l .readout__d.is-lead {
+      font-size: var(--text-statement-l);
+    }
+    .readout--xl,
+    .readout--xl .readout__mark,
+    .readout--xl .readout__d.is-lead {
+      font-size: var(--text-statement-xl);
+    }
+    .panel {
+      padding: 32px;
+    }
   }
 }

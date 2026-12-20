@@ -1,206 +1,129 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 
+import { Block } from "./block";
+import { FactLine, type LineFact } from "./fact-line";
 import { Avatar, Media } from "./primitives";
+import { MEDIA_SIZES } from "./media-sizes";
+import { Statement } from "./statement";
+import { TextLink } from "./text-link";
 
 export type GalleryImage = { url: string; alt?: string | null };
-
-/** Linked, tappable title — live hover, drafting-office arrow. */
-export function LinkedTitle({ href, label }: { href: string; label: string }) {
-  return (
-    <Link
-      href={href}
-      className="group inline-flex items-center gap-2 text-left text-body font-semibold text-ink transition-colors hover:text-live"
-    >
-      <span>{label}</span>
-      <span className="font-mono text-xs text-dim transition group-hover:text-live">→</span>
-    </Link>
-  );
-}
-
-/** Date-rail timeline row — mono date column, like the mockup feed. */
-export function TimelineRow({ date, children }: { date: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[74px_minmax(0,1fr)] gap-4 border-t border-[color:var(--rule-soft)] py-3 first:border-t-0">
-      <span className="pt-0.5 font-mono text-xs text-dim">{date}</span>
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
-}
 
 /** Quiet mono ref-link for a profile's website. */
 export function WebsitePill({ label, href }: { label: string; href: string }) {
   return (
-    <a
-      href={href.startsWith("http") ? href : `https://${href}`}
-      target="_blank"
-      rel="noreferrer"
-      className="jumplink"
-    >
+    <TextLink href={href.startsWith("http") ? href : `https://${href}`} external>
       {label} ↗
-    </a>
+    </TextLink>
   );
 }
 
-/** Mono microlabel section heading. */
-export function SectionHeading({ children }: { children: ReactNode }) {
-  return <p className="microlabel">{children}</p>;
-}
-
 /**
- * Identity block at the top of profile and car sheets: monogram/media plate,
- * name, mono handle line, optional action slot.
+ * Who a member is, beside their main car's photo (P-11): a raised block with
+ * their photo, their name as the page's statement, a grey line of handle,
+ * place and when they joined, their one line about themselves, their links, the
+ * actions and a one-line hint under them. Their facts sit under the block as
+ * a line of text. At 1024px and up the car's photo stands to the right; on a
+ * phone it comes first, full width.
+ *
+ * Nothing is drawn on the car's photo. With no photo it is the grey block
+ * with the garage mark, at the same size.
  */
 export function ProfileHeader({
-  initials,
   name,
   handle,
-  tagline,
-  website,
-  action,
-  avatarSquare = false,
   avatarUrl,
-  bannerUrl,
-  stats,
-  location,
+  details,
+  badge,
+  tagline,
+  links,
+  action,
+  hint,
+  facts,
+  carPhotoUrl,
+  carPhotoFocal,
+  hasCar = false,
 }: {
-  initials: string;
   name: string;
+  /** "@kaitosgarage". */
   handle?: string;
-  tagline?: string | null;
-  website?: { label: string; href: string };
-  action?: ReactNode;
-  avatarSquare?: boolean;
   avatarUrl?: string | null;
-  /** A car's cover, borrowed (P-1). Never a separate upload — see
-   *  lib/cars/banner.ts for which photo, and why a private car's never is. */
-  bannerUrl?: string | null;
-  /** followers · following · cars, as already-formatted pairs. */
-  stats?: { label: string; value: string }[];
-  location?: string | null;
+  /** The grey line after the handle: place, "Member since 2026", a shop's
+   *  returns. Empty ones are left out. */
+  details?: (string | null | undefined)[];
+  /** Beside the name: a shop's Verified badge. */
+  badge?: ReactNode;
+  /** Their one line about themselves (P-11). There is no second block. */
+  tagline?: string | null;
+  /** Their website first, then their other links, each opening outside. */
+  links?: { label: string; href: string }[];
+  /** The buttons: Follow (black) and Share for a visitor; Edit profile,
+   *  Share and View public for the member. */
+  action?: ReactNode;
+  /** One grey line under the buttons ("Follow Kaito and their new parts
+   *  show up on your Home"). */
+  hint?: ReactNode;
+  /** Rating, sold, followers, following, cars. Zeros are left out. */
+  facts?: LineFact[];
+  /** Their main car's cover, borrowed (P-1). Never a separate upload; see
+   *  lib/cars/banner.ts for which photo, and why a private car's never is.
+   *  Without one, a member with a car (`hasCar`) gets the grey block with the
+   *  garage mark; a member with no car gets no box, the block taking the
+   *  full width. */
+  carPhotoUrl?: string | null;
+  /** They have a car, photo or not: one anyone can see, or on the owner's
+   *  own page any of theirs (a private car's photo is still never shown). */
+  hasCar?: boolean;
+  /** That cover's saved framing, so the lead crops it as everywhere else. */
+  carPhotoFocal?: { x: number | null; y: number | null } | null;
 }) {
-  void avatarSquare; // everything on the sheet is a soft square plate
+  const line = [handle, ...(details ?? [])].filter(Boolean) as string[];
   return (
-    <div className="profhead">
-      {/* The band is always there: with no eligible cover it is a plain tile,
-          so a profile without a car still has a header, not a hole. Nothing
-          is typeset on the photo — the identity row sits below it. */}
-      <span className="profhead__banner">
-        {bannerUrl && <Media src={bannerUrl} alt="" className="h-full w-full" role="hero" />}
-      </span>
-      <header className="profhead__body">
-        <span className="profhead__avatar">
-          {avatarUrl ? (
-            <Media src={avatarUrl} alt={name} className="h-full w-full" role="avatar" />
-          ) : (
-            <Avatar size="xl" initials={initials} />
-          )}
-        </span>
-        <div className="profhead__id">
-          <h1 className="text-sub font-semibold leading-tight tracking-[-0.01em]">{name}</h1>
-          {handle && <p className="kv mt-1 text-dim">{handle}</p>}
-          {tagline && <p className="mt-2 max-w-[56ch] text-body text-dim">{tagline}</p>}
-          {(location || website) && (
-            <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-              {location && <span className="kv text-dim">{location}</span>}
-              {website && <WebsitePill label={website.label} href={website.href} />}
+    <section className={carPhotoUrl || hasCar ? "profintro" : "profintro profintro--nophoto"} aria-label={name}>
+      {/* A car with no photo is the grey block with the garage mark; with no
+          car there is no box at all, and the block takes the width. */}
+      {carPhotoUrl || hasCar ? (
+        <div className="profintro__photo" data-testid="profile-photo">
+          <Media src={carPhotoUrl ?? undefined} alt="" className="h-full w-full" fallback="car" sizes={MEDIA_SIZES.feature} focal={carPhotoFocal} eager develops />
+        </div>
+      ) : null}
+      <div className="profintro__side">
+        <Block className="profintro__id">
+          <div className="profintro__who">
+            <Avatar size="lg" src={avatarUrl} alt={name} name={name} />
+            <div className="min-w-0">
+              <Statement as="h1" size="m" className="profintro__name">
+                {name}
+              </Statement>
+              {(line.length > 0 || badge) && (
+                <p className="profintro__line">
+                  {line.join(" · ")}
+                  {badge ? <> {badge}</> : null}
+                </p>
+              )}
+            </div>
+          </div>
+          {tagline && <p className="profintro__tagline">{tagline}</p>}
+          {links && links.length > 0 && (
+            <p className="profintro__links">
+              {links.map((l) => (
+                <WebsitePill key={l.href} label={l.label} href={l.href} />
+              ))}
             </p>
           )}
-        </div>
-        {(stats?.length || action) && (
-          <div className="profhead__side">
-            {stats && stats.length > 0 && (
-              <dl className="profhead__stats">
-                {stats.map((stat) => (
-                  // A zero is a fact, not a headline: it steps back to dim.
-                  <div key={stat.label} className={stat.value === "0" ? "is-zero" : undefined}>
-                    <dt>{stat.label}</dt>
-                    <dd>{stat.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-            {action && <div className="max-w-full min-w-0">{action}</div>}
-          </div>
-        )}
-      </header>
-    </div>
-  );
-}
-
-/**
- * Asymmetric vehicle gallery — hero + supporting media plates, tone-separated.
- * When `onSelect` is given, tiles become buttons (used for the lightbox).
- */
-export function VehicleGallery({
-  images,
-  onSelect,
-}: {
-  images: GalleryImage[];
-  onSelect?: (index: number) => void;
-}) {
-  if (!images.length) return null;
-  const [hero, ...rest] = images;
-
-  const tile = (image: GalleryImage, index: number, className: string) => {
-    const media = <Media src={image.url} alt={image.alt ?? "Car photo"} className={`${className} w-full`} role="card" />;
-    if (!onSelect) return <div key={index}>{media}</div>;
-    return (
-      <button
-        key={index}
-        type="button"
-        onClick={() => onSelect(index)}
-        className="block w-full transition hover:opacity-85"
-      >
-        {media}
-      </button>
-    );
-  };
-
-  return (
-    <div className="grid gap-3">
-      {/* Single column below sm — the fixed 1fr/0.7fr split otherwise squeezed
-          the hero and side stack side by side on a phone. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_0.7fr]">
-        {tile(hero, 0, "h-56 rounded-r")}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {rest.slice(0, 2).map((image, i) => tile(image, i + 1, "h-[104px] rounded-ctl"))}
-        </div>
+          {action && <div className="profintro__actions">{action}</div>}
+          {hint && <p className="profintro__hint">{hint}</p>}
+        </Block>
+        {facts && <FactLine facts={facts} className="profintro__facts" />}
       </div>
-      {rest.length > 2 && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {rest.slice(2, 5).map((image, i) => tile(image, i + 3, "h-24 rounded-ctl"))}
-        </div>
-      )}
-    </div>
+    </section>
   );
 }
 
-/** Embedded video block — an ink plate with an on-ink play mark. */
-export function EmbeddedVideo({ url, title }: { url: string; title?: string | null }) {
-  return (
-    <div>
-      <a
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        className="relative grid h-52 place-items-center overflow-hidden rounded-r bg-ink transition hover:opacity-90"
-        aria-label={title ?? "Watch video"}
-      >
-        <span className="grid h-14 w-20 place-items-center rounded-ctl bg-on-ink text-ink">
-          <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6" aria-hidden>
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        </span>
-      </a>
-      <p className="mt-2 font-mono text-xs text-dim">{title ?? url.replace(/^https?:\/\//, "")}</p>
-    </div>
-  );
-}
-
-/** Ruled key/value spec table (Wheels & Tires etc.). */
-export function KeyValueTable({ rows }: { rows: { label: string; value: string }[] }) {
+/** Ruled key/value spec table (Wheels & Tires etc.); a value may carry its
+ *  own emphasis ("<b>Dispatched</b> — UPS 1Z…", a staff record's timeline). */
+export function KeyValueTable({ rows }: { rows: { label: string; value: ReactNode }[] }) {
   return (
     <table className="spec">
       <tbody>

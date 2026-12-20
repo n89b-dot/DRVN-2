@@ -24,7 +24,7 @@ export function Dialog({ open, onClose, label, children, className = "", align =
   }, [open]);
 
   return <dialog ref={modalRef} aria-label={label} tabIndex={-1}
-    className={open ? `sheetwrap is-open ${align === "center" ? "!items-center" : ""}` : "hidden"}
+    className={open ? `sheetwrap is-open ${align === "center" ? "sheetwrap--center" : ""}` : "hidden"}
     style={{ border: 0, margin: 0, maxWidth: "none", maxHeight: "none", width: "100%", height: "100%", padding: 0 }}
     onKeyDown={(event) => {
       const dialog = modalRef.current;
@@ -40,7 +40,7 @@ export function Dialog({ open, onClose, label, children, className = "", align =
     }}
     onCancel={(event) => { event.preventDefault(); onClose(); }}
     onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    {open && <motion.div className={`dialogbox ${className}`} initial={{ opacity: 0, y: 16 }}
+    {open && <motion.div className={`dialogbox ${className}`} data-testid="dialog-panel" initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0, transition: { ...springs.spatial, opacity: transitions.standard } }}>
       {children}
       {/* Inside the panel's corner. After the children it floated on the
@@ -48,4 +48,25 @@ export function Dialog({ open, onClose, label, children, className = "", align =
       <button type="button" onClick={onClose} className="dialogbox__close" aria-label={`Close ${label}`}>Close</button>
     </motion.div>}
   </dialog>;
+}
+
+/**
+ * The panel inside a Dialog: the one dialog width, the raised plate and its
+ * padding. Put the dialog's heading, body and DialogActions in it.
+ */
+export function DialogPanel({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={className ? `sheet ${className}` : "sheet"}>{children}</div>;
+}
+
+/**
+ * A dialog's title, first in its DialogPanel: the largest words in the
+ * dialog, so the question reads before the line under it explains it.
+ */
+export function DialogTitle({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <h2 className={className ? `sheet__title ${className}` : "sheet__title"}>{children}</h2>;
+}
+
+/** The buttons at the foot of a dialog: side by side, stacked full width on a phone. */
+export function DialogActions({ children }: { children: React.ReactNode }) {
+  return <div className="sheet__actions">{children}</div>;
 }

@@ -1,44 +1,68 @@
 "use client";
 
-import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
-import { unstable_rethrow } from "next/navigation";
-
-import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { unstable_rethrow, useRouter } from "next/navigation";
 
 import {
   ActionFooter,
   Alert,
   Badge,
+  Block,
   Button,
+  ChoiceGroup,
   Checkbox,
+  Deck,
+  Disclosure,
   DropZone,
+  FieldError,
+  FieldGroup,
+  FieldHint,
+  FieldRow,
   FormSection,
+  FormSectionNav,
+  HiddenField,
   Media,
-  MobileActionBar,
+  Note,
+  Panel,
+  PhotoAction,
+  PhotoActionBar,
+  photoGridClass,
+  PhotoTag,
+  PhotoTile,
+  photoTileClass,
   Radio,
-  Select,
+  SectionLabel,
+  Statement,
+  SwitchRow,
   TextArea,
   TextField,
+  TextLink,
   ValidationSummary,
 } from "@/components/ui";
+import { carFocal } from "@/lib/cars/focal";
 import { SELLER_AGENT_HINT } from "@/lib/agent/copy";
-import { expand } from "@/lib/motion";
+import { cx } from "@/lib/format";
 import { checklistFor, GRADES, type ChecklistAnswer } from "@/lib/marketplace/grading";
 import { CATEGORIES, CONDITIONS } from "@/lib/marketplace/taxonomy";
 import { shotListFor } from "@/lib/marketplace/photo-guide";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import { useUploadQueue } from "@/lib/use-upload-queue";
+import { photoSize } from "@/lib/photo-shape";
 import { SortableGrid, SortableItem } from "@/components/ui";
 import { deleteStagedIfUnconsumed } from "@/lib/media-staging";
 import { isLowConfidence } from "@/lib/mods/parse";
 
 import { checkListingEdit, createListing, updateListing, type SellState } from "./actions";
-import { editFingerprint, settleEarlierEdits, type EditCheck } from "./edit-recovery";
+import { editFingerprint, recoveredEditSaid, requestForEdit, settleEarlierEdits, type EditAsked, type EditCheck, type EditRequest } from "./edit-recovery";
+import { agentSent, NO_WORK, refreshedEdit, type EditSnapshot, type EditWork } from "./edit-snapshot";
 import { FitmentPicker, type FitmentRow } from "./fitment-picker";
+import { savedListingRedirect } from "./kept-copy";
+import { carTitle } from "@/lib/vehicles/label";
 
 /** A gallery photo, in save order — index 0 is always the cover. */
-export type GalleryImage = { url: string; alt: string | null };
+/** `width` and `height`: the photo's size in pixels, saved with it so its
+ *  card can show it square when it is (Tuner 5.1). */
+export type GalleryImage = { url: string; alt: string | null; width?: number | null; height?: number | null };
 
 export type ListingDraft = {
   id: string;
@@ -85,6 +109,9 @@ export type ListingAgentLimits = {
   acknowledged: boolean;
 };
 
+/** The most photos a listing holds (the server keeps no more). */
+const MAX_PHOTOS = 12;
+
 const AGENT_STYLE_HINT: Record<ListingAgentLimits["style"], string> = {
   firm: "Firm holds near your target and moves in small steps.",
   balanced: "Balanced gives about half the gap each round. Firm holds near your target; Flexible meets buyers sooner.",
@@ -100,6 +127,9 @@ const AGENT_STYLE_HINT: Record<ListingAgentLimits["style"], string> = {
 export type SellFormInitialValues = {
   /** Where these values came from — drives contextual copy only. */
   origin: "garage" | "import";
+  /** Picked up from the copy kept in this browser (6.3e): the fields below
+   *  past `modConfidence` are only ever filled from it. */
+  kept?: boolean;
   carId?: string;
   title?: string;
   category?: string;
@@ -121,40 +151,53 @@ export type SellFormInitialValues = {
   /** Parser confidence carried from the mod line, for the guess note below —
    *  listings have no confidence column, so this never reaches the server. */
   modConfidence?: number | null;
+  partMiles?: string;
+  partMilesUnit?: string;
+  altPartNumbers?: string;
+  grade?: string;
+  /** Condition checklist answers by question key ("yes", "no", "unknown"). */
+  checklist?: Record<string, string>;
+  shippingMode?: string;
+  weightOz?: string;
+  lengthIn?: string;
+  widthIn?: string;
+  heightIn?: string;
   /** Present when these values came from an imported listing. */
   importReview?: {
     id: string;
-    /** "Facebook Marketplace", "golfmk7.com", "your pasted post". */
+    /** "Facebook Marketplace", "golfmk7.com", "the listing you pasted". */
     sourceLabel: string;
-    /** The imported post, for the collapsed "original post" panel. */
+    /** The imported post, for the collapsed "original listing" panel. */
     originalText?: string;
     /** Specific check-this reasons, rendered beside the fields they name. */
     issues: { field: string; message: string }[];
   };
 };
 
-export function SellForm({
-  cars,
-  makes,
-  userId,
-  listing,
-  initialValues,
-  canPublish = true,
-  drvnShipping,
-  defaultOfferFloorPct,
-  agentBeta = false,
-  agentRefusal = null,
-  listingAgent,
-}: {
-  cars: { id: string; name: string; make?: string | null; model?: string | null; year?: number | null }[];
-  /** Canonical make names for the fitment picker's suggestions. */
-  makes: string[];
+type SellFormProps = {
+  cars: {
+    id: string;
+    make?: string | null;
+    model?: string | null;
+    year?: number | null;
+    catalog_make_id?: number | null;
+    catalog_model_id?: number | null;
+    cover_image_url?: string | null;
+    cover_focal_x?: number | null;
+    cover_focal_y?: number | null;
+  }[];
   userId: string;
   /** Payouts ready? When false, publishing is gated (drafts still save) and
    *  the checklist says so up front instead of the server refusing on submit. */
   canPublish?: boolean;
   /** Present when editing an existing listing. */
   listing?: ListingDraft;
+  /** A suggested price, filled in unsaved over the listing's own. Apart from
+   *  `listing`, whose price is always the saved one: a newer saved price
+   *  must never read as no change (third review, finding 2). */
+  suggestedPriceCents?: number | null;
+  /** An edit only: told whether there is work a refresh must not lose. */
+  onUnsaved?: (unsaved: boolean) => void;
   /** Seed values for a fresh listing (Garage → Sell, imported listing). */
   initialValues?: SellFormInitialValues;
   /** DRVN Shipping availability (0053): the flag/provider state plus whether
@@ -167,8 +210,102 @@ export function SellForm({
   agentBeta?: boolean;
   /** AG-7: why the agent can't be turned on right now ("Agent is off in Settings."), or null when it can. */
   agentRefusal?: string | null;
+  /** The listing's seller agent as this form found it (listing_agent_snapshot),
+   *  sent back with the save so the agent is changed only if it still is
+   *  (review finding 5). "none" on a new listing; null when it couldn't be
+   *  read, and then the form leaves the agent alone. */
+  agentStamp?: string | null;
   /** This listing's live seller-agent limits, when there are some. */
   listingAgent?: ListingAgentLimits | null;
+  /** Keeping unfinished work (6.3e), on a new listing only: `onWork` is
+   *  handed the form about a second after the member stops, and `onSaved`
+   *  is called once a save went through. */
+  keep?: {
+    onWork: (work: { formData: FormData; photos: GalleryImage[]; hadFloor: boolean }) => void;
+    onSaved: () => void;
+  };
+  /** Said at the top of the form (the copy picked up). */
+  notice?: ReactNode;
+  /** Held disabled while a kept copy is being picked up. */
+  holding?: boolean;
+  /** Photos that arrive after the form is drawn (a kept copy's, loaded on a
+   *  second try): added after the ones already there, twelve at most. */
+  morePhotos?: GalleryImage[];
+};
+
+/**
+ * The listing form. Editing, it holds one read of the listing and its agent
+ * (EditSnapshot) and decides what a refresh of the page does to it
+ * (refreshedEdit): the fields, their version and the agent's stamp are
+ * replaced together or not at all.
+ */
+export function SellForm({ onUnsaved, ...props }: SellFormProps) {
+  const { listing, agentStamp = "none", listingAgent = null } = props;
+  const read: EditSnapshot | null = listing ? { listing, agentStamp, listingAgent } : null;
+  const [shown, setShown] = useState(read);
+  const [work, setWork] = useState<EditWork>(NO_WORK);
+  // Each copy of the form drawn: a new one starts from the snapshot shown.
+  const [drawn, setDrawn] = useState<{ copy: number; said?: SellState }>({ copy: 0 });
+  const unsaved = work.edited || work.busy || work.unsettled;
+  useEffect(() => onUnsaved?.(unsaved), [unsaved, onUnsaved]);
+  if (!read || !shown) return <SellFormFields {...props} />;
+
+  const replace = (said?: SellState) => {
+    setShown(read);
+    setWork(NO_WORK);
+    setDrawn({ copy: drawn.copy + 1, said });
+  };
+  const next = refreshedEdit(shown, read, work);
+  if (next === "adopt") {
+    setShown({ ...read, agentStamp: read.agentStamp ?? work.saved?.agentStamp ?? shown.agentStamp });
+  } else if (next === "replace") {
+    // Redrawn because of its own save (its agent step found other settings):
+    // what that save said is still said.
+    const { saved } = work;
+    replace(saved && saved.version === read.listing.updated_at ? saved.said : undefined);
+  }
+
+  return (
+    <SellFormFields
+      key={drawn.copy}
+      {...props}
+      {...shown}
+      said={drawn.said}
+      onWork={(change) =>
+        setWork((was) => ((Object.keys(change) as (keyof EditWork)[]).every((key) => was[key] === change[key]) ? was : { ...was, ...change }))
+      }
+      onReload={next === "moved" ? () => replace() : undefined}
+    />
+  );
+}
+
+function SellFormFields({
+  cars,
+  userId,
+  listing,
+  suggestedPriceCents,
+  initialValues,
+  canPublish = true,
+  drvnShipping,
+  defaultOfferFloorPct,
+  agentBeta = false,
+  agentRefusal = null,
+  agentStamp = "none",
+  listingAgent,
+  keep,
+  notice,
+  holding = false,
+  morePhotos,
+  said,
+  onWork,
+  onReload,
+}: Omit<SellFormProps, "onUnsaved"> & {
+  /** What the form this one replaced last said. */
+  said?: SellState;
+  /** An edit's work, as it happens (EditWork). */
+  onWork?: (change: Partial<EditWork>) => void;
+  /** The listing changed under unsaved work: nothing is saved until this is pressed. */
+  onReload?: () => void;
 }) {
   const prefill = initialValues;
   const importReview = initialValues?.importReview;
@@ -176,8 +313,14 @@ export function SellForm({
   const issueFor = (field: string): string | undefined =>
     importReview?.issues.find((issue) => issue.field === field)?.message;
   const isEdit = Boolean(listing);
-  const [state, setState] = useState<SellState>({});
+  /** A draft being edited: Save draft keeps it one, Publish saves what is
+   *  typed and then puts it on the market. */
+  const editingDraft = isEdit && listing?.status === "draft";
+  const router = useRouter();
+  const [state, setState] = useState<SellState>(said ? { ok: said.ok, error: said.error } : {});
   const [pending, setPending] = useState(false);
+  // Which button is saving: Save draft says so itself; Publish stays as it is.
+  const [draftPending, setDraftPending] = useState(false);
   const submitting = useRef(false);
   // The save runs inside this transition so a redirect the action throws
   // (createListing redirects on every success) is rethrown into Next's
@@ -199,10 +342,19 @@ export function SellForm({
   // The title stays uncontrolled; this copy only sharpens the shot list.
   const [titleText, setTitleText] = useState(listing?.title ?? prefill?.title ?? "");
   const [images, setImages] = useState<GalleryImage[]>(listing?.images ?? prefill?.images ?? []);
+  // Photos handed in after the first draw join the gallery once each.
+  const [morePhotosSeen, setMorePhotosSeen] = useState(morePhotos);
+  if (morePhotos !== morePhotosSeen) {
+    setMorePhotosSeen(morePhotos);
+    const more = morePhotos ?? [];
+    if (more.length) setImages((current) => [...current, ...more.filter((photo) => !current.some((had) => had.url === photo.url))].slice(0, MAX_PHOTOS));
+  }
   const [shippingMode, setShippingMode] = useState<"flat" | "drvn" | "pickup_only">(
-    listing?.shipping_mode ?? "flat"
+    listing?.shipping_mode ??
+      (prefill?.shippingMode === "drvn" || prefill?.shippingMode === "pickup_only" ? prefill.shippingMode : "flat")
   );
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  /** Said when a drop or a choice brought more photos than there is room for. */
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
   /** The photo whose alt-text field is open (one at a time). */
   const [editingAlt, setEditingAlt] = useState<string | null>(null);
   // Kept for the lifetime of this form so a retry after a lost Server Action
@@ -213,12 +365,20 @@ export function SellForm({
   // committed save instead of tripping the version check; a changed draft is
   // a new edit and gets a new id. `unconfirmed`: it was sent and its outcome
   // is still unknown.
-  const editRequest = useRef<{ id: string; fingerprint: string; unconfirmed: boolean } | null>(null);
+  const editRequest = useRef<EditRequest | null>(null);
   // Requests that were still unconfirmed when a changed draft replaced them.
   // One of them may have committed and moved the listing's version on, so
   // they are asked about before the next save is called a conflict — the
   // seller's own save is never reported to them as somebody else's.
   const earlierEdits = useRef<string[]>([]);
+  // Counts what the member changes. A save that turns out to have gone
+  // through covers only what was in the form when it was sent: anything
+  // changed since is still unsaved (third review, finding 1).
+  const edits = useRef(0);
+  function edited() {
+    edits.current += 1;
+    onWork?.({ edited: true });
+  }
 
   const subcategories = CATEGORIES.find((c) => c.slug === category)?.subcategories ?? [];
   const money = (cents: number | null | undefined) =>
@@ -227,13 +387,13 @@ export function SellForm({
   // Completeness + validation-summary state. Price/shipping are lifted from
   // uncontrolled defaultValue inputs so the checklist and readiness note can
   // read them live, without re-plumbing the rest of the form.
-  const [grade, setGrade] = useState(listing?.grade ?? "");
+  const [grade, setGrade] = useState(listing?.grade ?? prefill?.grade ?? "");
   // The seller attested this disclosure when the listing was saved with its
   // grade, so an edit that leaves grade and checklist alone doesn't ask
   // again — changing a price used to fail on a checkbox two sections away.
   // Touching the grade or any checklist answer clears it (below).
   const [attestAccurate, setAttestAccurate] = useState(Boolean(listing?.grade));
-  const [price, setPrice] = useState(listing ? money(listing.price_cents) : prefill?.price ?? "");
+  const [price, setPrice] = useState(listing ? money(suggestedPriceCents ?? listing.price_cents) : prefill?.price ?? "");
   // P-9: a seller default, applied to the FORM only. The listing keeps its
   // own offer_floor_cents, so changing the setting later never alters what
   // a live listing already accepts — that would be a silent repricing.
@@ -247,7 +407,26 @@ export function SellForm({
   // Controlled, because the field moves between the price row and the agent
   // block when the agent is toggled; a remount would drop what was typed.
   const [floor, setFloor] = useState(() => money(listing?.offer_floor_cents) || suggestedFloorAt(price));
+  // The default floor follows the asking price until the seller types in the
+  // minimum, or clears it (round 9, finding 17): a new listing starts with
+  // no price, so a floor worked out once was always empty.
+  const floorChosen = useRef(Boolean(listing?.offer_floor_cents));
+  const chooseFloor = (value: string) => {
+    floorChosen.current = true;
+    setFloor(value);
+  };
+  const changePrice = (value: string) => {
+    setPrice(value);
+    if (!floorChosen.current) setFloor(suggestedFloorAt(value));
+  };
   const [showFloor, setShowFloor] = useState(listing?.show_offer_floor ?? false);
+  // What the agent aims for, the asking price until the seller says otherwise.
+  const [agentTarget, setAgentTarget] = useState(() => money(listingAgent?.targetCents) || (listingAgent ? price : ""));
+  const [agentAck, setAgentAck] = useState(listingAgent?.acknowledged ?? false);
+  const turnAgent = (on: boolean) => {
+    setAgentOn(on);
+    if (on && !agentTarget) setAgentTarget(price);
+  };
   const [agentStyle, setAgentStyle] = useState<ListingAgentLimits["style"]>(listingAgent?.style ?? "balanced");
   const [shipping, setShipping] = useState(
     listing ? money(listing.shipping_cents ?? 0) : prefill?.shipping ?? money(0)
@@ -255,6 +434,9 @@ export function SellForm({
   const [fitmentCount, setFitmentCount] = useState(
     listing?.fitments?.length ?? prefill?.fitment?.length ?? 0
   );
+  // The fitment notes stay uncontrolled; this copy only tells the band
+  // whether Fitment is filled in.
+  const [notesText, setNotesText] = useState(listing?.compatibility_notes ?? prefill?.compatibilityNotes ?? "");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const usedNeedsGrade = condition !== "new";
@@ -262,13 +444,57 @@ export function SellForm({
   // at least one. Drafts are exempt; so is editing a listing that isn't live.
   const publishesNow = !isEdit || listing?.status === "active";
 
+  // Keeping unfinished work (6.3e), on a new listing only. The form is read
+  // about a second after the member stops: after a change or a click inside
+  // it, or a photo arriving or leaving. Everything is read from the form
+  // itself, so nothing from an earlier render goes stale. Never while a save
+  // is on its way, and the lowest offer's amount is never handed over.
+  const formEl = useRef<HTMLFormElement | null>(null);
+  const workTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function cancelWork() {
+    if (workTimer.current) clearTimeout(workTimer.current);
+    workTimer.current = null;
+  }
+  function noteWork(form?: HTMLFormElement) {
+    if (isEdit || !keep) return;
+    if (form) formEl.current = form;
+    if (!formEl.current) return;
+    cancelWork();
+    workTimer.current = setTimeout(() => {
+      workTimer.current = null;
+      const el = formEl.current;
+      if (!el || submitting.current) return;
+      const formData = new FormData(el);
+      let photos: GalleryImage[] = [];
+      try {
+        const parsed: unknown = JSON.parse(String(formData.get("image_urls") ?? "[]"));
+        if (Array.isArray(parsed)) photos = parsed as GalleryImage[];
+      } catch {
+        photos = [];
+      }
+      const floorTyped = String(formData.get("offer_floor") ?? "").trim();
+      const hadFloor = floorTyped !== "" && floorTyped !== suggestedFloorAt(String(formData.get("price") ?? ""));
+      keep.onWork({ formData, photos, hadFloor });
+    }, 1000);
+  }
+  const latestNoteWork = useRef(noteWork);
+  useEffect(() => {
+    latestNoteWork.current = noteWork;
+  });
+  // Photos and fitment rows change without an event on the form.
+  useEffect(() => {
+    latestNoteWork.current();
+  }, [images, fitmentCount]);
+  useEffect(() => cancelWork, []);
+
   /** Mirrors the server's hard checks that a submitter can see before the
    *  round-trip — anything the server alone can validate (ownership, rate
    *  limits) stays server-side and still surfaces via state.error. */
   function validate(formData: FormData): Record<string, string> {
     const errors: Record<string, string> = {};
     const asDraft = formData.get("save_draft") !== null;
-    if (publishesNow && !asDraft && images.length === 0) {
+    const publishing = formData.get("publish") !== null;
+    if ((publishesNow || publishing) && !asDraft && images.length === 0) {
       errors.photos = "Add at least one photo — a listing goes public with its picture.";
     }
     const title = String(formData.get("title") ?? "").trim();
@@ -327,28 +553,62 @@ export function SellForm({
     height_in: "sell-height",
   };
 
+  /** A photo the member added, moved, described or removed. Measuring one
+   *  (below) changes nothing they did, so it doesn't come through here. */
+  function changeImages(change: (current: GalleryImage[]) => GalleryImage[]) {
+    edited();
+    setImages(change);
+  }
+
   // Upload queue (§S1): instant local previews, per-image status, retry —
   // three at a time, form editing uninterrupted. §S4 normalization included.
   const queue = useUploadQueue({
     bucket: "listing-images",
     pathPrefix: userId,
     maxBytes: 10 * 1024 * 1024,
-    onUploaded: ({ url }) => {
-      setImages((u) => (u.some((img) => img.url === url) ? u : [...u, { url, alt: null }]));
+    onUploaded: ({ url, width, height }) => {
+      changeImages((u) => (u.some((img) => img.url === url) ? u : [...u, { url, alt: null, ...photoSize(width, height) }]));
     },
   });
+
+  // Every photo is saved with its size (Tuner 5.1). An upload brings its own;
+  // one that came without (an imported listing's, a photo from the agent's
+  // chat, a photo saved before sizes were kept) is measured here, once, from
+  // the stored photo itself.
+  const measured = useRef(new Set<string>());
+  useEffect(() => {
+    for (const img of images) {
+      if (img.width != null || measured.current.has(img.url)) continue;
+      measured.current.add(img.url);
+      const probe = new Image();
+      probe.onload = () => {
+        const size = photoSize(probe.naturalWidth, probe.naturalHeight);
+        if (!size) return;
+        setImages((current) => current.map((c) => (c.url === img.url && c.width == null ? { ...c, ...size } : c)));
+      };
+      probe.src = img.url;
+    }
+  }, [images]);
   const uploading = queue.uploading;
   const pendingUploads = queue.items.filter((item) => item.status !== "done");
 
+  /** A listing holds 12 photos. More than there is room for: the first
+   *  that fit are taken, and the seller is told, rather than every one
+   *  uploading and the server quietly keeping 12. */
   function handleFiles(files: FileList | null) {
     if (!files?.length) return;
-    setUploadError(null);
-    queue.addFiles(files);
+    const room = Math.max(0, MAX_PHOTOS - images.length - pendingUploads.length);
+    const taken = Array.from(files).slice(0, room);
+    setPhotoNote(taken.length < files.length ? "A listing takes up to 12 photos." : null);
+    if (taken.length) {
+      edited();
+      queue.addFiles(taken);
+    }
   }
 
   /** Reorder is a swap with a neighbour; moving index 0 changes the cover. */
   function moveImage(index: number, direction: -1 | 1) {
-    setImages((current) => {
+    changeImages((current) => {
       const target = index + direction;
       if (target < 0 || target >= current.length) return current;
       const next = [...current];
@@ -359,7 +619,7 @@ export function SellForm({
 
   /** Promotes a photo straight to index 0 — the cover slot. */
   function makeCover(index: number) {
-    setImages((current) => {
+    changeImages((current) => {
       if (index <= 0 || index >= current.length) return current;
       const next = [...current];
       const [chosen] = next.splice(index, 1);
@@ -374,36 +634,68 @@ export function SellForm({
     // and unreferenced, so an already-published URL is never touched.
     const removed = images[index];
     if (removed) void deleteStagedIfUnconsumed(removed.url).catch(() => {});
-    setImages((current) => current.filter((_, i) => i !== index));
+    changeImages((current) => current.filter((_, i) => i !== index));
   }
 
   function updateAlt(index: number, alt: string) {
-    setImages((current) => current.map((img, i) => (i === index ? { ...img, alt } : img)));
+    changeImages((current) => current.map((img, i) => (i === index ? { ...img, alt } : img)));
   }
 
   const errorEntries = Object.entries(fieldErrors);
 
-  // The four things a strong listing has, shown at the top and — on a phone,
-  // where the top scrolls away — in the pinned commit bar.
-  const readiness = [
-    { label: "Photos", done: images.length > 0 },
-    { label: "Condition", done: !usedNeedsGrade || Boolean(grade) },
-    { label: "Fitment", done: fitmentCount > 0 },
-    // "0.00" is the blank default, not a decision — only a real price (or a
-    // non-flat mode) counts, matching the "$0 shipping" check below.
-    { label: "Shipping", done: shippingMode !== "flat" || Number(shipping) > 0 },
+  // "0.00" is the blank default, not a decision — only a real price (or a
+  // non-flat mode) counts as shipping decided, matching the "$0 shipping"
+  // line in Before you publish.
+  const shippingDecided = shippingMode !== "flat" || Number(shipping) > 0;
+  const priceSet = price.trim() !== "" && Number.isFinite(Number(price)) && Number(price) > 0;
+  // The band over the form: a section's name turns black once it is in.
+  const sections = [
+    { id: "sell-sec-photos", label: "Photos", done: images.length > 0 },
+    {
+      id: "sell-sec-part",
+      label: "The part",
+      done: Boolean(titleText.trim()) && Boolean(category) && (!usedNeedsGrade || Boolean(grade)),
+    },
+    { id: "sell-sec-source", label: "Where it came from", done: Boolean(sourceCarId) },
+    { id: "sell-sec-fitment", label: "Fitment", done: fitmentCount > 0 || Boolean(notesText.trim()) },
+    { id: "sell-sec-price", label: "Price, shipping & location", done: priceSet && shippingDecided },
   ];
-  const readyCount = readiness.filter((r) => r.done).length;
+  const sourceCar = cars.find((car) => car.id === sourceCarId);
+
+  // Before you publish (a new listing only). Blockers first: money needs
+  // somewhere to go, and a public listing needs its picture. Then advice.
+  const showChecklist = !isEdit;
+  const checklist: { key: string; need: boolean; done: boolean; text: string; fix?: { href: string; label: string } }[] = [
+    ...(canPublish
+      ? []
+      : [{ key: "payouts", need: true, done: false, text: "Payouts aren't set up — required to publish.", fix: { href: "/payouts", label: "Set up payouts →" } }]),
+    images.length
+      ? { key: "photos", need: true, done: true, text: `${images.length} ${images.length === 1 ? "photo" : "photos"} added.` }
+      : { key: "photos", need: true, done: false, text: "No photos yet — add at least one to publish.", fix: { href: "#sell-photos", label: "Add photos →" } },
+    ...(usedNeedsGrade
+      ? [grade
+          ? { key: "grade", need: false, done: true, text: "Graded, with its condition said." }
+          : { key: "grade", need: false, done: false, text: "No grade set for a used part — buyers weight this heavily." }]
+      : []),
+    shippingDecided
+      ? { key: "shipping", need: false, done: true, text: "Shipping decided." }
+      : { key: "shipping", need: false, done: false, text: "Shipping is $0 — confirm that's intentional, not just unset." },
+    ...(cars.length
+      ? [sourceCar
+          ? { key: "source", need: false, done: true, text: `From your ${carTitle(sourceCar)}.` }
+          : { key: "source", need: false, done: false, text: "No source car linked." }]
+      : []),
+  ];
 
   const publishBlocked = !isEdit && !canPublish;
-  const commitLabel = pending
-    ? isEdit
+  const commitLabel = pending && !draftPending
+    ? isEdit && !editingDraft
       ? "Saving…"
       : "Publishing…"
-    : isEdit
+    : isEdit && !editingDraft
       ? "Save changes"
       : "Publish";
-  /** The primary submit — the in-flow row and the phone's pinned bar share it. */
+  /** The one submit, in the floating bar at every width. */
   const commitButton = (
     // Gated publish stays focusable (a `disabled` button vanishes from the
     // tab order, so its checklist reference would never be announced) —
@@ -411,6 +703,8 @@ export function SellForm({
     <Button
       type="submit"
       variant="live"
+      name={editingDraft ? "publish" : undefined}
+      value={editingDraft ? "1" : undefined}
       disabled={pending || uploading}
       aria-disabled={publishBlocked ? true : undefined}
       aria-describedby={publishBlocked ? "publish-blocked-note publish-checklist" : undefined}
@@ -427,16 +721,18 @@ export function SellForm({
   async function checkEdit(requestId: string): Promise<EditCheck> {
     if (!listing) return { outcome: "unavailable" };
     try {
-      return await checkListingEdit(listing.id, requestId);
+      return await checkListingEdit(listing.id, requestId, agentBeta);
     } catch (error) {
       unstable_rethrow(error);
       return { outcome: "unavailable" };
     }
   }
 
-  /** An edit whose answer was lost: ask, read-only, whether it committed.
-   *  The draft stays in the form whatever the answer. */
-  async function reconcileEdit() {
+  /** An edit whose answer was lost: ask, read-only, whether it committed,
+   *  and then what is in place: live or not, the agent's limits or not
+   *  (round 9, finding 11). The draft stays in the form whatever the answer.
+   *  `sentAt` is the count of edits the save was sent with. */
+  async function reconcileEdit(asked: EditAsked, sent: ReturnType<typeof agentSent>, sentAt: number) {
     const request = editRequest.current;
     if (!listing || !request) return;
     request.unconfirmed = true;
@@ -446,10 +742,15 @@ export function SellForm({
       // those can commit now.
       editRequest.current = null;
       earlierEdits.current = [];
-      setState({ ok: "Listing updated.", version: check.version, outcome: "saved" });
+      const said = recoveredEditSaid(asked, check);
+      setState({ ...said, version: check.version, outcome: "saved" });
+      onWork?.({ edited: edits.current !== sentAt, saved: { version: check.version, agent: sent, said } });
+      // Live: the page is read again and shows it on the market.
+      if (asked.publishing && check.live) router.refresh();
     } else {
       setState((previous) => ({
         version: previous.version,
+        agentStamp: previous.agentStamp,
         outcome: "unknown",
         error:
           check.outcome === "not_found"
@@ -499,11 +800,18 @@ export function SellForm({
   }
 
   return (
-    <form
+    <Deck
+      as="form"
       noValidate
+      onChange={(event) => {
+        edited();
+        noteWork(event.currentTarget);
+      }}
+      onClick={(event) => noteWork(event.currentTarget)}
       onSubmit={(event) => {
         event.preventDefault();
-        if (submitting.current) return;
+        // Reload is the only way on while the listing has changed under this work.
+        if (submitting.current || onReload) return;
         const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
         const errors = validate(formData);
         if (Object.keys(errors).length) {
@@ -521,58 +829,95 @@ export function SellForm({
           return;
         }
         setFieldErrors({});
+        // Publishing a draft is the save and then, in the same request, the
+        // listing made live at the version that save wrote (round 9, finding
+        // 10). The edit's identity is Save draft's, so the button's own field
+        // goes before it is worked out and "publish" is set after.
+        const publishing = editingDraft && formData.get("publish") !== null;
+        formData.delete("publish");
+        const asked: EditAsked = {
+          publishing,
+          agent: formData.get("agent_present") !== "1" ? null : formData.get("agent_on") === "on" ? "on" : "off",
+        };
         if (!isEdit) {
           creationRequestId.current ??= crypto.randomUUID();
           formData.set("request_id", creationRequestId.current);
         } else {
-          const fingerprint = editFingerprint(formData);
-          if (editRequest.current?.fingerprint !== fingerprint) {
-            if (editRequest.current?.unconfirmed) earlierEdits.current.push(editRequest.current.id);
-            editRequest.current = { id: crypto.randomUUID(), fingerprint, unconfirmed: false };
-          }
-          formData.set("request_id", editRequest.current.id);
+          const { request, earlier } = requestForEdit(editRequest.current, formData, () => crypto.randomUUID());
+          if (earlier) earlierEdits.current.push(earlier);
+          editRequest.current = request;
+          formData.set("request_id", request.id);
         }
+        if (publishing) formData.set("publish", "1");
+        const sent = agentSent(formData);
+        const sentAt = edits.current;
         submitting.current = true;
         setPending(true);
-        // Keep the last saved version: the next save expects it.
-        setState((previous) => ({ version: previous.version }));
+        onWork?.({ busy: true, edited: false });
+        setDraftPending(formData.get("save_draft") !== null || (editingDraft && !publishing));
+        // Keep the last saved version and the agent it left: the next save expects them.
+        setState((previous) => ({ version: previous.version, agentStamp: previous.agentStamp }));
         startSubmit(async () => {
           try {
             const next = await (isEdit ? saveEdit(formData) : createListing({}, formData));
             if (isEdit && next.outcome === "saved") {
               editRequest.current = null;
               earlierEdits.current = [];
+              if (next.version) {
+                onWork?.({ saved: { version: next.version, agentStamp: next.agentStamp, agent: sent, said: { ok: next.ok, error: next.error } } });
+              }
+            } else {
+              // Nothing is saved yet, so it is still the member's work to keep.
+              onWork?.({ edited: true });
             }
             // Refused as stale: this request didn't commit and never can.
             if (isEdit && next.outcome === "conflict") editRequest.current = null;
-            setState((previous) => ({ ...next, version: next.version ?? previous.version }));
-            if (isEdit && next.outcome === "unknown") await reconcileEdit();
+            if (publishing && next.outcome === "saved") {
+              setState((previous) => ({ ...next, version: next.version ?? previous.version, agentStamp: next.agentStamp ?? previous.agentStamp }));
+              // Live: the page is read again and shows it on the market.
+              if (!next.error) router.refresh();
+              return;
+            }
+            setState((previous) => ({
+              ...next,
+              version: next.version ?? previous.version,
+              agentStamp: next.agentStamp ?? previous.agentStamp,
+              // Said with the save's own reason, so no one wonders whether it went live.
+              error: publishing && next.error && next.outcome !== "unknown" ? `${next.error} Nothing was published.` : next.error,
+            }));
+            if (isEdit && next.outcome === "unknown") await reconcileEdit(asked, sent, sentAt);
           } catch (error) {
+            if (!isEdit && keep && savedListingRedirect(error)) {
+              cancelWork();
+              keep.onSaved();
+            }
             unstable_rethrow(error);
             if (isEdit) {
-              setState((previous) => ({ version: previous.version, ...UNCONFIRMED_EDIT }));
-              await reconcileEdit();
+              onWork?.({ edited: true });
+              setState((previous) => ({ version: previous.version, agentStamp: previous.agentStamp, ...UNCONFIRMED_EDIT }));
+              await reconcileEdit(asked, sent, sentAt);
             } else {
               setState({ error: "Couldn’t confirm the save. Your draft is still here; try again." });
             }
           } finally {
             submitting.current = false;
             setPending(false);
+            onWork?.({ busy: false, unsettled: Boolean(editRequest.current?.unconfirmed) || earlierEdits.current.length > 0 });
           }
         });
       }}
-      className="deck !pb-0"
+      className="!pb-0"
     >
-      <fieldset disabled={!ready} className="contents">
-        <input type="hidden" name="image_urls" value={JSON.stringify(images)} />
-        {listing && <input type="hidden" name="id" value={listing.id} />}
+      <fieldset disabled={!ready || holding} className="contents">
+        <HiddenField name="image_urls" value={JSON.stringify(images)} />
+        {listing && <HiddenField name="id" value={listing.id} />}
         {listing?.updated_at && (
-          <input type="hidden" name="expected_updated_at" value={latestVersion(listing.updated_at, state.version)} />
+          <HiddenField name="expected_updated_at" value={latestVersion(listing.updated_at, state.version)} />
         )}
         {prefill?.modItemId && (
-          <input type="hidden" name="mod_item_id" value={prefill.modItemId} />
+          <HiddenField name="mod_item_id" value={prefill.modItemId} />
         )}
-        {importReview && <input type="hidden" name="import_id" value={importReview.id} />}
+        {importReview && <HiddenField name="import_id" value={importReview.id} />}
 
         {/* R-audit-sell: the one blocker no field can fix is said first, with
             its fix, before the seller fills anything in — not discovered in
@@ -581,35 +926,34 @@ export function SellForm({
           <Alert tone="live" ico="!" title="Set up payouts to publish">
             A sale needs somewhere to send your money, so publishing waits until payouts are on.
             You can fill this in and save it as a draft now.{" "}
-            <Link href="/payouts" className="jumplink">
+            <TextLink href="/payouts">
               Set up payouts →
-            </Link>
+            </TextLink>
           </Alert>
         )}
 
+        {notice}
+
         {importReview && (
-          <div role="status" className="tile !mb-0">
-            <p className="microlabel microlabel--ink">
+          <Block role="status" className="!mb-0">
+            <SectionLabel as="p" variant="heading">
               Imported from {importReview.sourceLabel} — check the details before publishing.
-            </p>
+            </SectionLabel>
             {importReview.issues.length > 0 && (
-              <ul className="mt-1 list-disc pl-5 text-micro text-dim">
+              <ul className="mt-1 list-disc pl-5 text-label text-ink-3">
                 {importReview.issues.map((issue) => (
                   <li key={`${issue.field}-${issue.message}`}>{issue.message}</li>
                 ))}
               </ul>
             )}
             {importReview.originalText && (
-              <details className="mt-2">
-                <summary className="jumplink cursor-pointer text-micro">
-                  Original post — nothing was lost
-                </summary>
-                <p className="mt-1 whitespace-pre-wrap text-micro text-dim">
+              <Disclosure className="mt-2" summary="Your original listing — nothing was lost">
+                <p className="mt-1 whitespace-pre-wrap text-label text-ink-3">
                   {importReview.originalText}
                 </p>
-              </details>
+              </Disclosure>
             )}
-          </div>
+          </Block>
         )}
 
         <ValidationSummary
@@ -620,23 +964,24 @@ export function SellForm({
           }))}
         />
 
-        {/* Completeness checklist — a lightweight, live-updating nudge toward a
-            strong listing. The hard requirements are enforced in validate()
-            and on the server. */}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-micro uppercase tracking-[0.08em] text-dim">
-          {readiness.map((r, index) => (
-            <span key={r.label} className="contents">
-              {index > 0 && <span aria-hidden="true">·</span>}
-              <span>
-                {r.label} {r.done ? "✓" : "—"}
-              </span>
-            </span>
-          ))}
-        </div>
+        {/* The sections as a band: a name turns black when its part of the
+            listing is in, and the needle stands under the one on screen. */}
+        <FormSectionNav sections={sections} />
 
+        {/* A new listing has Before you publish beside the form from 901px,
+            and under it on a phone; an edit is the form alone. */}
+        <div
+          className={
+            showChecklist
+              ? "grid min-w-0 items-start gap-2 min-[901px]:grid-cols-[minmax(0,1fr)_clamp(300px,31%,380px)] min-[901px]:gap-3"
+              : "min-w-0"
+          }
+        >
+        <div className="grid min-w-0 gap-2 min-[901px]:gap-3">
         {/* Photos lead (M-5/W-2): the photo is what a buyer sees first on every
             card, and a public listing needs one. */}
         <FormSection
+          id="sell-sec-photos"
           step={1}
           title="Photos"
           hint={
@@ -644,22 +989,22 @@ export function SellForm({
             "Up to 12. The first is the cover — drag to reorder (or use the arrows), ★ makes a photo the cover."
           }
         >
-          <div id="sell-photos" tabIndex={-1} className="flex flex-col gap-3 outline-none">
+          <div id="sell-photos" tabIndex={-1} className="flex flex-col gap-3">
             {(images.length > 0 || pendingUploads.length > 0) && (
               <SortableGrid
                 ids={images.map((img) => img.url)}
                 onReorder={(urls) => {
                   const byUrl = new Map(images.map((img) => [img.url, img]));
-                  setImages(urls.flatMap((url) => (byUrl.has(url) ? [byUrl.get(url)!] : [])));
+                  changeImages(() => urls.flatMap((url) => (byUrl.has(url) ? [byUrl.get(url)!] : [])));
                 }}
-                className="thumbs thumbs--edit thumbs--cover !mt-0 m-0 list-none p-0"
+                className={photoGridClass({ editing: true, coverFirst: true }, "!mt-0 m-0 list-none p-0")}
               >
                 {images.map((img, index) => (
                   <SortableItem
                     key={img.url}
                     id={img.url}
                     label={`Photo ${index + 1}`}
-                    className="thumb group"
+                    className={photoTileClass(true)}
                   >
                     <Media
                       src={img.url}
@@ -668,76 +1013,43 @@ export function SellForm({
                       role="thumb"
                     />
                     {index === 0 && (
-                      <span className="thumb__tag" aria-hidden="true">
-                        Cover
-                      </span>
+                      <PhotoTag aria-hidden="true">Cover</PhotoTag>
                     )}
                     {/* The garage gallery's control bars: reorder + cover on
                         top, describe + remove below. Visible on hover/focus,
                         always on touch. */}
-                    <div className="thumb__ctl absolute inset-x-0 top-1 z-10 flex items-start justify-between px-1 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
-                      <div className="thumb__ctl flex">
-                        <button
-                          type="button"
-                          onClick={() => moveImage(index, -1)}
-                          disabled={index === 0}
-                          aria-label={`Move photo ${index + 1} earlier`}
-                          className="thumb__x !relative !top-0 !right-0 disabled:opacity-30"
-                        >
+                    <PhotoActionBar>
+                      <PhotoActionBar row="group">
+                        <PhotoAction inBar onClick={() => moveImage(index, -1)} disabled={index === 0} aria-label={`Move photo ${index + 1} earlier`}>
                           ←
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moveImage(index, 1)}
-                          disabled={index === images.length - 1}
-                          aria-label={`Move photo ${index + 1} later`}
-                          className="thumb__x !relative !top-0 !right-0 disabled:opacity-30"
-                        >
+                        </PhotoAction>
+                        <PhotoAction inBar onClick={() => moveImage(index, 1)} disabled={index === images.length - 1} aria-label={`Move photo ${index + 1} later`}>
                           →
-                        </button>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => makeCover(index)}
-                        disabled={index === 0}
-                        aria-label={index === 0 ? `Photo ${index + 1} is the cover` : `Set photo ${index + 1} as cover`}
-                        className="thumb__x !relative !top-0 !right-0 disabled:opacity-30"
-                      >
+                        </PhotoAction>
+                      </PhotoActionBar>
+                      <PhotoAction inBar onClick={() => makeCover(index)} disabled={index === 0} aria-label={index === 0 ? `Photo ${index + 1} is the cover` : `Set photo ${index + 1} as cover`}>
                         ★
-                      </button>
-                    </div>
-                    <div className="thumb__ctl thumb__ctl--second absolute right-1 z-10 flex opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
-                      <button
-                        type="button"
-                        onClick={() => setEditingAlt(editingAlt === img.url ? null : img.url)}
-                        aria-label={`Describe photo ${index + 1}`}
-                        aria-expanded={editingAlt === img.url}
-                        className="thumb__x !relative !top-0 !right-0"
-                      >
+                      </PhotoAction>
+                    </PhotoActionBar>
+                    <PhotoActionBar row="second">
+                      <PhotoAction inBar onClick={() => setEditingAlt(editingAlt === img.url ? null : img.url)} aria-label={`Describe photo ${index + 1}`} aria-expanded={editingAlt === img.url}>
                         ✎
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
+                      </PhotoAction>
+                      <PhotoAction inBar onClick={() => {
                           if (editingAlt === img.url) setEditingAlt(null);
                           removeImage(index);
-                        }}
-                        aria-label={`Remove photo ${index + 1}`}
-                        className="thumb__x !relative !top-0 !right-0"
-                      >
+                        }} aria-label={`Remove photo ${index + 1}`}>
                         ✕
-                      </button>
-                    </div>
+                      </PhotoAction>
+                    </PhotoActionBar>
                   </SortableItem>
                 ))}
                 {pendingUploads.map((item) => (
-                  <div key={item.id} className="thumb">
+                  <PhotoTile key={item.id}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={item.previewUrl} alt="" className="h-full w-full object-cover opacity-75" />
-                    <span className="thumb__tag">
-                      {item.status === "failed" ? "Failed" : "Uploading…"}
-                    </span>
-                  </div>
+                    <PhotoTag>{item.status === "failed" ? "Failed" : "Uploading…"}</PhotoTag>
+                  </PhotoTile>
                 ))}
               </SortableGrid>
             )}
@@ -747,17 +1059,17 @@ export function SellForm({
             {pendingUploads
               .filter((item) => item.status === "failed")
               .map((item) => (
-                <p key={item.id} className="field__err flex-wrap">
+                <FieldError key={item.id} className="flex-wrap">
                   <span>{item.error}</span>
                   {item.retryable && (
-                    <button type="button" className="jumplink" onClick={() => queue.retry(item.id)}>
+                    <TextLink onClick={() => queue.retry(item.id)}>
                       Retry
-                    </button>
+                    </TextLink>
                   )}
-                  <button type="button" className="jumplink" onClick={() => queue.remove(item.id)}>
+                  <TextLink onClick={() => queue.remove(item.id)}>
                     Remove
-                  </button>
-                </p>
+                  </TextLink>
+                </FieldError>
               ))}
 
             {editingAlt !== null &&
@@ -779,35 +1091,36 @@ export function SellForm({
                 );
               })()}
 
-            {images.length + pendingUploads.length < 12 && (
+            {images.length + pendingUploads.length < MAX_PHOTOS && (
               <DropZone
                 onFiles={handleFiles}
                 busy={uploading}
                 title={images.length ? "Add more photos" : "Add photos"}
                 body={
                   images.length
-                    ? "Drop them here or choose files. Drag the tiles above to reorder."
-                    : "Drop them here or choose files. Show the actual part, from a few angles."
+                    ? `${images.length} of ${MAX_PHOTOS} added. Show the actual part, from a few angles.`
+                    : "Show the actual part, from a few angles."
                 }
               />
             )}
             {/* Suggested shots: a prompt, never a requirement — one photo
                 still publishes. Generic until the part type is known. */}
-            <p className="field__hint !mt-0" aria-live="polite">
-              <span className="microlabel">
+            <FieldHint className="!mt-0" aria-live="polite">
+              <SectionLabel>
                 {subcategory ? "Shots buyers look for" : "Good first shots"}
-              </span>{" "}
+              </SectionLabel>{" "}
               {shotListFor(subcategory || null, titleText).join(" · ")}
-            </p>
-            {(fieldErrors.photos || uploadError) && (
-              <p role="alert" aria-live="polite" className="field__err">
-                {fieldErrors.photos ?? uploadError}
-              </p>
+            </FieldHint>
+            {photoNote && <FieldHint className="!mt-0" aria-live="polite">{photoNote}</FieldHint>}
+            {fieldErrors.photos && (
+              <FieldError aria-live="polite">
+                {fieldErrors.photos}
+              </FieldError>
             )}
           </div>
         </FormSection>
 
-        <FormSection step={2} title="The part — what you're releasing">
+        <FormSection id="sell-sec-part" step={2} title="The part" hint="What you're releasing.">
           <TextField
             id="sell-title"
             name="title"
@@ -820,70 +1133,53 @@ export function SellForm({
             error={fieldErrors.title}
             hint={issueFor("title") ?? "Clear titles sell faster — brand, model, then the car it fits."}
           />
-          {/* .field--row collapses to one column on small screens; a bare
-              grid-cols-2 kept these side by side at 375px. */}
-          <div className="field--row">
-            <Select
-              id="sell-category"
-              name="category"
-              label="Category"
-              value={category}
-              onChange={(e) => { setCategory(e.target.value); setSubcategory(""); }}
-              className="max-w-none"
-              error={fieldErrors.category}
-              hint={
-                issueFor("category") ??
-                (!listing &&
-                prefill?.modConfidence !== undefined &&
-                prefill?.modConfidence !== null &&
-                isLowConfidence(prefill.modConfidence)
-                  ? "Guessed from a low-confidence parse of the build line — check it."
-                  : undefined)
-              }
-            >
-              <option value="" disabled>
-                Choose…
-              </option>
-              {CATEGORIES.map((c) => (
-                <option key={c.slug} value={c.slug}>
-                  {c.label}
-                </option>
-              ))}
-            </Select>
-            <Select
+          {/* The six categories as tiles, each shape over its name; the part
+              types as pills once a category is chosen (it posts nothing until
+              then, as the disabled select did). */}
+          <ChoiceGroup
+            id="sell-category"
+            name="category"
+            legend="Category"
+            look="tiles"
+            options={CATEGORIES.map((c) => ({ value: c.slug, label: c.label, shape: c.slug }))}
+            value={category}
+            onChange={(next) => { setCategory(next); setSubcategory(""); }}
+            error={fieldErrors.category}
+            hint={
+              issueFor("category") ??
+              (!listing &&
+              prefill?.modConfidence !== undefined &&
+              prefill?.modConfidence !== null &&
+              isLowConfidence(prefill.modConfidence)
+                ? "Guessed from a low-confidence parse of the build line — check it."
+                : undefined)
+            }
+          />
+          {subcategories.length > 0 && (
+            <ChoiceGroup
+              key={category}
+              deal
               id="sell-subcategory"
               name="subcategory"
-              label="Part type"
+              legend="Part type"
               optional
+              options={[
+                { value: "", label: "Not sure — keep in the main category" },
+                ...subcategories.map((sub) => ({ value: sub.slug, label: sub.label })),
+              ]}
               value={subcategory}
-              onChange={(e) => setSubcategory(e.target.value)}
-              className="max-w-none"
-              disabled={!subcategories.length}
-            >
-              <option value="">Not sure — keep in the main category</option>
-              {subcategories.map((s) => (
-                <option key={s.slug} value={s.slug}>
-                  {s.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="field--row">
-            <Select
-              id="sell-condition"
-              name="condition"
-              label="Condition"
-              value={condition}
-              onChange={(e) => setCondition(e.target.value)}
-              className="max-w-none"
-              hint={issueFor("condition")}
-            >
-              {CONDITIONS.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </Select>
+              onChange={setSubcategory}
+            />
+          )}
+          <ChoiceGroup
+            id="sell-condition"
+            name="condition"
+            legend="Condition"
+            options={CONDITIONS.map((c) => ({ value: c.value, label: c.label }))}
+            value={condition}
+            onChange={setCondition}
+            hint={issueFor("condition")}
+          />
             <TextField
               id="sell-brand"
               name="brand"
@@ -895,7 +1191,6 @@ export function SellForm({
               className="max-w-none"
               hint="Who made it. Buyers filter by this more than anything else."
             />
-          </div>
           <TextField
             id="sell-part_number"
             name="part_number"
@@ -910,7 +1205,7 @@ export function SellForm({
           {/* M-7. Used parts only: on a new part it would be a contradiction
               rather than a detail, and a zero would read as a claim. */}
           {condition !== "new" && (
-            <div className="field--row">
+            <FieldRow>
               <TextField
                 id="sell-part_miles"
                 name="part_miles"
@@ -920,32 +1215,23 @@ export function SellForm({
                 min={0}
                 max={2000000}
                 inputMode="numeric"
-                defaultValue={listing?.part_miles ?? ""}
+                defaultValue={listing?.part_miles ?? prefill?.partMiles ?? ""}
                 placeholder="e.g. 18000"
                 className="max-w-none"
                 hint="How far it has been driven. A condition grade can't answer that."
               />
-              {/* Two options, one visible choice — a segmented pair on the
-                  input's baseline rather than a select that rendered taller
-                  than the field beside it. */}
-              <fieldset className="field">
-                <legend className="microlabel">Unit</legend>
-                <span className="flex gap-5">
-                  <Radio
-                    name="part_miles_unit"
-                    value="mi"
-                    label="Miles"
-                    defaultChecked={(listing?.part_miles_unit ?? "mi") === "mi"}
-                  />
-                  <Radio
-                    name="part_miles_unit"
-                    value="km"
-                    label="Kilometres"
-                    defaultChecked={listing?.part_miles_unit === "km"}
-                  />
-                </span>
-              </fieldset>
-            </div>
+              <ChoiceGroup
+                id="sell-part_miles_unit"
+                name="part_miles_unit"
+                legend="Unit"
+                look="segmented"
+                options={[
+                  { value: "mi", label: "Miles" },
+                  { value: "km", label: "Kilometres" },
+                ]}
+                defaultValue={(listing?.part_miles_unit ?? prefill?.partMilesUnit) === "km" ? "km" : "mi"}
+              />
+            </FieldRow>
           )}
           <TextField
             id="sell-alt_part_numbers"
@@ -953,7 +1239,7 @@ export function SellForm({
             label="Other numbers it's known by"
             optional
             maxLength={240}
-            defaultValue={listing?.alt_part_numbers?.join(", ") ?? ""}
+            defaultValue={listing?.alt_part_numbers?.join(", ") ?? prefill?.altPartNumbers ?? ""}
             placeholder="OEM, superseded or equivalent numbers — comma-separated"
             className="max-w-none"
             hint="Buyers searching any of these find the listing."
@@ -965,29 +1251,29 @@ export function SellForm({
               onto the order as the contract. */}
           {condition !== "new" && (
             <>
-              <Select
+              <ChoiceGroup
                 id="sell-grade"
                 name="grade"
-                label="Grade — how honest sellers price"
+                legend="Grade — how honest sellers price"
+                // Pills, "Not graded" first; the chosen grade's meaning is the
+                // line under them, so it is read as it is chosen (the order
+                // keeps the grade as the contract).
+                options={[
+                  { value: "", label: "Not graded" },
+                  ...GRADES.map((g) => ({ value: g.value, label: g.label })),
+                ]}
+                hint={GRADES.find((g) => g.value === grade)?.meaning ?? "Choose a grade and what it means shows here."}
                 value={grade}
-                onChange={(e) => {
-                  setGrade(e.target.value);
+                onChange={(next) => {
+                  setGrade(next);
                   setAttestAccurate(false);
                 }}
-                className="max-w-none"
-              >
-                <option value="">Not graded</option>
-                {GRADES.map((g) => (
-                  <option key={g.value} value={g.value}>
-                    {g.label} — {g.meaning}
-                  </option>
-                ))}
-              </Select>
+              />
               {category && (
-                <fieldset className="field">
-                  <legend className="microlabel">
-                    Condition checklist — each answer shows on the listing
-                  </legend>
+                <FieldGroup
+                  legend="Condition checklist — each answer shows on the listing"
+                  hint={'Answer what you know — honest "not sure" beats a wrong yes. These are part of the sale record if there\'s ever a dispute.'}
+                >
                   <div
                     className="flex flex-col"
                     onChange={() => setAttestAccurate(false)}
@@ -1008,35 +1294,24 @@ export function SellForm({
                               name={`chk_${q.key}`}
                               value={answer}
                               label={answer === "unknown" ? "Not sure" : answer === "yes" ? "Yes" : "No"}
-                              defaultChecked={listing?.condition_checklist?.[q.key] === answer}
+                              defaultChecked={(listing?.condition_checklist?.[q.key] ?? prefill?.checklist?.[q.key]) === answer}
                             />
                           ))}
                         </span>
                       </div>
                     ))}
                   </div>
-                  <span className="field__hint">
-                    Answer what you know — honest &quot;not sure&quot; beats a wrong yes. These are
-                    part of the sale record if there&apos;s ever a dispute.
-                  </span>
-                </fieldset>
+                </FieldGroup>
               )}
               {grade && (
-                <div className={fieldErrors.attest_accurate ? "field is-invalid" : "field"}>
-                  <Checkbox
-                    id="sell-attest"
-                    name="attest_accurate"
-                    checked={attestAccurate}
-                    onChange={(e) => setAttestAccurate(e.target.checked)}
-                    aria-describedby={fieldErrors.attest_accurate ? "sell-attest-error" : undefined}
-                    label="I confirm this condition disclosure is accurate."
-                  />
-                  {fieldErrors.attest_accurate && (
-                    <p id="sell-attest-error" className="field__err">
-                      {fieldErrors.attest_accurate}
-                    </p>
-                  )}
-                </div>
+                <Checkbox
+                  id="sell-attest"
+                  name="attest_accurate"
+                  checked={attestAccurate}
+                  onChange={(e) => setAttestAccurate(e.target.checked)}
+                  label="I confirm this condition disclosure is accurate."
+                  error={fieldErrors.attest_accurate}
+                />
               )}
             </>
           )}
@@ -1053,39 +1328,42 @@ export function SellForm({
         </FormSection>
 
         <FormSection
+          id="sell-sec-source"
           step={3}
           title="Where it came from"
-          hint="Optional — linking a car in your garage attaches the sheet's context to the listing."
+          hint="Optional — linking a car in your garage attaches its build to the listing."
         >
-          <Select
+          {/* One row per choice, each car with its own photo and its full
+              name. Past six cars (seven choices, with "Bought spare") the
+              rest fold away; the chosen one stays. */}
+          <ChoiceGroup
             id="sell-source_car"
             name="source_car_id"
-            label="Source car"
+            legend="Source car"
+            look="rows"
+            fold={7}
+            foldSummary={(hidden) => `${hidden} more ${hidden === 1 ? "car" : "cars"}`}
+            options={[
+              { value: "", label: "Bought spare / never fitted — no car behind it" },
+              ...cars.map((car) => ({ value: car.id, label: `From my ${carTitle(car)}`, photo: car.cover_image_url ?? null, focal: carFocal(car) })),
+            ]}
             value={sourceCarId}
-            onChange={(event) => setSourceCarId(event.target.value)}
-            className="max-w-none"
+            onChange={setSourceCarId}
             hint={
               prefill?.modItemId
-                ? "Released off a build line — the listing will show on that line of the car sheet."
+                ? "Off a mod line — the listing shows on that line in your Garage."
                 : undefined
             }
-          >
-            <option value="">Bought spare / never fitted — no car sheet behind it</option>
-            {cars.map((car) => (
-              <option key={car.id} value={car.id}>
-                Off my sheet — {car.name}
-              </option>
-            ))}
-          </Select>
+          />
         </FormSection>
 
         <FormSection
+          id="sell-sec-fitment"
           step={4}
-          title="Fitment — what it fits"
-          hint="Seller-stated, shown as informational. Never a guarantee."
+          title="Fitment"
+          hint="What it fits. Seller-stated, shown as informational. Never a guarantee."
         >
           <FitmentPicker
-            makes={makes}
             initial={listing?.fitments ?? prefill?.fitment ?? []}
             suggestion={(() => {
               // Passive inference from the chosen source car (brief §G): a
@@ -1096,13 +1374,19 @@ export function SellForm({
                     make: car.make,
                     model: car.model,
                     year: car.year ?? null,
+                    catalog_make_id: car.catalog_make_id,
+                    catalog_model_id: car.catalog_model_id,
                     label: [car.year, car.make, car.model].filter(Boolean).join(" "),
                   }
                 : null;
             })()}
-            onCountChange={setFitmentCount}
+            onCountChange={(count) => {
+              // Told once as it draws, with the count it was given.
+              if (count !== fitmentCount) edited();
+              setFitmentCount(count);
+            }}
           />
-          {issueFor("fitment") && <p className="spec-note">{issueFor("fitment")}</p>}
+          {issueFor("fitment") && <Note>{issueFor("fitment")}</Note>}
           <TextArea
             id="sell-compatibility_notes"
             name="compatibility_notes"
@@ -1111,27 +1395,28 @@ export function SellForm({
             rows={3}
             maxLength={2000}
             defaultValue={listing?.compatibility_notes ?? prefill?.compatibilityNotes ?? ""}
+            onChange={(e) => setNotesText(e.target.value)}
             placeholder='e.g. "Needs the OEM bracket from a facelift car. Verify for RS5."'
             className="!max-w-none"
           />
         </FormSection>
 
-        <FormSection step={5} title="Price, shipping & location">
-          <div className="field--row">
-            <TextField
-              id="sell-price"
-              name="price"
-              label="Asking price"
-              inputMode="decimal"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="0"
-              prefix="$"
-              error={fieldErrors.price}
-              hint={issueFor("price")}
-            />
-            {!agentOn && (
-              <>
+        <FormSection id="sell-sec-price" step={5} title="Price, shipping & location">
+          <TextField
+            id="sell-price"
+            name="price"
+            label="Asking price"
+            inputMode="decimal"
+            value={price}
+            onChange={(e) => changePrice(e.target.value)}
+            placeholder="0"
+            money
+            className="max-w-none"
+            error={fieldErrors.price}
+            hint={issueFor("price")}
+          />
+          {!agentOn && (
+            <div className="flex flex-col gap-4">
                 <TextField
                   id="sell-offer_floor"
                   name="offer_floor"
@@ -1139,7 +1424,7 @@ export function SellForm({
                   optional={!agentOn}
                   inputMode="decimal"
                   value={floor}
-                onChange={(e) => setFloor(e.target.value)}
+                onChange={(e) => chooseFloor(e.target.value)}
                   placeholder=""
                   prefix="$"
                   hint={
@@ -1150,44 +1435,50 @@ export function SellForm({
                       : 'Offers below this are declined automatically, and buyers never see this amount.')
                   }
                 />
-                <Checkbox
+                <SwitchRow
                   id="sell-show_offer_floor"
                   name="show_offer_floor"
                   checked={showFloor}
-                onChange={(e) => setShowFloor(e.target.checked)}
+                  onChange={(e) => setShowFloor(e.target.checked)}
                   label={agentOn ? "Show my minimum on the listing" : "Show this minimum on the listing"}
                   hint="Off by default. When it's on, buyers see “offers accepted from” this amount."
-                />              </>
-            )}
-          </div>
-          {agentBeta && (
+                />
+            </div>
+          )}
+          {agentBeta && agentStamp === null && (
+            // An agent that couldn't be read is never taken to be off: no
+            // switch, so this save leaves it exactly as it is.
+            <FieldHint>We couldn&apos;t read your agent&apos;s settings, so this save leaves them as they are. Reload the page to change them.</FieldHint>
+          )}
+          {agentBeta && agentStamp !== null && (
             <div className="agentblock">
-              <input type="hidden" name="agent_present" value="1" />
+              <HiddenField name="agent_present" value="1" />
+              <HiddenField name="agent_stamp" value={state.agentStamp ?? agentStamp} />
               <div className="flex flex-wrap items-center gap-3">
                 <Checkbox
                   id="sell-agent_on"
                   name="agent_on"
                   checked={agentOn}
                   disabled={Boolean(agentRefusal) && !agentOn}
-                  onChange={(e) => setAgentOn(e.target.checked)}
+                  onChange={(e) => turnAgent(e.target.checked)}
                   label="Let DRVN handle offers"
                 />
                 <Badge>Beta</Badge>
               </div>
               {agentRefusal && !agentOn ? (
                 // AG-7: the member turned their agent down in Settings; the box stays off here.
-                <p className="field__hint !mt-0">
+                <FieldHint className="!mt-0">
                   {agentRefusal}{" "}
-                  <Link href="/settings#agent" className="jumplink">
+                  <TextLink href="/settings/agent">
                     Change it →
-                  </Link>
-                </p>
+                  </TextLink>
+                </FieldHint>
               ) : (
-                <p className="field__hint !mt-0">{SELLER_AGENT_HINT}</p>
+                <FieldHint className="!mt-0">{SELLER_AGENT_HINT}</FieldHint>
               )}
               {agentOn && (
                 <>
-                  <div className="field--row">
+                  <FieldRow>
                     <TextField
                       id="sell-offer_floor"
                       name="offer_floor"
@@ -1195,7 +1486,7 @@ export function SellForm({
                       optional={!agentOn}
                       inputMode="decimal"
                       value={floor}
-                onChange={(e) => setFloor(e.target.value)}
+                onChange={(e) => chooseFloor(e.target.value)}
                       placeholder=""
                       prefix="$"
                       hint={
@@ -1211,11 +1502,12 @@ export function SellForm({
                       name="agent_target"
                       label="Target"
                       inputMode="decimal"
-                      defaultValue={money(listingAgent?.targetCents) || price}
+                      value={agentTarget}
+                      onChange={(e) => setAgentTarget(e.target.value)}
                       prefix="$"
                       hint="What your agent aims for. Starts at your asking price."
                     />
-                  </div>
+                  </FieldRow>
                   <Checkbox
                     id="sell-show_offer_floor"
                     name="show_offer_floor"
@@ -1223,8 +1515,8 @@ export function SellForm({
                 onChange={(e) => setShowFloor(e.target.checked)}
                     label={agentOn ? "Show my minimum on the listing" : "Show this minimum on the listing"}
                     hint="Off by default. When it's on, buyers see “offers accepted from” this amount."
-                  />                  <fieldset className="field">
-                    <legend className="microlabel">Style</legend>
+                  />
+                  <FieldGroup legend="Style" hint={AGENT_STYLE_HINT[agentStyle]}>
                     <span className="flex flex-wrap gap-x-4" role="radiogroup" aria-label="Style">
                       {(["firm", "balanced", "flexible"] as const).map((style) => (
                         <Radio
@@ -1237,13 +1529,13 @@ export function SellForm({
                         />
                       ))}
                     </span>
-                    <span className="field__hint">{AGENT_STYLE_HINT[agentStyle]}</span>
-                  </fieldset>
+                  </FieldGroup>
                   <div className="agentblock__ack">
                     <Checkbox
                       id="sell-agent_ack"
                       name="agent_ack"
-                      defaultChecked={listingAgent?.acknowledged ?? false}
+                      checked={agentAck}
+                      onChange={(e) => setAgentAck(e.target.checked)}
                       label="I understand my agent's counters are binding offers to sell at that price, within these limits."
                       hint="Asked once for this listing. Counters already sent stay binding if you change limits or turn it off."
                     />
@@ -1252,17 +1544,18 @@ export function SellForm({
               )}
             </div>
           )}
-                    {/* Full width, short options: the select used to share a row and
-              truncate its own first option. The detail lives in the hint. */}
-          <Select
+          {/* The detail of each way lives in the hint under the pills. */}
+          <ChoiceGroup
             id="sell-shipping-mode"
             name="shipping_mode"
-            label="How it ships"
+            legend="How it ships"
+            options={[
+              { value: "flat", label: "Flat rate" },
+              ...(drvnShipping?.enabled ? [{ value: "drvn", label: "DRVN Shipping" }] : []),
+              { value: "pickup_only", label: "Local pickup only" },
+            ]}
             value={shippingMode}
-            onChange={(e) =>
-              setShippingMode(e.target.value as "flat" | "drvn" | "pickup_only")
-            }
-            className="max-w-none"
+            onChange={(next) => setShippingMode(next as "flat" | "drvn" | "pickup_only")}
             hint={
               shippingMode === "drvn"
                 ? drvnShipping && !drvnShipping.profileReady
@@ -1272,11 +1565,7 @@ export function SellForm({
                   ? "No shipping — buyers collect in person."
                   : "You set the price and send it yourself."
             }
-          >
-            <option value="flat">Flat rate</option>
-            {drvnShipping?.enabled && <option value="drvn">DRVN Shipping</option>}
-            <option value="pickup_only">Local pickup only</option>
-          </Select>
+          />
           {shippingMode === "flat" && (
             <TextField
               id="sell-shipping"
@@ -1297,7 +1586,7 @@ export function SellForm({
                 name="weight_oz"
                 label="Packed weight (oz)"
                 inputMode="decimal"
-                defaultValue={listing?.weight_oz != null ? String(listing.weight_oz) : ""}
+                defaultValue={listing?.weight_oz != null ? String(listing.weight_oz) : prefill?.weightOz ?? ""}
                 placeholder="0"
                 error={fieldErrors.weight_oz}
                 fieldClassName="!mb-0"
@@ -1307,7 +1596,7 @@ export function SellForm({
                 name="length_in"
                 label="Length (in)"
                 inputMode="decimal"
-                defaultValue={listing?.length_in != null ? String(listing.length_in) : ""}
+                defaultValue={listing?.length_in != null ? String(listing.length_in) : prefill?.lengthIn ?? ""}
                 placeholder="0"
                 error={fieldErrors.length_in}
                 fieldClassName="!mb-0"
@@ -1317,7 +1606,7 @@ export function SellForm({
                 name="width_in"
                 label="Width (in)"
                 inputMode="decimal"
-                defaultValue={listing?.width_in != null ? String(listing.width_in) : ""}
+                defaultValue={listing?.width_in != null ? String(listing.width_in) : prefill?.widthIn ?? ""}
                 placeholder="0"
                 error={fieldErrors.width_in}
                 fieldClassName="!mb-0"
@@ -1327,15 +1616,15 @@ export function SellForm({
                 name="height_in"
                 label="Height (in)"
                 inputMode="decimal"
-                defaultValue={listing?.height_in != null ? String(listing.height_in) : ""}
+                defaultValue={listing?.height_in != null ? String(listing.height_in) : prefill?.heightIn ?? ""}
                 placeholder="0"
                 error={fieldErrors.height_in}
                 fieldClassName="!mb-0"
               />
-              <p className="field__hint sm:col-span-4 !mt-0">
+              <FieldHint className="sm:col-span-4 !mt-0">
                 Measure the part boxed, as it will ship. Buyers see carrier rates
                 calculated from this at checkout.
-              </p>
+              </FieldHint>
             </div>
           )}
           <TextField
@@ -1359,127 +1648,146 @@ export function SellForm({
           )}
         </FormSection>
 
-        {!isEdit &&
-          (() => {
-            const warnings: string[] = [];
-            if (usedNeedsGrade && !grade) warnings.push("No grade set for a used part — buyers weight this heavily.");
-            if (shippingMode === "flat" && (!shipping.trim() || Number(shipping) === 0)) warnings.push("Shipping is $0 — confirm that's intentional, not just unset.");
-            const needsPhoto = images.length === 0;
-            const show = warnings.length > 0 || !canPublish || needsPhoto;
-            // The checklist folds in and out as answers change — while typing,
-            // an instant blink here read as the form glitching.
-            return (
-              <AnimatePresence initial={false}>
-                {show && (
-                  <motion.div
-                    key="publish-checklist"
-                    variants={expand}
-                    initial="collapsed"
-                    animate="expanded"
-                    exit="collapsed"
-                    className="overflow-hidden"
-                  >
-              <div role="status" aria-live="polite" id="publish-checklist" className="tile !mb-0">
-                <p className="microlabel microlabel--ink">Before you publish</p>
-                <ul className="mt-1 list-disc pl-5 text-micro text-dim">
-                  {/* Blockers lead: money needs somewhere to go, and a public
-                      listing needs its picture. */}
-                  {!canPublish && (
-                    <li>
-                      <b className="text-ink">Payouts aren&apos;t set up — required to publish.</b>{" "}
-                      <Link href="/payouts" className="jumplink">
-                        Set up payouts →
-                      </Link>
-                    </li>
-                  )}
-                  {needsPhoto && (
-                    <li>
-                      <b className="text-ink">No photos yet — add at least one to publish.</b>{" "}
-                      <a href="#sell-photos" className="jumplink">
-                        Add photos →
-                      </a>
-                    </li>
-                  )}
-                  {warnings.map((w) => (
-                    <li key={w}>{w}</li>
-                  ))}
-                </ul>
-                <p className="field__hint mt-1">
-                  {!canPublish || needsPhoto
-                    ? "A draft needs a title, category and price — publishing unlocks once the bold items are done."
-                    : "These are nudges, not blockers — you can still publish or save a draft as-is."}
-                </p>
-              </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            );
-          })()}
+        </div>
 
+        {showChecklist && (
+          // What the page ends on, beside the form while it is filled in:
+          // the page's one black panel. Blockers are said in the panel's
+          // ink, advice in its grey, and each line says in words whether it
+          // is done; the mark beside it is for the eye.
+          <Panel
+            as="aside"
+            id="publish-checklist"
+            aria-labelledby="publish-checklist-h"
+            className="grid gap-3 min-[901px]:sticky min-[901px]:top-[148px] [@media(max-height:560px)]:static"
+          >
+            <Statement as="h2" size="s" id="publish-checklist-h">
+              Before <strong>you publish.</strong>
+            </Statement>
+            <FieldHint className="!mt-0">
+              {!canPublish || images.length === 0
+                ? "A draft needs a title, category and price — publishing unlocks once the bold items are done."
+                : "These are nudges, not blockers — you can still publish or save a draft as-is."}
+            </FieldHint>
+            <ul className="mt-1 grid gap-3">
+              {checklist.map((line) => (
+                <li
+                  key={line.key}
+                  className={cx(
+                    "flex items-start gap-3 text-small leading-snug",
+                    line.need || line.done ? "text-panel-ink" : "text-panel-tone",
+                    line.need && !line.done && "font-semibold",
+                  )}
+                >
+                  <span aria-hidden="true" className="w-4 flex-none text-center">
+                    {line.done ? "✓" : "○"}
+                  </span>
+                  <span>
+                    {line.text}
+                    {line.fix && (
+                      <>
+                        {" "}
+                        <TextLink href={line.fix.href}>{line.fix.label}</TextLink>
+                      </>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+        </div>
+
+        {/* The one commit, floating at the foot of the screen while the form
+            is on it: what state the listing is in, and the two things to do
+            with it. Beside the panel it keeps to the form's column. */}
         <ActionFooter
+          floating
+          label={isEdit ? "Save listing" : "Publish listing"}
           aux={
-            <span className="spec-note !mt-0 !border-t-0 !pt-0">
-              {isEdit ? (
-                <>Changes go live on the market immediately.</>
-              ) : publishBlocked ? (
-                // Said beside the greyed-out button itself, not only in the
-                // checklist it points at (R-audit-sell).
-                <b id="publish-blocked-note">
-                  Publish is off until payouts are set up.{" "}
-                  <Link href="/payouts" className="jumplink">
-                    Set up payouts →
-                  </Link>{" "}
-                  Save draft keeps your work.
-                </b>
-              ) : (
-                <b>Save a draft and nothing reaches the market until you publish.</b>
-              )}
-            </span>
+            onReload
+              ? "Not saved"
+              : isEdit
+                ? editSaid(listing?.status)
+                : publishBlocked
+                  ? "Payouts needed to publish"
+                  : "Draft, not public yet"
+          }
+          auxLine={
+            isEdit ? undefined : publishBlocked ? (
+              // Said beside the greyed-out button itself, not only in the
+              // checklist it points at (R-audit-sell).
+              <span id="publish-blocked-note">
+                Publish is off until payouts are set up.{" "}
+                <TextLink href="/payouts">Set up payouts →</TextLink> Save draft keeps your work.
+              </span>
+            ) : (
+              "Free to list. 10% when it sells. Paid two days after delivery."
+            )
           }
           status={
-            state.error
-              ? { kind: "error", message: state.error }
-              : state.ok
-                ? { kind: "ok", message: state.ok }
-                : null
+            onReload
+              ? { kind: "error", message: LISTING_MOVED }
+              : state.error
+                ? {
+                    kind: "error",
+                    message: state.needsOnboarding ? (
+                      <>
+                        {state.error} <TextLink href="/payouts">Set up payouts →</TextLink>
+                      </>
+                    ) : (
+                      state.error
+                    ),
+                  }
+                : state.ok
+                  ? { kind: "ok", message: state.ok }
+                  : null
           }
-          className="!mt-0"
+          className={showChecklist ? "min-[901px]:mr-[calc(clamp(300px,31%,380px)+12px)]" : undefined}
         >
-          <span className="flex flex-wrap justify-end gap-2">
-            {!isEdit && (
-              <Button
-                type="submit"
-                variant="ghost"
-                name="save_draft"
-                value="1"
-                disabled={pending || uploading}
-              >
-                Save draft
-              </Button>
-            )}
-            {commitButton}
-          </span>
+          {onReload && (
+            <Button type="button" variant="live" onClick={onReload}>
+              Reload latest listing
+            </Button>
+          )}
+          {!onReload && (!isEdit || editingDraft) && (
+            <Button
+              type="submit"
+              // A draft being edited saves as it is: only a new listing asks
+              // the server to keep it a draft.
+              name={isEdit ? undefined : "save_draft"}
+              value={isEdit ? undefined : "1"}
+              disabled={pending || uploading}
+            >
+              {pending && draftPending ? "Saving…" : "Save draft"}
+            </Button>
+          )}
+          {!onReload && commitButton}
         </ActionFooter>
-
-        {/* Compact widths: the commit is ~5 screens down, so it rides in a
-            pinned bar with the asking price and how complete the listing is.
-            (Save draft stays with the in-flow row.) */}
-        <MobileActionBar
-          label={isEdit ? "Save listing" : "Publish listing"}
-          totalLabel="Asking"
-          total={
-            price.trim() && Number.isFinite(Number(price))
-              ? `$${Number(price).toLocaleString("en-US", { maximumFractionDigits: 2 })}`
-              : "Not set"
-          }
-          ship={publishBlocked ? "Payouts needed to publish" : `${readyCount} of ${readiness.length} ready`}
-        >
-          {commitButton}
-        </MobileActionBar>
       </fieldset>
-    </form>
+    </Deck>
   );
 }
+
+/** What saving does, said once beside the button, true for the listing's
+ *  state: only a live listing changes on the market when it is saved. */
+export function editSaid(status: string | undefined): string {
+  switch (status) {
+    case "active":
+      return "Changes show on the market as soon as you save.";
+    case "draft":
+      return "Saving keeps it a draft. Publishing puts it on the market.";
+    case "paused":
+      return "It's paused: changes show when it's back on the market.";
+    case "archived":
+      return "It's withdrawn: changes show if you relist it.";
+    default:
+      return "Changes are saved to this listing.";
+  }
+}
+
+/** Second review, finding 3: unsaved work is kept, and not saved over a change. */
+const LISTING_MOVED = "This listing changed since you opened it, so it can't be saved from here. Reload it to carry on. Your unsaved changes will be lost.";
 
 const UNCONFIRMED_EDIT: SellState = {
   error: "We couldn’t confirm the save. Checking its status…",
@@ -1494,8 +1802,9 @@ const EARLIER_EDIT_UNCONFIRMED: SellState = {
   outcome: "rejected",
 };
 
-/** The newer of the version the page rendered with and the one the last save
- *  returned — whichever arrived last, the next save expects it. */
+/** The newer of the version this form was drawn or last adopted with and the
+ *  one its last save returned: the next save expects it. A refresh reaches
+ *  the first only through refreshedEdit, with the values it describes. */
 function latestVersion(rendered: string, saved: string | undefined): string {
   if (!saved) return rendered;
   return Date.parse(saved) >= Date.parse(rendered) ? saved : rendered;

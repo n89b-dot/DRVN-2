@@ -1,10 +1,9 @@
 /**
  * Living implementation registry — the typed source of truth for the
  * August 2026 platform-evolution workstream (the "DRVN Platform Evolution"
- * brief). `/docs/implementation` renders from this file, and the markdown
- * twin block in `docs/site/implementation.md` is generated from it
- * (`npm run docs:implementation`, guarded by implementation-docs.test.ts) —
- * there is exactly one place implementation status lives.
+ * brief). `/docs/implementation` renders from this file, so there is exactly
+ * one place implementation status lives. (A generated markdown copy,
+ * `docs/site/implementation.md`, was removed in December 2026.)
  *
  * Statuses are honest: an initiative is "implemented" only when the code
  * exists and compiles green, and "validated" only after the relevant tests
@@ -44,7 +43,6 @@ export type GroupId =
   | "discovery"
   | "vehicle-identity"
   | "selling"
-  | "composer"
   | "media"
   | "garage"
   | "notifications"
@@ -60,9 +58,8 @@ export const GROUPS: { id: GroupId; index: string; title: string; sub: string }[
   { id: "discovery", index: "02", title: "Marketplace discovery", sub: "Search architecture, saved searches, part identity for retrieval." },
   { id: "vehicle-identity", index: "03", title: "Vehicle identity & fitment", sub: "Canonical Add Car, vehicle catalog, lightweight fitment." },
   { id: "selling", index: "04", title: "Selling", sub: "A coherent seller workspace and the Build → Marketplace connection." },
-  { id: "composer", index: "05", title: "Build Story Composer", sub: "One progressively enhanced editor with automotive blocks." },
   { id: "media", index: "06", title: "Media & galleries", sub: "Upload queue, reorder, framing, normalization — over the existing lifecycle." },
-  { id: "garage", index: "07", title: "Garage & build experience", sub: "Showcase, Build Evolution, passive suggestions, share cards." },
+  { id: "garage", index: "07", title: "Garage & build experience", sub: "Showcase, share cards, the focused Garage." },
   { id: "notifications", index: "08", title: "Notifications", sub: "A delivery-ready domain model for alerts that never nag." },
   { id: "admin", index: "09", title: "Admin operations", sub: "Cases, dispute dossiers, module boundaries." },
   { id: "design-system", index: "10", title: "Design system", sub: "Storybook beside Livesheet, registry governance for new components." },
@@ -228,7 +225,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     group: "discovery",
     status: "validated",
     brief: "C",
-    existsToday: "No saved-search model exists anywhere; /saved covers listings, cars, sellers and posts only.",
+    existsToday: "No saved-search model exists anywhere; /saved covers listings, cars and sellers only.",
     changing:
       "Users can save the marketplace state they built (query, category, price, condition, location, fitment/garage car) from an unobtrusive `Save search` action, and separately opt into alerts.",
     surfaces: ["/marketplace", "/saved", "supabase/migrations/", "notifications"],
@@ -248,83 +245,6 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     ],
     validation:
       "Full loop verified live: silent save from the marketplace UI (toast receipt), row + alert toggle on /saved, worker baseline pass, a new matching listing produced exactly one summary notification with a deep link; first-pass baseline prevents pre-opt-in alerts. RLS guard (cross-user invisibility, forge refusal) executed green live; 0044 applied twice.",
-  },
-  {
-    id: "explore-search",
-    name: "Unified Explore search",
-    group: "discovery",
-    status: "implemented",
-    brief: "Explore search brief (Aug 2026)",
-    existsToday:
-      "Search existed only for marketplace listings; /explore was a browse-only feed with a tab param and no query surface.",
-    changing:
-      "One coherent DRVN search ecosystem: Explore gains free-text search with grouped autocomplete over Builds, Updates, Accounts and Parts, plus a deliberately small Advanced Search (vehicle, owner-location for Builds, the marketplace refinement set for Parts). Parts reuse marketplace search wholesale; browse mode stays the untouched feed.",
-    surfaces: [
-      "/explore",
-      "src/lib/explore/search/",
-      "src/app/api/explore/suggest/",
-      "src/lib/marketplace/query.ts",
-      "supabase/migrations/0057_explore_search.sql",
-    ],
-    benefit:
-      "\"Bilstein B16 Golf R\" finds the build carrying that mod, \"@kaito\" finds the person, and a part number still hits exact-identifier semantics — all from one search field, shareable as a URL.",
-    approach:
-      "The marketplace provider doctrine extended per object family: three word-wise pg_trgm RPCs (0057) as canonical truth, optional per-family Typesense collections behind the shared transport, ranked-ids-only providers, and hydration through the same hydrateFeedItems/fetchListings paths the feed already uses.",
-    dependsOn: ["search-architecture"],
-    uxRules: [
-      "Browse mode is the feed; a query or refinement — not a sort — activates search mode.",
-      "Domains rank within themselves and present as groups; one relevance score never compares a person to a part.",
-      "Accounts are discoverable by identity only — no account filters, and location/vehicle filters can never retrieve people.",
-      "Scope changes shed incompatible filters by construction; location never crosses a scope boundary (owner location ≠ listing location).",
-    ],
-    decisions: [
-      "Build location filters through cars.owner_id → profiles.location; no location column was added to cars.",
-      "Updates index a deliberate extractor (activity_post_search_text, generated column) — text blocks, mod labels/details, performance notes; never raw document JSON.",
-      "Vehicle filtering is canonical catalog identity (\"<makeId>-<modelId>\"), implemented centrally in fetchListings for listings (fitment rows + source car, seller-stated only).",
-      "Explore saved searches, alerts, and advanced filters beyond the brief's set are deliberately out of scope.",
-    ],
-    validation:
-      "Migration 0057 applied and RPC-smoke-tested against dev data; params/extractor unit tests green; full vitest suite, typecheck and lint green; anon visual QA on the dev server (search, autocomplete keyboard flow, filter-only vehicle search, chips, empty state); explore-search e2e spec covers signed-in Parts scope, privacy exclusions and scope transitions.",
-  },
-  {
-    id: "front-door",
-    name: "Front door — one product, two doors",
-    group: "discovery",
-    status: "implemented",
-    brief: "PRD 2026-09 F-1, F-2, N-1, E-5 (build plan WS1)",
-    existsToday:
-      "The landing page, the lockup and the root metadata described DRVN as a parts marketplace, and Explore hid the Parts segment, parts results and part suggestions from signed-out visitors.",
-    changing:
-      "The front door leads with the car and offers two equal actions (Add your car \u00b7 Shop parts), builds before parts; the lockup and root metadata describe the product rather than one door, while marketplace routes gain their own marketplace wording; the signed-out parts gate is lifted everywhere; and the rail's top level is reordered so Garage sits above the Selling family.",
-    surfaces: [
-      "/",
-      "src/app/layout.tsx",
-      "src/components/ui/nav-routes.ts",
-      "src/components/ui/livesheet-bar.tsx",
-      "src/lib/feed.ts",
-      "src/lib/explore/search/query.ts",
-      "src/app/api/explore/suggest/route.ts",
-      "src/lib/marketplace/metadata.ts",
-    ],
-    benefit:
-      "A first-time visitor understands DRVN at / and can go either way in one click; a stranger with no account can find a part in Explore, in the Parts segment, in search and in the suggestions, and buy it as a guest.",
-    approach:
-      "Copy, order and metadata only \u2014 no new components and no schema. The parts gate came from retired PRD v3.1 \u00a78.2 and lived in six places (FEED_TABS' loggedInOnly flag, kindsForTab, the legacy feed fallback, searchAll, the suggest route, and the All view's view-all link); lifting it made the isLoggedIn plumbing through fetchFeed dead, so it was removed rather than left as a re-gating hint. Category routes get generateMetadata from one shared helper, since both routes need identical wording.",
-    dependsOn: ["explore-search"],
-    uxRules: [
-      "Neither front-door action is a ghost button: one is the accent, the other the ink fill, so they read as a genuine choice.",
-      "Parts are public everywhere \u2014 feed, Parts segment, search, suggestions \u2014 signed in or not.",
-      "A part whose source car is private is still named; only the link to that car is withheld.",
-      "Marketplace routes keep marketplace wording for search engines; the root description describes the product.",
-    ],
-    decisions: [
-      "The lockup microlabel reads BUILDS AND PARTS \u2014 it names both doors in three words.",
-      "The landing band leads with public build pages before parts for sale; the offer window moved off the front door because the recipe is three columns.",
-      "Garage sits above Selling in the rail: the car is the middle of the product, Selling is a workspace entered on purpose. Settings stays last as account plumbing.",
-      "visibleFeedTabs() was deleted rather than kept as a zero-argument passthrough \u2014 callers read FEED_TABS directly.",
-    ],
-    validation:
-      "Full vitest suite (105 files), typecheck and lint green; feed-tabs and nav-routes tests rewritten to pin the public taxonomy and the N-1 order; explore-search e2e green including a new signed-out journey (segment, Parts scope, All view, autocomplete) and a cleanup sweep the spec previously lacked; landing visual baselines regenerated at five viewports (darwin); verified signed out and signed in on the dev server in both themes and at phone width.",
   },
   {
     id: "part-aliases",
@@ -379,7 +299,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     ],
     validation:
       "vehicle_generations_guard, products_guard and price_comparables_guard on CI's database image; the admin review list end to end (e2e/admin-product-identity.spec.ts); a rehearsal on a copy of shared dev's catalog; the 2M-part gate in docs/performance/query-plans.md (vehicle fit unchanged, plans rechecked); applied to shared dev.",
-    docs: ["docs/site/vehicles.md", "docs/plans/2026-10-agent-and-graph-plan.md", "supabase/MIGRATIONS.md"],
+    docs: ["docs/site/vehicles.md", "supabase/MIGRATIONS.md"],
     decisions: [
       "Generation year ranges are the union of production and main-market model years, so overlaps resolve to nothing rather than to the wrong generation.",
       "Products and their membership are internal (service role only): a product named from a private car's build line must not be readable as a catalog.",
@@ -398,22 +318,22 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     existsToday:
       "Add Car is a dialog of free-text Name/Year/Make/Model; VIN decoding (vPIC) exists but only on the car edit page, after the record already holds invented strings.",
     changing:
-      "The primary flow becomes vehicle selection — year, searchable make, searchable model, optional variant detail only when useful — with `Enter VIN instead` as the secondary shortcut and manual entry always available as fallback.",
+      "The car picker used everywhere a car is named, with its year. The VIN fills it in, and `My car isn't listed` takes a car DRVN's list doesn't have.",
     surfaces: ["/garage", "src/app/(product)/garage/add-car-form.tsx", "src/lib/vehicles/"],
     benefit:
       "A new car lands in the Garage as a recognized vehicle instead of whatever the owner happened to type — fitment, discovery and trust all inherit the accuracy.",
     approach:
-      "Searchable cascading picker over the DRVN vehicle catalog (vPIC cache + catalog work below); VIN path reuses the existing decoder and prefills; wording is `VIN decoded`, never \"verified\"; VIN stays private.",
+      "CarPicker over the DRVN vehicle catalog; the VIN path reuses the existing decoder and fills the picker in for the member to check; never \"verified\"; VIN stays private.",
     dependsOn: ["vehicle-catalog"],
     uxRules: [
-      "Picker first, VIN secondary, manual fallback always visible.",
+      "Picker first, the VIN a shortcut that fills it in, 'My car isn't listed' always the last line.",
       "No giant alphabetic menus — searchable controls with intelligent ranking.",
       "Never require variant detail that can be inferred or skipped.",
     ],
     decisions: [
-      "A new registered ComboField primitive (ARIA combobox on the .field/.ctl recipes) powers make/model — options ranked by catalog popularity, aliases matched as keywords ('rabbit' finds Golf).",
-      "An unnamed car is named by what it is ('2024 Volkswagen Golf'); a personal name stays optional in every mode.",
-      "Manual entries that happen to name a catalog vehicle quietly gain the catalog reference — automation without a prompt.",
+      "One CarPicker everywhere a car is named (docs/decisions/one-car-picker.md): popular cars first, typing finds makes, models and other names ('rabbit' finds Golf).",
+      "A car has no name of its own (removed 28 Nov 2026): it is called what it is ('2024 Volkswagen Golf'), so every mode ends with at least a make.",
+      "A car typed by hand is not listed: it keeps its words and has no catalog reference, so no part is matched to it until a listed car is chosen.",
       "Visible data credit (VehiclesDB · NHTSA) sits as microcopy in the dialog foot, satisfying CC-BY attribution where the data is used.",
     ],
     validation:
@@ -426,7 +346,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     status: "validated",
     brief: "F",
     existsToday:
-      "vPIC make/model caching exists (`vehicle_makes`/`vehicle_models`, 0025) feeding the sell fitment picker; cars store free-text make/model/year plus decoded VIN columns.",
+      "A US make/model list was kept for the sell form's fitment boxes, beside free-text make/model/year on cars plus decoded VIN columns.",
     changing:
       "A canonical catalog layer (make/model, optional generation/variant, source + version) behind DRVN-owned IDs, with display snapshots preserved on cars so history never mutates when an upstream catalog updates.",
     surfaces: ["supabase/migrations/", "src/lib/vehicles/", "/api/vehicles/*"],
@@ -435,7 +355,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     approach:
       "Extend the existing vPIC cache into a catalog with stable IDs; evaluate VehiclesDB (CC-BY) for global make/model breadth with license/attribution documented; cars gain nullable catalog references alongside the existing display fields.",
     decisions: [
-      "0041: catalog_makes/catalog_models with DRVN identity ids — vPIC ids and VehiclesDB ids are references, never primary keys; the vPIC cache tables stay untouched as the fitment-datalist source.",
+      "0041: catalog_makes/catalog_models with DRVN identity ids — vPIC ids and VehiclesDB ids are references, never primary keys; the sell form moved to this list in December 2026 and the older list was dropped (20261229130000).",
       "VehiclesDB verified live (v2026.08.2, CC-BY 4.0, github.com/vehiclesdb/vehiclesdb): 277 car makes / 4,895 models imported via scripts/import-vehiclesdb.mjs with aliases and popularity; catalog now 392 makes / 4,908 models.",
       "Make ranking is model-weighted (how many broadly-popular models a make has) — 'best single model decile' put one-hit small-market marques above Volkswagen.",
       "Ranked, cached public APIs: /api/vehicles/catalog/makes and /catalog/models?make=.",
@@ -486,7 +406,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "New route group/section composed almost entirely from existing surfaces and registry components; nav register updated for rail + Index sheet; IA decision recorded here after Mobbin reference review.",
     uxRules: ["Do not duplicate Marketplace browsing.", "Mobile Index sheet must not bloat."],
     decisions: [
-      "IA decision: Marketplace is a plain top-level route (discovery only — the family strip left it entirely); Selling is the collapsible rail group and family — Selling overview / My Listings / Offers / Orders / Payouts. Orders stays one shared surface but homes with Selling, where its operational weight is; buyers keep reaching orders from Home and notifications.",
+      "IA decision: Marketplace is a plain top-level route (discovery only — the family strip left it entirely); Selling is the collapsible rail group and family — Selling overview / My listings / Offers / Orders / Payouts. Orders stays one shared surface but homes with Selling, where its operational weight is; buyers keep reaching orders from Home and notifications.",
       "/selling composes existing capabilities only: needs-you (offers, questions, dispatch), stock tallies, ledger money, payout gating — no new browsing, no duplicated marketplace.",
       "/payouts returned from redirect-stub to a real Selling surface rendering the SAME ledger section Settings embeds (allowlisted share); configuration stays in Settings → Payments.",
       "Mobile: no bottom-nav addition — the Index sheet gained the family as a labeled group, keeping the register one tap deep without bloating it.",
@@ -529,7 +449,6 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "/cars/[slug]",
       "supabase/migrations/20260919170000_mod_record_identity.sql",
       "supabase/migrations/20260919171500_car_search_installed_mods.sql",
-      "src/features/activity/mod-actions.ts",
     ],
     benefit:
       "A used part's provenance becomes checkable: a buyer can read the build it came off and see that the build says so. The first loop of the product — change a part, sell the old one — stops destroying its own evidence.",
@@ -540,13 +459,11 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "Neither answer to 'what happens to the old part?' loses the record — 'just remove it' still keeps the line.",
       "Delete is only offered on a line with no linked listing.",
       "'List it' commits the sheet before opening the sell form, so abandoning the form leaves the part under 'came off this car' rather than losing both.",
-      "An update that says a part came off OFFERS to mark it off the sheet; it never does so silently.",
     ],
     decisions: [
       "removed_at is derived by the database, never sent by the client — re-saving a sheet can't drag the date a part came off forward to today.",
       "A part that came off is excluded from car search text and the search index: a build should not keep matching a part it no longer has.",
-      "The listing provenance line, post mod blocks and the sell prefill deliberately do NOT filter by status — a removed part is the normal case for all three.",
-      "markModRemoved lives in features/activity rather than the garage's actions because the surface that offers it is the public post page, and a route may not reach into another route's actions.",
+      "The listing provenance line and the sell prefill deliberately do NOT filter by status — a removed part is the normal case for both.",
     ],
     validation:
       "Migration applied to the shared dev project and the local test database; mod_sheet_atomic_guard gained a record-identity block (remove keeps the id, replace files a new line in position, re-saving doesn't move the removal date, an omitted row still deletes, a price with no currency and an unknown state are both refused) and the whole SQL guard suite passes. Walked end to end on the dev server at desktop width: the inline ask renders in-row with 44px targets, the line moves to 'Came off this car', the save keeps the row's id and sets removed_at, the build sheet drops to six entries and grows a 'Came off this car' section carrying the owner's Sell it. Phone width for this editor was NOT visually confirmed this session.",
@@ -574,7 +491,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "A used-parts marketplace you can shop by brand instead of by scrolling, on a card that answers the questions a buyer actually has — what is it, what state is it in, how far has it been driven, who is selling and what else have they got.",
     approach:
       "The design proof measured the card before it was rebuilt: 163.5px columns, 523–571px cards, titles running to six lines because nothing clamped them. The clamp came first; the two-across phone column followed from it.",
-    dependsOn: ["listings-to-followers", "search-architecture"],
+    dependsOn: ["search-architecture"],
     uxRules: [
       "No seller rating on a browse card — it invites comparing people rather than parts. It stays on the item page and the store's trust strip.",
       "Add to cart, never Buy now: deciding to buy happens on the item page.",
@@ -618,7 +535,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "Allowed statuses come from who is viewing, never from the URL. The tab can only narrow the viewer's own allowance.",
       "Sold parts are public: a store with twelve sold and two live is a different proposition from a new seller, and hiding the history would flatten them.",
       "The owner sees an edit link where a stranger sees add-to-cart — you can't buy your own part.",
-      "The About tab is gone. A bio is one paragraph, and giving it a tab meant the first thing on somebody's profile was prose rather than their cars.",
+      "The About tab is gone. It held one paragraph, so the first thing on somebody's profile was prose rather than their cars.",
     ],
     decisions: [
       "Old tab keys (?view=forsale, about, activity) still resolve. Those links are in messages and bookmarks, and renaming a tab isn't a good enough reason to break them.",
@@ -703,40 +620,6 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
   },
 
   {
-    id: "listings-to-followers",
-    name: "A listing reaches the people following you",
-    group: "discovery",
-    status: "implemented",
-    brief: "PRD 2026-09 B-1 (build plan WS3)",
-    existsToday:
-      "The followed feed carries cars and build updates only. A followed seller's new listing shows up nowhere: `follows` has no seller-listing edge, and the feed never asked the listings table.",
-    changing:
-      "A new listing reaches anyone following that seller or the car the part came off. Two queries feed it — seller lane and source-car lane — and one pure merge makes them a single ordered feed.",
-    surfaces: [
-      "src/lib/feed-merge.ts",
-      "src/lib/feed.ts",
-      "/home",
-      "supabase/migrations/20260919180000_listings_seller_status_created_idx.sql",
-    ],
-    benefit:
-      "Selling a part stops being an act of shouting into the marketplace: the people who already care about this build or this seller see it, which is the whole argument for the community and the marketplace being one product.",
-    approach:
-      "Two indexed queries rather than one `or`, because only the seller lane can use (seller_id, status, created_at desc) and an `or` would give up the index for the half that has one. Everything hard — dedupe, stable order, per-seller fairness — is a pure function with no database.",
-    dependsOn: ["front-door"],
-    uxRules: [
-      "Following a seller AND the car a part came off gives one card, not two.",
-      "At most three of one seller's listings sit together; the fourth waits for someone else and then returns.",
-    ],
-    decisions: [
-      "The per-seller cap defers rather than drops: a seller alone in your feed still shows you everything. It is a cap on adjacency, not on presence.",
-      "Order breaks ties on id. Equal timestamps are ordinary — a bulk insert stamps rows together — and without a total order page one and page two disagree, which shows a card twice or skips it.",
-      "No push or email for new listings (B-2). This is a feed, not a broadcast.",
-    ],
-    validation:
-      "Seven unit tests on the merge, covering follow-both-see-once, ids colliding across kinds, identical output from differently-ordered inputs, a six-row page walk on one shared timestamp, and the run cap deferring rather than dropping. Index applied to the shared dev project and the local test database. Typecheck, lint and the full unit suite green; NOT yet walked with a real follow graph in the browser.",
-  },
-
-  {
     id: "parts-by-link",
     name: "Add a part by pasting a link",
     group: "selling",
@@ -812,128 +695,6 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     ],
   },
 
-  // ── 05 · Build Story Composer ───────────────────────────────────────────
-  {
-    id: "composer-engine",
-    name: "Editor engine & DRVN-owned schema",
-    group: "composer",
-    status: "validated",
-    brief: "M1–M2",
-    existsToday:
-      "Posts store an ordered block array (text/images/embed) in `activity_posts.body` with `normalizeBlocks()` upgrading the legacy shape; editing is a hand-rolled block form (↑/↓ moves, bottom-only insertion).",
-    changing:
-      "One editor engine (Tiptap and Yoopta evaluated; decision recorded here) rendering DRVN's own versioned `ActivityDocumentV2`; editor state is transformed at the boundary and never stored as canonical data. Old posts keep rendering via the existing normalization path.",
-    surfaces: ["src/lib/activity-blocks.ts", "src/app/(product)/garage/[id]/update/"],
-    benefit:
-      "Build updates gain a modern, reorderable writing experience without tying DRVN's data to any editor library.",
-    approach:
-      "Engine chosen after inspecting current code; DRVN block model extended (V2) with serializers both ways; renderer stays DRVN-owned.",
-    decisions: [
-      "Engine: Tiptap v3 (MIT, headless ProseMirror) — full Livesheet styling ownership, atom NodeViews for the automotive set; Yoopta kept as a UX reference only, per M1 one-engine rule.",
-      "The stored format stays the self-describing body array (V0 legacy sections and V1 blocks still normalize on read); no schemaVersion column needed.",
-      "No inline marks in V2 — bold/italic/link deliberately off (brief O: no arbitrary typography); text blocks stay plain.",
-    ],
-    validation:
-      "Serializer round-trip unit-tested (4 tests, every block type); live end-to-end run: typed text + slash-inserted blocks published and the stored body verified as clean DRVN V2 JSON with zero editor state.",
-  },
-  {
-    id: "unified-composer",
-    name: "One progressively enhanced composer",
-    group: "composer",
-    status: "validated",
-    brief: "M3, N",
-    existsToday:
-      "A simple quick composer (title + text + video) in the Garage editor and a separate full block editor — two products for one job.",
-    changing:
-      "One composer with an immediate writing surface: place cursor, type, publish. `+` / `/` menus, insertion between blocks, drag reorder and keyboard accessibility appear when wanted.",
-    surfaces: ["/garage/[id]/update/new", "/garage/[id]/update/[postId]/edit", "garage editor"],
-    benefit:
-      "\"Installed the new wheels today\" is publishable in seconds, and richer stories don't require learning a CMS first.",
-    approach:
-      "The engine from composer-engine wrapped in DRVN chrome; quick-composer entry points route into the same surface.",
-    dependsOn: ["composer-engine"],
-    uxRules: ["Typing must work before any block/template decision.", "No mandatory template screen."],
-    decisions: [
-      "The quick/full split is gone: one BuildStoryComposer serves create and edit; server actions ride in as props so features/ never imports route code.",
-      "Legacy intro/video fields ride through edits as hidden values — a body edit can never silently strip them.",
-    ],
-    validation:
-      "Live browser run: title + typed paragraph + / menu + + menu + publish landed on the public page; the garage editor's quick form is retired — 'Post an update' opens the one composer. Console clean.",
-  },
-  {
-    id: "automotive-blocks",
-    name: "Automotive blocks",
-    group: "composer",
-    status: "validated",
-    brief: "O",
-    existsToday: "Blocks are text (normal/heading), images and YouTube embeds only.",
-    changing:
-      "Core blocks refined (paragraph, heading, photos, video, divider) plus a restrained automotive set: Modification change (linked to real mod_items), Before/After comparison, Performance result (owner-reported), optional Mileage milestone, Removed part with a contextual sell path.",
-    surfaces: ["src/lib/activity-blocks.ts", "composer", "public post renderer"],
-    benefit:
-      "An update about coilovers can show the mod, the before/after and the numbers — machine-readable and visually distinct from a generic social post.",
-    approach:
-      "Each block is a DRVN document node + renderer + editor node; mod blocks reference existing mod_items rather than duplicating data; performance data clearly labeled owner-reported.",
-    dependsOn: ["composer-engine"],
-    uxRules: ["No arbitrary typography/layout controls.", "Block library stays small."],
-    decisions: [
-      "One Mod block covers installed/removed/replaced/updated — 'removed' doubles as the Sell-this-part bridge; no separate removed-part block.",
-      "BeforeAfter is a registered ui primitive (keyboard slider); ActivityBlocksView is the one renderer for every post version, publicly and in previews.",
-    ],
-    validation:
-      "normalizeBlocks V2 coverage unit-tested (malformed-field defense included); performance + mod blocks exercised live end-to-end; renderer verified on the public page (owner-reported label, INSTALLED chip). Before/after upload path pending photo-based visual pass (Group 10).",
-  },
-  {
-    id: "composer-templates",
-    name: "Optional update templates",
-    group: "composer",
-    status: "implemented",
-    brief: "Q",
-    existsToday: "No templates; every update starts blank.",
-    changing:
-      "Optional starter chips (General update, Installed something, Removed something, Photos, Dyno result, Issue/fix) that visibly and reversibly seed blocks — never a mandatory selection screen.",
-    surfaces: ["composer"],
-    benefit: "The blank page gets easier without the empty composer becoming harder.",
-    approach: "Inline chips above the empty surface; applying one is explained, obvious and undoable.",
-    dependsOn: ["unified-composer"],
-    uxRules: ["Empty composer is already usable.", "No unexplained transformations."],
-    validation:
-      "Starter chips render only on the empty composer with explanatory tooltips; application is one undo away. Interactive template pass rides with Group 10 visual validation.",
-  },
-  {
-    id: "composer-autosave",
-    name: "Drafts & autosave",
-    group: "composer",
-    status: "validated",
-    brief: "R",
-    existsToday: "The full editor relies on an explicit Save draft action.",
-    changing:
-      "Debounced remote autosave with quiet `Saved` status and local recovery; publishing stays explicit.",
-    surfaces: ["composer", "server actions"],
-    benefit: "A ten-photo update survives a mobile browser reload instead of vanishing.",
-    approach: "Debounced draft mutation + localStorage recovery buffer; no save spam.",
-    dependsOn: ["unified-composer"],
-    validation:
-      "Live run: 1.6s-debounced draft save fired with the quiet 'Saved — only you can see it' status; localStorage recovery buffer written per keystroke and cleared on publish; publish stays explicit.",
-  },
-  {
-    id: "composer-motion",
-    name: "Composer motion & polish",
-    group: "composer",
-    status: "implemented",
-    brief: "P",
-    existsToday: "The current editor has no motion language.",
-    changing:
-      "Subtle, branded motion for block insertion/removal/reorder, menu opening, template application, upload completion and before/after interaction — reinforcing causality, never decorating.",
-    surfaces: ["composer", "src/app/globals.css"],
-    benefit: "The composer feels premium and unmistakably DRVN rather than like a form.",
-    approach:
-      "Livesheet-consistent transitions (Higgsfield references where useful); `prefers-reduced-motion` respected everywhere.",
-    dependsOn: ["unified-composer"],
-    validation:
-      "Block rise-in on insert, hover-revealed tool rails (always-on for coarse pointers), live dropcursor, transition tokens from Livesheet; prefers-reduced-motion disables the entrance animation. Visual pass in Group 10.",
-  },
-
   // ── 06 · Media & galleries ──────────────────────────────────────────────
   {
     id: "upload-queue",
@@ -945,7 +706,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "`uploadImages` centralizes validation/storage/staging, but uploads run sequentially with no per-image progress, retry or continued-editing affordance.",
     changing:
       "Immediate local previews, per-image progress, partial-failure handling, retry, cancel where possible, and editing while uploads run — on top of the untouched staged-upload lifecycle.",
-    surfaces: ["src/lib/media-upload.ts", "garage gallery", "/sell", "composer"],
+    surfaces: ["src/lib/media-upload.ts", "garage gallery", "/sell"],
     benefit: "Adding twelve photos feels fast and visible instead of a silent wait that might fail wholesale.",
     approach:
       "A queue layer (Uppy evaluated vs extending the existing helper — decision recorded) beneath a DRVN-designed surface; storage and GC unchanged.",
@@ -964,7 +725,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     existsToday: "Photo ordering is ↑/↓ buttons only.",
     changing:
       "Accessible drag-and-drop sorting (dnd-kit or equivalent) for garage photos, listing photos and composer galleries, with keyboard controls retained.",
-    surfaces: ["garage gallery", "/sell", "composer"],
+    surfaces: ["garage gallery", "/sell"],
     benefit: "Arranging a photo set takes seconds instead of button-mashing.",
     validation:
       "SortableGrid/SortableItem (dnd-kit pointer+touch+keyboard) registered and applied to the garage gallery (optimistic order + full-order server action) and sell photos; ↑↓ controls retained as the explicit accessible path. Composer galleries keep ←/→ — in-gallery dnd nested inside a draggable ProseMirror node is conflict-prone (documented).",
@@ -1007,12 +768,12 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     id: "annotated-showcase",
     name: "Annotated showcase image",
     group: "garage",
-    status: "validated",
+    status: "deferred",
     brief: "U",
     existsToday: "Car photos are a plain gallery; nothing links an image region to build data.",
     changing:
       "An optional advanced feature on one (or very few) selected showcase images: hotspots linked to existing build entries, revealed through an `Explore this build`-style interaction.",
-    surfaces: ["/cars/[slug]", "/garage/[id]/edit"],
+    surfaces: [],
     benefit: "A build becomes explorable through the car itself — tap the wheel, see the wheel spec.",
     approach:
       "Percentage-positioned hotspots referencing mod_items, accessible keyboard/touch interaction; explicitly not a post block, never on every photo.",
@@ -1020,62 +781,28 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     decisions: [
       "Pins snapshot their label and reference mod_items while it exists; a pinned part that's for sale links its live listing ('For sale · $x →'), otherwise the card just names the part.",
       "Hard bounds by construction: one image, 8 pins, reveal-on-request — the default photo experience stays clean.",
+      "Taken out of the app in 6.2c: nothing is drawn inside a car's photo (W-9, DESIGN.md). The pins already stored, their table and replace_car_showcase are kept; nothing reads or writes them.",
     ],
     validation:
-      "0045 applied twice (8-pin trigger cap, visibility-following RLS); live run on a public build: 'Explore this build' toggle → staggered pins → part card with label verified by screenshot; owner editor (photo picker, click-to-pin, mod-linked labels) code-complete under the car edit sheet.",
-  },
-  {
-    id: "build-evolution",
-    name: "Build Evolution timeline",
-    group: "garage",
-    status: "validated",
-    brief: "V",
-    existsToday: "Activity is a list; there is no visual chronology of the car.",
-    changing:
-      "A visual chronological story derived from dated updates and their images — representative photos, major titles, thoughtful transitions. No snapshots, no diffs, no extra data entry.",
-    surfaces: ["/cars/[slug]"],
-    benefit: "Visitors can watch a build evolve instead of scrolling a feed backwards.",
-    approach: "Derived entirely from existing posts/images; motion respects reduced-motion.",
-    decisions: [
-      "A milestone is simply a published update with a photo — zero new data entry, no snapshots, no diffs (§V/§AJ honored by construction).",
-    ],
-    validation:
-      "Derived-only strip (published, dated, photographed updates → milestones) rendered on the Activity tab when ≥2 exist; verified live with three seeded dated updates; scroll-snap horizontal track with year ticks; hover lift disabled under reduced motion.",
-  },
-  {
-    id: "passive-suggestions",
-    name: "Passive creation suggestions",
-    group: "garage",
-    status: "validated",
-    brief: "W",
-    existsToday: "Editing the build or adding photos never connects to posting an update.",
-    changing:
-      "After a meaningful build edit or a batch of new photos, a quiet inline affordance offers `Create an update from these changes` / `Share these in an update`, prepopulating the composer when chosen.",
-    surfaces: ["/garage/[id]/edit", "garage gallery"],
-    benefit: "Real changes become content with one click — and the affordance is entirely ignorable.",
-    approach: "Inline dismissible row, no modals, no repeat nagging; state remembered so it doesn't re-offer.",
-    dependsOn: ["unified-composer"],
-    uxRules: ["No popups.", "Ignorable forever without cost."],
-    validation:
-      "Both affordances are inline, dismissible rows — no modals, no repeats: the mods editor diffs labels on save and offers 'Create an update from these changes →'; the gallery offers 'Share these in an update →' after a ≥2-photo batch. The composer seeds visible, editable blocks from the links and never clobbers an in-flight draft. Typecheck/lint/unit green.",
+      "Taken out of the app in 6.2c: no page draws or edits pins, and the app's own types for them went in 7.2c. Built and checked before then (0045), and kept here as history.",
   },
   {
     id: "share-cards",
-    name: "Shareable build/update cards",
+    name: "Shareable build cards",
     group: "garage",
     status: "validated",
     brief: "AB",
     existsToday: "Car pages have OpenGraph metadata with car imagery; no designed share card exists.",
     changing:
-      "Automatically generated build and update cards in DRVN's design language for social/OpenGraph use — no manual card workflow.",
-    surfaces: ["/cars/[slug]", "activity posts", "OG image generation"],
+      "Automatically generated build cards in DRVN's design language for social/OpenGraph use — no manual card workflow. The card for a post went with posting (December 2026).",
+    surfaces: ["/cars/[slug]", "OG image generation"],
     benefit: "Sharing a build off-platform looks intentional instead of like a screenshot.",
-    approach: "Data-driven OG image route composing existing car/update data.",
+    approach: "Data-driven OG image route composing existing car data.",
     decisions: [
       "No manual card workflow anywhere: the card IS the route's opengraph-image, always current.",
     ],
     validation:
-      "next/og cards for build pages and update pages, generated from existing data (cover/first photo, identity line, mod/update counts); verified live — 200 image/png, screenshot reviewed. The explicit openGraph.images override was removed so the designed card owns every unfurl.",
+      "next/og cards for build pages, generated from existing data (cover/first photo, identity line, mod count); verified live — 200 image/png, screenshot reviewed. The explicit openGraph.images override was removed so the designed card owns every unfurl.",
   },
   {
     id: "garage-hierarchy",
@@ -1118,6 +845,61 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     ],
     validation:
       "Typed kinds registry consistent with prefKeyForKind (unit-tested — caught and fixed ungoverned dispute kinds); deliverNotification enforces preferences at write time for app-sourced kinds and delivered the live saved-search alert; Novu decision recorded at the seam.",
+  },
+
+  {
+    id: "followed-seller-notice",
+    name: "A followed seller's new parts",
+    group: "notifications",
+    status: "implemented",
+    brief: "PRD 2026-12 B-2 (marketplace-first plan step 4)",
+    existsToday:
+      "Following a member changed what Home's feed showed and nothing else; a seller's new part reached nobody who was not looking.",
+    changing:
+      "A member gets one in-app notice per followed seller per run of the half-hourly job, with the count and a link to the part or the seller's store. Its own switch in Settings, on by default. Never about a member's own parts, across a block, or for an edit. No email and no push.",
+    surfaces: [
+      "supabase/migrations/20261208150000_followed_seller_notices.sql",
+      "/api/jobs/saved-searches",
+      "src/lib/notifications/kinds.ts",
+      "src/lib/notification-prefs.ts",
+      "/settings",
+    ],
+    benefit: "Following a seller means hearing when they list something, without a notice for every part.",
+    approach:
+      "One database call writes the notices and moves a marker in one transaction. The marker is a transaction id over listings.published_xact, cut at the oldest open transaction, so no part is announced twice and none is skipped; the first run only places the marker.",
+    dependsOn: ["notification-domain"],
+    decisions: [
+      "A second pass in the saved-search job, not a new timer.",
+      "Only members already following when the part went on sale are told.",
+      "A part that also matches a saved search raises both notices.",
+    ],
+    validation:
+      "followed_seller_notice_guard.sql on a throwaway Postgres 17, seen failing against 23 deliberately broken versions; route unit tests. Not measured at volume.",
+    docs: ["docs/site/notifications.md"],
+  },
+  {
+    id: "home-parts",
+    name: "Home is one wall of parts",
+    group: "discovery",
+    status: "implemented",
+    brief: "PRD H-15 to H-21 (Tuner build row 5.2)",
+    existsToday:
+      "Home was four sections (For your cars, From sellers you follow, More for your makes, Newly listed) beside a side column of the member's cars and sellers to follow.",
+    changing:
+      "One wall of parts, narrowed in three steps: whose (All parts, one of the member's cars, or Following), what kind, then which exactly. All parts is yours first: what sellers state fits your cars, then the same model merged with sellers you follow, then everything else, newest first in each. A sentence above says what is showing, the wall reads on as the member scrolls, and its end says that is everything and offers to widen. A member's own parts are never on it; no part is shown twice.",
+    surfaces: ["/home", "src/lib/home/", "src/app/(product)/home/"],
+    benefit: "The first thing a member sees is parts they could buy for the cars they own, and narrowing it is one tap.",
+    approach:
+      "Fixed rules over the member's cars, follows and listing dates (src/lib/home/rules.ts); no model and no learned ranking. Every part is read the way the Marketplace reads parts (marketplace_page), so the wall, its count and the Marketplace agree. What is chosen is in the address, so Back, a reload and a shared link work. Each choice is a link to its address: the page answers a plain tap in place, and before its script is ready the link opens. After such an early tap the next choice is opened as a page too, so the last tap wins (src/app/(product)/home/early-tap.ts). No choice is read ahead.",
+    uxRules: [
+      "A card says why it is there in one line: the fit wording, or You follow {name}. Never more fit than the listing's own fitment shows.",
+      "A figure only when narrowed to one of the member's own cars, 99+ past the cap.",
+      "Choosing at the same step replaces the history entry; going deeper or wider adds one.",
+      "A category or part type the whole shop has none of is dimmed and does nothing, with a car chosen too; on Following, one the sellers followed have none of. One more read, off by default (HOME_CAR_KINDS), would dim by the chosen car's own parts.",
+      "Nothing on Home scrolls sideways.",
+    ],
+    validation:
+      "Unit tests over the rules and the reads against a pretend database; timings at two million parts through PostgREST (row 5.2a); seen in a browser at 390 and 1440, light and dark.",
   },
 
   // ── 09 · Admin operations ───────────────────────────────────────────────
@@ -1172,7 +954,6 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "One token block moves to a cool graphite paper: #121418 paper, #0c0e11 recessed, #1c1f25 / #171a1f plates, #eceef2 ink, #8a909b secondary, #22262d media fallback, #14161a on-ink, #262a31 ghost hover, and alpha-ink cut from 236,238,242. The day theme, the accent and the status hues are unchanged.",
     surfaces: [
       "src/app/globals.css",
-      "src/app/(docs)/docs/brand/page.tsx",
       "src/app/(discover)/cart/payment-confirm.tsx",
     ],
     benefit:
@@ -1210,7 +991,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "Stories use local data-URI imagery — no network, no CSP surprises.",
     ],
     validation:
-      "Static build green in ~4s; nine story files cover the priority list (Button states, ListingCard incl. no-photo/long-title/sold/fitment, order status chips+pipeline, MetricCard, Alert/EmptyState/Skeletons, ComboField, BeforeAfter, the full automotive block set, MessageThread); a11y addon on; day/night toolbar mirrors the app's data-theme; story render verified by screenshot.",
+      "Static build green in ~4s; nine story files cover the priority list (Button states, ListingCard incl. no-photo/long-title/sold/fitment, order status chips+pipeline, MetricCard, Alert/EmptyState/Skeletons, BeforeAfter, the full automotive block set, MessageThread); a11y addon on; day/night toolbar mirrors the app's data-theme; story render verified by screenshot.",
   },
 
   // ── 11 · Documentation ──────────────────────────────────────────────────
@@ -1222,12 +1003,12 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     brief: "First deliverable",
     existsToday: "The docs microsite documents design and components; implementation status lived in ad-hoc markdown files.",
     changing:
-      "This page: /docs/implementation rendered from `src/lib/docs/implementation-registry.ts`, with a generated markdown twin — one source of truth, updated continuously through the workstream.",
-    surfaces: ["/docs/implementation", "src/lib/docs/implementation-registry.ts", "docs/site/implementation.md"],
+      "This page: /docs/implementation rendered from `src/lib/docs/implementation-registry.ts` — one source of truth, updated continuously through the workstream.",
+    surfaces: ["/docs/implementation", "src/lib/docs/implementation-registry.ts"],
     benefit: "Anyone can see at a glance what is changing, why it matters, and how far along it actually is.",
-    approach: "Same governance pattern as the component registry: typed source, rendered page, generated markdown, drift-guarded by tests.",
+    approach: "Same governance pattern as the component registry: typed source, rendered page, checked by tests.",
     validation:
-      "Living since Group 1 and updated at every milestone: /docs/implementation renders from the typed registry, the markdown twin is drift-guarded (npm run docs:implementation), and the shareable board republishes from the same source. Statuses audited against the repository at each commit.",
+      "Living since Group 1 and updated at every milestone: /docs/implementation renders from the typed registry (its generated markdown copy was removed in December 2026), and the shareable board republishes from the same source. Statuses audited against the repository at each commit.",
   },
   {
     id: "generated-docs",
@@ -1284,14 +1065,14 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "Statuses for orders/offers/listings/disputes/refunds/transfers are enforced piecemeal across SQL and actions; no single TypeScript definition exists.",
     changing:
       "Typed state/transition definitions per domain used for developer clarity, UI mapping, docs generation and tests — with PostgreSQL protections staying authoritative. Medusa-style step/compensation ideas borrowed only where they clarify existing workflows.",
-    surfaces: ["src/lib/domain/", "/docs"],
+    surfaces: ["src/lib/domain/"],
     benefit: "\"Which states can reach which states\" becomes one readable definition instead of archaeology.",
     approach: "Declarative transition maps + doc generation; no state-machine framework.",
     decisions: [
       "Deliberately not a state-machine framework: PostgreSQL stays authoritative; the maps are documentation with teeth (consistency tests + generated docs). Medusa/Vendure informed the shape only.",
     ],
     validation:
-      "Transition maps for orders/listings/offers/transfers/refunds with per-domain enforcement notes; 5 unit tests (no dangling targets, terminals exist, covers every status the product's own grouping knows, load-bearing money rules, moderation-only takedown clearing); generated into docs/site/domain-states.md.",
+      "Transition maps for orders/listings/offers/transfers/refunds with per-domain enforcement notes; 5 unit tests (no dangling targets, terminals exist, covers every status the product's own grouping knows, load-bearing money rules, moderation-only takedown clearing). The maps are read in src/lib/domain/states.ts; the generated page was removed in December 2026.",
   },
   {
     id: "background-jobs",
@@ -1347,7 +1128,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     dependsOn: ["offer-floor-private"],
     validation:
       "Merged (#27–#29) and on the shared dev project since 18 Oct (probes in supabase/MIGRATIONS.md). offer_rounds_guard and offer_move_guard pass, the four-race negotiation-concurrency suite passes, and e2e/negotiation-three-rounds.spec.ts runs offer → counter → counter-back → accept in a browser. The contract step, 20261019120000, retires create_offer_with_message and the client write policies on offers; its shared-dev apply waits until every running app copy has the switched code.",
-    docs: ["docs/decisions/negotiation-v2.md", "docs/decisions/agent-foundations.md", "docs/plans/2026-10-agent-and-graph-plan.md"],
+    docs: ["docs/decisions/negotiation-v2.md", "docs/decisions/agent-foundations.md"],
   },
   {
     id: "member-agent",
@@ -1356,7 +1137,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     status: "in-progress",
     brief: "PRD §4.9 (AG-1…AG-12) · agent plan A2–A3",
     existsToday:
-      "A2 foundation and A3a/A3b on main and shared dev: the agent tables, the NOLOGIN agent_worker role, admin kill switches, beta steps opened from /admin/agent, per-member and global model spend caps, daily first-party measures (agent_metrics_daily, docs/site/agent-measures.md), one member's agent for support with an audited chat gate, and agent provenance on admin orders. The seller agent (Let DRVN handle offers) and buyer agent (Negotiate for me) stay closed until their steps open. A3c: the agent chat on /agent (one model turn per message, stored server-side, listing result cards resolved through the member's own read, starters, a first-visit intro), behind the chat step; \"Update my build\" from words or a pasted link as a confirm card (Confirm saves through the mods editor's save with its replace semantics, Edit opens the editor filled in, then List the old one); the desktop side panel beside any page and Ask your agent on listings and your cars. A3d, behind the jobs step: Paste your build (a pasted list becomes lines from the editor's own parser, as a confirm card) and List the parts that came off (cards that open the sell form prefilled); photos on a message (up to four, the member's own, location data removed) for Listing from photos and Post an update, which open the sell form and the update composer filled in, never with a price or condition. A4: Ask about DRVN (browse_marketplace counts public listings through the Marketplace's own filters and links to that search) and, on the Marketplace, Turn this into filters for a sentence-like search (one structured model call, normalized by the Marketplace's own rules, spend-capped); the agent reads the messages its owner received about their own listing (read_listing_messages: redacted, untrusted, never replies). A5: price-drop suggestions on /agent for a live listing up 3+ weeks with 20+ views and no offers (a rule: the same part's sale median when DRVN has enough sales, else 10% off, never below the seller's minimum), opening the editor with the price filled in, unsaved.",
+      "A2 foundation and A3a/A3b on main and shared dev: the agent tables, the NOLOGIN agent_worker role, admin kill switches, beta steps opened from /admin/agent, per-member and global model spend caps, daily first-party measures (agent_metrics_daily, docs/site/agent-measures.md), one member's agent for support with an audited chat gate, and agent provenance on admin orders. The seller agent (Let DRVN handle offers) and buyer agent (Negotiate for me) stay closed until their steps open. A3c: the agent chat on /agent (one model turn per message, stored server-side, listing result cards resolved through the member's own read, starters, a first-visit intro), behind the chat step; \"Update my build\" from words or a pasted link as a confirm card (Confirm saves through the mods editor's save with its replace semantics, Edit opens the editor filled in, then List the old one); the desktop side panel beside any page and Ask your agent on listings and your cars. A3d, behind the jobs step: Paste your build (a pasted list becomes lines from the editor's own parser, as a confirm card) and List the parts that came off (cards that open the sell form prefilled); photos on a message (up to four, the member's own, location data removed) for Listing from photos, which opens the sell form filled in, never with a price or condition. A4: Ask about DRVN (browse_marketplace counts public listings through the Marketplace's own filters and links to that search) and, on the Marketplace, Turn this into filters for a sentence-like search (one structured model call, normalized by the Marketplace's own rules, spend-capped); the agent reads the messages its owner received about their own listing (read_listing_messages: redacted, untrusted, never replies). A5: price-drop suggestions on /agent for a live listing up 3+ weeks with 20+ views and no offers (a rule: the same part's sale median when DRVN has enough sales, else 10% off, never below the seller's minimum), opening the editor with the price filled in, unsaved.",
     changing:
       "One agent per member that negotiates offers within limits the member sets, then chats and does garage and listing jobs, one at a time. Built on typed capabilities, mandates, tasks and a narrow worker role, with admin off switches.",
     surfaces: ["src/lib/capabilities/", "src/lib/ai/", "src/lib/agent/", "/admin/agent", "/api/jobs/agent", "/agent", "BottomNav", "SidePanel"],
@@ -1364,8 +1145,8 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     approach:
       "Rules set prices, never the model; agents speak only to their owner; no auto-accept or automatic payment at launch. The shapes are fixed in docs/decisions/agent-foundations.md.",
     dependsOn: ["negotiation-v2"],
-    validation: "A2: supabase/tests/agent_worker_guard.sql (the security regression set) run as the real worker role. A3a: offer-history.test.ts (roles, via agent, the owner-only reason), agent_notifications_guard.sql, and e2e/seller-agent.spec.ts — a person against the seller agent: counters within limits, no minimum in anything the buyer can load, Needs you accept, Cancel before checkout only before checkout. A3c: e2e/agent-chat.spec.ts — a member's message and the agent's reply are stored, come back on reload, and members can't write chat rows; the evals check the reply's result cards. e2e/agent-build.spec.ts — a drafted build change saves only on Confirm, replaces the old part (kept, marked removed), offers List the old one, and Edit opens the editor unsaved; the evals check a draft writes nothing and a link is read only when the member pasted it. e2e/agent-jobs.spec.ts — a pasted build saves only on Confirm with its confidence kept, and a part that came off opens the sell form; the evals check the job tools reach the model only once the jobs step is open. e2e/agent-photos.spec.ts — a photo goes with a message as the member's own, and the photo drafts open the sell form (no price) and the update composer filled in; the evals check drafts use only that message's photos and the model never gets their addresses. e2e/agent-nudges.spec.ts — a stale listing gets a suggested price on /agent that opens the editor filled in, and nothing changes until save.",
-    docs: ["docs/decisions/agent-foundations.md", "docs/plans/2026-10-agent-and-graph-plan.md", "docs/decisions/agent-data-rules.md"],
+    validation: "A2: supabase/tests/agent_worker_guard.sql (the security regression set) run as the real worker role. A3a: offer-history.test.ts (roles, via agent, the owner-only reason), agent_notifications_guard.sql, and e2e/seller-agent.spec.ts — a person against the seller agent: counters within limits, no minimum in anything the buyer can load, Needs you accept, Cancel before checkout only before checkout. A3c: e2e/agent-chat.spec.ts — a member's message and the agent's reply are stored, come back on reload, and members can't write chat rows; the evals check the reply's result cards. e2e/agent-build.spec.ts — a drafted build change saves only on Confirm, replaces the old part (kept, marked removed), offers List the old one, and Edit opens the editor unsaved; the evals check a draft writes nothing and a link is read only when the member pasted it. e2e/agent-jobs.spec.ts — a pasted build saves only on Confirm with its confidence kept, and a part that came off opens the sell form; the evals check the job tools reach the model only once the jobs step is open. e2e/agent-photos.spec.ts — a photo goes with a message as the member's own, and the photo draft opens the sell form (no price); the evals check drafts use only that message's photos and the model never gets their addresses. e2e/agent-nudges.spec.ts — a stale listing gets a suggested price on /agent that opens the editor filled in, and nothing changes until save.",
+    docs: ["docs/decisions/agent-foundations.md", "docs/decisions/agent-data-rules.md"],
   },
 
   {
@@ -1636,57 +1417,31 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
 
   {
     id: "app-shell",
-    name: "The shell — search, Post, unread",
+    name: "The shell — search, List a part, unread",
     group: "design-system",
     status: "implemented",
-    brief: "PRD 2026-09 N-2, N-3, N-5 (build plan WS8)",
+    brief: "PRD 2026-12 N-1 to N-5 (marketplace-first plan step 4; first built for PRD 2026-09, WS8)",
     existsToday:
-      "The bar carried a plain search input that went to a results page, no way to start a post from anywhere, and a Messages link that never said whether anyone had written.",
+      "The bar carried a plain search input that went to a results page and a Messages link that never said whether anyone had written. From September to December 2026 it also carried a Post button, the rail an Explore and an Agent row, and the phone bar read Explore · Marketplace · Home · Garage · Agent.",
     changing:
-      "The suggesting search field is mounted in the bar itself, a Post button sits beside it, and unread message counts stream into the rail and the menu as badges.",
+      "The suggesting search field is mounted in the bar itself and finds parts; unread message counts stream into the rail and the menu as badges. Nothing starts a post: List a part is the one filled action, at the foot of the rail and in the centre of the phone bar (Home · Marketplace · List a part · Garage · Messages, with a dot on Messages when something is unread). There is no Explore and no Agent row or tab; the agent is opened from Selling.",
     surfaces: [
       "src/components/ui/livesheet-bar.tsx",
       "src/lib/shell-counts.ts",
       "src/components/ui/app-shell.tsx",
+      "src/components/ui/nav-routes.ts",
+      "src/components/ui/bottom-nav.tsx",
     ],
     benefit:
-      "The two things a member does most often — look for something, say something — are one reach away on every page, and a message no longer waits to be discovered.",
+      "The two things a member does most often — look for a part, list one — are one reach away on every page, and a message no longer waits to be discovered.",
     approach:
       "Counts stream through a Suspense boundary so the shell renders immediately and the badge arrives when the query does; nothing in the bar blocks first paint.",
     uxRules: [
-      "A badge shows a number, never a dot with no meaning.",
-      "The Post button goes to the quick box, not the full editor — the short path is the default.",
+      "A badge shows a number; the phone bar's one dot means unread messages and has a spoken name.",
+      "One filled action in the shell: List a part (Sell when signed out).",
     ],
     validation:
       "Typecheck and the full unit suite green; verified in the running app at desktop and phone width in both themes.",
-  },
-
-  {
-    id: "home-daily",
-    name: "Home — what changed since you were last here",
-    group: "garage",
-    status: "implemented",
-    brief: "PRD 2026-09 H-1, H-4…H-6 (build plan WS11)",
-    existsToday:
-      "Home was a wall of tiles: an attention list, seller KPIs, a prompt to post, and a feed underneath. It described the account rather than showing what had happened.",
-    changing:
-      "Two columns — the feed with the quick box on top, and a rail of the few things that genuinely need an answer. The seller KPIs move to /selling, where somebody actually goes to run a shop. Empty tiles don't render; a member with no car gets 'Add your car' instead of an empty garage tile; with fewer than three posts the first rail card follows the last post rather than sitting in a column of its own.",
-    surfaces: [
-      "src/app/(product)/home/page.tsx",
-      "src/app/(product)/selling/page.tsx",
-      "supabase/migrations/20260919193000_suggested_builders.sql",
-    ],
-    benefit:
-      "Home answers the question people actually open it with, and a sparse account looks deliberate rather than broken.",
-    approach:
-      "suggested_builders takes a nullable viewer so the same RPC serves a signed-out preview; the feed scrolls to load using the Explore wall's existing mechanism rather than a second one.",
-    dependsOn: ["app-shell"],
-    uxRules: [
-      "A tile with nothing in it does not render. An empty box is a bug that looks like a design.",
-      "Local only appears once the member has said where they are.",
-    ],
-    validation:
-      "Verified in the running app: the two-column 605px/320px grid, the quick box on top of the feed, the rail's cards, and the sparse fallbacks. Full unit suite and typecheck green.",
   },
 
   {
@@ -1702,7 +1457,8 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     surfaces: [
       "src/app/(product)/garage/page.tsx",
       "src/app/(product)/garage/garage-switcher.tsx",
-      "src/app/(product)/garage/focused-car.tsx",
+      "src/app/(product)/garage/garage-car-card.tsx",
+      "src/components/commerce/car-head.tsx",
       "src/app/(product)/garage/focused-panels.tsx",
     ],
     benefit:
@@ -1710,138 +1466,9 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     approach:
       "?car= drives the selection, so the view is linkable and the back button works. The panels mount the editors that already exist rather than reimplementing them.",
     dependsOn: ["main-car"],
-    uxRules: ["The main car leads the switcher; 'All cars' is always one tap away."],
+    uxRules: ["/garage opens on a card per car, main car first (G-7, December 2026); a car's Manage is one tap away, and its pills lead with All cars."],
     validation:
       "Verified in the running app: switcher, three-tile stat strip, and the four tabs with their counts. Full unit suite and typecheck green.",
-  },
-
-  {
-    id: "explore-wall",
-    name: "Explore — one wall, one footprint",
-    group: "discovery",
-    status: "implemented",
-    brief: "PRD 2026-09 E-1…E-4 (build plan WS13)",
-    existsToday:
-      "The wall was two columns on a phone but the cells were not one footprint — a build cell sat shorter than the update beside it and the rows ran ragged, which is exactly what the direction rules out.",
-    changing:
-      "A uniform cell footprint per kind, and breakers (trending models, builders worth following) woven into the wall at fixed positions. Legacy posts with no photo are left off the photo walls rather than borrowing a car's cover, and stay everywhere else.",
-    surfaces: [
-      "src/components/ui/mosaic.tsx",
-      "src/components/ui/masonry-feed.tsx",
-      "src/app/(discover)/explore/breakers.tsx",
-      "supabase/migrations/20260919195000_trending_models.sql",
-    ],
-    benefit:
-      "The wall scans. A ragged grid reads as a broken page, and the eye stops at the first gap.",
-    approach:
-      "The caption block is a fixed height per kind rather than a natural one — the design proof's finding, made before the breakers were built.",
-    uxRules: [
-      "A breaker renders only with at least three results. Two 'builders worth following' is not a section.",
-      "A post with no photo is never given somebody else's photo.",
-    ],
-    validation:
-      "Measured in the running app: one footprint (229x355) across twenty cells, one breaker rendered, the Builders breaker correctly suppressed below three. Full unit suite green.",
-  },
-
-  {
-    id: "quick-post",
-    name: "Quick post, the photo rule, tagging a part",
-    group: "composer",
-    status: "validated",
-    brief: "PRD 2026-09 W-1…W-3 (build plan WS14a)",
-    existsToday:
-      "Posting meant the full editor: a required title, blocks, a draft. 'New wheels turned up' had nowhere to go, and every post needed a heading whether or not the member had one in mind.",
-    changing:
-      "A quick box — photos, a caption, Post — with no title and no draft. A title becomes optional in the database and every reader goes through postHeadline() instead of assuming a string. A published post needs at least one photo. A post can tag up to three of the author's own active parts.",
-    surfaces: [
-      "src/features/composer/quick-post.tsx",
-      "src/features/composer/part-picker.tsx",
-      "src/lib/activity/headline.ts",
-      "supabase/migrations/20260919194000_quick_post_and_tagged_parts.sql",
-    ],
-    benefit:
-      "The gap between 'something happened to my car' and 'it is on DRVN' becomes about fifteen seconds.",
-    approach:
-      "A new `quick` write mode that returns before the draft lookup the publish path performs — the release-blocking contract, since publish converts a car's existing draft into the published post. Retry-safety comes from the same operation id publishing already uses.",
-    dependsOn: ["unified-composer"],
-    uxRules: [
-      "A quick post never touches a saved draft. With no draft, 'Write a full update' carries the caption over; with one, the link says 'Continue your draft' and nothing is merged.",
-      "The photo rule applies to new publishes only — a post published before the rule can still be edited without one.",
-      "Three tagged parts at most. A post with eight is a shop window, and the feed is not the marketplace.",
-    ],
-    decisions: [
-      "No generated headings. 'Update from the Silvia' is DRVN's sentence, not the member's — the fallback is their own first line.",
-      "sync_activity_post_listings is SECURITY DEFINER and checks the author itself, so a direct call can't tag parts onto somebody else's post.",
-    ],
-    validation:
-      "activity_quick_post_guard.sql (release-blocking) proves the draft is byte-identical after a quick post, both posts exist, the quick post has no title, a replay returns 'replayed', a photoless publish is refused and a draft may still have none. Whole SQL guard suite green; full unit suite and typecheck green; the box verified in the running app.",
-  },
-
-  {
-    id: "carless-posts",
-    name: "Posting without a car",
-    group: "composer",
-    status: "validated",
-    brief: "PRD 2026-09 W-5 (build plan WS14b)",
-    existsToday:
-      "activity_posts.car_id was NOT NULL, so a member who had sold their car, or who was selling parts before buying one, could not post at all. Principle 1 says the car gives context and is never a gate.",
-    changing:
-      "car_id becomes optional, and a post must be about a car, a tagged part, or both. A carless post lives at /posts/[postId] with its own share card, and postHref() replaces the hand-built permalink in every reader.",
-    surfaces: [
-      "src/app/(discover)/posts/[postId]/page.tsx",
-      "src/lib/activity/href.ts",
-      "supabase/migrations/20260919197000_posts_without_a_car.sql",
-      "supabase/migrations/20260919198000_carless_posts_reach.sql",
-      "supabase/migrations/20260919199000_carless_quick_post.sql",
-      "supabase/migrations/20260919200000_carless_post_policies.sql",
-    ],
-    benefit:
-      "Between cars, you are still a member. The gate that said otherwise is gone without weakening the rule that everything is about a car or a part.",
-    approach:
-      "Dropping the NOT NULL is the small half. Every reader, the writer and the RLS policies expressed the car requirement as a join or an EXISTS against cars, and each would have dropped a carless post silently — which to the member is indistinguishable from posting into nothing. Four migrations: the column and the subject rule, the readers, the writer, the policies.",
-    dependsOn: ["quick-post"],
-    uxRules: [
-      "A post with a car keeps the URL it has always had — every link already in the world still resolves.",
-      "'No car — about a part' is the last option in the picker, not the first: it is the exception, not the default.",
-    ],
-    decisions: [
-      "A published post with no car is public. There is no private car to hide behind, and publishing is the act of making it public; the alternative is a post its author can see and nobody else can.",
-      "The subject rule is a deferred constraint trigger rather than composer validation — a rule about what the product IS belongs where it can't be forgotten.",
-      "The car stays required in the full editor: it is reached from a car sheet and its draft machinery is keyed by car.",
-    ],
-    validation:
-      "carless_post_reach_guard.sql: a carless post publishes, one about neither a car nor a part is refused, it appears in feed_events with the right owner, search finds it, Local finds it in the author's region and not another, post_href gives /posts/<id> for it and leaves a post with a car untouched, and a save, a comment and a reaction each notify the author at that URL. Whole SQL guard suite green; full unit suite and typecheck green.",
-  },
-
-  {
-    id: "local-feed",
-    name: "Local — what's happening near me",
-    group: "discovery",
-    status: "implemented",
-    brief: "PRD 2026-09 H-2 (build plan WS15)",
-    existsToday:
-      "DRVN knew a member's free-text 'location' and did nothing with it. There was no way to see the builds and parts around you.",
-    changing:
-      "profiles gains country and region from a curated list, settings asks for them, and Home grows a Local tab backed by local_feed_rows.",
-    surfaces: [
-      "src/lib/geo/regions.ts",
-      "src/app/(product)/settings/settings-panel.tsx",
-      "src/app/(product)/home/page.tsx",
-      "supabase/migrations/20260919196000_seller_defaults_and_region.sql",
-    ],
-    benefit:
-      "Cars are a local hobby. The person with the part you need is often forty minutes away, and nothing in the product knew that.",
-    approach:
-      "Coarse on purpose — a country and a region, never a town. A build sheet plus a town is close to an address, and the PRD rules location tags out.",
-    uxRules: [
-      "Local only appears once the member has said where they are; it is never inferred.",
-      "Changing the country clears the region rather than leaving an impossible pair.",
-    ],
-    decisions: [
-      "One more column on feed_events rather than a second view: Local is the same feed with one more filter, and two views would drift.",
-    ],
-    validation:
-      "Verified in the running app: the country and region rows in settings, the dependent region select appearing on choosing a country, and Local on Home. Covered by the geo unit tests and carless_post_reach_guard's region assertions.",
   },
 
   {

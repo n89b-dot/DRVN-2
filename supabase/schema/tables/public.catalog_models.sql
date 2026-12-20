@@ -10,13 +10,20 @@ create table public.catalog_models (
   source_version text,
   created_at timestamp with time zone default now() not null,
   updated_at timestamp with time zone default now() not null,
-  aliases text[]
+  aliases text[],
+  picker_order smallint,
+  hidden boolean default false not null
 );
 
 alter table public.catalog_models enable row level security;
 
+-- Comments
+comment on column public.catalog_models.picker_order is 'Place among its make''s models the car picker shows first; null is shown with the rest.';
+comment on column public.catalog_models.hidden is 'Not a name to choose a car by (a motorhome, a body code, a second spelling): the car picker leaves it out.';
+
 -- Constraints
 alter table public.catalog_models add constraint catalog_models_make_id_fkey FOREIGN KEY (make_id) REFERENCES public.catalog_makes(id) ON DELETE CASCADE;
+alter table public.catalog_models add constraint catalog_models_picker_order_check CHECK (picker_order > 0);
 alter table public.catalog_models add constraint catalog_models_pkey PRIMARY KEY (id);
 alter table public.catalog_models add constraint catalog_models_popularity_decile_check CHECK (popularity_decile >= 1 AND popularity_decile <= 10);
 

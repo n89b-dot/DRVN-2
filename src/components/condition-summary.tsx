@@ -1,6 +1,7 @@
 import type { Json } from "@/lib/database.types";
 import { checklistRows, gradeLabel, gradeMeaning, type ChecklistAnswer } from "@/lib/marketplace/grading";
 import { conditionLabel } from "@/lib/marketplace/taxonomy";
+import { Badge, type BadgeTone, Note, SectionLabel } from "@/components/ui";
 
 /**
  * The shape written into order_items.condition_snapshot by the 0024 trigger
@@ -36,10 +37,10 @@ function rawChecklistRows(stored: Json | null | undefined): { key: string; label
   );
 }
 
-function answerChipClass(answer: ChecklistAnswer): string {
-  if (answer === "yes") return "chip chip--ok";
-  if (answer === "no") return "chip chip--spent";
-  return "chip";
+function answerTone(answer: ChecklistAnswer): BadgeTone {
+  if (answer === "yes") return "ok";
+  if (answer === "no") return "spent";
+  return "muted";
 }
 
 /**
@@ -52,6 +53,29 @@ function answerChipClass(answer: ChecklistAnswer): string {
  * real question text via checklistRows(); without them this falls back to
  * humanized raw keys so a snapshot from a deleted listing still reads.
  */
+function summaryRows(snapshot: NonNullable<ConditionSnapshot>, category?: string | null, subcategory?: string | null) {
+  return category
+    ? checklistRows(category, subcategory ?? null, snapshot.checklist ?? null)
+    : rawChecklistRows(snapshot.checklist);
+}
+
+/** Whether ConditionSummary draws anything for this snapshot: a grade, a
+ *  condition, a checklist answer or notes. A heading over it can ask first,
+ *  so an empty snapshot leaves no heading with nothing under it. */
+export function conditionSummaryDraws(
+  snapshot: ConditionSnapshot | null | undefined,
+  category?: string | null,
+  subcategory?: string | null,
+): boolean {
+  if (!snapshot) return false;
+  return (
+    Boolean(snapshot.grade) ||
+    Boolean(snapshot.condition) ||
+    summaryRows(snapshot, category, subcategory).length > 0 ||
+    Boolean(snapshot.compatibility_notes)
+  );
+}
+
 export function ConditionSummary({
   snapshot,
   category,
@@ -65,50 +89,40 @@ export function ConditionSummary({
   label?: string;
   note?: string;
 }) {
-  if (!snapshot) return null;
-
-  const rows = category
-    ? checklistRows(category, subcategory ?? null, snapshot.checklist ?? null)
-    : rawChecklistRows(snapshot.checklist);
-
-  const hasContent =
-    Boolean(snapshot.grade) ||
-    Boolean(snapshot.condition) ||
-    rows.length > 0 ||
-    Boolean(snapshot.compatibility_notes);
-  if (!hasContent) return null;
+  if (!snapshot || !conditionSummaryDraws(snapshot, category, subcategory)) return null;
+  const rows = summaryRows(snapshot, category, subcategory);
 
   return (
     <div>
-      <span className="microlabel microlabel--ink">{label}</span>
+      <SectionLabel variant="heading">{label}</SectionLabel>
       {(snapshot.grade || snapshot.condition) && (
         <p className="mt-2 text-body">
-          {snapshot.grade && <span className="chip chip--ok">{gradeLabel(snapshot.grade)}</span>}{" "}
-          {snapshot.grade && <span className="text-dim">{gradeMeaning(snapshot.grade)}</span>}
+          {snapshot.grade && <Badge tone="ok">{gradeLabel(snapshot.grade)}</Badge>}{" "}
+          {snapshot.grade && <span className="text-ink-3">{gradeMeaning(snapshot.grade)}</span>}
           {!snapshot.grade && snapshot.condition && (
-            <span className="chip">{conditionLabel(snapshot.condition)}</span>
+            <Badge tone="muted">{conditionLabel(snapshot.condition)}</Badge>
           )}
           {snapshot.grade && snapshot.condition && (
-            <span className="text-dim"> · {conditionLabel(snapshot.condition)}</span>
+            <span className="text-ink-3"> · {conditionLabel(snapshot.condition)}</span>
           )}
         </p>
       )}
       {rows.length > 0 && (
         <ul className="mt-3 flex flex-col gap-2">
           {rows.map((row) => (
-            <li key={row.key} className="flex items-baseline justify-between gap-3 text-micro">
+            <li key={row.key} className="flex items-baseline justify-between gap-3 text-label">
               <span>{row.label}</span>
-              <span className={answerChipClass(row.answer)}>
+              <Badge tone={answerTone(row.answer)}>
                 {row.answer === "unknown" ? "Not sure" : row.answer}
-              </span>
+              </Badge>
             </li>
           ))}
         </ul>
       )}
       {snapshot.compatibility_notes && (
-        <p className="spec-note mt-2">{snapshot.compatibility_notes}</p>
+        <Note className="mt-2">{snapshot.compatibility_notes}</Note>
       )}
-      {note && <p className="spec-note mt-2">{note}</p>}
+      {note && <Note className="mt-2">{note}</Note>}
     </div>
   );
 }

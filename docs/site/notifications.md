@@ -26,22 +26,17 @@ actually multiply.
 
 ## Where a notification points
 
-Three trigger functions — `notify_on_save`, `notify_on_activity_comment`,
-`notify_on_activity_reaction` — used to build a post's permalink by hand as
-`'/cars/' || c.slug || '/activity/' || p.id`, joining `cars` INNER to get the
-slug. When `activity_posts.car_id` became nullable (W-5), that join found no
-row for a carless post: the owner variable stayed null, the branch that sends
-the notification never ran, and the save, comment or reaction **worked while
-the author was never told**. A silent nothing is the worst failure mode a
-notification can have.
+Each trigger that writes a notice sets its address: a saved or liked car
+opens the car, a saved part opens the part, a follow opens the follower's
+profile. `notifications_set_target` reads the subject's id back out of that
+address, which is how a deleted car, part or member takes its notices with
+it (`forget_deleted_social_target`).
 
-All three now call `public.post_href(post_id)` (migration 198000), the SQL
-twin of `postHref()` in `src/lib/activity/href.ts`. One function, two
-languages, one answer: `/cars/{slug}/activity/{id}` with a car,
-`/posts/{id}` without. `supabase/tests/carless_post_reach_guard.sql` asserts
-that a save, a comment and a reaction on a carless post each reach the author
-at that URL, and that no notification anywhere holds a `/cars//activity/`
-href.
+Posts had notices too (a reply, a reaction, a saved update), addressed by
+`public.post_href()`. The posts, those notices and that function were deleted
+in December 2026 (`20261208160000`); no notice points at a post page now.
+The route that opens a notice still sends an address with no page to the
+notifications list; see "Notices for pages that are gone" below.
 
 ## Adding a kind
 
@@ -51,8 +46,13 @@ href.
 2. If preference-governed, ensure the pref key exists in
    `NOTIFICATION_PREFS`.
 3. Write it: a trigger migration for reactive kinds, or
-   `deliverNotification()` from app code.
-4. Regenerate this page's table: `npm run docs:systems`.
+   `deliverNotification()` from app code. A kind written by a database
+   function a job calls is registered as a database-written kind, with the
+   function named in its description.
+4. Say whose words it carries in `private.notification_member_text` (a
+   migration). The account-deletion scrub reads it, and the unit tests and
+   the SQL guards refuse a kind it does not classify.
+5. Regenerate this page's table: `npm run docs:systems`.
 
 ## Alert etiquette (brief §C/§D)
 
@@ -60,6 +60,61 @@ Non-transactional alerts (saved searches) are **opt-in only**: saving is
 silent; alerts are a separate explicit toggle; the worker raises at most one
 summary notification per search per pass; the first pass after opt-in only
 stamps a baseline so nobody is alerted about inventory that predates it.
+
+## New parts from sellers you follow (December 2026, PRD B-2)
+
+A member is told in the app when a seller they follow lists a part. No email,
+no push. One notice per seller per run of the job, never one per part:
+
+| Parts | Title | Body | Opens |
+| --- | --- | --- | --- |
+| One | `Kaito listed a new part: <title>` | none | the part, `/listings/<id>` |
+| Several | `Kaito listed 3 new parts` | the newest three titles, joined by ` · ` | the seller's store, `/u/<username>?view=parts` |
+
+The count is all of the seller's new parts. The notice's record
+(`listing_refs`) keeps the newest ten, which is all the column holds. The
+name is the seller's display name, or `@username` without one.
+
+**Who is told.** A member who followed the seller (a member follow; nothing
+else can be followed) at or before the moment the part went on sale, has the
+"New parts from sellers you follow" switch on (`followed_sellers`, on by
+default), is not suspended, and is on neither side of a block with the
+seller. **About what.** Parts that are for sale when the job runs, from a
+seller who is not suspended. Never a member's own parts. A part that also
+matches one of the member's saved searches raises both notices: the two
+switches are separate.
+
+**How it runs.** It is a second pass in `/api/jobs/saved-searches`, on that
+route's half-hourly timer (`drvn-saved-search-worker`) and health record
+(`savedSearches`): no new timer. The whole pass is one database call,
+`public.deliver_followed_seller_notices()` (`20261208150000`, server only).
+Either pass can fail without stopping the other, and the run is unhealthy if
+either did.
+
+**The marker.** `private.followed_seller_notice_cursor` is one row holding a
+transaction id: how far the job has read. A part carries the id of the
+transaction that first put it on sale (`listings.published_xact`). A run
+takes the parts from the marker up to the oldest transaction still open, and
+leaves the marker there, so a part whose transaction has not finished waits
+for the next run and nothing is skipped or read twice. The notices and the
+marker are written by the one call, in one transaction: if it fails neither
+is kept and the next run reads the same parts again. The job's first run
+only places the marker, so nothing listed before then is announced.
+A run reads at most 2,000 parts and says when more are waiting.
+
+**An edit never re-sends.** `published_at` and `published_xact` are set once,
+at first publication, by the database. Editing a part, pausing it, or
+relisting it changes neither, so a part is announced at most once. A part
+that was reserved, paused or sold when the job read past it is not announced
+later.
+
+**When the seller leaves.** The kind is classified `actor` in
+`private.notification_member_text`, and the notice's actor is the seller. The
+account-deletion scrub rewrites the title to "A member who has since left
+DRVN listed new parts", removes the body and the link, and clears the record
+of them.
+
+`supabase/tests/followed_seller_notice_guard.sql` proves each rule above.
 
 ## The kinds
 
@@ -70,12 +125,11 @@ Source of truth: `src/lib/notifications/kinds.ts`.
 | Kind | Section | Preference | Written by | What it means |
 | --- | --- | --- | --- | --- |
 | `follow` | engagement | `profile_follows` | DB trigger | Someone followed your profile. |
-| `car_follow` | engagement | `car_engagement` | DB trigger | Someone followed one of your cars (20260928160000). |
-| `save` | engagement | `car_engagement` | DB trigger | Someone saved your car, profile or post. |
-| `comment` | engagement | `comments` | DB trigger | A comment on your build update. |
-| `reaction` | engagement | `comments` | DB trigger | A reaction on your build update. |
+| `save` | engagement | `car_engagement` | DB trigger | Someone saved your car or profile. |
 | `review` | engagement | `reviews` | DB trigger | A review after a completed trade. |
+| `like` | engagement | `car_engagement` | DB trigger | Someone liked your car: "{name} liked your car", opening its page. Once a day per member and car; never a private car or across a block (notify_on_like, 20261216110000). |
 | `listing_save` | marketplace | `listing_saves` | DB trigger | Someone saved your listing. |
+| `listing_like` | marketplace | `listing_saves` | DB trigger | Someone liked your part: "{name} liked your part", opening the part. Once a day per member and part; never across a block (notify_on_like, 20261216110000). |
 | `question` | marketplace | `questions` | DB trigger | A question on one of your parts. |
 | `offer_new` | marketplace | `offers_sales` | DB trigger | A new offer on your listing. |
 | `offer_countered` | marketplace | `offers_sales` | DB trigger | The seller countered your offer — opens the offer. |
@@ -94,6 +148,7 @@ Source of truth: `src/lib/notifications/kinds.ts`.
 | `order_delivered` | marketplace | `order_updates` | DB trigger | Delivery confirmed. |
 | `order_disputed` | marketplace | `order_updates` | DB trigger | A dispute opened on an order. |
 | `order_partially_refunded` | marketplace | `order_updates` | DB trigger | Part of an order was refunded, with the amount: to the buyer and the seller (20261111090000). The email is always sent. |
+| `returned_part_draft` | marketplace | always shown | DB trigger | A returned, refunded part is the seller's again, as a draft: once per return, opening the part, or their drafts when there are several (complete_return, 20261228110000). |
 | `dispatch_reminder` | marketplace | always shown | DB trigger | A paid order is due to be dispatched within a day: once per order, to the seller (database job, 20261111090000). |
 | `payout_setup_reminder` | marketplace | always shown | DB trigger | Payouts are not set up and a sale is waiting: one a day on days 3, 7 and 12 (database job, 20261111090000). |
 | `receipt_due` | marketplace | always shown | DB trigger | Your untracked order will be marked delivered in a few days unless you confirm receipt or report a problem (database job, 20261006100100; only when the owner turns auto-confirm on). Never muted: it is the buyer's notice. |
@@ -101,12 +156,11 @@ Source of truth: `src/lib/notifications/kinds.ts`.
 | `dispute_resolved` | marketplace | `order_updates` | DB trigger | A dispute was resolved. |
 | `dispute_escalated` | marketplace | `order_updates` | DB trigger | A dispute was escalated to support. |
 | `report_reviewed` | engagement | always shown | app (deliver.ts) | A report you filed was reviewed (marketplace section for listing/user reports). |
-| `post_removed` | engagement | always shown | app (deliver.ts) | Moderation removed one of your posts; its text is kept in the audit log. |
-| `comment_removed` | engagement | always shown | app (deliver.ts) | Moderation removed one of your replies. |
-| `account_suspended` | marketplace | always shown | app (deliver.ts) | Your account was suspended, with the reason. Posting, replying, messaging, Q&A and offers are blocked. |
+| `account_suspended` | marketplace | always shown | app (deliver.ts) | Your account was suspended, with the reason. Listing a part, messaging, questions and offers are blocked. |
 | `account_restored` | marketplace | always shown | app (deliver.ts) | Your suspension was lifted. |
 | `password_changed` | marketplace | always shown | app (deliver.ts) | Your password was changed from Settings (readiness 53). Always sent: Supabase Auth's own password-changed email is off unless the project turns it on. Never muted. |
 | `saved_search` | marketplace | `saved_searches` | app (deliver.ts) | New inventory matching a saved search with alerts on. |
+| `followed_seller_listing` | marketplace | `followed_sellers` | DB trigger | A seller you follow listed parts: one notice per seller per run of the half-hourly job, with the count, opening the part or the seller's store (database function deliver_followed_seller_notices, called by /api/jobs/saved-searches; 20261208150000). |
 | `copyright_takedown` | marketplace | always shown | app (deliver.ts) | Your listing or photos were removed after a copyright notice, with the admin's note and how to dispute it (R69-dmca, 20261107231002). Never muted. |
 | `policy_updated` | marketplace | always shown | DB trigger | DRVN's Terms or Privacy Policy changed materially: the in-app announcement both pages promise, linking to what changed (announce_policy_update, 20261107231003). Never muted. |
 
@@ -124,14 +178,15 @@ Source of truth: `src/lib/notifications/kinds.ts`.
 - A buyer taking the seller's counter tells the **seller**
   (`offer_counter_accepted`, "Your counter was accepted", linking to the order
   it created). Before, it told the buyer and not the seller.
-- Following a car is `car_follow`, governed by "Car follows & saves"
-  (`car_engagement`); `follow` is profile follows only. Existing car-follow
-  rows were moved over. Before, "New followers" muted both and the car
-  switch muted neither.
+- `follow` is profile follows only. A car can no longer be followed
+  (December 2026): the database refuses it, `car_follow` is out of the list
+  of kinds, and the switch is "Car saves" (`car_engagement`). The car follows
+  and the notices they sent were deleted with the posts (`20261208160000`).
 
-The generated table above comes from `NOTIFICATION_KINDS` and does not yet
-list `car_follow` or the per-outcome offer kinds; `prefKeyForKind` already
-maps them.
+**Notices for pages that are gone** (December 2026): opening a notification
+goes through `notificationDestination` (`src/lib/notifications/destination.ts`).
+A notice whose stored address is a post page, which no longer exists, is
+marked read and opens the notifications list.
 
 **Messages are not notifications** (since 20260928140000). The `message` kind
 and its "Messages" preference are retired: chat no longer reaches the bell,

@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { ActionFooter, Button, Select, TileHead } from "@/components/ui";
+import { ActionFooter, Badge, Button, FieldError, FieldHint, PlainInput, Select } from "@/components/ui";
 import {
   becomeShop,
   updateShopReturnPolicy,
@@ -24,14 +24,14 @@ export type ShopSettings = {
 
 function Feedback({ state }: { state: ShopState }) {
   if (!state.error && !state.ok) return null;
-  return (
-    <p
-      role={state.error ? "alert" : "status"}
-      aria-live="polite"
-      className={state.error ? "field__err" : "chip chip--ok"}
-    >
-      {state.error ?? state.ok}
-    </p>
+  return state.error ? (
+    <FieldError aria-live="polite">
+      {state.error}
+    </FieldError>
+  ) : (
+    <Badge as="p" tone="ok" role="status" aria-live="polite">
+      {state.ok}
+    </Badge>
   );
 }
 
@@ -46,59 +46,32 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
   );
 
   return (
-    <section id="shop" className="tile">
-      <TileHead
-        label="Shop — selling as a business"
-        end={
-          shop.isShop ? (
-            shop.verified ? (
-              <span className="chip chip--ok">Verified shop</span>
-            ) : (
-              <span className="chip">Shop</span>
-            )
-          ) : undefined
-        }
-      />
-
-      {/* Sellers look here for store settings; two of them live with the
-          profile fields because they show on the profile's Parts tab. */}
-      <p className="field__hint mt-2 max-w-[62ch]">
-        Your store note and default offer floor are under{" "}
-        <a href="#profile" className="jumplink">
-          Profile
-        </a>
-        .
-      </p>
+    <div className="grid gap-4">
       {!shop.isShop ? (
-        <form action={convertAction} className="mt-3 grid gap-3">
-          <p className="field__hint max-w-[62ch]">
+        <form action={convertAction} className="grid gap-3">
+          <FieldHint className="max-w-[62ch]">
             Selling a lot? A shop keeps the same account — cars, builds,
             followers — and adds business features: a storefront-first profile
             and an optional return policy. Verification is a separate review
             DRVN performs; switching never grants a verified badge by itself.
-          </p>
+          </FieldHint>
           <div>
-            <Button type="submit" loading={convertPending} pendingLabel="Switching…">
+            <Button type="submit" variant="live" loading={convertPending} pendingLabel="Switching…">
               Sell as a shop
             </Button>
           </div>
           <Feedback state={convertState} />
         </form>
       ) : (
-        <form action={policyAction} className="mt-3 grid gap-3">
-          <p className="field__hint max-w-[62ch]">
+        <form action={policyAction} className="grid gap-3">
+          <FieldHint id="shop-returns-hint" className="max-w-[62ch]">
             DRVN Protection always covers not-as-described, wrong-item and
             transit-damage claims. On top of that, a shop can voluntarily take
             ordinary change-of-mind returns. Buyers pay return postage on
             these; original shipping isn&apos;t refunded.
-          </p>
-          <label className="flex items-center gap-2 text-micro">
-            <input
-              type="checkbox"
-              name="returns_accepted"
-              defaultChecked={shop.returnsAccepted}
-              className="sq"
-            />
+          </FieldHint>
+          <label className="flex items-center gap-2 text-label">
+            <PlainInput type="checkbox" name="returns_accepted" defaultChecked={shop.returnsAccepted} aria-describedby="shop-returns-hint" />
             Accept change-of-mind returns
           </label>
           <Select
@@ -119,17 +92,17 @@ export function ShopSection({ shop }: { shop: ShopSettings }) {
               policyState.ok ? { kind: "ok", message: "Policy saved" } : null
             }
           >
-            <Button type="submit" loading={policyPending} pendingLabel="Saving…">
+            <Button type="submit" variant="live" loading={policyPending} pendingLabel="Saving…">
               Save return policy
             </Button>
           </ActionFooter>
           {policyState.error && (
-            <p role="alert" aria-live="polite" className="field__err">
+            <FieldError aria-live="polite">
               {policyState.error}
-            </p>
+            </FieldError>
           )}
         </form>
       )}
-    </section>
+    </div>
   );
 }

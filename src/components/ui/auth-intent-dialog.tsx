@@ -4,12 +4,15 @@ import {
   authHref,
   authIntentCopy,
   authReturnTo,
+  rememberAuthIntent,
   type AuthIntent,
   type AuthIntentSubject,
 } from "@/lib/auth-intent";
 
 import { ButtonLink } from "./button";
-import { Dialog } from "./dialog";
+import { Dialog, DialogActions, DialogPanel, DialogTitle } from "./dialog";
+import { Note } from "./note";
+import { SectionLabel } from "./section-label";
 
 /**
  * The one place DRVN asks a signed-out visitor for an account.
@@ -47,15 +50,17 @@ export function AuthIntentDialog({
 }) {
   const copy = authIntentCopy(intent, subject);
   const returnTo = resume ? authReturnTo(returnPath, intent) : returnPath;
+  // The way back carries `?action=`, and this browser notes it too: the
+  // page acts on a like or a save only when both agree, so a shared link
+  // with `?action=like` does nothing for someone who never pressed Like.
+  const remember = resume ? () => rememberAuthIntent(intent, returnPath) : undefined;
 
   return (
     <Dialog open={open} onClose={onClose} label={copy.title} align="center">
-      <div className="sheet">
-        <span className="microlabel microlabel--ink">Account needed</span>
-        <h2 className="mt-2 text-[22px] font-[600] leading-[1.15] tracking-[-0.02em]">
-          {copy.title}
-        </h2>
-        <p className="mt-2 text-body text-dim">{copy.lead}</p>
+      <DialogPanel>
+        <SectionLabel variant="heading">Account needed</SectionLabel>
+        <DialogTitle className="mt-2">{copy.title}</DialogTitle>
+        <p className="mt-2 text-body text-ink-3">{copy.lead}</p>
 
         <ul className="authintent__why">
           {copy.reasons.map((reason) => (
@@ -63,16 +68,16 @@ export function AuthIntentDialog({
           ))}
         </ul>
 
-        <div className="sheet__actions">
-          <ButtonLink href={authHref("/login", returnTo)} variant="live" className="flex-1">
+        <DialogActions>
+          <ButtonLink href={authHref("/login", returnTo)} variant="live" className="flex-1" onClick={remember}>
             {copy.signIn}
           </ButtonLink>
-          <ButtonLink href={authHref("/signup", returnTo)} variant="ghost" className="flex-1">
+          <ButtonLink href={authHref("/signup", returnTo)} variant="ghost" className="flex-1" onClick={remember}>
             Create account
           </ButtonLink>
-        </div>
-        <p className="spec-note">{copy.returnNote}</p>
-      </div>
+        </DialogActions>
+        <Note>{copy.returnNote}</Note>
+      </DialogPanel>
     </Dialog>
   );
 }

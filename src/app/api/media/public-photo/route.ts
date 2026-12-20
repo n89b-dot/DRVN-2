@@ -10,7 +10,10 @@ import { AGENT_CHAT_BUCKET, chatPhotoRef } from "@/lib/agent/chat-photo-ref";
 import { SIGNED_PHOTO_BUCKETS } from "@/lib/photo-urls";
 import { signedPhotoUrl } from "@/lib/supabase/photo-signing";
 
-const BUCKETS = new Set(["avatars", "car-images", "activity-images", "listing-images"]);
+// Posting is off (December 2026): the post photo folder takes no new photos.
+// The lists that read, sign and delete what is already there keep it until
+// the photos themselves are gone.
+const BUCKETS = new Set(["avatars", "car-images", "listing-images"]);
 /**
  * Message photos are private, but a phone photo's GPS is no less personal in
  * a DM — the browser used to upload originals straight to the bucket whenever
@@ -90,14 +93,17 @@ export async function POST(request: Request) {
     // converts HEIC to JPEG first where it can (normalizePublicPhoto); one
     // that still arrives and fails to decode gets words it can act on.
     heic = meta.format === "heif" && meta.compression !== "av1";
-    const normalized = await photo.rotate().resize({ width: 2560, height: 2560, fit: "inside", withoutEnlargement: true }).webp({ quality: 85 }).toBuffer();
+    // The stored photo's own size goes back with its URL, for the card's
+    // shape (Tuner 5.1): after rotation and resizing, so it is the size kept.
+    const { data: normalized, info } = await photo.rotate().resize({ width: 2560, height: 2560, fit: "inside", withoutEnlargement: true }).webp({ quality: 85 }).toBuffer({ resolveWithObject: true });
+    const size = { width: info.width, height: info.height };
     heic = false; // decoded: any later failure is ours, not the format's
     const path = `${prefix}/${randomUUID()}.webp`;
     const admin = createAdminClient();
     if (bucket === CHAT_BUCKET) {
       const stored = await admin.storage.from(CHAT_BUCKET).upload(path, normalized, { contentType: "image/webp", upsert: false });
       if (stored.error) throw new Error("Storage unavailable");
-      return Response.json({ url: chatPhotoRef(process.env.NEXT_PUBLIC_SUPABASE_URL!, path), path });
+      return Response.json({ url: chatPhotoRef(process.env.NEXT_PUBLIC_SUPABASE_URL!, path), path, ...size });
     }
     // The database refuses member photo references until it knows our
     // storage origin; record it before handing out a URL to save.
@@ -118,7 +124,7 @@ export async function POST(request: Request) {
     // N455: car, listing and post photos are private objects. The ledger and
     // the database keep the canonical URL; the browser gets a signed one to
     // show, and hands it back to be saved (canonicalised on the way in).
-    return Response.json({ url: await signedPhotoUrl(url), path });
+    return Response.json({ url: await signedPhotoUrl(url), path, ...size });
   } catch {
     if (heic) return Response.json({ error: HEIC_REFUSAL }, { status: 415 });
     return Response.json({ error: "The photo could not be safely processed. Try a JPEG, PNG or WebP image." }, { status: 422 });

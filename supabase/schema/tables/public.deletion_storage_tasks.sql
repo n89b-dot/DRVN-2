@@ -12,7 +12,7 @@ create table public.deletion_storage_tasks (
 alter table public.deletion_storage_tasks enable row level security;
 
 -- Constraints
-alter table public.deletion_storage_tasks add constraint deletion_storage_tasks_bucket_check CHECK (bucket = ANY (ARRAY['avatars'::text, 'car-images'::text, 'activity-images'::text, 'listing-images'::text, 'message-photos'::text]));
+alter table public.deletion_storage_tasks add constraint deletion_storage_tasks_bucket_check CHECK (bucket = ANY (ARRAY['avatars'::text, 'car-images'::text, 'listing-images'::text, 'message-photos'::text]));
 alter table public.deletion_storage_tasks add constraint deletion_storage_tasks_job_id_fkey FOREIGN KEY (job_id) REFERENCES public.remediation_jobs(id) ON DELETE CASCADE;
 alter table public.deletion_storage_tasks add constraint deletion_storage_tasks_pkey PRIMARY KEY (job_id, bucket, path);
 alter table public.deletion_storage_tasks add constraint deletion_storage_tasks_status_check CHECK (status = ANY (ARRAY['pending'::text, 'scanned'::text, 'deleted'::text, 'retained'::text]));

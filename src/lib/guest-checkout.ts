@@ -6,6 +6,7 @@ import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 
 import { requireServerEnv } from "@/lib/env";
+import { sameOrders } from "@/lib/same-orders";
 
 /**
  * Guest checkout: proof that *this browser* just placed *these orders*.
@@ -19,6 +20,8 @@ import { requireServerEnv } from "@/lib/env";
  *   · It is HMAC-signed. The cookie lives in the buyer's own browser, so an
  *     unsigned list of ids would let anyone type someone else's order id in
  *     and read their delivery address.
+ *   · There is one per checkout (second review, finding 9). Starting another
+ *     never replaces it, and no reader ever adds two together.
  *   · It is httpOnly and short-lived. The durable way back to an order is the
  *     emailed magic link, which proves the buyer owns the address.
  *
@@ -28,7 +31,8 @@ import { requireServerEnv } from "@/lib/env";
  * they type at checkout.
  */
 
-const GUEST_COOKIE = "drvn_guest_orders";
+/** One cookie per checkout, named by its first order. */
+const RECEIPT_PREFIX = "drvn_guest_orders_";
 /** Long enough to finish 3DS and read the confirmation; not a login. */
 const MAX_AGE_SECONDS = 60 * 60 * 6;
 
@@ -62,9 +66,13 @@ export function encodeGuestOrders(orderIds: string[]): string {
 }
 
 export function decodeGuestOrders(value: string | undefined): string[] {
-  if (!value || value.length > 4096 || value.split(".").length !== 2) return [];
+  return readReceipt(value)?.orderIds ?? [];
+}
+
+function readReceipt(value: string | undefined): { orderIds: string[]; issuedAt: number } | null {
+  if (!value || value.length > 4096 || value.split(".").length !== 2) return null;
   const [payload, signature] = value.split(".");
-  if (!payload || !signature || !verify(payload, signature)) return [];
+  if (!payload || !signature || !verify(payload, signature)) return null;
   try {
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
     const now = Math.floor(Date.now() / 1000);
@@ -72,17 +80,42 @@ export function decodeGuestOrders(value: string | undefined): string[] {
         !Number.isInteger(parsed.iat) || !Number.isInteger(parsed.exp) ||
         parsed.iat > now + 60 || parsed.exp <= now || parsed.exp - parsed.iat !== MAX_AGE_SECONDS ||
         !Array.isArray(parsed.ids) || parsed.ids.length > 50 ||
-        !parsed.ids.every((id: unknown) => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id))) return [];
-    return [...new Set<string>(parsed.ids)];
+        !parsed.ids.every((id: unknown) => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id))) return null;
+    return { orderIds: [...new Set<string>(parsed.ids)], issuedAt: parsed.iat };
   } catch {
-    return [];
+    return null;
   }
 }
 
-export async function setGuestOrders(orderIds: string[]) {
+async function verifiedReceipts() {
+  return (await cookies())
+    .getAll()
+    .filter((cookie) => cookie.name.startsWith(RECEIPT_PREFIX))
+    .flatMap((cookie) => {
+      const receipt = readReceipt(cookie.value);
+      return receipt && cookie.name === RECEIPT_PREFIX + receipt.orderIds[0] ? [{ name: cookie.name, ...receipt }] : [];
+    })
+    .sort((a, b) => b.issuedAt - a.issuedAt);
+}
+
+/** A hold lasts 15 minutes and the confirmation is read straight after, so
+ *  past this a receipt can make room for another. */
+const SPENT_AFTER_SECONDS = 60 * 60;
+const ROOMY_RECEIPTS = 10;
+
+/** Server Functions only: proof that this browser placed this checkout. */
+export async function setGuestReceipt(orderIds: string[]) {
   if (!orderIds.length) return;
+  const receipts = await verifiedReceipts();
+  const name = RECEIPT_PREFIX + orderIds[0];
+  // A retry of the same checkout keeps the receipt it has, and its expiry.
+  if (receipts.some((receipt) => receipt.name === name && sameOrders(receipt.orderIds, orderIds))) return;
   const store = await cookies();
-  store.set(GUEST_COOKIE, encodeGuestOrders(orderIds), {
+  if (receipts.length >= ROOMY_RECEIPTS) {
+    const now = Math.floor(Date.now() / 1000);
+    for (const receipt of receipts) if (now - receipt.issuedAt > SPENT_AFTER_SECONDS) store.delete(receipt.name);
+  }
+  store.set(name, encodeGuestOrders(orderIds), {
     path: "/",
     maxAge: MAX_AGE_SECONDS,
     sameSite: "lax",
@@ -91,14 +124,15 @@ export async function setGuestOrders(orderIds: string[]) {
   });
 }
 
-export async function readGuestOrders(): Promise<string[]> {
-  const store = await cookies();
-  return decodeGuestOrders(store.get(GUEST_COOKIE)?.value);
+/** Each checkout this browser started, newest first: its orders, verified. */
+export async function readGuestReceipts(): Promise<string[][]> {
+  return (await verifiedReceipts()).map((receipt) => receipt.orderIds);
 }
 
-export async function clearGuestOrders() {
-  const store = await cookies();
-  store.delete(GUEST_COOKIE);
+/** The whole of the one checkout that placed `orderId`, or null when this
+ *  browser has no proof of it. The id only selects; it grants nothing. */
+export async function readGuestReceiptForOrder(orderId: string): Promise<string[] | null> {
+  return (await readGuestReceipts()).find((orderIds) => orderIds.includes(orderId)) ?? null;
 }
 
 /**

@@ -15,11 +15,11 @@ create table public.media_cleanup_queue (
 alter table public.media_cleanup_queue enable row level security;
 
 -- Comments
-comment on table public.media_cleanup_queue is 'Photos of deleted cars, posts and listings, removed by the media worker only once nothing references them. Service role only.';
+comment on table public.media_cleanup_queue is 'Photos of deleted cars and listings, removed by the media worker only once nothing references them. Service role only.';
 
 -- Constraints
 alter table public.media_cleanup_queue add constraint media_cleanup_queue_pkey PRIMARY KEY (bucket, path);
-alter table public.media_cleanup_queue add constraint media_cleanup_queue_reason_check CHECK (reason = ANY (ARRAY['car_deleted'::text, 'post_deleted'::text, 'listing_deleted'::text, 'copyright_takedown'::text]));
+alter table public.media_cleanup_queue add constraint media_cleanup_queue_reason_check CHECK (reason = ANY (ARRAY['car_deleted'::text, 'listing_deleted'::text, 'copyright_takedown'::text]));
 
 -- Indexes
 CREATE INDEX media_cleanup_queue_due_idx ON public.media_cleanup_queue USING btree (next_attempt_at) WHERE (attempts < 10);

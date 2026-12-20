@@ -10,7 +10,7 @@ import {
 } from "./helpers";
 
 /**
- * The Marketplace family — Marketplace | My Listings | Offers | Orders — as one
+ * The Marketplace family — Marketplace | My listings | Offers | Orders — as one
  * navigational group across four independent routes, plus the auth-intent
  * path a signed-out visitor takes to make an offer.
  *
@@ -70,14 +70,17 @@ test.describe.serial("Marketplace family", () => {
     }
 
     // And the public index offers no route to them. The index button only
-    // exists at ≤1080px — above that the bar carries text links instead.
+    // exists at 900px and down; above that the bar carries text links instead.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/marketplace");
     await expect(familyNav(page)).toHaveCount(0);
-    await page.getByRole("button", { name: /open the index/i }).click();
-    const index = page.getByRole("dialog", { name: /navigation index/i });
+    await page.getByRole("button", { name: /open the menu/i }).click();
+    const index = page.getByRole("dialog", { name: "Menu", exact: true });
     // Index rows carry their register number and note in the accessible name,
-    // so the destination itself is the stable thing to assert on.
+    // so the destination itself is the stable thing to assert on. The links
+    // arrive a moment after the dialog opens: wait for Marketplace before
+    // reading the list, or it is read empty.
+    await expect(index.locator('a[href="/marketplace"]').first()).toBeVisible();
     const hrefs = await index.locator("a").evaluateAll((els) =>
       els.map((el) => el.getAttribute("href"))
     );
@@ -92,7 +95,7 @@ test.describe.serial("Marketplace family", () => {
   test("signed in: every Selling child is one interaction away, from anywhere in the family", async ({
     page,
   }) => {
-    // The Selling plate is the family nav below 1081px; at desktop widths the
+    // The Selling plate is the family nav wherever the open side menu does not list the family; there the
     // rail carries the same links and the plate stands down (selling-nav.tsx).
     await page.setViewportSize({ width: 768, height: 1024 });
     await signIn(page, seller);
@@ -110,8 +113,8 @@ test.describe.serial("Marketplace family", () => {
       familyNav(page).getByRole("link", { name: "Orders" })
     ).toHaveAttribute("aria-current", "page");
 
-    // Orders → My Listings, still one click.
-    await familyNav(page).getByRole("link", { name: "My Listings" }).click();
+    // Orders → My listings, still one click.
+    await familyNav(page).getByRole("link", { name: "My listings" }).click();
     await expect(page).toHaveURL(/\/listings$/);
 
     // Listings → Offers → Payouts.
@@ -128,12 +131,12 @@ test.describe.serial("Marketplace family", () => {
     await signIn(page, seller);
     await page.goto("/home");
 
-    const index = page.getByRole("dialog", { name: /navigation index/i });
+    const index = page.getByRole("dialog", { name: "Menu", exact: true });
     // A click that lands before the bar has hydrated does nothing, and
     // `evaluateAll` below doesn't wait — so open it until it IS open.
     await expect(async () => {
       if (!(await index.locator('a[href="/marketplace"]').isVisible())) {
-        await page.getByRole("button", { name: /open the index/i }).click();
+        await page.getByRole("button", { name: /open the menu/i }).click();
       }
       await expect(index.locator('a[href="/marketplace"]')).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
@@ -151,15 +154,15 @@ test.describe.serial("Marketplace family", () => {
     await expect(page).toHaveURL(/\/orders/);
   });
 
-  test("signed in: a public listing sheet reads as Marketplace, the seller's register as My Listings", async ({
+  test("signed in: a public listing sheet reads as Marketplace, the seller's register as My listings", async ({
     page,
   }) => {
-    // The Selling plate is the family nav below 1081px (selling-nav.tsx).
+    // The Selling plate is the family nav on a phone and beside the folded side menu (selling-nav.tsx).
     await page.setViewportSize({ width: 768, height: 1024 });
     await signIn(page, seller);
 
     await page.goto("/listings");
-    await expect(familyNav(page).getByRole("link", { name: "My Listings" })).toHaveAttribute(
+    await expect(familyNav(page).getByRole("link", { name: "My listings" })).toHaveAttribute(
       "aria-current",
       "page"
     );
@@ -252,7 +255,10 @@ test.describe.serial("Marketplace family", () => {
     await page.waitForURL(/\/onboarding\?next=/);
     await page.getByLabel(/handle|username/i).fill(newcomer.username);
     await page.getByLabel(/display name|keeper name/i).fill(newcomer.displayName);
-    await page.getByRole("button", { name: /continue|finish|save|let.s go/i }).click();
+    // Both steps carry it: the car step's "Skip for now" goes on to it (7.2).
+    await page.getByRole("button", { name: "Next: your car" }).click();
+    await page.waitForURL(/\/onboarding\/car\?next=/);
+    await page.getByRole("link", { name: "Skip for now" }).click();
 
     await expect(page).toHaveURL(new RegExp(listingPath));
     await expect(page.getByRole("dialog", { name: /make an offer/i })).toBeVisible();
@@ -266,7 +272,8 @@ test.describe.serial("Marketplace family", () => {
     await page.getByRole("link", { name: /create an account/i }).click();
     await expect(page).toHaveURL(/\/signup\?next=/);
 
-    await page.getByRole("link", { name: /already have an account/i }).click();
+    // "Already have an account? Sign in", in the page: the bar has a Sign in too.
+    await page.getByRole("main").getByRole("link", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/login\?next=/);
   });
 
@@ -291,7 +298,7 @@ test.describe.serial("Marketplace family", () => {
   // ---------- Orders no longer carries Offers' furniture ----------
 
   test("Orders drops the offers promo card and the offer-expiry footer", async ({ page }) => {
-    // The Selling plate is the family nav below 1081px (selling-nav.tsx).
+    // The Selling plate is the family nav on a phone and beside the folded side menu (selling-nav.tsx).
     await page.setViewportSize({ width: 768, height: 1024 });
     await signIn(page, buyer);
     await page.goto("/orders");

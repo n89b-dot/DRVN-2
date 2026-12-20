@@ -1,12 +1,32 @@
 "use client";
 
-import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, useTransition, type Ref } from "react";
 
-import { ActionFooter, Button, Checkbox, PhotoImage, TextField, TileHead } from "@/components/ui";
+import {
+  ActionFooter,
+  Badge,
+  type BadgeTone,
+  Block,
+  Button,
+  Checkbox,
+  FieldError,
+  FieldHint,
+  FieldSuccess,
+  PhotoImage,
+  PlainInput,
+  PlainSelect,
+  PlainTextArea,
+  Pressable,
+  SectionLabel,
+  TextField,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import type { ModItem, ModOrigin, ModStatus } from "@/lib/database.types";
+import { statusNow } from "@/lib/checkout-hold";
+import { dayIn } from "@/lib/format";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import {
   isLowConfidence,
@@ -24,7 +44,14 @@ import {
   unlinkModListing,
   type ModItemInput,
 } from "../../actions";
+import type { Half } from "./car-save";
 import { useUnsavedGuard } from "./use-unsaved";
+
+/** A save whose answer was lost: it may have gone through. */
+const LOST = "We couldn't confirm the save. Your changes are still here; save again and it won't be saved twice.";
+
+/** What the page's one Save asks of what's on the car. */
+export type ModsHandle = { save(): Promise<Half> };
 import { draftRow, listRow, type BuildDraft, type BuildList } from "@/features/agent/build-change";
 
 export { MOD_GROUPS };
@@ -186,7 +213,7 @@ function linkedListingChip(row: Pick<Row, "linked_listing_id" | "linked_status">
         : "Listed";
   return {
     label,
-    className: `chip ${status === "active" ? "chip--ok" : status === "reserved" ? "chip--live" : "chip--spent"} !static`,
+    tone: (status === "active" ? "ok" : status === "reserved" ? "live" : "spent") as BadgeTone,
     href:
       status === "draft"
         ? `/listings/${row.linked_listing_id}/edit`
@@ -211,8 +238,6 @@ function parsePaste(text: string): Row[] {
   return parsePasteText(text).map((r) => ({ ...blankRow(), ...r }));
 }
 
-const inputClass = "ctl";
-
 /** What a save would send, as one comparable string — the dirty check. */
 function snapshot(rows: Row[]): string {
   return JSON.stringify(
@@ -236,14 +261,25 @@ export function ModsEditor({
   initialMods,
   initialRevision,
   draft = null,
+  timeZone,
+  handle,
+  onDirty,
 }: {
   carId: string;
+  /** The reader's zone, readerTimeZone()'s answer passed from the page, so
+   *  "Off since" draws the same day on the server and in the browser. */
+  timeZone: string | null;
+  /** On Manage, the page's one Save changes saves these lines with the
+   *  details. Without it (the garage's Mods tab) the editor has its own. */
+  handle?: Ref<ModsHandle>;
+  /** Whether the lines differ from what was last loaded or saved. */
+  onDirty?: (dirty: boolean) => void;
   /** The sheet revision these lines were read at (N65); every save sends it. */
   initialRevision: string;
   /** The brand a stock part is listed under. */
   carMake: string | null;
-  /** `linked_listing` is the linked listing's status, embedded by the caller. */
-  initialMods: (ModItem & { linked_listing?: { status: string } | null })[];
+  /** `linked_listing` is the linked listing's status and hold, embedded by the caller. */
+  initialMods: (ModItem & { linked_listing?: { status: string; reserved_until: string | null } | null })[];
   /** An agent's draft (A3c "Update my build", A3d "Paste your build"), from Edit: filled in, unsaved. */
   draft?: BuildDraft | BuildList | null;
 }) {
@@ -259,7 +295,7 @@ export function ModsEditor({
       confidence: m.confidence,
       raw_text: m.raw_text ?? "",
       linked_listing_id: m.linked_listing_id,
-      linked_status: m.linked_listing?.status ?? null,
+      linked_status: m.linked_listing ? statusNow(m.linked_listing) : null,
       status: m.status,
       removed_at: m.removed_at,
       bought: Boolean(m.source_order_item_id),
@@ -278,6 +314,13 @@ export function ModsEditor({
   const ready = useHydrated();
   const [paste, setPaste] = useState("");
   const [showPaste, setShowPaste] = useState(false);
+  /** Lines a pasted list or a link filled in, until they are saved: only
+   *  then is there something parsed to confirm. */
+  const [filledKeys, setFilledKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const fill = (added: Row[]) => {
+    setFilledKeys((keys) => new Set([...keys, ...added.map((row) => row.key)]));
+    setRows((r) => [...r, ...added]);
+  };
   // L-1: "Add mod" opens on a link. Typing stays first-class — the manual
   // row is one click away and a failed fetch falls back to it — but pasting
   // the shop page you just bought from is the fastest true thing to do.
@@ -299,21 +342,18 @@ export function ModsEditor({
   const [, startSave] = useTransition();
   const pending = saving || unlinkPending;
   const [unlinkingKey, setUnlinkingKey] = useState<string | null>(null);
-  // Passive post-save affordance (brief §W1): when a save meaningfully changed
-  // the build, one quiet inline line offers to turn it into an update. Never a
-  // modal, never repeated — dismissing it (or saving again without changes)
-  // clears it, and ignoring it costs nothing.
-  const [suggestion, setSuggestion] = useState<{ added: string[]; removed: string[] } | null>(null);
   // A-1's inline ask. One row at a time: "What happens to the old part?" is a
   // question about a specific line, and two open at once would be a dialog
   // pretending to be a row.
   const [asking, setAsking] = useState<string | null>(null);
   const router = useRouter();
-  // Dirty = differs from what was last loaded or saved. Marked beside Save,
-  // and leaving the page while dirty asks first (the page has other Saves).
+  // Dirty = differs from what was last loaded or saved. The page says so
+  // beside its one Save, and asks before it is left while anything is.
   const [savedSnap, setSavedSnap] = useState(() => snapshot(loaded));
   const dirty = snapshot(rows) !== savedSnap;
-  useUnsavedGuard(dirty);
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
+  // On its own, leaving while dirty asks first; on Manage the page asks.
+  useUnsavedGuard(!handle && dirty);
   // Phones fold every saved line to a one-row summary (five labelled fields
   // per line made a five-part build 2,400px long); tapping one opens it.
   // New, parsed and flagged lines always open unfolded.
@@ -385,8 +425,8 @@ export function ModsEditor({
 
   /**
    * Replace is its own action because people were typing over rows, which
-   * silently rewrote history: the listing released from that line, and every
-   * past update naming it, ended up describing the new part. The old row is
+   * silently rewrote history: the listing released from that line ended up
+   * describing the new part. The old row is
    * marked removed and keeps its id; a fresh row takes its position.
    */
   function replaceRow(key: string) {
@@ -437,8 +477,8 @@ export function ModsEditor({
     );
     setRows(nextRows);
     setAsking(null);
-    const saved = await persist(nextRows);
-    if (!saved) return;
+    const refused = await persist(nextRows, true);
+    if (refused) return;
     router.push(`/sell?car=${carId}&mod=${row.id ?? row.key}`);
   }
 
@@ -490,8 +530,7 @@ export function ModsEditor({
         return;
       }
       const p = result.part;
-      setRows((r) => [
-        ...r,
+      fill([
         {
           ...blankRow(),
           brand: p.brand ?? "",
@@ -524,8 +563,8 @@ export function ModsEditor({
    * rows explicitly so a caller that just changed them doesn't have to wait
    * for React to hand the new state back.
    */
-  function persist(rowsToSave: Row[]): Promise<boolean> {
-    if (savingRef.current || unlinkPending) return Promise.resolve(false);
+  function persist(rowsToSave: Row[], report: boolean): Promise<string | null> {
+    if (savingRef.current || unlinkPending) return Promise.resolve("A save is already on its way. Wait a moment, then try again.");
     savingRef.current = true;
     setSaving(true);
     setStatus(null);
@@ -553,7 +592,7 @@ export function ModsEditor({
     }));
     // Only the call runs in the transition: `saving` and the cleared status
     // above stay urgent, so the button is disabled before a second click.
-    const commit = async (): Promise<boolean> => {
+    const commit = async (): Promise<string | null> => {
       try {
         let result: Awaited<ReturnType<typeof saveModItems>>;
         let sent = false;
@@ -573,17 +612,10 @@ export function ModsEditor({
           // The request may have committed before its response disappeared. Keep
           // every draft value and the client UUIDs so retrying converges on the
           // same rows instead of forcing a reload or creating duplicates.
-          setStatus({
-            kind: "error",
-            message: "Couldn't confirm the save. Your changes are still here — try again.",
-          });
-          return false;
+          if (report) setStatus({ kind: "error", message: LOST });
+          return LOST;
         }
-        setStatus(
-          result.error
-            ? { kind: "error", message: result.error }
-            : { kind: "ok", message: "Saved ✓" }
-        );
+        if (report) setStatus(result.error ? { kind: "error", message: result.error } : { kind: "ok", message: "Saved." });
         if (!result.error) {
           // The sheet moved on: the next save is over this revision (N65).
           if (result.revision) revision.current = result.revision;
@@ -604,22 +636,8 @@ export function ModsEditor({
           );
           setSavedSnap(snapshot(kept));
           setReplaced(null);
-          const label = (row: { brand?: string | null; product?: string | null; raw_text?: string | null }) =>
-            [row.brand, row.product].filter(Boolean).join(" ").trim() || (row.raw_text ?? "").trim();
-          // "What changed" is now a question about state, not about presence: a
-          // part that came off is still in the sheet, so comparing the two sets
-          // of labels would report nothing removed.
-          const before = new Set(
-            initialMods.filter((m) => m.status === "installed").map((m) => label(m)).filter(Boolean)
-          );
-          const after = new Set(
-            kept.filter((r) => r.status === "installed").map((r) => label(r)).filter(Boolean)
-          );
-          const added = [...after].filter((l) => !before.has(l)).slice(0, 3);
-          const removed = [...before].filter((l) => !after.has(l)).slice(0, 3);
-          setSuggestion(added.length || removed.length ? { added, removed } : null);
         }
-        return !result.error;
+        return result.error ?? null;
       } finally {
         savingRef.current = false;
         setSaving(false);
@@ -627,34 +645,36 @@ export function ModsEditor({
     };
     return new Promise((resolve) => {
       startSave(async () => {
-        let saved = false;
+        let refused: string | null = LOST;
         try {
-          saved = await commit();
+          refused = await commit();
         } finally {
-          resolve(saved);
+          resolve(refused);
         }
       });
     });
   }
 
-  const save = () => persist(rows);
+  useImperativeHandle(handle, () => ({
+    async save(): Promise<Half> {
+      const refused = await persist(rows, false);
+      return refused ? { error: refused, unsure: refused === LOST } : { ok: "Saved." };
+    },
+  }));
 
   return (
-    <section className="tile scroll-mt-24" id="mods">
+    <Block as="section" id="mods" aria-label="What's on it" className="scroll-mt-24">
       <fieldset disabled={!ready} className="contents">
-      <div className="tile__head">
-        <span className="microlabel microlabel--ink">The build — seed the lines</span>
-        <Button variant="ghost" onClick={() => setShowPaste((s) => !s)}>
+      <TileHead as="h2" label="What's on it" end={<Button onClick={() => setShowPaste((s) => !s)}>
           Paste a list
-        </Button>
-      </div>
+        </Button>} />
 
       {draft && dirty && (
-        <p className="field__hint mt-3" role="status">
+        <FieldHint className="mt-3" role="status">
           {draft.kind === "build_list"
-            ? "From your agent: check the new lines (flagged ones especially), then Save."
-            : `From your agent: check the new line${draft.replaces ? " and the part it replaces" : ""}, then Save.`}
-        </p>
+            ? "From your agent: check the new lines (flagged ones especially), then Save changes."
+            : `From your agent: check the new line${draft.replaces ? " and the part it replaces" : ""}, then Save changes.`}
+        </FieldHint>
       )}
 
       <div className="mt-4 flex flex-wrap items-end gap-2">
@@ -683,7 +703,6 @@ export function ModsEditor({
             to push the button 40px under the field it acts on), and never a
             dead grey slab: empty, it says what it needs. */}
         <Button
-          variant="ghost"
           onClick={() => {
             if (!link.trim()) {
               setLinkError("Paste a product link first.");
@@ -699,28 +718,21 @@ export function ModsEditor({
           Add from link
         </Button>
       </div>
-      <p className="field__hint mt-2">
+      <FieldHint className="mt-2">
         Fills in the title, brand, part number, photo and what the shop was charging. Everything
         stays editable, and typing it in yourself works just as well.
-      </p>
+      </FieldHint>
 
       {showPaste && (
         <div className="mt-4">
           <label htmlFor="mods-paste" className="sr-only">
             Paste your mod list
           </label>
-          <textarea
-            id="mods-paste"
-            value={paste}
-            onChange={(e) => setPaste(e.target.value)}
-            rows={6}
-            placeholder={"Paste your mod list, e.g.\n\nPerformance:\n034 High-flow downpipe\nCTS turbo inlet\n\nSuspension:\nKW V3 coilovers"}
-            className="ctl"
-          />
+          <PlainTextArea id="mods-paste" value={paste} onChange={(e) => setPaste(e.target.value)} rows={6} placeholder={"Paste your mod list, e.g.\n\nPerformance:\n034 High-flow downpipe\nCTS turbo inlet\n\nSuspension:\nKW V3 coilovers"} />
           <div className="mt-2 flex justify-end">
             <Button
               onClick={() => {
-                setRows((r) => [...r, ...parsePaste(paste)]);
+                fill(parsePaste(paste));
                 setPaste("");
                 setShowPaste(false);
               }}
@@ -732,12 +744,15 @@ export function ModsEditor({
         </div>
       )}
 
+      {installed.some((row) => !row.id && filledKeys.has(row.key)) && (
+        <FieldHint className="mt-4">Confirm or edit the parsed lines before saving.</FieldHint>
+      )}
+
       {installed.length > 0 && (
         /* Phones close the gap to zero: each record already separates itself
            with its own top rule, and 8px on top of that reads as a stray band
            between lines rather than as a ruled sheet. */
         <div className="mt-4 flex flex-col gap-2 max-sm:gap-0">
-          <p className="field__hint">Confirm or edit the parsed lines before saving.</p>
           {/* Desktop column captions. The trailing controls are mirrored,
               invisibly, so the flexible Product column lines up with the
               rows below it. Phones caption each field instead. */}
@@ -747,7 +762,7 @@ export function ModsEditor({
             <span className="modrow__col modrow__col--grow">Product</span>
             <span className="modrow__col modrow__col--short">Part no.</span>
             <span className="modrow__col modrow__col--cat">Category</span>
-            <span className="invisible microlabel shrink-0">Replace</span>
+            <SectionLabel className="invisible shrink-0">Replace</SectionLabel>
             <span className="invisible modrow__rm shrink-0 px-1">✕</span>
           </div>
           {installed.map((row, index) => {
@@ -767,28 +782,22 @@ export function ModsEditor({
                in globals.css. The head/foot wrappers are `display: contents`
                on desktop, so this is one set of controls at both widths, not
                two rendered copies of the same state. */
-            <div key={row.key} className={folded ? "modrow modrow--folded" : "modrow"}>
+            <div key={row.key} className={folded ? "modrow modrow--folded" : "modrow"} data-testid="mod-line">
               {folded && (
                 /* Phone-only: the folded line. Hidden on desktop, where the
                    ledger line is already one row. */
-                <button
-                  type="button"
-                  className="modrow__sum"
-                  onClick={() => openRow(row.key)}
-                  aria-label={`Edit ${rowLabel(row)}`}
-                >
+                <Pressable type="button" className="modrow__sum" onClick={() => openRow(row.key)} aria-label={`Edit ${rowLabel(row)}`}>
                   <span className="modrow__n">{String(index + 1).padStart(2, "0")}</span>
                   <span className="modrow__sumtext">
                     <span className="modrow__sumname">{rowLabel(row)}</span>
                     <span className="modrow__sumgroup">
-                      {row.group_label}
-                      {row.linked_listing_id ? " · For sale" : ""}
+                      {[row.group_label, row.part_number.trim(), row.linked_listing_id ? "For sale" : ""].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                   <span aria-hidden="true" className="modrow__sumgo">
                     ›
                   </span>
-                </button>
+                </Pressable>
               )}
               <span className="modrow__head">
                 <span className="modrow__n" aria-hidden="true">
@@ -797,12 +806,7 @@ export function ModsEditor({
                 <label htmlFor={`${row.key}-group`} className="modrow__lab">
                   Group
                 </label>
-                <select
-                  id={`${row.key}-group`}
-                  value={row.group_label}
-                  onChange={(e) => updateRow(row.key, { group_label: e.target.value })}
-                  className="ctl min-w-0 flex-1 sm:w-[160px] sm:flex-none"
-                >
+                <PlainSelect id={`${row.key}-group`} value={row.group_label} onChange={(e) => updateRow(row.key, { group_label: e.target.value })} className="min-w-0 flex-1 sm:w-[160px] sm:flex-none">
                   {/* A parsed group outside the list (e.g. "Brakes") must
                       still show as itself — otherwise the select silently
                       displays the first option instead. */}
@@ -812,125 +816,98 @@ export function ModsEditor({
                   {MOD_GROUPS.map((g) => (
                     <option key={g}>{g}</option>
                   ))}
-                </select>
+                </PlainSelect>
               </span>
               <label htmlFor={`${row.key}-brand`} className="modrow__lab">
                 Brand
               </label>
-              <input
-                id={`${row.key}-brand`}
-                value={row.brand}
-                onChange={(e) => updateRow(row.key, { brand: e.target.value })}
-                placeholder="Brand"
-                className={`${inputClass} w-full shrink-0 sm:w-[110px]`}
-              />
+              <PlainInput id={`${row.key}-brand`} value={row.brand} onChange={(e) => updateRow(row.key, { brand: e.target.value })} placeholder="Brand" className="w-full shrink-0 sm:w-[110px]" />
               <label htmlFor={`${row.key}-product`} className="modrow__lab">
                 Product
               </label>
-              <input
-                id={`${row.key}-product`}
-                value={row.product}
-                onChange={(e) => updateRow(row.key, { product: e.target.value })}
-                placeholder="Product"
-                className="ctl w-full max-w-none flex-1 sm:min-w-[150px]"
-              />
+              <PlainInput id={`${row.key}-product`} value={row.product} onChange={(e) => updateRow(row.key, { product: e.target.value })} placeholder="Product" className="w-full max-w-none flex-1 sm:min-w-[150px]" />
               <label htmlFor={`${row.key}-part`} className="modrow__lab">
                 Part number
               </label>
-              <input
-                id={`${row.key}-part`}
-                value={row.part_number}
-                onChange={(e) => updateRow(row.key, { part_number: e.target.value })}
-                placeholder="Part no."
-                className={`${inputClass} w-full shrink-0 sm:w-[110px]`}
-              />
+              <PlainInput id={`${row.key}-part`} value={row.part_number} onChange={(e) => updateRow(row.key, { part_number: e.target.value })} placeholder="Part no." className="w-full shrink-0 sm:w-[110px]" />
               <label htmlFor={`${row.key}-category`} className="modrow__lab">
                 Category
               </label>
-              <select
-                id={`${row.key}-category`}
-                value={row.category ?? ""}
-                onChange={(e) =>
+              <PlainSelect id={`${row.key}-category`} value={row.category ?? ""} onChange={(e) =>
                   updateRow(row.key, { category: (e.target.value || null) as ModCategory | null })
-                }
-                className="ctl w-full shrink-0 sm:w-[130px]"
-              >
+                } className="w-full shrink-0 sm:w-[130px]">
                 <option value="">Category</option>
                 {MOD_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
                     {CATEGORY_LABELS[c]}
                   </option>
                 ))}
-              </select>
+              </PlainSelect>
               {flagged && (
-                <span
-                  className="chip chip--live mt-2 shrink-0 self-start sm:mt-0 sm:self-auto"
+                <Badge
+                  tone="live"
                   title="Low-confidence parse — check this line before saving"
+                  className="mt-2 shrink-0 self-start sm:mt-0 sm:self-auto"
                 >
                   Check this
-                </span>
+                </Badge>
               )}
               <span className="modrow__foot">
                 {row.linked_listing_id && (
                   <span className="flex shrink-0 items-center gap-2">
-                    <Link
+                    <Badge
                       href={linkedListingChip(row).href}
-                      className={linkedListingChip(row).className}
+                      tone={linkedListingChip(row).tone}
+                      className="!static"
                       title="See the listing this line released"
                     >
                       {linkedListingChip(row).label}
-                    </Link>
-                    <button
-                      type="button"
+                    </Badge>
+                    <TextLink
+                      tone="quiet"
                       onClick={() => unlink(row)}
                       disabled={pending && unlinkingKey === row.key}
-                      className="microlabel shrink-0 underline decoration-dotted transition hover:text-live disabled:opacity-50"
                       title="Unlink this line from its listing — the listing itself stays as-is"
+                      className="shrink-0"
                     >
                       {pending && unlinkingKey === row.key ? "Unlinking…" : "Unlink"}
-                    </button>
+                    </TextLink>
                   </span>
                 )}
                 {/* Replace is offered on every line, including an unfiled one:
                     it is an editing gesture, not a release. */}
-                <button
-                  type="button"
+                <TextLink
+                  tone="quiet"
                   onClick={() => replaceRow(row.key)}
-                  className="microlabel shrink-0 py-3 underline decoration-dotted transition hover:text-live"
                   title="The old part comes off and keeps its record; a new line takes its place"
+                  className="shrink-0 py-3"
                 >
                   Replace
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAsking(asking === row.key ? null : row.key)}
-                  className="modrow__rm shrink-0 px-1"
-                  aria-expanded={asking === row.key}
-                  aria-label={`Take ${rowLabel(row)} off this car`}
-                >
+                </TextLink>
+                <Pressable type="button" onClick={() => setAsking(asking === row.key ? null : row.key)} className="modrow__rm shrink-0 px-1" aria-expanded={asking === row.key} aria-label={`Take ${rowLabel(row)} off this car`}>
                   <span aria-hidden="true">✕</span>
                   <span className="modrow__rmtext" aria-hidden="true">
                     Remove
                   </span>
-                </button>
+                </Pressable>
               </span>
               {retyped && (
                   /* A-2. This line is what a live listing says it came from,
                      so typing a different part over it rewrites the listing's
                      provenance. A typo fix is fine; a swap wants Replace. */
                   <span className="modrow__via" role="status">
-                    <span className="microlabel">
+                    <SectionLabel>
                       This part is listed for sale. Fixing a typo is fine — if it&rsquo;s a different
                       part now, use{" "}
-                      <button
-                        type="button"
+                      <TextLink
+                        tone="inline"
                         onClick={() => replaceRow(row.key)}
-                        className="underline decoration-dotted transition hover:text-live"
+                        className="decoration-dotted transition hover:text-ink"
                       >
                         Replace
-                      </button>{" "}
+                      </TextLink>{" "}
                       so the listing keeps pointing at the right one.
-                    </span>
+                    </SectionLabel>
                   </span>
                 )}
               {(row.source_domain || row.ref_price_cents !== null) && (
@@ -942,20 +919,20 @@ export function ModsEditor({
                     <PhotoImage plain src={row.image_url} alt="" className="modrow__thumb" />
                   )}
                   {row.product_url ? (
-                    <a href={row.product_url} target="_blank" rel="nofollow noreferrer" className="jumplink">
+                    <TextLink href={row.product_url} external nofollow>
                       via {row.source_domain ?? "the shop"} →
-                    </a>
+                    </TextLink>
                   ) : (
-                    <span className="microlabel">via {row.source_domain}</span>
+                    <SectionLabel>via {row.source_domain}</SectionLabel>
                   )}
                   {row.ref_price_cents !== null && row.ref_price_currency && (
-                    <span className="microlabel">
+                    <SectionLabel>
                       listed at{" "}
                       {new Intl.NumberFormat("en", {
                         style: "currency",
                         currency: row.ref_price_currency,
                       }).format(row.ref_price_cents / 100)}
-                    </span>
+                    </SectionLabel>
                   )}
                 </span>
               )}
@@ -966,7 +943,7 @@ export function ModsEditor({
                    car". Delete is only offered where it can't orphan a
                    listing. */
                 <div className="modrow__ask" role="group" aria-label={`What happens to ${rowLabel(row)}?`}>
-                  <span className="microlabel">What happens to the old part?</span>
+                  <SectionLabel>What happens to the old part?</SectionLabel>
                   <Button
                     variant="ghost"
                     onClick={() => listIt(row)}
@@ -979,29 +956,29 @@ export function ModsEditor({
                     Just remove it
                   </Button>
                   {!row.linked_listing_id && !row.bought && (
-                    <button
-                      type="button"
+                    <TextLink
+                      tone="quiet"
                       onClick={() => deleteRow(row.key)}
-                      className="microlabel shrink-0 py-3 underline decoration-dotted transition hover:text-live"
                       title="This line was never on the car — delete it outright"
+                      className="shrink-0 py-3"
                     >
                       Delete — added by mistake
-                    </button>
+                    </TextLink>
                   )}
                 </div>
               )}
               {replaced?.newKey === row.key && (
                 <span className="modrow__via" role="status">
-                  <span className="microlabel">
+                  <SectionLabel>
                     {replaced.label} moved to Came off this car ·{" "}
-                    <button
-                      type="button"
+                    <TextLink
+                      tone="inline"
                       onClick={undoReplace}
-                      className="underline decoration-dotted transition hover:text-live"
+                      className="decoration-dotted transition hover:text-ink"
                     >
                       Undo
-                    </button>
-                  </span>
+                    </TextLink>
+                  </SectionLabel>
                 </span>
               )}
               {(() => {
@@ -1031,69 +1008,52 @@ export function ModsEditor({
            sheet — listed, not hidden. Each one can still be sold, put back, or
            (only where nothing points at it) deleted outright. */
         <div className="mt-6">
-          <TileHead
-            label="Came off this car"
-            end={
-              <span className="microlabel">
-                {cameOff.length} part{cameOff.length === 1 ? "" : "s"}
-              </span>
-            }
-          />
+          <TileHead as="h3" label="Came off this car" />
           <div className="mt-2 flex flex-col gap-2 max-sm:gap-0">
             {cameOff.map((row) => (
-              <div key={row.key} className="modrow modrow--off">
+              <div key={row.key} className="modrow modrow--off" data-testid="came-off-line">
                 <span className="modrow__head">
                   <span className="modrow__n" aria-hidden="true">
                     ✕
                   </span>
                   <span className="text-body font-medium">{rowLabel(row)}</span>
                 </span>
-                <span className="microlabel shrink-0">
+                <SectionLabel className="shrink-0">
                   {row.origin === "stock" && "Stock · "}
                   {row.removed_at
-                    ? `Off since ${new Date(row.removed_at).toLocaleDateString()}`
+                    ? `Off since ${dayIn(row.removed_at, timeZone)}`
                     : "Coming off when you save"}
-                </span>
+                </SectionLabel>
                 <span className="modrow__foot">
                   {row.linked_listing_id ? (
-                    <Link
+                    <Badge
                       href={linkedListingChip(row).href}
-                      className={linkedListingChip(row).className}
+                      tone={linkedListingChip(row).tone}
+                      className="!static"
                       title="See the listing this part was released to"
                     >
                       {linkedListingChip(row).label}
-                    </Link>
+                    </Badge>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => listIt(row)}
-                      disabled={pending}
-                      className="relbtn !static shrink-0 disabled:opacity-50"
-                      title="List this part for sale with its provenance attached"
-                    >
+                    <Button variant="quiet" type="button" onClick={() => listIt(row)} disabled={pending} className="shrink-0 disabled:opacity-50" title="List this part for sale with its provenance attached">
                       List it
-                    </button>
+                    </Button>
                   )}
-                  <button
-                    type="button"
+                  <TextLink
+                    tone="quiet"
                     onClick={() => markInstalled(row.key)}
-                    className="microlabel shrink-0 py-3 underline decoration-dotted transition hover:text-live"
                     title="Put this part back on the car"
+                    className="shrink-0 py-3"
                   >
                     Put it back
-                  </button>
+                  </TextLink>
                   {!row.linked_listing_id && !row.bought && (
-                    <button
-                      type="button"
-                      onClick={() => deleteRow(row.key)}
-                      className="modrow__rm shrink-0 px-1"
-                      aria-label={`Delete the record of ${rowLabel(row)}`}
-                    >
+                    <Pressable type="button" onClick={() => deleteRow(row.key)} className="modrow__rm shrink-0 px-1" aria-label={`Delete the record of ${rowLabel(row)}`}>
                       <span aria-hidden="true">✕</span>
                       <span className="modrow__rmtext" aria-hidden="true">
                         Delete
                       </span>
-                    </button>
+                    </Pressable>
                   )}
                 </span>
               </div>
@@ -1102,56 +1062,33 @@ export function ModsEditor({
         </div>
       )}
 
-      <ActionFooter
-        aux={
-          <button
-            type="button"
-            onClick={() => setRows((r) => [...r, blankRow()])}
-            className="jumplink"
-          >
-            + Add a line manually
-          </button>
-        }
-        // "Saved ✓" stops being true the moment the sheet changes again.
-        status={status && !(dirty && status.kind === "ok") ? { kind: status.kind, message: status.message } : null}
-      >
-        {dirty && !pending && (
-          <span className="microlabel" role="status">
-            Unsaved changes
-          </span>
-        )}
-        <Button variant="live" onClick={save} loading={pending} pendingLabel="Saving…">
-          Save the build
-        </Button>
-      </ActionFooter>
-
-      {suggestion && (
-        <p className="mt-3 flex flex-wrap items-center gap-3 text-micro text-dim" role="status">
-          <span>
-            Build updated
-            {suggestion.added.length > 0 && ` — added ${suggestion.added.join(", ")}`}
-            {suggestion.removed.length > 0 &&
-              `${suggestion.added.length ? ";" : " —"} removed ${suggestion.removed.join(", ")}`}
-            .
-          </span>
-          <Link
-            href={`/garage/${carId}/update/new?added=${encodeURIComponent(suggestion.added.join("|"))}&removed=${encodeURIComponent(suggestion.removed.join("|"))}`}
-            className="jumplink"
-          >
-            Create an update from these changes →
-          </Link>
-          <button
-            type="button"
-            className="jumplink"
-            aria-label="Dismiss this suggestion"
-            onClick={() => setSuggestion(null)}
-          >
-            ✕
-          </button>
-        </p>
+      {handle ? (
+        <div className="mt-4">
+          <TextLink onClick={() => setRows((r) => [...r, blankRow()])}>+ Add a line</TextLink>
+        </div>
+      ) : (
+        <ActionFooter
+          aux={<TextLink onClick={() => setRows((r) => [...r, blankRow()])}>+ Add a line</TextLink>}
+          // "Saved." stops being true the moment the sheet changes again.
+          status={status && !(dirty && status.kind === "ok") ? status : null}
+        >
+          {dirty && !pending && <SectionLabel role="status">Unsaved changes</SectionLabel>}
+          <Button onClick={() => void persist(rows, true)} loading={pending} pendingLabel="Saving…">
+            Save the build
+          </Button>
+        </ActionFooter>
+      )}
+      {/* Listing a part that came off, or ending a line's link, saves at
+          once; what it said is here. "Saved." stops being true as soon as
+          the lines change again. */}
+      {handle && status?.kind === "error" && <FieldError className="mt-2">{status.message}</FieldError>}
+      {handle && status?.kind === "ok" && !dirty && (
+        <FieldSuccess role="status" className="mt-2 !block">
+          {status.message}
+        </FieldSuccess>
       )}
       </fieldset>
-    </section>
+    </Block>
   );
 }
 
@@ -1182,7 +1119,7 @@ function StockOffer({
     <div className="modrow__ask" role="group" aria-label={`Did stock parts come off for ${label}?`}>
       {type ? (
         <>
-          <span className="microlabel">Did stock parts come off?</span>
+          <SectionLabel>Did stock parts come off?</SectionLabel>
           {parts.map((part, i) => (
             <Checkbox
               key={part}
@@ -1205,26 +1142,22 @@ function StockOffer({
         </>
       ) : (
         <>
-          <span className="microlabel">Did it replace stock parts? What is it?</span>
+          <SectionLabel>Did it replace stock parts? What is it?</SectionLabel>
           {PICK_LIST.map((t) => (
-            <button
+            <TextLink
+              tone="quiet"
               key={t.key}
-              type="button"
               onClick={() => onPick(t.key)}
-              className="microlabel shrink-0 py-3 underline decoration-dotted transition hover:text-live"
+              className="shrink-0 py-3"
             >
               {t.label}
-            </button>
+            </TextLink>
           ))}
         </>
       )}
-      <button
-        type="button"
-        onClick={onClose}
-        className="microlabel shrink-0 py-3 underline decoration-dotted transition hover:text-live"
-      >
+      <TextLink tone="quiet" onClick={onClose} className="shrink-0 py-3">
         Nothing came off
-      </button>
+      </TextLink>
     </div>
   );
 }

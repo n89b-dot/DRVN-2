@@ -5,11 +5,11 @@ import type { GarageSheet } from "./garage-data";
 import { loadGarageCars } from "./garage-data";
 import { GarageSwitcher } from "./garage-switcher";
 
-const sheet = (id: string, name: string): GarageSheet =>
-  ({ id, name, slug: id, cover_image_url: null }) as GarageSheet;
+const sheet = (id: string, make: string): GarageSheet =>
+  ({ id, make, model: null, year: null, slug: id, cover_image_url: null }) as GarageSheet;
 
 /** The two reads loadGarageCars makes, answered from memory. */
-function fakeSupabase(cars: { id: string; name: string; created_at: string }[], mainCarId: string | null) {
+function fakeSupabase(cars: { id: string; make: string; created_at: string }[], mainCarId: string | null) {
   return {
     from: (table: string) => ({
       select: () => ({
@@ -27,16 +27,16 @@ const chips = (html: string) =>
     (m) => ({ href: m[1] ?? m[3], text: (m[2] ?? m[4]).replace(/<[^>]+>/g, "").trim() })
   );
 
-// G-1: the switcher strip is every car, main first, plus All cars (the list
-// the garage has always been) and one Add vehicle.
+// G-1: the switcher strip is every car, main first, plus All cars (the
+// Garage's cards, G-7) and one Add vehicle.
 describe("Garage switcher strip (G-1)", () => {
   it("orders the owner's cars main first, then newest first", async () => {
     const cars = await loadGarageCars(
       fakeSupabase(
         [
-          { id: "old", name: "Old", created_at: "2025-01-01" },
-          { id: "new", name: "New", created_at: "2026-06-01" },
-          { id: "main", name: "Main", created_at: "2024-01-01" },
+          { id: "old", make: "Old", created_at: "2025-01-01" },
+          { id: "new", make: "New", created_at: "2026-06-01" },
+          { id: "main", make: "Main", created_at: "2024-01-01" },
         ],
         "main"
       ),
@@ -50,7 +50,7 @@ describe("Garage switcher strip (G-1)", () => {
       <GarageSwitcher sheets={[sheet("main", "Main"), sheet("new", "New"), sheet("old", "Old")]} currentCarId="new" />
     );
     expect(chips(html)).toEqual([
-      { href: "/garage?car=all", text: "All cars" },
+      { href: "/garage", text: "All cars" },
       { href: "/garage?car=main", text: "Main" },
       { href: "/garage?car=new", text: "New" },
       { href: "/garage?car=old", text: "Old" },
@@ -58,7 +58,7 @@ describe("Garage switcher strip (G-1)", () => {
     // The focused car is the selected chip; All cars is selected without one.
     expect(html).toMatch(/aria-current="true"[^>]*href="\/garage\?car=new"|href="\/garage\?car=new"[^>]*aria-current="true"/);
     const all = renderToStaticMarkup(<GarageSwitcher sheets={[sheet("main", "Main")]} />);
-    expect(all).toMatch(/aria-current="true"[^>]*href="\/garage\?car=all"|href="\/garage\?car=all"[^>]*aria-current="true"/);
+    expect(all).toMatch(/aria-current="true"[^>]*href="\/garage"|href="\/garage"[^>]*aria-current="true"/);
   });
 
   it("mounts the one Add vehicle control it is given, once, at the end", () => {

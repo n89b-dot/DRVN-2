@@ -1,10 +1,19 @@
 "use client";
 
+import { timeSaid } from "@/lib/format";
 import Image from "next/image";
 
 import { motion } from "motion/react";
 
-import { Button, TextField, UnconfirmedOutcome } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  FieldError,
+  HiddenField,
+  Note,
+  TextField,
+  UnconfirmedOutcome,
+} from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { springs, transitions } from "@/lib/motion";
 import {
@@ -28,22 +37,34 @@ const HANDOFF_UNCONFIRMED = "Couldn't confirm the hand-off. Reload to check whet
 function Feedback({ state }: { state: PickupState }) {
   if (state.error) {
     return (
-      <p role="alert" aria-live="polite" className="field__err">
+      <FieldError aria-live="polite">
         {state.error}
-      </p>
+      </FieldError>
     );
   }
   if (state.ok) {
     return (
-      <p role="status" aria-live="polite" className="chip chip--ok">
+      <Badge as="p" tone="ok" role="status" aria-live="polite">
         {state.ok}
-      </p>
+      </Badge>
     );
   }
   return null;
 }
 
-export function ReadyForPickupButton({ orderId }: { orderId: string }) {
+const READY_FOR_PICKUP_NOTE =
+  "Boxed and waiting? Marking it ready gives the buyer their Pickup Pass — you confirm the handoff by scanning it (or typing its code) when they arrive.";
+
+export function ReadyForPickupButton({
+  orderId,
+  withNote = true,
+  quiet = false,
+}: {
+  orderId: string;
+  withNote?: boolean;
+  /** Grey: the order's black button is elsewhere (a refund in a dispute). */
+  quiet?: boolean;
+}) {
   const [state, action, pending] = useRecoverableAction<PickupState>(
     markReadyForPickup,
     READY_UNCONFIRMED
@@ -51,13 +72,9 @@ export function ReadyForPickupButton({ orderId }: { orderId: string }) {
   if (state.error === READY_UNCONFIRMED) return <UnconfirmedOutcome>{READY_UNCONFIRMED}</UnconfirmedOutcome>;
   return (
     <form action={action} className="grid gap-2">
-      <input type="hidden" name="order_id" value={orderId} />
-      <p className="spec-note">
-        Boxed and waiting? Marking it ready gives the buyer their Pickup Pass —
-        you confirm the handoff by scanning it (or typing its code) when they
-        arrive.
-      </p>
-      <Button type="submit" variant="live" loading={pending} pendingLabel="Marking…">
+      <HiddenField name="order_id" value={orderId} />
+      {withNote && <Note>{READY_FOR_PICKUP_NOTE}</Note>}
+      <Button type="submit" variant={quiet ? "default" : "live"} loading={pending} pendingLabel="Marking…">
         Mark ready for pickup
       </Button>
       <Feedback state={state} />
@@ -68,22 +85,26 @@ export function ReadyForPickupButton({ orderId }: { orderId: string }) {
 export function RedeemPickupForm({
   orderId,
   initialToken,
+  byCode = false,
 }: {
   orderId: string;
   /** Present when the seller arrived via the scanned QR. */
   initialToken?: string;
+  /** The other way in, beside a scanned pass: the buyer's code, with its own
+   *  grey button, for when the scan isn't the pass in front of you. */
+  byCode?: boolean;
 }) {
   const [state, action, pending] = useRecoverableAction<PickupState>(redeemPickup, HANDOFF_UNCONFIRMED);
   if (state.error === HANDOFF_UNCONFIRMED) return <UnconfirmedOutcome>{HANDOFF_UNCONFIRMED}</UnconfirmedOutcome>;
   return (
     <form action={action} className="grid gap-3">
-      <input type="hidden" name="order_id" value={orderId} />
+      <HiddenField name="order_id" value={orderId} />
       {initialToken ? (
         <>
-          <input type="hidden" name="token" value={initialToken} />
-          <p className="spec-note">
+          <HiddenField name="token" value={initialToken} />
+          <Note>
             Pass scanned — confirm the part changed hands to complete the order.
-          </p>
+          </Note>
         </>
       ) : (
         <TextField
@@ -99,8 +120,8 @@ export function RedeemPickupForm({
           hint="On the buyer's Pickup Pass, under the QR."
         />
       )}
-      <Button type="submit" variant="live" loading={pending} pendingLabel="Confirming…">
-        Confirm handoff
+      <Button type="submit" variant={byCode ? "default" : "live"} loading={pending} pendingLabel="Confirming…">
+        {byCode ? "Confirm with the code" : "Confirm handoff"}
       </Button>
       <Feedback state={state} />
     </form>
@@ -134,34 +155,34 @@ export function PickupPassPanel({ orderId }: { orderId: string }) {
             width={220}
             height={220}
             unoptimized
-            className="rounded-ctl bg-white p-2"
+            className="rounded-field bg-white p-2"
           />
           {state.code && (
-            <p className="font-mono text-xl tracking-[0.3em]">{state.code}</p>
+            <p className="text-section tracking-[0.3em]" data-testid="pickup-code">{state.code}</p>
           )}
-          <p className="spec-note !mt-0">
+          <Note className="!mt-0">
             Show this at handoff — the seller scans the QR or types the code.
             {state.expiresAt
-              ? ` Fresh for an hour (until ${new Date(state.expiresAt).toLocaleTimeString()}); reopen for a new one.`
+              ? ` Fresh for an hour (until ${timeSaid(state.expiresAt)}); reopen for a new one.`
               : ""}
-          </p>
+          </Note>
         </motion.div>
       ) : (
-        <p className="spec-note">
+        <Note>
           Your Pickup Pass proves the handoff. Open it when you&apos;re with the
           seller — each pass is single-use and lasts an hour.
-        </p>
+        </Note>
       )}
       <form action={action}>
-        <input type="hidden" name="order_id" value={orderId} />
-        <Button type="submit" loading={pending} pendingLabel="Opening…">
+        <HiddenField name="order_id" value={orderId} />
+        <Button type="submit" variant={state.qrDataUrl ? "default" : "live"} loading={pending} pendingLabel="Opening…">
           {state.qrDataUrl ? "Refresh the pass" : "Show pickup pass"}
         </Button>
       </form>
       {state.error && (
-        <p role="alert" aria-live="polite" className="field__err">
+        <FieldError aria-live="polite">
           {state.error}
-        </p>
+        </FieldError>
       )}
     </div>
   );

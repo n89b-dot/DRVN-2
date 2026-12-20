@@ -72,13 +72,15 @@ export function returnWindowDays(policy: Json | null | undefined): number | null
 }
 
 /**
- * The payouts tile's sentence: "Clears ___." Fixed mode also releases a
- * payout as soon as the buyer confirms a parcel that could plausibly have
- * arrived (mark_order_received, 20261009100000); claim_window never does.
+ * The rule as Payouts states it, as two sentences: "Clears 2 days after
+ * delivery. When a buyer confirms it arrived, it can clear sooner." Sooner,
+ * not "as soon as": a confirmation releases the payout only when the parcel
+ * could plausibly have arrived (mark_order_received). The days are the
+ * owner's setting, never typed in.
  */
-export function payoutClearsPhrase(policy: PayoutHoldPolicy): string {
-  const base = `${payoutHoldPhrase(policy)} after delivery`;
-  return policy.mode === "fixed" ? `${base}, or as soon as the buyer confirms it arrived` : base;
+export function payoutClearsRule(policy: PayoutHoldPolicy): string {
+  const base = `Clears ${payoutHoldPhrase(policy)} after delivery.`;
+  return policy.mode === "fixed" ? `${base} When a buyer confirms it arrived, it can clear sooner.` : base;
 }
 
 /** The rule in words, for "A sale is paid out ___ after delivery". */

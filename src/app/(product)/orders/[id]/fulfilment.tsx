@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
-import { ConfirmDialog } from "@/components/ui";
+import { buttonClass, ConfirmDialog, FieldRow, TextField } from "@/components/ui";
 import {
   markReceived,
   markShipped,
@@ -12,8 +12,19 @@ import { useRecoverableAction } from "@/features/commerce/use-recoverable-action
 
 /** Seller dispatch. Tracking is required for posted goods — without it the
  *  buyer has no visibility, which is the entire point of the step. */
-export function DispatchForm({ orderId, isCollection }: { orderId: string; isCollection: boolean }) {
+export function DispatchForm({
+  orderId,
+  isCollection,
+  quiet = false,
+}: {
+  orderId: string;
+  isCollection: boolean;
+  /** Grey: the order's black button is elsewhere (a label to print first,
+   *  or a refund to offer in a dispute). */
+  quiet?: boolean;
+}) {
   const [state, action, pending] = useRecoverableAction<CommerceState>(markShipped);
+  const uid = useId();
   const [carrier, setCarrier] = useState("");
   const [tracking, setTracking] = useState("");
   const label = isCollection ? "Mark ready for collection" : "Mark dispatched";
@@ -29,23 +40,37 @@ export function DispatchForm({ orderId, isCollection }: { orderId: string; isCol
             : "Add tracking so delivery can be confirmed",
         ]}
         confirmLabel={pending ? "Saving…" : label}
+        cancelLabel="Not now"
         onSubmit={action}
         hidden={{ order_id: orderId }}
         pending={pending}
         error={state.error}
-        triggerClassName="btn btn--live"
+        triggerClassName={buttonClass(quiet ? "default" : "live")}
         fields={
           !isCollection && (
-            <div className="field--row mt-3">
-              <label className="field">
-                <span className="field__label">Carrier</span>
-                <input name="carrier" value={carrier} onChange={(event) => setCarrier(event.target.value)} disabled={pending} required className="ctl !max-w-none" placeholder="USPS, UPS, FedEx…" />
-              </label>
-              <label className="field">
-                <span className="field__label">Tracking number</span>
-                <input name="tracking_number" value={tracking} onChange={(event) => setTracking(event.target.value)} disabled={pending} required className="ctl !max-w-none" />
-              </label>
-            </div>
+            <FieldRow className="mt-3">
+              <TextField
+                id={`${uid}-carrier`}
+                label="Carrier"
+                name="carrier"
+                value={carrier}
+                onChange={(event) => setCarrier(event.target.value)}
+                disabled={pending}
+                required
+                className="!max-w-none"
+                placeholder="USPS, UPS, FedEx…"
+              />
+              <TextField
+                id={`${uid}-tracking`}
+                label="Tracking number"
+                name="tracking_number"
+                value={tracking}
+                onChange={(event) => setTracking(event.target.value)}
+                disabled={pending}
+                required
+                className="!max-w-none"
+              />
+            </FieldRow>
           )
         }
       >
@@ -55,7 +80,9 @@ export function DispatchForm({ orderId, isCollection }: { orderId: string; isCol
   );
 }
 
-export function ReceivedButton({ orderId }: { orderId: string }) {
+/** Mark as received. Black on the order, where it is the next thing; grey
+ *  (`quiet`) in a list, which can hold several. */
+export function ReceivedButton({ orderId, quiet = false }: { orderId: string; quiet?: boolean }) {
   const [state, action, pending] = useRecoverableAction<CommerceState>(markReceived);
 
   return (
@@ -68,11 +95,12 @@ export function ReceivedButton({ orderId }: { orderId: string }) {
           "Limits later dispute options — report problems first if something's wrong",
         ]}
         confirmLabel={pending ? "Confirming…" : "Mark as received"}
+        cancelLabel="Not now"
         onSubmit={action}
         hidden={{ order_id: orderId }}
         pending={pending}
         error={state.error}
-        triggerClassName="btn btn--live"
+        triggerClassName={buttonClass(quiet ? "default" : "live")}
       >
         Mark as received
       </ConfirmDialog>

@@ -52,11 +52,11 @@ begin
   -- 2. Cars resolve as they are written, by their owner, through RLS.
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
-  insert into public.cars(id, owner_id, name, slug, is_public, make, model, year, catalog_make_id, catalog_model_id)
-  values (c_2016, v_owner, 'Mk7', 'gen-guard-2016', true, 'Genguard Motors', 'Hatch', 2016, v_make, v_model),
-         (c_2020, v_owner, 'Changeover', 'gen-guard-2020', true, 'Genguard Motors', 'Hatch', 2020, v_make, v_model),
-         (c_noyear, v_owner, 'No year', 'gen-guard-noyear', true, 'Genguard Motors', 'Hatch', null, v_make, v_model),
-         (c_single, v_owner, 'Coupe', 'gen-guard-single', true, 'Genguard Motors', 'Coupe', 2005, v_make, v_single);
+  insert into public.cars(id, owner_id, slug, is_public, make, model, year, catalog_make_id, catalog_model_id)
+  values (c_2016, v_owner, 'gen-guard-2016', true, 'Genguard Motors', 'Hatch', 2016, v_make, v_model),
+         (c_2020, v_owner, 'gen-guard-2020', true, 'Genguard Motors', 'Hatch', 2020, v_make, v_model),
+         (c_noyear, v_owner, 'gen-guard-noyear', true, 'Genguard Motors', 'Hatch', null, v_make, v_model),
+         (c_single, v_owner, 'gen-guard-single', true, 'Genguard Motors', 'Coupe', 2005, v_make, v_single);
   select generation_id, generation_source into v_gen, v_src from public.cars where id = c_2016;
   if v_gen is distinct from g7 or v_src is distinct from 'resolved' then raise exception 'FAIL 2a: a 2016 car is not a resolved Mk7 (%/%)', v_gen, v_src; end if;
   select generation_id, generation_source into v_gen, v_src from public.cars where id = c_2020;
@@ -67,7 +67,7 @@ begin
   select generation_id, generation_source into v_gen, v_src from public.cars where id = c_2020;
   if v_gen is distinct from g8 or v_src is distinct from 'owner' then raise exception 'FAIL 3a: the owner''s choice was not kept'; end if;
   -- An unrelated edit keeps it.
-  update public.cars set name = 'Changeover, renamed' where id = c_2020;
+  update public.cars set about = 'Changeover, edited' where id = c_2020;
   update public.cars set year = 2020 where id = c_2020;
   if (select generation_source from public.cars where id = c_2020) is distinct from 'owner' then raise exception 'FAIL 3b: an edit dropped the owner''s choice'; end if;
   -- A choice that doesn't fit the car's year is not kept: it resolves.

@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { cx } from "@/lib/format";
+import { SectionLabel } from "./section-label";
+import { FieldHint } from "./field-message";
 
 /**
  * Labeled control with a live character counter in the label row ("12 of 160").
@@ -67,9 +69,9 @@ export function CountedField({
   return (
     <div className="field !mb-0">
       <span className="field__labelrow">
-        <label htmlFor={id} className="microlabel">
+        <SectionLabel as="label" htmlFor={id}>
           {label}
-        </label>
+        </SectionLabel>
         <span aria-hidden="true" className="field__count">
           {value.length} of {max}
         </span>
@@ -79,7 +81,7 @@ export function CountedField({
       ) : (
         <input {...shared} className={cx("ctl max-w-none", className)} />
       )}
-      {hint && <span className="field__hint">{hint}</span>}
+      {hint && <FieldHint as="span">{hint}</FieldHint>}
     </div>
   );
 }

@@ -7,6 +7,8 @@
     inset: 0;
     z-index: 90;
     background: var(--scrim);
+    /* A native dialog brings its own black text, which the night theme hides. */
+    color: var(--ink);
     display: none;
     align-items: flex-end;
     justify-content: center;
@@ -21,30 +23,56 @@
        panel, where a percentage would collapse to content width. The 40px
        subtraction mirrors .sheetwrap's 20px padding on each side. */
     width: min(480px, calc(100vw - 40px));
-    background: var(--tile);
-    border-radius: var(--r);
+    background: var(--raised);
+    border-radius: var(--radius-stage);
     padding: 24px;
+    box-shadow: var(--shadow-float); /* it floats: the one kind of block with a shadow */
     /* Entry/exit rise is Motion-driven on the Dialog panel
        (src/components/ui/dialog.tsx); the sheet itself is static. */
+  }
+  /* DialogTitle: the dialog's question at the section size, larger than
+     the hint or body under it, and clear of the Close in the corner. */
+  .sheet__title {
+    margin: 0;
+    padding-right: 56px;
+    font-family: var(--font-sans);
+    font-size: var(--text-section);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    overflow-wrap: anywhere;
   }
   /* Dialog close — a quiet word in the panel's top-right corner. */
   .dialogbox {
     position: relative;
+    /* A dialog sits where its trigger is (a SettingRow's control is aligned
+       right): it sets its own alignment, so it reads the same anywhere. */
+    text-align: start;
+    /* At the foot of the screen, or centred, by its margins: a dialog taller
+       than the screen then starts at the top and scrolls. Aligned, its title
+       and Close went off the top, where no scroll reaches. */
+    margin-top: auto;
   }
+  .sheetwrap--center > .dialogbox {
+    margin-block: auto;
+  }
+  /* Close — the quiet pill in the panel's top-right corner. */
   .dialogbox__close {
     position: absolute;
-    top: 8px;
-    right: 10px;
+    top: 12px;
+    right: 12px;
     min-height: var(--touch);
-    padding: 0 8px;
-    font-size: 13px;
+    padding: 8px 12px;
+    font-size: var(--text-small);
     font-weight: 500;
-    color: var(--dim);
-    border-radius: var(--r-ctl);
+    color: var(--ink-2);
+    border-radius: var(--radius-pill);
+    transition: background var(--t-fade-out) var(--ease-fade);
   }
   .dialogbox__close:hover {
     color: var(--ink);
-    background: var(--tile-2);
+    background: var(--canvas-2);
   }
   .dialogbox > .sheet > :first-child {
     padding-right: 56px;
@@ -53,7 +81,7 @@
     display: flex;
     justify-content: space-between;
     padding: 8px 0;
-    font-size: 16px;
+    font-size: var(--text-body);
   }
   .sheet__row + .sheet__row {
     border-top: 1px solid var(--rule-soft);
@@ -62,22 +90,22 @@
      Sans tabular (one price voice), ink. The total is the biggest line on
      the summary, over a rule, and never accent red (red read as an error). */
   .sheet__row b {
-    font-family: var(--sans);
-    font-size: 16px;
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   .sheet__total {
     margin-top: 4px;
     padding-top: 12px;
-    border-top: 1px solid var(--rule-mid);
+    border-top: 1px solid var(--hair);
     align-items: baseline;
   }
   .sheet__row + .sheet__total {
-    border-top-color: var(--rule-mid);
+    border-top-color: var(--hair);
   }
   .sheet__total b {
-    font-size: 20px;
+    font-size: var(--text-section);
     color: var(--ink);
   }
   .sheet__actions {
@@ -107,16 +135,59 @@
     display: none;
     align-items: flex-end;
     justify-content: center;
+    /* While a sheet, it is a popover in the top layer: these undo the
+       browser's own popover box (centred, bordered, fit to content). */
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    color: inherit;
+  }
+  .bsheet::backdrop {
+    background: transparent;
   }
   .bsheet.is-open {
     display: flex;
+  }
+  /* BottomSheet `title`: the sheet's name, and a round × that closes it. */
+  .bsheet__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .bsheet__title {
+    font-size: var(--text-section);
+    line-height: var(--text-section--line-height);
+    letter-spacing: var(--text-section--letter-spacing);
+    font-weight: 600;
+  }
+  .bsheet__x {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--touch);
+    height: var(--touch);
+    margin-right: calc(var(--space-2) * -1);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink);
+    transition: background var(--t-fade-out) var(--ease-fade);
+  }
+  .bsheet__x:hover {
+    background: var(--canvas-3);
   }
   .bsheet__panel {
     width: min(640px, 100%);
     max-height: 85dvh;
     overflow-y: auto;
-    background: var(--tile);
-    border-radius: var(--r) var(--r) 0 0;
+    background: var(--raised);
+    border-radius: var(--radius-stage) var(--radius-stage) 0 0;
+    box-shadow: var(--shadow-float);
     padding: 24px 24px calc(24px + env(safe-area-inset-bottom, 0px));
     display: grid;
     gap: 12px;
@@ -142,6 +213,24 @@
     .bsheet--inline-lg .bsheet__panel {
       display: contents;
     }
+    /* Laid out beside the results, the sheet is no longer a view of its
+       own, so its black button stands down to grey: the view's next step
+       is not Apply (DESIGN.md, one black button to a view). In the phone's
+       sheet it stays black. */
+    .bsheet--inline-lg .btn--live {
+      background: var(--canvas-2);
+      color: var(--ink);
+    }
+    .bsheet--inline-lg .btn--live:hover {
+      background: var(--canvas-3);
+    }
+    /* Laid out in a page's column, the fields sit in one raised block
+       (the Marketplace's "Filters"), on the grey fields' own contrast. */
+    .bsheet--inline-lg .finder__refine {
+      padding: 24px;
+      border-radius: var(--radius-block);
+      background: var(--raised);
+    }
   }
   @media (min-width: 640px) {
     /* An all-widths sheet floats as a centered dialog once there's room —
@@ -152,7 +241,7 @@
       padding: 24px;
     }
     .bsheet--center .bsheet__panel {
-      border-radius: var(--r);
+      border-radius: var(--r-block);
       /* A filter dialog is a short stack, not a page: narrower than the
          compact sheet's 640px, and overflow stays visible so a combo's
          option list can drop past the panel edge instead of spawning an
@@ -160,6 +249,13 @@
       width: min(480px, 100%);
       max-height: none;
       overflow: visible;
+    }
+    /* The car picker's list opens in the sheet, not over its edge, so a
+       sheet holding one scrolls when the list makes it taller than the
+       window. */
+    .bsheet--center .bsheet__panel:has(.carpick) {
+      max-height: calc(100dvh - 48px);
+      overflow-y: auto;
     }
   }
   /* Inside a sheet the finder's refinement row becomes a stack — one field
@@ -177,10 +273,10 @@
     gap: 0;
   }
   .authintent__why li {
-    font-family: var(--mono);
-    font-size: 12px;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
     line-height: 1.6;
-    color: var(--dim);
+    color: var(--ink-3);
     padding: 8px 0 8px 20px;
     border-top: 1px solid var(--rule-soft);
     position: relative;
@@ -192,93 +288,20 @@
     top: 17px;
     width: 8px;
     height: 1px;
-    background: var(--live);
-  }
-  .sheet .stamp {
-    font-family: var(--mono);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--live);
-    border: 2px solid var(--live);
-    border-radius: var(--r-chip);
-    padding: 8px 16px;
-    display: inline-block;
-    transform: rotate(-3deg);
-    margin: 8px 0 4px;
-  }
-  .stamp--spent {
-    color: var(--dim);
-    border-color: var(--dimline);
+    background: var(--ink);
   }
 
-  /* ---------- reveals (spring + draw) ----------
-     The rise/fade itself is Motion-driven (Rv in src/components/livesheet.tsx,
-     recipe in src/lib/motion). CSS keeps only the `.is-in` draw cascade below
-     (dimline-h, live-word underline, gsheet spines). */
-
-  /* ---------- listing detail (PDP) sheet ----------
-     DOM order is the phone reading order: media → purchase rail → long-form
-     content → secondary trust tiles. Desktop re-places the same blocks into
-     the two-column sheet with grid coordinates — the rail spans rows 1–2 so
-     the right column reads continuously, and `.pdp__more` lands directly
-     beneath it while the content column keeps flowing on the left. */
-  .pdp {
-    display: grid;
-    gap: 16px;
-    padding-bottom: clamp(48px, 7vw, 80px);
+  /* Cart line (its photo and price level with the name, as every ruled
+     row's are): the name gets two lines and keeps the price beside it even
+     in checkout's narrow summary; Remove sits under the name at its left
+     edge. Remove's own touch height gives the row its foot, so the row
+     adds only 4px under it. */
+  .cartline {
+    flex-wrap: nowrap;
   }
-  .pdp > * {
-    min-width: 0;
+  .rowlist .order.cartline:has(.cartline__remove) {
+    padding-bottom: 4px;
   }
-  /* The asking row: the label, and Save as a bookmark at its end. */
-  .pdp__ask {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 40px;
-  }
-  /* The seller, as a person: their photo, their name (to their store), and
-     a track record — not a black monogram and a repeated city. */
-  .pdp__seller {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--rule-soft);
-    color: var(--ink);
-  }
-  .pdp__seller-face {
-    overflow: hidden;
-    flex: none;
-  }
-  .pdp__seller-name {
-    display: block;
-    font-weight: 600;
-    font-size: 16px;
-    line-height: 1.3;
-    transition: color var(--t-fast) ease;
-  }
-  a.pdp__seller:hover .pdp__seller-name {
-    color: var(--live);
-  }
-  .pdp__seller-meta {
-    display: block;
-    margin-top: 2px;
-    font-size: 13px;
-    line-height: 1.45;
-    color: var(--dim);
-  }
-  /* The car it came off — the thing only DRVN has — right under the seller. */
-  .pdp__source {
-    display: grid;
-    gap: 8px;
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--rule-soft);
-  }
-  /* Cart line: the name gets two lines, and Remove sits under the price. */
   .cartline__name {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -287,84 +310,79 @@
     overflow-wrap: anywhere;
   }
   .cartline__remove {
-    display: block;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
     margin-top: 4px;
   }
-  .cartline__remove .btn {
-    padding-left: 0;
-    padding-right: 0;
+  /* A quiet button (.relbtn) keeps its 12px pill for hover; pulled back by
+     it, its word starts at the name's edge. CartRemoveButton wraps its form
+     in a block, so the first item is matched whatever it wraps. */
+  .cartline__remove > :first-child .relbtn,
+  .cartline__remove > .relbtn:first-child {
+    margin-left: -12px;
   }
-  @media (min-width: 981px) {
-    .pdp {
-      grid-template-columns: 1.35fr 1fr;
-      align-items: start;
-    }
-    .pdp__media {
-      grid-column: 1;
-      grid-row: 1;
-    }
-    .pdp__content {
-      grid-column: 1;
-      grid-row: 2 / span 2;
-    }
-    .pdp__rail {
-      grid-column: 2;
-      grid-row: 1 / span 2;
-    }
-    .pdp__more {
-      grid-column: 2;
-      grid-row: 3;
-    }
-  }
-
-  /* Sticky phone purchase bar — fixed to the bottom edge while the real
-     purchase controls are off-screen. Desktop keeps the full rail instead. */
+  /* Sticky phone purchase bar — while the real purchase controls are
+     off-screen. Desktop keeps the full rail instead. It is a raised card
+     floating 12px in from the edges, its corners a block's, so it reads as
+     a thing over the page rather than a strip of it. Its own box stays
+     under 64px, inside the page's 80px clearance. */
   .buybar {
     position: fixed;
     z-index: 40;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 12px clamp(16px, 4vw, 24px) calc(12px + env(safe-area-inset-bottom, 0px));
-    background: var(--tile);
-    border-top: 1px solid var(--rule-mid);
-    transition: transform var(--t-move) var(--spring), visibility var(--t-move);
+    /* The figure and the button never touch: 16px, as between blocks. */
+    gap: 16px;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+    border-radius: var(--radius-block);
+    /* It floats over the page, so it is the one raised thing with a shadow. */
+    background: var(--raised);
+    box-shadow: var(--shadow-float);
+    transition: transform var(--t-settle) var(--ease-settle), visibility var(--t-settle);
   }
   .buybar[data-hidden="true"] {
-    transform: translateY(110%);
+    transform: translateY(calc(100% + var(--space-6)));
     visibility: hidden;
   }
   .buybar__price {
-    /* Reading size, so Plex Sans (mono is for ≤12px labels and data). */
-    font-family: var(--sans);
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     font-weight: 600;
-    font-size: 20px;
+    font-size: var(--text-price-22);
+    letter-spacing: -0.035em;
     line-height: 24px;
     white-space: nowrap;
   }
   .buybar__ship {
     display: block;
-    font-family: var(--mono);
+    font-family: var(--font-sans);
     font-weight: 400;
-    font-size: 12px;
+    font-size: var(--text-label);
     line-height: 16px;
-    color: var(--dim);
+    color: var(--ink-3);
     white-space: nowrap;
   }
   .buybar .btn {
-    min-height: var(--touch);
     white-space: nowrap;
   }
   /* The bar retires wherever its page's real controls come back into view.
-     The PDP hands its rail a column at 981px (`.pdp`), so that is where the
-     plain bar stops. The cart and checkout stack until Tailwind's `lg`
+     The sell form's footer comes back at 981px, so that is where the plain
+     bar stops. The part page's bar (`--phone`) goes with the phone's frame:
+     from 901px the page has its two columns and its own buttons beside the
+     photos. The cart and checkout stack until Tailwind's `lg`
      (1024px), so `--wide` carries the same recipe those extra 43px further —
      without that split, 981–1023px would show a one-column cart with its
      checkout action stranded at the bottom and no bar to reach it. */
+  @media (min-width: 901px) {
+    .buybar--phone {
+      display: none;
+    }
+  }
   @media (min-width: 981px) {
     .buybar:not(.buybar--wide) {
       display: none;
@@ -395,8 +413,8 @@
       width: var(--panel-w);
       display: flex;
       flex-direction: column;
-      background: var(--tile);
-      border-left: 1px solid var(--rule-mid);
+      background: var(--raised);
+      box-shadow: var(--shadow-float);
     }
     .shell:has(.sidepanel:not([hidden])) .shell__body {
       padding-right: var(--panel-w);
@@ -408,30 +426,26 @@
     gap: var(--space-2);
     min-height: 56px;
     padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
-    border-bottom: 1px solid var(--rule-soft);
     flex: none;
   }
   .sidepanel__title {
     margin-right: auto;
-    font-size: 15px;
+    font-size: var(--text-body-15);
     font-weight: 600;
     outline: none;
   }
   .sidepanel__close {
     min-height: var(--touch);
-    padding: 0 var(--space-2);
-    font-size: 13px;
+    padding: 8px 12px;
+    font-size: var(--text-small);
     font-weight: 500;
-    color: var(--dim);
-    border-radius: var(--r-ctl);
+    color: var(--ink-2);
+    border-radius: var(--radius-pill);
+    transition: background var(--t-fade-out) var(--ease-fade);
   }
   .sidepanel__close:hover {
     color: var(--ink);
-    background: var(--tile-2);
-  }
-  .sidepanel__close:focus-visible {
-    outline: 2px solid var(--live);
-    outline-offset: 2px;
+    background: var(--canvas-2);
   }
   .sidepanel__body {
     flex: 1 1 auto;
@@ -452,14 +466,158 @@
     margin-top: auto;
     padding-top: var(--space-4);
   }
-  /* The docs specimen: the plate drawn in flow, at any width. */
-  .sidepanel__specimen {
-    background: var(--tile);
-    border: 1px solid var(--rule-mid);
-    border-radius: var(--r);
-  }
   /* The composer pins to the panel's own bottom edge, on the panel's plate. */
   .sidepanel__body .chatbox {
-    background: var(--tile);
+    background: var(--raised);
+  }
+
+  /* ---------- CarHead: a car's name beside its photo (G-8, W-9) ----------
+     The photo on the left with nothing in its box; beside it whose car it
+     is, the name, its colour and tags, the actions, and the facts at the
+     foot. On a phone the photo comes first, full width. */
+  .carintro {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .carintro__photo {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--radius-stage);
+    background: var(--canvas-3);
+  }
+  .carintro__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+  .carintro__label {
+    margin: 0;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-3);
+  }
+  /* Who built it: a grey pill, their photo and name, linked to them. */
+  .carintro__by {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--space-2);
+    min-height: var(--touch);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    color: var(--ink-3);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    text-decoration: none;
+    transition: background var(--t-fade-out) var(--ease-fade);
+  }
+  .carintro__by b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .carintro__by:hover {
+    background: var(--canvas-3);
+  }
+  .carintro__name {
+    overflow-wrap: anywhere;
+  }
+  /* A car's name is the page title: 32 on a phone (DESIGN.md,
+     statement-s), so a long name takes two lines, not three; the large
+     head's 48 from 768px is the Statement's own. */
+  @media (max-width: 767px) {
+    .carintro__name.statement--l {
+      font-size: var(--text-statement-s);
+      line-height: var(--text-statement-s--line-height);
+    }
+  }
+  /* Compact (Manage): a small photo beside the name at every width, so the
+     head names the car without outweighing the form under it. */
+  /* Doubled so it holds over the large head's columns from 1024px. */
+  .carintro.carintro--compact {
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: start;
+  }
+  /* A photo inside a block: its corners run parallel to the block's. */
+  .carintro--compact .carintro__photo {
+    border-radius: var(--radius-field);
+  }
+  .carintro--compact .carintro__body {
+    gap: var(--space-2);
+  }
+  @media (min-width: 768px) {
+    .carintro.carintro--compact {
+      grid-template-columns: 248px minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+    .carintro--compact .carintro__photo {
+      border-radius: var(--radius-photo);
+    }
+  }
+  .carintro__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--ink-2);
+  }
+  .carintro__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  @media (min-width: 1024px) {
+    .carintro {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-8);
+      align-items: stretch;
+    }
+    .carintro__body {
+      padding-block: var(--space-4) var(--space-2);
+    }
+    .carintro--compact .carintro__body {
+      padding-block: 0;
+    }
+    /* The facts sit at the foot of the column, level with the photo's. */
+    .carintro__facts {
+      margin-top: auto;
+      padding-top: var(--space-6);
+    }
+  }
+
+  /* What is on a car (W-9), by group, in one block: the group's name in a
+     grey column on the left, its lines beside it, a rule between groups and
+     none inside one. On a phone the name sits above its lines. */
+  .carmods__group {
+    display: grid;
+    gap: var(--space-1) var(--space-6);
+    padding-block: var(--space-3);
+  }
+  .carmods__group:first-child {
+    padding-top: 0;
+  }
+  .carmods__group:last-child {
+    padding-bottom: 0;
+  }
+  .carmods__group + .carmods__group {
+    border-top: 1px solid var(--rule-soft);
+  }
+  .carmods .rowlist .order {
+    border-top: 0;
+    padding: var(--space-1) 0;
+  }
+  @media (min-width: 640px) {
+    .carmods__group {
+      grid-template-columns: 160px minmax(0, 1fr);
+      align-items: start;
+    }
+    /* Level with the first line's name. */
+    .carmods__label {
+      padding-top: var(--space-1);
+    }
   }
 }

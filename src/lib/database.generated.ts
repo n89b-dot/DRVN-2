@@ -213,218 +213,6 @@ export type Database = {
         }
         Relationships: []
       }
-      activity_comments: {
-        Row: {
-          author_id: string
-          body: string
-          created_at: string
-          id: string
-          post_id: string
-        }
-        Insert: {
-          author_id: string
-          body: string
-          created_at?: string
-          id?: string
-          post_id: string
-        }
-        Update: {
-          author_id?: string
-          body?: string
-          created_at?: string
-          id?: string
-          post_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "activity_comments_author_id_fkey"
-            columns: ["author_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "activity_comments_post_id_fkey"
-            columns: ["post_id"]
-            isOneToOne: false
-            referencedRelation: "activity_posts"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      activity_images: {
-        Row: {
-          alt: string | null
-          created_at: string
-          id: string
-          position: number
-          post_id: string
-          url: string
-        }
-        Insert: {
-          alt?: string | null
-          created_at?: string
-          id?: string
-          position?: number
-          post_id: string
-          url: string
-        }
-        Update: {
-          alt?: string | null
-          created_at?: string
-          id?: string
-          position?: number
-          post_id?: string
-          url?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "activity_images_post_id_fkey"
-            columns: ["post_id"]
-            isOneToOne: false
-            referencedRelation: "activity_posts"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      activity_post_listings: {
-        Row: {
-          created_at: string
-          listing_id: string
-          position: number
-          post_id: string
-        }
-        Insert: {
-          created_at?: string
-          listing_id: string
-          position?: number
-          post_id: string
-        }
-        Update: {
-          created_at?: string
-          listing_id?: string
-          position?: number
-          post_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "activity_post_listings_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "activity_post_listings_post_id_fkey"
-            columns: ["post_id"]
-            isOneToOne: false
-            referencedRelation: "activity_posts"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      activity_posts: {
-        Row: {
-          author_id: string
-          body: Json
-          car_id: string | null
-          created_at: string
-          draft_archived_at: string | null
-          draft_key: string | null
-          id: string
-          intro: string | null
-          publish_operation_id: string | null
-          published_at: string | null
-          search_text: string | null
-          title: string | null
-          updated_at: string
-          video_url: string | null
-        }
-        Insert: {
-          author_id: string
-          body?: Json
-          car_id?: string | null
-          created_at?: string
-          draft_archived_at?: string | null
-          draft_key?: string | null
-          id?: string
-          intro?: string | null
-          publish_operation_id?: string | null
-          published_at?: string | null
-          search_text?: string | null
-          title?: string | null
-          updated_at?: string
-          video_url?: string | null
-        }
-        Update: {
-          author_id?: string
-          body?: Json
-          car_id?: string | null
-          created_at?: string
-          draft_archived_at?: string | null
-          draft_key?: string | null
-          id?: string
-          intro?: string | null
-          publish_operation_id?: string | null
-          published_at?: string | null
-          search_text?: string | null
-          title?: string | null
-          updated_at?: string
-          video_url?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "activity_posts_author_id_fkey"
-            columns: ["author_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "activity_posts_car_id_fkey"
-            columns: ["car_id"]
-            isOneToOne: false
-            referencedRelation: "cars"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      activity_reactions: {
-        Row: {
-          created_at: string
-          emoji: string
-          post_id: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          emoji: string
-          post_id: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          emoji?: string
-          post_id?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "activity_reactions_post_id_fkey"
-            columns: ["post_id"]
-            isOneToOne: false
-            referencedRelation: "activity_posts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "activity_reactions_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       admin_alert_outbox: {
         Row: {
           amount_cents: number | null
@@ -1688,11 +1476,10 @@ export type Database = {
           id: string
           identity_source: string | null
           is_public: boolean
-          make: string | null
+          make: string
           make_key: string | null
           model: string | null
           model_key: string | null
-          name: string
           owner_id: string
           slug: string
           tags: string[]
@@ -1719,11 +1506,10 @@ export type Database = {
           id?: string
           identity_source?: string | null
           is_public?: boolean
-          make?: string | null
+          make: string
           make_key?: string | null
           model?: string | null
           model_key?: string | null
-          name: string
           owner_id: string
           slug: string
           tags?: string[]
@@ -1750,11 +1536,10 @@ export type Database = {
           id?: string
           identity_source?: string | null
           is_public?: boolean
-          make?: string | null
+          make?: string
           make_key?: string | null
           model?: string | null
           model_key?: string | null
-          name?: string
           owner_id?: string
           slug?: string
           tags?: string[]
@@ -1800,6 +1585,7 @@ export type Database = {
           created_at: string
           id: number
           name: string
+          picker_order: number | null
           popularity_decile: number | null
           slug: string | null
           source: string
@@ -1812,6 +1598,7 @@ export type Database = {
           created_at?: string
           id?: never
           name: string
+          picker_order?: number | null
           popularity_decile?: number | null
           slug?: string | null
           source?: string
@@ -1824,6 +1611,7 @@ export type Database = {
           created_at?: string
           id?: never
           name?: string
+          picker_order?: number | null
           popularity_decile?: number | null
           slug?: string | null
           source?: string
@@ -1838,9 +1626,11 @@ export type Database = {
         Row: {
           aliases: string[] | null
           created_at: string
+          hidden: boolean
           id: number
           make_id: number
           name: string
+          picker_order: number | null
           popularity_decile: number | null
           source: string
           source_version: string | null
@@ -1850,9 +1640,11 @@ export type Database = {
         Insert: {
           aliases?: string[] | null
           created_at?: string
+          hidden?: boolean
           id?: never
           make_id: number
           name: string
+          picker_order?: number | null
           popularity_decile?: number | null
           source?: string
           source_version?: string | null
@@ -1862,9 +1654,11 @@ export type Database = {
         Update: {
           aliases?: string[] | null
           created_at?: string
+          hidden?: boolean
           id?: never
           make_id?: number
           name?: string
+          picker_order?: number | null
           popularity_decile?: number | null
           source?: string
           source_version?: string | null
@@ -2288,57 +2082,6 @@ export type Database = {
           },
         ]
       }
-      explore_builder_rankings: {
-        Row: {
-          car_count: number
-          profile_id: string
-          rank: number
-          update_count: number
-        }
-        Insert: {
-          car_count: number
-          profile_id: string
-          rank: number
-          update_count: number
-        }
-        Update: {
-          car_count?: number
-          profile_id?: string
-          rank?: number
-          update_count?: number
-        }
-        Relationships: []
-      }
-      explore_trending_models: {
-        Row: {
-          builds: number
-          catalog_make_id: number | null
-          catalog_model_id: number | null
-          make: string
-          model: string
-          rank: number
-          updates: number
-        }
-        Insert: {
-          builds: number
-          catalog_make_id?: number | null
-          catalog_model_id?: number | null
-          make: string
-          model: string
-          rank: number
-          updates: number
-        }
-        Update: {
-          builds?: number
-          catalog_make_id?: number | null
-          catalog_model_id?: number | null
-          make?: string
-          model?: string
-          rank?: number
-          updates?: number
-        }
-        Relationships: []
-      }
       follows: {
         Row: {
           created_at: string
@@ -2506,6 +2249,8 @@ export type Database = {
       }
       listing_fitments: {
         Row: {
+          catalog_make_id: number | null
+          catalog_model_id: number | null
           created_at: string
           id: string
           listing_id: string
@@ -2515,6 +2260,8 @@ export type Database = {
           year_start: number | null
         }
         Insert: {
+          catalog_make_id?: number | null
+          catalog_model_id?: number | null
           created_at?: string
           id?: string
           listing_id: string
@@ -2524,6 +2271,8 @@ export type Database = {
           year_start?: number | null
         }
         Update: {
+          catalog_make_id?: number | null
+          catalog_model_id?: number | null
           created_at?: string
           id?: string
           listing_id?: string
@@ -2533,6 +2282,20 @@ export type Database = {
           year_start?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "listing_fitments_catalog_make_id_fkey"
+            columns: ["catalog_make_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_makes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_fitments_catalog_model_id_fkey"
+            columns: ["catalog_model_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_models"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "listing_fitments_listing_id_fkey"
             columns: ["listing_id"]
@@ -2546,26 +2309,32 @@ export type Database = {
         Row: {
           alt: string | null
           created_at: string
+          height: number | null
           id: string
           listing_id: string
           position: number
           url: string
+          width: number | null
         }
         Insert: {
           alt?: string | null
           created_at?: string
+          height?: number | null
           id?: string
           listing_id: string
           position?: number
           url: string
+          width?: number | null
         }
         Update: {
           alt?: string | null
           created_at?: string
+          height?: number | null
           id?: string
           listing_id?: string
           position?: number
           url?: string
+          width?: number | null
         }
         Relationships: [
           {
@@ -3879,6 +3648,7 @@ export type Database = {
           platform_fee_cents: number
           platform_fee_refunded_cents: number
           pre_dispute_status: string | null
+          refund_cause: string | null
           refund_offer_cents: number | null
           refund_offer_expires_at: string | null
           refund_offered_at: string | null
@@ -3942,6 +3712,7 @@ export type Database = {
           platform_fee_cents?: number
           platform_fee_refunded_cents?: number
           pre_dispute_status?: string | null
+          refund_cause?: string | null
           refund_offer_cents?: number | null
           refund_offer_expires_at?: string | null
           refund_offered_at?: string | null
@@ -4005,6 +3776,7 @@ export type Database = {
           platform_fee_cents?: number
           platform_fee_refunded_cents?: number
           pre_dispute_status?: string | null
+          refund_cause?: string | null
           refund_offer_cents?: number | null
           refund_offer_expires_at?: string | null
           refund_offered_at?: string | null
@@ -4838,7 +4610,6 @@ export type Database = {
         Row: {
           agent_mode: string
           avatar_url: string | null
-          bio: string | null
           country: string | null
           created_at: string
           default_offer_floor_pct: number | null
@@ -4851,12 +4622,14 @@ export type Database = {
           main_car_id: string | null
           notification_prefs: Json
           payout_details_submitted: boolean
+          payout_requirements_due: boolean | null
           payout_restricted_at: string | null
           payouts_enabled: boolean
           profile_type: string
           region: string | null
           store_note: string | null
           stripe_account_id: string | null
+          stripe_account_read_at: string | null
           stripe_customer_id: string | null
           suspended_at: string | null
           suspended_reason: string | null
@@ -4866,7 +4639,6 @@ export type Database = {
         Insert: {
           agent_mode?: string
           avatar_url?: string | null
-          bio?: string | null
           country?: string | null
           created_at?: string
           default_offer_floor_pct?: number | null
@@ -4879,12 +4651,14 @@ export type Database = {
           main_car_id?: string | null
           notification_prefs?: Json
           payout_details_submitted?: boolean
+          payout_requirements_due?: boolean | null
           payout_restricted_at?: string | null
           payouts_enabled?: boolean
           profile_type?: string
           region?: string | null
           store_note?: string | null
           stripe_account_id?: string | null
+          stripe_account_read_at?: string | null
           stripe_customer_id?: string | null
           suspended_at?: string | null
           suspended_reason?: string | null
@@ -4894,7 +4668,6 @@ export type Database = {
         Update: {
           agent_mode?: string
           avatar_url?: string | null
-          bio?: string | null
           country?: string | null
           created_at?: string
           default_offer_floor_pct?: number | null
@@ -4907,12 +4680,14 @@ export type Database = {
           main_car_id?: string | null
           notification_prefs?: Json
           payout_details_submitted?: boolean
+          payout_requirements_due?: boolean | null
           payout_restricted_at?: string | null
           payouts_enabled?: boolean
           profile_type?: string
           region?: string | null
           store_note?: string | null
           stripe_account_id?: string | null
+          stripe_account_read_at?: string | null
           stripe_customer_id?: string | null
           suspended_at?: string | null
           suspended_reason?: string | null
@@ -5073,9 +4848,13 @@ export type Database = {
           attempts: number
           created_at: string
           currency: string
+          dispute_opened_at: string | null
           dispute_outcome: string | null
           effects_completed_at: string | null
           external: boolean
+          failed_at: string | null
+          failure_cleared_at: string | null
+          failure_kind: string | null
           id: string
           idempotency_key: string
           last_error: string | null
@@ -5120,9 +4899,13 @@ export type Database = {
           attempts?: number
           created_at?: string
           currency: string
+          dispute_opened_at?: string | null
           dispute_outcome?: string | null
           effects_completed_at?: string | null
           external?: boolean
+          failed_at?: string | null
+          failure_cleared_at?: string | null
+          failure_kind?: string | null
           id?: string
           idempotency_key: string
           last_error?: string | null
@@ -5167,9 +4950,13 @@ export type Database = {
           attempts?: number
           created_at?: string
           currency?: string
+          dispute_opened_at?: string | null
           dispute_outcome?: string | null
           effects_completed_at?: string | null
           external?: boolean
+          failed_at?: string | null
+          failure_cleared_at?: string | null
+          failure_kind?: string | null
           id?: string
           idempotency_key?: string
           last_error?: string | null
@@ -5547,6 +5334,11 @@ export type Database = {
           completed_at: string | null
           created_at: string
           delivered_at: string | null
+          destination_city: string | null
+          destination_country: string | null
+          destination_postal_code: string | null
+          destination_set_at: string | null
+          destination_state: string | null
           id: string
           label_deduction_cents: number
           order_id: string
@@ -5569,6 +5361,11 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           delivered_at?: string | null
+          destination_city?: string | null
+          destination_country?: string | null
+          destination_postal_code?: string | null
+          destination_set_at?: string | null
+          destination_state?: string | null
           id?: string
           label_deduction_cents?: number
           order_id: string
@@ -5591,6 +5388,11 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           delivered_at?: string | null
+          destination_city?: string | null
+          destination_country?: string | null
+          destination_postal_code?: string | null
+          destination_set_at?: string | null
+          destination_state?: string | null
           id?: string
           label_deduction_cents?: number
           order_id?: string
@@ -6707,6 +6509,38 @@ export type Database = {
           },
         ]
       }
+      unlisted_cars_left: {
+        Row: {
+          left_at: string
+          left_by: string | null
+          make_key: string
+          model_key: string
+          reason: string
+        }
+        Insert: {
+          left_at?: string
+          left_by?: string | null
+          make_key: string
+          model_key: string
+          reason: string
+        }
+        Update: {
+          left_at?: string
+          left_by?: string | null
+          make_key?: string
+          model_key?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unlisted_cars_left_left_by_fkey"
+            columns: ["left_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicle_generations: {
         Row: {
           created_at: string
@@ -6750,56 +6584,6 @@ export type Database = {
             columns: ["model_id"]
             isOneToOne: false
             referencedRelation: "catalog_models"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      vehicle_makes: {
-        Row: {
-          created_at: string
-          id: number
-          models_fetched_at: string | null
-          name: string
-        }
-        Insert: {
-          created_at?: string
-          id: number
-          models_fetched_at?: string | null
-          name: string
-        }
-        Update: {
-          created_at?: string
-          id?: number
-          models_fetched_at?: string | null
-          name?: string
-        }
-        Relationships: []
-      }
-      vehicle_models: {
-        Row: {
-          created_at: string
-          id: number
-          make_id: number
-          name: string
-        }
-        Insert: {
-          created_at?: string
-          id?: never
-          make_id: number
-          name: string
-        }
-        Update: {
-          created_at?: string
-          id?: never
-          make_id?: number
-          name?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "vehicle_models_make_id_fkey"
-            columns: ["make_id"]
-            isOneToOne: false
-            referencedRelation: "vehicle_makes"
             referencedColumns: ["id"]
           },
         ]
@@ -6869,16 +6653,7 @@ export type Database = {
       }
     }
     Views: {
-      feed_events: {
-        Row: {
-          car_id: string | null
-          happened_at: string | null
-          id: string | null
-          kind: string | null
-          owner_id: string | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       account_deletion_blockers: { Args: { p_user: string }; Returns: Json }
@@ -6895,8 +6670,6 @@ export type Database = {
         Args: { p_job: string; p_lease: string; p_user: string }
         Returns: Json
       }
-      activity_post_search_text: { Args: { body: Json }; Returns: string }
-      activity_post_visible: { Args: { p_post_id: string }; Returns: boolean }
       actor_name: { Args: { p_id: string }; Returns: string }
       admin_audit_page: {
         Args: {
@@ -7277,6 +7050,23 @@ export type Database = {
         Args: { p_body: string; p_href: string; p_key: string; p_title: string }
         Returns: number
       }
+      apply_listing_agent_request: {
+        Args: {
+          p_acknowledge_binding: boolean
+          p_creation: boolean
+          p_expected_stamp: string
+          p_listing: string
+          p_listing_version: string
+          p_minimum_cents: number
+          p_on: boolean
+          p_payload_hash: string
+          p_refuse_only?: boolean
+          p_request: string
+          p_style: string
+          p_target_cents: number
+        }
+        Returns: Json
+      }
       apply_stripe_dispute_event: {
         Args: {
           p_amount: number
@@ -7314,6 +7104,18 @@ export type Database = {
       begin_admin_mfa_recovery: {
         Args: { p_actor: string; p_reason: string; p_target: string }
         Returns: string
+      }
+      begin_dispute_sla_refund: {
+        Args: {
+          p_actor_role: string
+          p_after_days: number
+          p_disputed_at: string
+          p_order: string
+          p_payment_reference: string
+          p_reason: string
+          p_requested_by: string
+        }
+        Returns: Json
       }
       begin_not_received_refund: {
         Args: {
@@ -7392,26 +7194,14 @@ export type Database = {
           p_about: string
           p_make: string
           p_model: string
-          p_name: string
           p_tags: string[]
           p_year: number
         }
         Returns: string
       }
-      car_update_page: {
-        Args: {
-          p_before_at?: string
-          p_before_id?: string
-          p_car: string
-          p_limit?: number
-        }
-        Returns: {
-          body: Json
-          id: string
-          intro: string
-          published_at: string
-          title: string
-        }[]
+      car_title: {
+        Args: { p_make: string; p_model: string; p_year: number }
+        Returns: string
       }
       charge_cents_in_bounds: { Args: { p_cents: number }; Returns: boolean }
       check_photo_rewrite: {
@@ -7422,6 +7212,10 @@ export type Database = {
           p_token: string
         }
         Returns: string
+      }
+      claim_lapsed_holds: {
+        Args: { p_except_buyer?: string; p_listings: string[] }
+        Returns: Json
       }
       claim_listing_creation: {
         Args: { p_payload_hash: string; p_request: string }
@@ -7455,6 +7249,20 @@ export type Database = {
       }
       claim_photo_rewrite: {
         Args: { p_bucket: string; p_path: string }
+        Returns: Json
+      }
+      claim_refund_offer: {
+        Args: {
+          p_actor_role: string
+          p_buyer: string
+          p_cents: number
+          p_offered_at: string
+          p_order: string
+          p_payment_reference: string
+          p_reason: string
+          p_request_key: string
+          p_requested_by: string
+        }
         Returns: Json
       }
       claim_refund_replacement_provider: {
@@ -7566,6 +7374,12 @@ export type Database = {
         }
       }
       claim_unmapped_payment_requests: { Args: never; Returns: Json }
+      claimed_refund_offers_due: {
+        Args: { p_limit?: number }
+        Returns: {
+          order_id: string
+        }[]
+      }
       complete_listing_creation: {
         Args: { p_listing: string; p_payload_hash: string; p_request: string }
         Returns: boolean
@@ -7602,6 +7416,7 @@ export type Database = {
         }
         Returns: string
       }
+      complete_return: { Args: { p_return: string }; Returns: Json }
       complete_return_label: {
         Args: { p_label: Json; p_return: string }
         Returns: Json
@@ -7671,6 +7486,10 @@ export type Database = {
         Args: { p_buyer: string; p_order: string; p_reason?: string }
         Returns: Json
       }
+      deliver_followed_seller_notices: {
+        Args: { p_max_parts?: number }
+        Returns: Json
+      }
       delivery_auto_confirm_eligible: {
         Args: { p_order: string }
         Returns: boolean
@@ -7678,6 +7497,15 @@ export type Database = {
       discard_listing_creation: {
         Args: { p_payload_hash: string; p_request: string }
         Returns: boolean
+      }
+      dispute_sla_due: {
+        Args: { p_cutoff: string; p_limit?: number }
+        Returns: {
+          dispute_category: string
+          disputed_at: string
+          id: string
+          refund_offer_cents: number
+        }[]
       }
       edit_car_gallery: {
         Args: { p_car: string; p_operation: string; p_payload: Json }
@@ -7710,173 +7538,6 @@ export type Database = {
         Args: { p_limit?: number }
         Returns: number
       }
-      explore_build_rows: {
-        Args: { p_query: string }
-        Returns: {
-          about: string | null
-          body_class: string | null
-          catalog_make_id: number | null
-          catalog_model_id: number | null
-          color: string | null
-          cover_focal_x: number | null
-          cover_focal_y: number | null
-          cover_image_url: string | null
-          created_at: string
-          drivetrain: string | null
-          engine: string | null
-          generation_id: number | null
-          generation_source: string | null
-          id: string
-          identity_source: string | null
-          is_public: boolean
-          make: string | null
-          make_key: string | null
-          model: string | null
-          model_key: string | null
-          name: string
-          owner_id: string
-          slug: string
-          tags: string[]
-          trim: string | null
-          updated_at: string
-          vin: string | null
-          vin_decoded_at: string | null
-          year: number | null
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "cars"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
-      explore_update_page: {
-        Args: {
-          p_before_at?: string
-          p_before_id?: string
-          p_by_car_up_to?: number
-          p_limit?: number
-          p_make?: string
-          p_make_id?: number
-          p_model?: string
-          p_model_id?: number
-          p_offset?: number
-          p_ymax?: number
-          p_ymin?: number
-        }
-        Returns: {
-          author_id: string
-          body: Json
-          car_id: string | null
-          created_at: string
-          draft_archived_at: string | null
-          draft_key: string | null
-          id: string
-          intro: string | null
-          publish_operation_id: string | null
-          published_at: string | null
-          search_text: string | null
-          title: string | null
-          updated_at: string
-          video_url: string | null
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "activity_posts"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
-      explore_update_rows: {
-        Args: {
-          p_make?: string
-          p_make_id?: number
-          p_model?: string
-          p_model_id?: number
-          p_query?: string
-          p_ymax?: number
-          p_ymin?: number
-        }
-        Returns: {
-          author_id: string
-          body: Json
-          car_id: string | null
-          created_at: string
-          draft_archived_at: string | null
-          draft_key: string | null
-          id: string
-          intro: string | null
-          publish_operation_id: string | null
-          published_at: string | null
-          search_text: string | null
-          title: string | null
-          updated_at: string
-          video_url: string | null
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "activity_posts"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
-      explore_update_search_rows: {
-        Args: {
-          p_make?: string
-          p_make_id?: number
-          p_model?: string
-          p_model_id?: number
-          p_query: string
-          p_ymax?: number
-          p_ymin?: number
-        }
-        Returns: {
-          author_id: string
-          body: Json
-          car_id: string | null
-          created_at: string
-          draft_archived_at: string | null
-          draft_key: string | null
-          id: string
-          intro: string | null
-          publish_operation_id: string | null
-          published_at: string | null
-          search_text: string | null
-          title: string | null
-          updated_at: string
-          video_url: string | null
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "activity_posts"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
-      feed_event_page: {
-        Args: {
-          p_before_at?: string
-          p_before_id?: string
-          p_exclude_owner?: string
-          p_kinds: string[]
-          p_limit: number
-          p_offset?: number
-        }
-        Returns: {
-          happened_at: string
-          id: string
-          kind: string
-        }[]
-      }
-      feed_hydration: {
-        Args: {
-          p_car_ids: string[]
-          p_listing_ids: string[]
-          p_post_ids: string[]
-          p_viewer?: string
-        }
-        Returns: Json
-      }
       finish_capture_check: {
         Args: { p_reference: string }
         Returns: undefined
@@ -7900,20 +7561,6 @@ export type Database = {
         Args: { p_job: string; p_lease: string; p_reference?: string }
         Returns: Json
       }
-      followed_feed_rows: {
-        Args: {
-          p_before_at?: string
-          p_before_id?: string
-          p_limit?: number
-          p_offset?: number
-        }
-        Returns: {
-          happened_at: string
-          id: string
-          kind: string
-          seller_id: string
-        }[]
-      }
       freeze_accepted_offer_checkout: {
         Args: { p_actor: string; p_order: string; p_shipping: Json }
         Returns: Json
@@ -7930,8 +7577,6 @@ export type Database = {
         Args: { p_cars: string[] }
         Returns: {
           car_id: string
-          followers: number
-          latest_update: Json
           likes: number
           mods: number
           open_offers: number
@@ -7940,7 +7585,6 @@ export type Database = {
           parts_sold: number
           sales_cents: number
           sales_count: number
-          updates: number
         }[]
       }
       grow_products: { Args: { p_full?: boolean }; Returns: Json }
@@ -7980,6 +7624,21 @@ export type Database = {
             }
             Returns: string
           }
+      home_car_kinds: {
+        Args: {
+          p_kinds: string[]
+          p_make: number
+          p_model: number
+          p_rows?: number
+          p_year: number
+        }
+        Returns: {
+          complete: boolean
+          kinds: string[]
+        }[]
+      }
+      home_seller_kinds: { Args: { p_sellers: string[] }; Returns: string[] }
+      home_shop_kinds: { Args: { p_kinds: string[] }; Returns: string[] }
       identifier_matches_listing: {
         Args: { p_compact: string; p_id: string }
         Returns: boolean
@@ -8009,6 +7668,7 @@ export type Database = {
           unread_count: number
         }[]
       }
+      listing_agent_snapshot: { Args: { p_listing: string }; Returns: Json }
       listing_commercial_snapshot: {
         Args: {
           p_listing_id: string
@@ -8032,6 +7692,13 @@ export type Database = {
       listing_enquiry_reply_allowed: {
         Args: { p_buyer: string; p_listing: string }
         Returns: boolean
+      }
+      listing_photo_size: {
+        Args: { p_photo: Json }
+        Returns: {
+          height: number
+          width: number
+        }[]
       }
       listing_public_offer_floor: {
         Args: { p_listing: string }
@@ -8058,13 +7725,30 @@ export type Database = {
           watchers: number
         }[]
       }
-      local_feed_rows: {
-        Args: { p_country: string; p_region?: string }
+      live_listing_offers: {
+        Args: { p_listing: string }
         Returns: {
-          happened_at: string
+          amount_cents: number
+          buyer_id: string
+          counter_amount_cents: number | null
+          countered_at: string | null
+          created_at: string
+          ended_reason: string | null
+          expires_at: string | null
           id: string
-          kind: string
+          last_round_id: string | null
+          listing_id: string
+          responded_at: string | null
+          round_count: number
+          status: string
+          updated_at: string
         }[]
+        SetofOptions: {
+          from: "*"
+          to: "offers"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       mark_due_transfer_intents: { Args: never; Returns: number }
       mark_media_deletion_uncertain: {
@@ -8174,10 +7858,12 @@ export type Database = {
           p_category?: string
           p_condition?: string
           p_fit?: boolean
+          p_fit_via?: string
           p_ids?: string[]
           p_location?: string
           p_max_cents?: number
           p_min_cents?: number
+          p_not_seller?: string
           p_query?: string
           p_subcategory?: string
           p_vehicle?: string
@@ -8265,11 +7951,13 @@ export type Database = {
           p_category?: string
           p_condition?: string
           p_fit?: boolean
+          p_fit_via?: string
           p_ids?: string[]
           p_limit?: number
           p_location?: string
           p_max_cents?: number
           p_min_cents?: number
+          p_not_seller?: string
           p_offset?: number
           p_query?: string
           p_sort?: string
@@ -8337,12 +8025,14 @@ export type Database = {
           p_category: string
           p_condition: string
           p_fit: boolean
+          p_fit_via?: string
           p_ids?: string[]
           p_limit: number
           p_location: string
           p_max_cents: number
           p_min_cents: number
           p_mode: string
+          p_not_seller?: string
           p_offset: number
           p_query: string
           p_sort: string
@@ -8607,6 +8297,10 @@ export type Database = {
         }
         Returns: Json
       }
+      open_return_review_case: {
+        Args: { p_escalate?: boolean; p_return: string; p_summary: string }
+        Returns: Json
+      }
       open_seller_carry_payouts: {
         Args: { p_limit?: number; p_quiet_hours?: number }
         Returns: number
@@ -8620,6 +8314,19 @@ export type Database = {
           p_resolved_at: string
         }
         Returns: string
+      }
+      order_delivery_details: {
+        Args: { p_order: string }
+        Returns: {
+          city: string
+          country: string
+          line1: string
+          line2: string
+          name: string
+          phone: string
+          postcode: string
+          state: string
+        }[]
       }
       order_has_valid_tracking: { Args: { p_order: string }; Returns: boolean }
       order_mark_delivered_from_tracking: {
@@ -8715,35 +8422,6 @@ export type Database = {
         Args: { p_hash: string; p_order_id: string; p_seller_id: string }
         Returns: Json
       }
-      post_comment_page: {
-        Args: {
-          p_before_at?: string
-          p_before_id?: string
-          p_limit?: number
-          p_post: string
-        }
-        Returns: {
-          author_display_name: string
-          author_id: string
-          author_username: string
-          body: string
-          created_at: string
-          id: string
-        }[]
-      }
-      post_href: { Args: { p_post_id: string }; Returns: string }
-      post_reaction_counts: {
-        Args: { p_post: string }
-        Returns: {
-          emoji: string
-          reacted: boolean
-          total: number
-        }[]
-      }
-      post_search_doc: {
-        Args: { p_intro: string; p_search_text: string; p_title: string }
-        Returns: string
-      }
       prepare_outbound_label: {
         Args: {
           p_actor: string
@@ -8807,6 +8485,7 @@ export type Database = {
       profile_is_visible: { Args: { p_id: string }; Returns: boolean }
       profile_sales_count: { Args: { p_profile: string }; Returns: number }
       profile_shares_deal_with_me: { Args: { p_id: string }; Returns: boolean }
+      protection_return_state: { Args: { p_order: string }; Returns: string }
       prune_listing_edit_requests: { Args: never; Returns: number }
       prune_rate_limits: { Args: never; Returns: undefined }
       public_photo_copies_claim: {
@@ -8870,12 +8549,13 @@ export type Database = {
       recommend_listings: {
         Args: { p_limit?: number; p_user: string }
         Returns: {
+          car_id: string
           condition: string
+          evidence: string
           id: string
           location: string
           part_number: string
           price_cents: number
-          reason: string
           score: number
           seller_id: string
           shipping_cents: number
@@ -9032,9 +8712,6 @@ export type Database = {
         }
         Returns: undefined
       }
-      refresh_explore_builders: { Args: never; Returns: undefined }
-      refresh_explore_rankings: { Args: never; Returns: undefined }
-      refresh_explore_trending: { Args: never; Returns: undefined }
       refresh_listing_vehicle_fit: {
         Args: { p_listings: string[]; p_lock?: boolean }
         Returns: undefined
@@ -9061,6 +8738,10 @@ export type Database = {
       release_media_claim: {
         Args: { p_bucket: string; p_path: string; p_token: string }
         Returns: boolean
+      }
+      release_payout_deadline_claim: {
+        Args: { p_order: string }
+        Returns: Json
       }
       release_refused_admin_refund: {
         Args: { p_actor: string; p_detail: string; p_operation: string }
@@ -9136,6 +8817,17 @@ export type Database = {
         Args: { p_decision: string; p_reason: string; p_review: string }
         Returns: Json
       }
+      resolve_unlisted_car: {
+        Args: {
+          p_decision: string
+          p_list_make?: string
+          p_list_model?: string
+          p_make: string
+          p_model: string
+          p_reason: string
+        }
+        Returns: Json
+      }
       resolve_vehicle_generation: {
         Args: { p_model_id: number; p_year: number }
         Returns: number
@@ -9148,6 +8840,26 @@ export type Database = {
           p_ship_days?: number
         }
         Returns: Json
+      }
+      resume_claimed_refund_offer: {
+        Args: {
+          p_actor_role: string
+          p_order: string
+          p_payment_reference: string
+          p_reason: string
+          p_requested_by: string
+        }
+        Returns: Json
+      }
+      return_delivery_destination: {
+        Args: { p_return: string; p_shipment: string }
+        Returns: Json
+      }
+      returns_due_completion: {
+        Args: { p_limit?: number }
+        Returns: {
+          id: string
+        }[]
       }
       save_listing_creation: {
         Args: {
@@ -9186,10 +8898,8 @@ export type Database = {
         Args: never
         Returns: {
           builds: number
-          followed_builds: number
           followed_sellers: number
           parts: number
-          posts: number
           unavailable_parts: number
         }[]
       }
@@ -9248,8 +8958,18 @@ export type Database = {
         }[]
       }
       search_listing_ids: { Args: { p_query: string }; Returns: string[] }
+      search_listings_for_sale: {
+        Args: { p_limit?: number; p_query: string }
+        Returns: string[]
+      }
       search_profile_ids: { Args: { p_query: string }; Returns: string[] }
-      search_update_ids: { Args: { p_query: string }; Returns: string[] }
+      search_seller_ids: {
+        Args: { p_limit?: number; p_query: string }
+        Returns: {
+          for_sale: number
+          id: string
+        }[]
+      }
       search_user_messages: { Args: { p_query: string }; Returns: string[] }
       search_word_corrections: {
         Args: { p_query: string }
@@ -9290,6 +9010,7 @@ export type Database = {
           top_offer_cents: number
           total_count: number
           unanswered_questions: number
+          updated_at: string
           view_count: number
           watch_count: number
         }[]
@@ -9341,6 +9062,10 @@ export type Database = {
         Args: { p_floor: number; p_listing: string }
         Returns: undefined
       }
+      set_my_notification_pref: {
+        Args: { p_key: string; p_on: boolean }
+        Returns: boolean
+      }
       set_social_relationship: {
         Args: {
           p_active: boolean
@@ -9386,14 +9111,6 @@ export type Database = {
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
-      sitemap_post_page: {
-        Args: { p_count: number; p_start: number }
-        Returns: {
-          car_slug: string
-          id: string
-          updated_at: string
-        }[]
-      }
       skip_order_emails_email_off: { Args: never; Returns: number }
       storage_object_rows: {
         Args: { p_after?: string; p_bucket: string; p_limit?: number }
@@ -9404,51 +9121,46 @@ export type Database = {
         }[]
       }
       storage_reference_report: { Args: { p_sample?: number }; Returns: Json }
-      suggested_builders: {
-        Args: { p_limit?: number; p_viewer?: string }
-        Returns: {
-          avatar_url: string
-          car_count: number
-          display_name: string
-          headline: string
-          id: string
-          update_count: number
-          username: string
-        }[]
-      }
-      sync_activity_post_listings: {
-        Args: { p_listing_ids: string[]; p_post_id: string }
-        Returns: undefined
-      }
-      take_down_reported_content: {
-        Args: { p_actor: string; p_reason: string; p_report: string }
+      store_connect_account_read: {
+        Args: {
+          p_account: string
+          p_details_submitted: boolean
+          p_payouts_enabled: boolean
+          p_read_at: string
+          p_requirements_due: boolean
+        }
         Returns: Json
       }
-      trending_models: {
-        Args: { p_days?: number; p_limit?: number }
+      suggested_sellers: {
+        Args: { p_limit?: number; p_viewer: string }
         Returns: {
-          builds: number
-          catalog_make_id: number
-          catalog_model_id: number
-          make: string
-          model: string
-          updates: number
-        }[]
-      }
-      trending_models_live: {
-        Args: { p_days: number; p_limit: number }
-        Returns: {
-          builds: number
-          catalog_make_id: number
-          catalog_model_id: number
-          make: string
-          model: string
-          updates: number
+          avatar_url: string
+          display_name: string
+          for_sale: number
+          headline: string
+          id: string
+          same_model: boolean
+          username: string
         }[]
       }
       unlink_mod_listing: {
         Args: { p_car: string; p_expected_revision: string; p_mod_item: string }
         Returns: Json
+      }
+      unlisted_cars: {
+        Args: { p_left?: boolean; p_limit?: number; p_offset?: number }
+        Returns: {
+          cars: number
+          first_at: string
+          left_at: string
+          listings: number
+          make: string
+          model: string
+          reason: string
+          total: number
+          year_from: number
+          year_to: number
+        }[]
       }
       update_listing_atomic: {
         Args: {
@@ -9475,23 +9187,6 @@ export type Database = {
           p_request: string
         }
         Returns: undefined
-      }
-      write_activity_post: {
-        Args: {
-          p_body?: Json
-          p_car_id: string
-          p_image_urls?: string[]
-          p_intro?: string
-          p_listing_ids?: string[]
-          p_mode: string
-          p_post_id: string
-          p_title: string
-          p_video_url?: string
-        }
-        Returns: {
-          outcome: string
-          post_id: string
-        }[]
       }
     }
     Enums: {

@@ -6,10 +6,16 @@ create table private.listing_creation_requests (
   payload_hash text not null,
   listing_id uuid default gen_random_uuid() not null,
   completed_at timestamp with time zone,
-  created_at timestamp with time zone default now() not null
+  created_at timestamp with time zone default now() not null,
+  agent_result jsonb,
+  listing_version timestamp with time zone
 );
 
 alter table private.listing_creation_requests enable row level security;
+
+-- Comments
+comment on column private.listing_creation_requests.agent_result is 'What this creation request did to the listing''s seller agent, with the choice it was made for (apply_listing_agent_request). Null until the agent step ran.';
+comment on column private.listing_creation_requests.listing_version is 'The listing''s updated_at as this request''s creation wrote it, recorded once with completed_at. Null on a request finished before 20261227090000: its agent step is refused as stale.';
 
 -- Constraints
 alter table private.listing_creation_requests add constraint listing_creation_requests_listing_id_key UNIQUE (listing_id);

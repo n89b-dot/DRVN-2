@@ -13,12 +13,12 @@ import type { AgentScope } from "@/lib/agent/context";
  */
 export const MODEL_TOOLS: Record<AgentScope, readonly string[]> = {
   seller: ["search_parts", "browse_marketplace", "read_listing_messages", "read_listing"],
-  buyer: ["search_parts", "browse_marketplace", "read_listing_messages", "read_listing", "list_my_cars", "read_my_car", "read_part_link", "propose_build_change", "draft_build_list", "find_parts_to_list", "draft_listing_from_photos", "draft_car_update"],
-  garage: ["search_parts", "browse_marketplace", "read_listing_messages", "read_listing", "list_my_cars", "read_my_car", "read_part_link", "propose_build_change", "draft_build_list", "find_parts_to_list", "draft_listing_from_photos", "draft_car_update"],
+  buyer: ["search_parts", "browse_marketplace", "read_listing_messages", "read_listing", "list_my_cars", "read_my_car", "read_part_link", "propose_build_change", "draft_build_list", "find_parts_to_list", "draft_listing_from_photos"],
+  garage: ["search_parts", "browse_marketplace", "read_listing_messages", "read_listing", "list_my_cars", "read_my_car", "read_part_link", "propose_build_change", "draft_build_list", "find_parts_to_list", "draft_listing_from_photos"],
 };
 
 /** A3d's jobs: handed to the model only once the jobs step is open (/admin/agent). */
-export const JOB_TOOLS: ReadonlySet<string> = new Set(["draft_build_list", "find_parts_to_list", "draft_listing_from_photos", "draft_car_update"]);
+export const JOB_TOOLS: ReadonlySet<string> = new Set(["draft_build_list", "find_parts_to_list", "draft_listing_from_photos"]);
 
 /** Capabilities that exist but are never advertised to the model until they return real answers (OS-R73). */
 export const UNADVERTISED_TOOLS: ReadonlySet<string> = new Set(["read_product", "fitment_evidence", "price_comparables"]);

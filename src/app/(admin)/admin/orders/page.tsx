@@ -1,15 +1,26 @@
-import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
 import { getOrderStatusCounts, ORDERS_PAGE_SIZE, searchOrders } from "@/lib/admin/queries";
-import { ORDER_STATUS_CHIP } from "@/lib/admin/presentation";
 import type { OrderStatus } from "@/lib/database.types";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { cx, isPersonStub, personLabel } from "@/lib/format";
+import { dateSaid, personLabel } from "@/lib/format";
+import { StatusChip } from "@/components/commerce";
 
 import { ConsoleEmpty } from "../_components/console-empty";
 import { Pager } from "../_components/pager";
-import { SearchField } from "@/components/ui";
+import {
+  Button,
+  DataTable,
+  FilterCount,
+  FilterGroup,
+  FilterLink,
+  HiddenField,
+  PageHead,
+  PlainInput,
+  RowMeta,
+  RowTitle,
+  SearchField,
+  TextLink,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -78,89 +89,60 @@ export default async function AdminOrdersPage({
 
   return (
     <>
-      <Rv as="header" className="pagehead">
-        <h1>Orders</h1>
-        <p className="pagehead__sub">
-          Search by order id, payment reference (pi_…), or either party&apos;s username.
-        </p>
-      </Rv>
+      <PageHead
+        title="Orders"
+        sub={<>Search by order id, payment reference (pi_…), or either party&apos;s username.</>}
+      />
 
-      <div className="finder mb-4">
+      <div className="mb-4 grid gap-3">
       {/* Keeps its submit: the date fields block implicit Enter submission. */}
-      <form method="get" className="finder__main" role="search">
+      <form method="get" className="grid gap-2" role="search">
         <SearchField label="Search orders" defaultValue={q ?? ""} placeholder="Order id, pi_…, or username…" />
-        {activeStatus && <input type="hidden" name="status" value={activeStatus} />}
+        {activeStatus && <HiddenField name="status" value={activeStatus} />}
+        <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="admin-order-from" className="sr-only">
           From date
         </label>
-        <input id="admin-order-from" type="date" name="from" defaultValue={from ?? ""} className="ctl" />
+        <PlainInput id="admin-order-from" type="date" name="from" defaultValue={from ?? ""} />
         <label htmlFor="admin-order-to" className="sr-only">
           To date
         </label>
-        <input id="admin-order-to" type="date" name="to" defaultValue={to ?? ""} className="ctl" />
+        <PlainInput id="admin-order-to" type="date" name="to" defaultValue={to ?? ""} />
         <label htmlFor="admin-order-min" className="sr-only">
           Minimum total ($)
         </label>
-        <input
-          id="admin-order-min"
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="0.01"
-          name="min"
-          defaultValue={min ?? ""}
-          placeholder="Min $"
-          className="ctl max-w-[10ch]"
-        />
+        <PlainInput id="admin-order-min" type="number" inputMode="decimal" min={0} step="0.01" name="min" defaultValue={min ?? ""} placeholder="Min $" className="max-w-[10ch]" />
         <label htmlFor="admin-order-max" className="sr-only">
           Maximum total ($)
         </label>
-        <input
-          id="admin-order-max"
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="0.01"
-          name="max"
-          defaultValue={max ?? ""}
-          placeholder="Max $"
-          className="ctl max-w-[10ch]"
-        />
-        <button type="submit" className="btn">
+        <PlainInput id="admin-order-max" type="number" inputMode="decimal" min={0} step="0.01" name="max" defaultValue={max ?? ""} placeholder="Max $" className="max-w-[10ch]" />
+        <Button type="submit">
           Search
-        </button>
+        </Button>
+        </div>
       </form>
 
-      <div className="filters" aria-label="Filter by status">
-        <span className="microlabel filters__label">Status</span>
-        <Link
-          href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams })}`}
-          className={cx("fbtn", !activeStatus && "is-on")}
-        >
-          All <span className="n ml-1">{allCount}</span>
-        </Link>
+      <FilterGroup label="Status" ariaLabel="Filter by status">
+        <FilterLink selected={!activeStatus} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams })}`}>
+          All <FilterCount className="ml-1">{allCount}</FilterCount>
+        </FilterLink>
         {STATUSES.map((s) => (
-          <Link
-            key={s}
-            href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams, status: s })}`}
-            className={cx("fbtn", activeStatus === s && "is-on")}
-          >
+          <FilterLink selected={activeStatus === s} key={s} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...dateParams, status: s })}`}>
             {s.replace("_", " ")}
-            {(counts[s] ?? 0) > 0 && <span className="n ml-1">{counts[s]}</span>}
-          </Link>
+            {(counts[s] ?? 0) > 0 && <FilterCount className="ml-1">{counts[s]}</FilterCount>}
+          </FilterLink>
         ))}
-      </div>
+      </FilterGroup>
       </div>
 
       {rows.length ? (
         <>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <p className="order__meta !mb-0">
+          <RowMeta className="!mb-0">
             Showing {page * ORDERS_PAGE_SIZE + 1}–{page * ORDERS_PAGE_SIZE + rows.length} · newest
             first
-          </p>
-          <a
-            href={`/admin/export?${new URLSearchParams({
+          </RowMeta>
+          <TextLink href={`/admin/export?${new URLSearchParams({
               view: "orders",
               ...(q ? { q } : {}),
               ...(activeStatus ? { status: activeStatus } : {}),
@@ -168,84 +150,54 @@ export default async function AdminOrdersPage({
               ...(toIso ? { to: toIso } : {}),
               ...(minCents != null && min ? { min } : {}),
               ...(maxCents != null && max ? { max } : {}),
-            })}`}
-            className="jumplink"
-          >
+            })}`}>
             Export CSV ↓
-          </a>
+          </TextLink>
         </div>
-        <table className="ledger">
-          <thead>
-            <tr>
-              <th scope="col">Order</th>
-              <th scope="col">Buyer</th>
-              <th scope="col">Seller</th>
-              <th scope="col" className="text-right">
-                Total
-              </th>
-              <th scope="col">
-                Money
-              </th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td>
-                  <Link href={`/admin/orders/${r.id}`} className="order__name block hover:text-live">
+        <DataTable
+          caption="Orders"
+          captionHidden
+          rows={rows}
+          rowKey={(r) => r.id}
+          columns={[
+            {
+              key: "order",
+              head: "Order",
+              cell: (r) => (
+                <>
+                  <RowTitle href={`/admin/orders/${r.id}`} className="block">
                     {r.title}
-                  </Link>
-                  <span className="order__meta">
+                  </RowTitle>
+                  <RowMeta as="span">
                     {/* When the title is already the id fallback, repeating the
                         id below it says nothing — the date carries the line. */}
                     {r.title === `Order ${r.id.slice(0, 8)}`
-                      ? new Date(r.createdAt).toLocaleDateString()
-                      : `${r.id.slice(0, 8)} · ${new Date(r.createdAt).toLocaleDateString()}`}
-                  </span>
-                </td>
-                <td data-label="Buyer">
-                  <span className={cx(isPersonStub(r.buyer) && "person--stub")}>
-                    {personLabel(r.buyer)}
-                  </span>
-                </td>
-                <td data-label="Seller">
-                  <span className={cx(isPersonStub(r.seller) && "person--stub")}>
-                    {personLabel(r.seller)}
-                  </span>
-                </td>
-                <td className="ledger__num" data-label="Total">
-                  {formatPrice(r.totalCents)}
-                </td>
-                <td data-label="Money">
-                  {/* A completed refund is settled history, not an alarm —
-                      spent desaturates rather than shouting. */}
-                  {r.refundedCents > 0 ? (
-                    <span className="chip chip--spent">Refunded {formatPrice(r.refundedCents)}</span>
-                  ) : (
-                    <span className="status-plain">
-                      {r.transferred
-                        ? "paid out"
-                        : // Only a paid order has money in DRVN's hands.
-                          ["paid", "shipped", "delivered", "disputed"].includes(r.status)
-                          ? "held"
-                          : "not paid"}
-                    </span>
-                  )}
-                </td>
-                <td data-label="Status">
-                  {ORDER_STATUS_CHIP[r.status] ? (
-                    <span className={cx("chip", ORDER_STATUS_CHIP[r.status])}>
-                      {r.status.replace("_", " ")}
-                    </span>
-                  ) : (
-                    <span className="status-plain">{r.status.replace("_", " ")}</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                      ? dateSaid(r.createdAt)
+                      : `${r.id.slice(0, 8)} · ${dateSaid(r.createdAt)}`}
+                  </RowMeta>
+                </>
+              ),
+            },
+            { key: "buyer", head: "Buyer", cell: (r) => personLabel(r.buyer) },
+            { key: "seller", head: "Seller", cell: (r) => personLabel(r.seller) },
+            { key: "total", head: "Total", numeric: true, cell: (r) => formatPrice(r.totalCents) },
+            {
+              key: "money",
+              head: "Money",
+              // Plain words: where the money is is a fact, not a state to colour.
+              cell: (r) =>
+                r.refundedCents > 0
+                  ? `Refunded ${formatPrice(r.refundedCents)}`
+                  : r.transferred
+                    ? "Paid out"
+                    : // Only a paid order has money in DRVN's hands.
+                      ["paid", "shipped", "delivered", "disputed"].includes(r.status)
+                      ? "Held"
+                      : "Not paid",
+            },
+            { key: "status", head: "Status", cell: (r) => <StatusChip status={r.status} /> },
+          ]}
+        />
         <Pager page={page} hasMore={hasMore} href={pageLink} />
         </>
       ) : (

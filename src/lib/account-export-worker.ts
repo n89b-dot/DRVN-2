@@ -1,4 +1,6 @@
 import { allRows } from "./account-export-pagination";
+import { withholdUnpaidDelivery } from "./account-export-delivery";
+import { PAID_PAYMENT_STATUSES } from "./paid-payments";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -99,8 +101,6 @@ async function readPage(admin: UntypedAdmin, request: ExportRequest, section: Ex
     query = query.in(related.field, related.values);
   } else if (["car_images", "car_hotspots", "mod_items"].includes(section.key)) {
     query = query.eq("cars.owner_id", request.user_id);
-  } else if (section.key === "activity_images") {
-    query = query.eq("activity_posts.author_id", request.user_id);
   } else if (["listing_images", "listing_fitments", "listing_part_numbers", "offers_received", "offer_rounds_received"].includes(section.key)) {
     query = query.eq("listings.seller_id", request.user_id);
   } else if (["order_items", "payments", "refunds", "returns", "dispute_evidence", "shipments", "pickup_confirmations"].includes(section.key)) {
@@ -133,10 +133,28 @@ async function readPage(admin: UntypedAdmin, request: ExportRequest, section: Ex
     }
     return output;
   });
+  // A buyer's delivery details reach the seller only once the order is paid
+  // (20261220170000), in the export as on the order page.
+  const shown = section.key === "orders" ? await withholdSellerDelivery(admin, request.user_id, rows) : rows;
   // N455: car, listing and post photos are private objects; the member's
   // export carries links that open for seven days instead of stored URLs
   // that no longer do. Only the member's own objects (#178 review).
-  return signPhotosForExport(rows, request.user_id, tableContext(section.table, section.sourceProjection ?? section.projection));
+  return signPhotosForExport(shown, request.user_id, tableContext(section.table, section.sourceProjection ?? section.projection));
+}
+
+/** The paid ones among this seller's orders on the page; the rest lose the buyer's delivery details. */
+async function withholdSellerDelivery(admin: UntypedAdmin, userId: string, rows: Record<string, unknown>[]) {
+  const sold = rows.filter((row) => row.seller_id === userId && row.buyer_id !== userId).map((row) => String(row.id));
+  if (!sold.length) return rows;
+  // rows-bounded: one payment per order, for at most one export page of orders.
+  const { data, error } = await admin
+    .from("payments")
+    .select("order_id")
+    .in("order_id", sold)
+    .in("status", [...PAID_PAYMENT_STATUSES]);
+  if (error) throw new Error(`Export section orders failed: ${error.message}`);
+  const paid = new Set(((data ?? []) as { order_id: string }[]).map((row) => row.order_id));
+  return withholdUnpaidDelivery(rows, userId, paid);
 }
 
 async function persistPart(admin: UntypedAdmin, request: ExportRequest, sectionKey: string, page: number, body: Uint8Array, rowCount: number, contentType = "application/json") {

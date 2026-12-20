@@ -5,10 +5,11 @@
 --   N62   notification settings are readable only by their owner
 -- Migrations 20261107220000, 20261107220010, 20261107220020.
 -- Follow-up 20261108130100 (Codex on PR #95): listing saves are de-duplicated
--- too (FAIL 23); a post takedown closes every reply's report, past 1,000
--- replies, in one call (FAIL 24–28); the hold and evidence-count definitions
--- take the locks the two-session checks in social_moderation_race_guard.sql
--- prove (FAIL 29–30).
+-- too (FAIL 23); the hold and evidence-count definitions take the locks the
+-- two-session checks in social_moderation_race_guard.sql prove (FAIL 29–30).
+-- FAIL 24–28 proved the post takedown, take_down_reported_content, which was
+-- dropped with the posts (20261208160000). FAIL 2 proved a direct reply to a
+-- post was refused; the reply table is gone (20261208180000).
 begin;
 
 do $$
@@ -16,30 +17,19 @@ declare
   member uuid := gen_random_uuid();
   seller uuid := gen_random_uuid();
   car uuid := gen_random_uuid();
-  post uuid := gen_random_uuid();
   part uuid := gen_random_uuid();
   hidden_car uuid := gen_random_uuid();
   order_id uuid := gen_random_uuid();
-  admin_id uuid := gen_random_uuid();
-  reporter uuid := gen_random_uuid();
-  big_post uuid := gen_random_uuid();
-  post_report uuid;
-  stray_report uuid;
-  takedown jsonb;
   refused boolean;
   n int;
   quota_tables text[];
 begin
   insert into auth.users(id, email, raw_user_meta_data) values
     (member, 'w21-member@drvn.test', '{}'),
-    (seller, 'w21-seller@drvn.test', '{}'),
-    (admin_id, 'w21-admin@drvn.test', '{}'),
-    (reporter, 'w21-reporter@drvn.test', '{}');
-  insert into public.cars(id, owner_id, slug, name, is_public) values
+    (seller, 'w21-seller@drvn.test', '{}');
+  insert into public.cars(id, owner_id, slug, make, is_public) values
     (car, seller, 'w21-car', 'W21 build', true),
     (hidden_car, seller, 'w21-hidden-car', 'W21 hidden build', true);
-  insert into public.activity_posts(id, car_id, author_id, title, body, published_at)
-    values (post, car, seller, 'W21 update', '{"type":"doc","content":[]}', now());
   insert into public.listings(id, seller_id, title, category, price_cents, status, source_car_id)
     values (part, seller, 'W21 part', 'performance', 5000, 'active', car);
 
@@ -47,23 +37,14 @@ begin
   select array_agg(c.relname::text order by c.relname) into quota_tables
     from pg_trigger t join pg_class c on c.oid = t.tgrelid
    where not t.tgisinternal and t.tgfoid = 'private.member_write_quota()'::regprocedure;
-  if quota_tables is distinct from array['activity_comments','activity_reactions','follows','likes','listing_questions','messages','reports','saves'] then
-    raise exception 'FAIL 1: write quota triggers are on %', quota_tables;
+  -- Replies and reactions lost theirs with their write grants (20261208140000)
+  -- and the tables went after (20261208180000).
+  if quota_tables is distinct from array['follows','likes','listing_questions','messages','reports','saves'] then
+    raise exception 'FAIL 1: write quota triggers are on % (N247)', quota_tables;
   end if;
 
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', member, 'role', 'authenticated')::text, true);
-
-  -- Replies: 20 per 10 minutes, then refused with RL429.
-  for i in 1..20 loop
-    insert into public.activity_comments(post_id, author_id, body) values (post, member, 'reply ' || i);
-  end loop;
-  refused := false;
-  begin
-    insert into public.activity_comments(post_id, author_id, body) values (post, member, 'reply 21');
-  exception when sqlstate 'RL429' then refused := true;
-  end;
-  if not refused then raise exception 'FAIL 2: a 21st direct reply in 10 minutes was accepted'; end if;
 
   -- Listing questions: 10 per 10 minutes.
   for i in 1..10 loop
@@ -108,14 +89,14 @@ begin
   select count(*) into n from public.notifications where user_id = seller and actor_id = member and kind = 'follow';
   if n <> 1 then raise exception 'FAIL 6: re-following sent % follow notifications, not 1', n; end if;
   -- A different kind from the same person still arrives.
-  insert into public.activity_reactions(post_id, user_id, emoji) values (post, member, '🔥');
-  select count(*) into n from public.notifications where user_id = seller and actor_id = member and kind = 'reaction';
-  if n <> 1 then raise exception 'FAIL 7: a reaction after a follow was not notified (%)', n; end if;
+  insert into public.saves(user_id, target_type, target_id) values (member, 'car', car);
+  select count(*) into n from public.notifications where user_id = seller and actor_id = member and kind = 'save';
+  if n <> 1 then raise exception 'FAIL 7: a save after a follow was not notified (%) (N247)', n; end if;
 
   -- Trusted server paths carry no auth.uid() and are limited where they run.
   perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
   for i in 1..30 loop
-    insert into public.activity_comments(post_id, author_id, body) values (post, member, 'server reply ' || i);
+    insert into public.listing_questions(listing_id, author_id, body) values (part, member, 'server question ' || i);
   end loop;
 
   -- ---------- N247: dispute-evidence folder cap ----------
@@ -156,11 +137,11 @@ begin
 
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', seller, 'role', 'authenticated')::text, true);
-  update public.cars set is_public = true, name = 'W21 renamed' where id = hidden_car;
+  update public.cars set is_public = true, about = 'W21 edited' where id = hidden_car;
   if (select is_public from public.cars where id = hidden_car) then
     raise exception 'FAIL 12: the owner republished a hidden build';
   end if;
-  if (select name from public.cars where id = hidden_car) <> 'W21 renamed' then
+  if (select about from public.cars where id = hidden_car) is distinct from 'W21 edited' then
     raise exception 'FAIL 12b: the hold blocked an ordinary edit';
   end if;
   refused := false;
@@ -253,61 +234,6 @@ begin
   perform set_config('role', 'none', true);
   select count(*) into n from public.notifications where user_id = seller and actor_id = member and kind = 'listing_save';
   if n <> 1 then raise exception 'FAIL 23: re-saving a part sent % listing_save notifications, not 1', n; end if;
-
-  -- ---------- Follow-up: a post takedown closes every reply's report ----------
-  -- 1,001 replies, each reported, plus a report on the post: more than one
-  -- PostgREST read (max_rows = 1000) returns. Trusted inserts, no quota.
-  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
-  insert into public.admin_users(user_id, role, note) values (admin_id, 'admin', 'w21 follow-up guard');
-  insert into public.activity_posts(id, car_id, author_id, title, body, published_at)
-    values (big_post, car, seller, 'W21 big thread', '{"type":"doc","content":[]}', now());
-  insert into public.activity_comments(post_id, author_id, body)
-    select big_post, member, 'big reply ' || g from generate_series(1, 1001) g;
-  insert into public.reports(reporter_id, subject_type, subject_id, reason)
-    select reporter, 'comment', c.id, 'offensive_content' from public.activity_comments c where c.post_id = big_post;
-  insert into public.reports(reporter_id, subject_type, subject_id, reason)
-    values (reporter, 'post', big_post, 'offensive_content') returning id into post_report;
-  -- A report on a reply elsewhere must stay open.
-  insert into public.reports(reporter_id, subject_type, subject_id, reason)
-    select reporter, 'comment', c.id, 'offensive_content' from public.activity_comments c where c.post_id = post limit 1
-    returning id into stray_report;
-
-  perform set_config('role', 'authenticated', true);
-  perform set_config('request.jwt.claims', json_build_object('sub', admin_id, 'role', 'authenticated')::text, true);
-  refused := false;
-  begin
-    perform public.take_down_reported_content(admin_id, post_report, 'Spam thread');
-  exception when insufficient_privilege then refused := true;
-  end;
-  if not refused then raise exception 'FAIL 24: a signed-in member can call take_down_reported_content'; end if;
-  perform set_config('role', 'none', true);
-  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
-  refused := false;
-  begin
-    perform public.take_down_reported_content(member, post_report, 'Spam thread');
-  exception when insufficient_privilege then refused := true;
-  end;
-  if not refused then raise exception 'FAIL 25: a non-admin actor took down a post'; end if;
-
-  takedown := public.take_down_reported_content(admin_id, post_report, 'Spam thread');
-  if jsonb_array_length(takedown -> 'closed') <> 1002 or (takedown ->> 'replyCount')::int <> 1001 then
-    raise exception 'FAIL 26: the takedown closed % reports for % replies, not 1002 for 1001',
-      jsonb_array_length(takedown -> 'closed'), takedown ->> 'replyCount';
-  end if;
-  if exists (select 1 from public.activity_posts where id = big_post)
-     or exists (select 1 from public.activity_comments where post_id = big_post) then
-    raise exception 'FAIL 27: the post or its replies survived the takedown';
-  end if;
-  select count(*) into n from public.reports
-   where reporter_id = reporter and status = 'actioned' and resolved_by = admin_id
-     and resolution_note = 'Removed: Spam thread';
-  if n <> 1002 then raise exception 'FAIL 28: % of the post''s 1002 reports were closed', n; end if;
-  if (select status from public.reports where id = stray_report) <> 'open' then
-    raise exception 'FAIL 28b: a report on another post''s reply was closed';
-  end if;
-  if (takedown -> 'removed' ->> 'author_id')::uuid is distinct from seller then
-    raise exception 'FAIL 28c: the takedown did not return the removed post''s author';
-  end if;
 
   -- ---------- Follow-up: the lock-taking definitions ----------
   if position('and is_public' in pg_get_functiondef('private.car_moderation_hold_apply()'::regprocedure)) > 0

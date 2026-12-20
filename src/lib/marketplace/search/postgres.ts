@@ -14,9 +14,15 @@ import type { SearchProvider } from "./provider";
  *   interchange graph (part_number_links) so a superseded OEM number finds a
  *   listing entered under its successor.
  *
- * Human lane — the pg_trgm RPC (0008): title/description/compat with
- *   title-first similarity ranking; identifier candidates union in when the
- *   words carry enough digit content (today's behavior, kept).
+ * Human lane — search_listings_for_sale (20261208130000): the pg_trgm RPC's
+ *   title-first ranking (0008) over title/description/compat, kept to parts
+ *   that are for sale and cut to the limit in the database. The ranking
+ *   function itself puts sold and reserved parts in the same order, so
+ *   cutting here instead could spend a limit of three on parts nobody can
+ *   buy. Identifier candidates union in when the words carry enough digit
+ *   content.
+ *
+ * Both lanes answer with parts for sale only; so does the engine provider.
  */
 export class PostgresSearchProvider implements SearchProvider {
   readonly name = "postgres";
@@ -70,10 +76,10 @@ export class PostgresSearchProvider implements SearchProvider {
       return identifierIds();
     }
 
-    // Human lane: ranked trigram ids, with identifier candidates unioned in
-    // for digit-bearing terms (matches the pre-provider behavior).
+    // Human lane: ranked trigram ids of parts for sale, with identifier
+    // candidates unioned in for digit-bearing terms.
     const [{ data: ranked, error }, idHits] = await Promise.all([
-      admin.rpc("search_listing_ids", { p_query: term }),
+      admin.rpc("search_listings_for_sale", { p_query: term, p_limit: limit }),
       identifierIds(),
     ]);
     if (error) return null; // provider can't answer — caller falls back

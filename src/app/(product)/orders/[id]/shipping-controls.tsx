@@ -2,7 +2,15 @@
 
 import { motion } from "motion/react";
 
-import { Button, ButtonLink, ResultNote, UnconfirmedOutcome } from "@/components/ui";
+import {
+  Button,
+  ButtonLink,
+  HiddenField,
+  Note,
+  ResultNote,
+  TextLink,
+  UnconfirmedOutcome,
+} from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { springs, transitions } from "@/lib/motion";
 import {
@@ -37,26 +45,24 @@ export function BuyLabelPanel({
   if (state.error === BUY_UNCONFIRMED) return <UnconfirmedOutcome>{BUY_UNCONFIRMED}</UnconfirmedOutcome>;
   return (
     <form action={action} className="grid gap-2">
-      <input type="hidden" name="order_id" value={orderId} />
-      <p className="spec-note">
+      <HiddenField name="order_id" value={orderId} />
+      <Note>
         The buyer already paid{quotedCents != null ? ` ${formatPrice(quotedCents)}` : ""} for
         this shipping — the label cost nets out of your payout against it.
-      </p>
+      </Note>
       <Button type="submit" variant="live" loading={pending} pendingLabel="Buying label…">
         Buy shipping label
       </Button>
       {state.labelUrl && (
         // The bought label settling in is the payoff of the purchase action.
-        <motion.a
-          href={state.labelUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="jumplink"
+        <motion.span
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0, transition: { ...springs.responsive, opacity: transitions.fast } }}
         >
-          Print the label →
-        </motion.a>
+          <TextLink href={state.labelUrl} external>
+            Print the label →
+          </TextLink>
+        </motion.span>
       )}
       <ResultNote error={state.error} ok={!state.error ? state.ok : null} />
     </form>
@@ -87,20 +93,20 @@ export function LabelReadyPanel({
         </ButtonLink>
       )}
       {trackingCode && (
-        <p className="spec-note">
+        <Note>
           {carrier ?? "Carrier"} · {trackingCode} — tracking attaches to this order
           automatically.
-        </p>
+        </Note>
       )}
       {unconfirmed ? (
         <UnconfirmedOutcome>{VOID_UNCONFIRMED}</UnconfirmedOutcome>
       ) : (
         <>
           <form action={action}>
-            <input type="hidden" name="shipment_id" value={shipmentId} />
-            <button type="submit" disabled={pending} className="jumplink">
+            <HiddenField name="shipment_id" value={shipmentId} />
+            <TextLink type="submit" disabled={pending}>
               {pending ? "Voiding…" : "Bought by mistake? Void the label"}
-            </button>
+            </TextLink>
           </form>
           <ResultNote error={state.error} ok={!state.error ? state.ok : null} />
         </>

@@ -10,6 +10,13 @@ import { getShippingProvider, integratedShippingEnabled } from "@/lib/shipping/p
 import { ShippingProviderError } from "@/lib/shipping/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import {
+  BASKET_CHANGED_MESSAGE,
+  readCheckoutListings,
+  submittedBasket,
+  summarizeBasket,
+  type CartSummary,
+} from "@/lib/checkout-data";
 
 import { hashDestination } from "./checkout-shipping";
 import {
@@ -51,6 +58,10 @@ export type QuoteOption = {
 export type CartShippingQuotes = {
   /** Per DRVN-Shipping cart line, in cart order. */
   groups: { listingId: string; title: string; options: QuoteOption[] }[];
+  /** Second review, finding 7: the submitted basket as it can be bought now.
+   *  A part that dropped out since the form opened is missing here, and the
+   *  page redraws itself from this. Absent when it couldn't be read. */
+  basket?: CartSummary;
   error?: string;
 };
 
@@ -70,10 +81,13 @@ export async function quoteCartShipping(
     return { groups: [], error: "Add the delivery address first — rates depend on it." };
   }
 
-  // A quote needs a checkout to belong to (N96): the visitor's own cart, and
-  // only its live DRVN-Shipping lines. No cart, no provider call.
-  const ids = await getCartIds();
-  if (!ids.length) return { groups: [] };
+  // A quote needs a checkout to belong to (N96): the parts this form shows
+  // (second review, finding 6), kept to the visitor's own cart, and only
+  // their live DRVN-Shipping lines. No cart, no provider call.
+  const submitted = submittedBasket(formData);
+  if (!submitted.ids) return { groups: [], error: submitted.error ?? BASKET_CHANGED_MESSAGE };
+  const inCart = new Set(await getCartIds());
+  const ids = submitted.ids.filter((id) => inCart.has(id));
 
   const supabase = await createClient();
   const {
@@ -81,15 +95,21 @@ export async function quoteCartShipping(
   } = await supabase.auth.getUser();
 
   const admin = createAdminClient();
-  const { data: listings } = await admin
-    .from("listings")
-    .select(
-      "id, title, seller_id, status, shipping_mode, weight_oz, length_in, width_in, height_in, currency"
-    )
-    .in("id", ids)
-    .eq("status", "active")
-    .eq("shipping_mode", "drvn");
-  if (!listings?.length) return { groups: [] };
+  // Review findings 1 and 9: the lines are the checkout's own eligible
+  // parts (`readCheckoutListings`, under the visitor's own permissions), so a
+  // part the buyer can't read, or whose seller can't take payment, is
+  // neither rated nor named. A failed read rates nothing.
+  let read: Awaited<ReturnType<typeof readCheckoutListings>>;
+  let basket: CartSummary;
+  try {
+    read = await readCheckoutListings(supabase, ids, user?.id ?? null);
+    basket = await summarizeBasket(supabase, read);
+  } catch (error) {
+    reportError("[shipping] checkout parts unreadable", { error });
+    return { groups: [], error: "We couldn't check your basket. Try again." };
+  }
+  const listings = read.eligible.filter((listing) => listing.shipping_mode === "drvn");
+  if (!listings.length) return { groups: [], basket };
 
   const provider = getShippingProvider();
   const toAddress = {
@@ -122,6 +142,7 @@ export async function quoteCartShipping(
     if (!listing.weight_oz || !listing.length_in || !listing.width_in || !listing.height_in) {
       return {
         groups: [],
+        basket,
         error: `"${listing.title}" is missing its parcel details — the seller needs to fix the listing.`,
       };
     }
@@ -129,6 +150,7 @@ export async function quoteCartShipping(
     if (!profile?.address_verified_at) {
       return {
         groups: [],
+        basket,
         error: `"${listing.title}" can't be rated right now — the seller's ship-from address isn't set up.`,
       };
     }
@@ -183,7 +205,7 @@ export async function quoteCartShipping(
     const subject = abuseIdentity(await headers(), user?.id);
     for (let unit = 0; unit < fresh; unit++) {
       if (!(await allowAction(RATE_LIMITS.shippingQuote, subject))) {
-        return { groups: [], error: rateLimitMessage(RATE_LIMITS.shippingQuote) };
+        return { groups: [], basket, error: rateLimitMessage(RATE_LIMITS.shippingQuote) };
       }
     }
   }
@@ -208,6 +230,7 @@ export async function quoteCartShipping(
       reportError("[shipping] rate quote failed", { listingId: listing.id, reason });
       return {
         groups: [],
+        basket,
         error: "Couldn't fetch shipping rates just now — try again in a moment.",
       };
     }
@@ -218,6 +241,7 @@ export async function quoteCartShipping(
     if (!useful.length) {
       return {
         groups: [],
+        basket,
         error: `No carrier will take "${listing.title}" to that address — try local pickup or contact the seller.`,
       };
     }
@@ -246,7 +270,7 @@ export async function quoteCartShipping(
       .select("id, service_label, amount_cents, est_delivery_days");
     if (insertError || !inserted?.length) {
       reportError("[shipping] quote persist failed", { listingId: listing.id, insertError });
-      return { groups: [], error: "Couldn't hold those rates — try again." };
+      return { groups: [], basket, error: "Couldn't hold those rates — try again." };
     }
 
     groups.push({
@@ -261,5 +285,5 @@ export async function quoteCartShipping(
     });
   }
 
-  return { groups };
+  return { groups, basket };
 }

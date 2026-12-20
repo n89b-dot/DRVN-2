@@ -18,15 +18,6 @@ AS $function$
     from public.listing_images li left join public.listings l on l.id = li.listing_id
    where private.photo_names_member_object(li.url) and (l.seller_id is null or not private.photo_in_owner_folder(li.url, l.seller_id))
   union all
-  select 'activity_images', 'url', ai.id, ai.url, p.author_id, to_jsonb(ai)
-    from public.activity_images ai left join public.activity_posts p on p.id = ai.post_id
-   where private.photo_names_member_object(ai.url) and (p.author_id is null or not private.photo_in_owner_folder(ai.url, p.author_id))
-  union all
-  select 'activity_posts', 'body', p.id, u.url, p.author_id, to_jsonb(p)
-    from public.activity_posts p cross join lateral unnest(private.activity_body_media(p.body)) u(url)
-   where strpos(p.body::text, '/storage/v1/') > 0
-     and private.photo_names_member_object(u.url) and (p.author_id is null or not private.photo_in_owner_folder(u.url, p.author_id))
-  union all
   select 'order_item_snapshot_images', 'url', s.id, s.url, o.seller_id, to_jsonb(s)
     from public.order_item_snapshot_images s
     left join public.order_items oi on oi.id = s.order_item_id

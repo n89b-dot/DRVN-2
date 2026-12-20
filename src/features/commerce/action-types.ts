@@ -1,6 +1,9 @@
 export type CommerceState = {
   error?: string;
   ok?: string;
+  /** The outcome isn't known: it may have happened. Any other `error` means
+   *  nothing was done. */
+  unconfirmed?: true;
   /** Client-generated identity for retryable form submissions such as Q&A. */
   operationId?: string;
   /** Where to go next, e.g. the conversation a "Message seller" landed in. */
@@ -25,20 +28,28 @@ export type CheckoutPayment = {
 export type CheckoutBreakdown = {
   goodsCents: number;
   shippingCents: number;
-  /** Absent when the line read failed; the totals above still hold. */
-  lines?: { id: string; title: string; priceCents: number }[];
+  /** Every part this payment is for, checked against what was reserved. No
+   *  payment is offered without them (second review, finding 5). */
+  lines: { id: string; title: string; priceCents: number }[];
   /** Parts in the cart that were not available, so aren't in this payment. */
   skipped?: string[];
+  /** Parts in the cart that the buyer's own other checkout holds, so aren't
+   *  in this payment either (walk-through issue 2). */
+  held?: string[];
 };
 
 export type CheckoutOutcome = {
   error?: string;
   orderIds: string[];
-  purchased: { listingId: string; title: string }[];
-  skipped: { listingId: string; title: string; reason: string }[];
+  /** A null title is a part the buyer can't read (review finding 1). */
+  purchased: { listingId: string; title: string | null }[];
+  skipped: { listingId: string; title: string | null; reason: string }[];
   /** Async processor: the buyer still has to confirm in the browser. Orders
    *  stay pending and listings reserved until the webhook settles them. */
   payment?: CheckoutPayment;
+  /** The parts are held and a payment exists, but what it is for couldn't be
+   *  read back, so it isn't offered: that checkout is reopened instead. */
+  unverified?: true;
 };
 
 export type ShippingDetails = {

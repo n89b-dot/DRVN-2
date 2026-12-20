@@ -206,3 +206,22 @@ describe("email change links land on Settings", () => {
     expect(response.headers.get("location")).toContain("/login?message=auth-error");
   });
 });
+
+// 7.2, ruling 14: the page is drawn in the sign-in frame's look by one
+// stylesheet its policy allows by hash; nothing else is loosened.
+describe("the confirm page's policy (7.2)", () => {
+  it("is default-src 'none' plus the one stylesheet's hash, and the page carries exactly that stylesheet", async () => {
+    const { createHash } = await import("node:crypto");
+    const { CONFIRM_CSS } = await import("./confirm-page");
+    const response = await GET(new Request("https://drvn.example/confirm?token_hash=abc&type=email&flow=signup"));
+    const hash = createHash("sha256").update(CONFIRM_CSS).digest("base64");
+    expect(response.headers.get("Content-Security-Policy")).toBe(
+      `default-src 'none'; style-src 'sha256-${hash}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
+    );
+    const html = await response.text();
+    expect(html.match(/<style>/g)).toHaveLength(1);
+    expect(html).toContain(`<style>${CONFIRM_CSS}</style>`);
+    expect(html).not.toMatch(/<script|<link|<img|style="/);
+    expect(html).toContain("<h1><strong>Confirm</strong> your email.</h1>");
+  });
+});

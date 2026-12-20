@@ -4,6 +4,7 @@ import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { formatPrice } from "@/lib/payments/fee";
 import { refundOrder } from "@/lib/payments/refunds";
+import { unsettledRefundKeys } from "@/lib/payments/unsettled-refunds";
 import { reportError } from "@/lib/monitoring";
 import { RATE_LIMITS, allowAction, rateLimitMessage } from "@/lib/rate-limit";
 import { isOwnedDisputeEvidenceRef } from "@/lib/media-url";
@@ -14,6 +15,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { postOrderEvent } from "./order-thread";
 import { openDisputeCommand } from "./dispute-command";
+import { activeReturnState } from "./returns";
 import type { CommerceState } from "./action-types";
 
 async function requireUser() {
@@ -33,6 +35,11 @@ export async function openDispute(_prev: CommerceState, formData: FormData): Pro
   return result;
 }
 
+const RETURN_UNDER_WAY =
+  "A return is under way, so a refund can't be offered now. The buyer gets the return's refund once you have the part back.";
+const ACCEPTED_OFFER =
+  "The buyer accepted your refund offer and it's being made, so it can't be changed.";
+
 export async function offerRefund(
   _prev: CommerceState,
   formData: FormData
@@ -44,13 +51,21 @@ export async function offerRefund(
 
   const { data: order } = await admin
     .from("orders")
-    .select("id, buyer_id, seller_id, status, total_cents")
+    .select("id, buyer_id, seller_id, status, total_cents, refund_offer_cents, refund_offered_at")
     .eq("id", orderId)
     .maybeSingle();
   if (!order) return { error: "Order not found." };
   if (order.seller_id !== user.id) return { error: "That isn't your sale." };
   if (order.status !== "disputed") return { error: "This order isn't in dispute." };
   if (!order.buyer_id) return { error: "The buyer's account is no longer active." };
+  // The buyer accepted an offer (its amount kept, its time cleared): its
+  // refund is being made, and an accepted offer is never replaced.
+  if (order.refund_offer_cents != null && !order.refund_offered_at) return { error: ACCEPTED_OFFER };
+  // While a return is under way its own refund settles the case (the
+  // database refuses an offer then too). Unknown refuses too, saying so.
+  const returning = await activeReturnState(admin, orderId);
+  if (returning === null) return { error: "Couldn't check this order's returns. Nothing changed — try again." };
+  if (returning) return { error: RETURN_UNDER_WAY };
   // An offer the buyer already accepted may still be with the card provider.
   // A new offer now would be a second refund, not a replacement.
   const unsettled = await unsettledRefundKeys(admin, orderId);
@@ -95,11 +110,16 @@ export async function offerRefund(
     .update({ refund_offer_cents: amount, refund_offered_at: new Date().toISOString() })
     .eq("id", orderId)
     .eq("status", "disputed")
+    // Never over an accepted offer (the database refuses it too).
+    .or("refund_offered_at.not.is.null,refund_offer_cents.is.null")
     .select("id");
+  if (error?.code === "42501") {
+    return { error: /return is under way/i.test(error.message) ? RETURN_UNDER_WAY : ACCEPTED_OFFER };
+  }
   if (error) return { error: error.message };
-  // Zero rows means the dispute settled between our read and this write —
-  // report that instead of a phantom success.
-  if (!offered?.length) return { error: "This dispute has already been settled." };
+  // Zero rows means the dispute settled, or the buyer accepted the last
+  // offer, between our read and this write: report that, not a success.
+  if (!offered?.length) return { error: "This dispute has already been settled, or the buyer accepted your last offer." };
 
   await postOrderEvent(
     admin,
@@ -129,38 +149,6 @@ export async function offerRefund(
   };
 }
 
-/** Refund operations whose money has not yet landed on the order. */
-const UNSETTLED_REFUND_STATUSES = [
-  "requested",
-  "provider_pending",
-  "provider_succeeded",
-  "effects_pending",
-  "recovery_required",
-] as const;
-
-/**
- * The request keys of this order's refunds that are still on their way
- * (null when the read fails). An accepted offer whose refund the card
- * provider has not confirmed leaves the order in dispute with that refund
- * unsettled; a second, different offer accepted meanwhile would start a
- * second refund on top of it, and the buyer would be paid both.
- */
-async function unsettledRefundKeys(
-  admin: ReturnType<typeof createAdminClient>,
-  orderId: string
-): Promise<(string | null)[] | null> {
-  const { data, error } = await admin
-    .from("refund_operations")
-    .select("request_key")
-    .eq("order_id", orderId)
-    .in("status", [...UNSETTLED_REFUND_STATUSES]);
-  if (error || !data) {
-    reportError("[disputes] unsettled refund lookup failed", { orderId, error });
-    return null;
-  }
-  return data.map((row) => row.request_key);
-}
-
 export async function acceptRefund(
   _prev: CommerceState,
   formData: FormData
@@ -181,10 +169,25 @@ export async function acceptRefund(
   if (order.status !== "disputed" || !order.refund_offer_cents || !order.refund_offered_at) {
     return { error: "There's no refund offer to accept." };
   }
+  // The buyer accepts the offer they saw, never whichever is current: a tab
+  // left open on a $200 offer must not accept a later $50 one. The form
+  // carries the offer's time and amount; either differing (or missing) is
+  // refused before anything is claimed, and the page is read again.
+  const seenAt = String(formData.get("refund_offered_at") ?? "");
+  const seenCents = Number(formData.get("refund_offer_cents") ?? NaN);
+  const seenTime = seenAt ? new Date(seenAt).getTime() : NaN;
+  if (
+    !Number.isFinite(seenTime) ||
+    seenTime !== new Date(order.refund_offered_at).getTime() ||
+    !Number.isInteger(seenCents) ||
+    seenCents !== order.refund_offer_cents
+  ) {
+    revalidatePath(`/orders/${orderId}`);
+    return { error: "The seller changed this offer. Have a look at the new one first." };
+  }
   // N92: an offer stands for 48 hours from when it was made, checked here
   // whether or not the cleanup has run (the database refuses the claim
   // below too). The case's own clock carries on regardless.
-  const nowIso = new Date().toISOString();
   if (!order.refund_offer_expires_at || new Date(order.refund_offer_expires_at).getTime() <= Date.now()) {
     return {
       error: `This refund offer expired after ${REFUND_OFFER_HOURS} hours. The seller can make a new one, or you can ask DRVN to step in.`,
@@ -206,41 +209,18 @@ export async function acceptRefund(
     return { error: "This order has already been fully refunded." };
   }
 
-  // Accepting the same offer again adopts its refund (the key below). Any
-  // other refund still on its way must settle first, or this would add to it.
-  const unsettled = await unsettledRefundKeys(admin, orderId);
-  if (unsettled === null) return { error: "Couldn't check this order's refunds. Nothing changed — try again." };
-  if (unsettled.some((key) => key !== `offer:${orderId}:${offeredAt}`)) {
-    return {
-      error:
-        "An earlier refund on this order is still being confirmed with the card provider. This offer can be accepted once it has gone through.",
-    };
-  }
-
-  // Atomic claim: only one request can null the still-set refund_offered_at.
-  const { data: claimed, error: claimError } = await admin
-    .from("orders")
-    .update({ refund_offered_at: null })
-    .eq("id", orderId)
-    .eq("status", "disputed")
-    .eq("refund_offered_at", offeredAt)
-    .gt("refund_offer_expires_at", nowIso)
-    .select("refund_offer_cents");
-  if (claimError?.code === "42501") {
-    return { error: `This refund offer expired after ${REFUND_OFFER_HOURS} hours. Nothing was refunded.` };
-  }
-  if (claimError) return { error: "Couldn't accept the offer. Nothing changed — try again." };
-  const claimedAmount = claimed?.[0]?.refund_offer_cents;
-  if (!claimedAmount) {
-    return { error: "This refund is already being processed." };
-  }
-
+  // One locked step (claim_refund_offer): the offer this buyer saw still
+  // stands and hasn't expired, no other refund is on its way, its refund is
+  // reserved under the offer's key, and only then is it claimed. Accepting
+  // again after an unconfirmed answer adopts the same refund; a second offer
+  // can never be accepted beside it.
+  //
   // The one refund path (lib/payments/refunds.ts): per-order idempotency,
   // transfer reversal if the seller was already paid, fee reconciliation,
   // and a recovery case instead of a log line if the reversal fails.
   // The amount is the OFFER (§25 — possibly partial, buyer keeps the item);
   // a partial settle restores pre_dispute_status, a full one → refunded.
-  const amount = claimedAmount;
+  const amount = order.refund_offer_cents;
   const outcome = await refundOrder(admin, {
     orderId,
     amountCents: amount,
@@ -248,21 +228,48 @@ export async function acceptRefund(
     initiator: { kind: "buyer_accept", buyerId: user.id },
     resolveDispute: true,
     requestKey: `offer:${orderId}:${offeredAt}`,
+    offerClaim: { buyerId: user.id, offeredAt },
   });
   if (!outcome.ok) {
-    // Give the SAME offer back (its original timestamp, so its refund key is
-    // unchanged): accepting again adopts this refund rather than starting a
-    // second one.
-    const { error: restoreError } = await admin
-      .from("orders")
-      .update({ refund_offered_at: offeredAt })
-      .eq("id", orderId)
-      .eq("status", "disputed")
-      .is("refund_offered_at", null);
-    if (restoreError) {
-      reportError("[disputes] refund offer not restored after a failed refund", { orderId, restoreError });
-    }
     revalidatePath(`/orders/${orderId}`);
+    if (outcome.waiting) {
+      return {
+        error:
+          "An earlier refund on this order is still being confirmed with the card provider. This offer can be accepted once it has gone through.",
+      };
+    }
+    if (outcome.ineligible) {
+      // Nothing was claimed or reserved.
+      switch (outcome.code) {
+        case "changed":
+          return { error: "The seller changed this offer. Have a look at the new one first." };
+        case "expired":
+          return { error: `This refund offer expired after ${REFUND_OFFER_HOURS} hours. Nothing was refunded.` };
+        case "claimed":
+          return { error: "This refund is already being processed." };
+        case "return":
+          return {
+            error: "A return is under way on this order, so this offer can't be accepted now. Its refund comes once the seller has the part back.",
+          };
+        default:
+          return { error: outcome.error };
+      }
+    }
+    if (!outcome.pending) {
+      // The refund was reserved and claimed, then refused at the card
+      // provider: give the SAME offer back (its original time, so its key is
+      // unchanged) so the buyer can accept it again. Nothing is on its way.
+      const { error: restoreError } = await admin
+        .from("orders")
+        .update({ refund_offered_at: offeredAt })
+        .eq("id", orderId)
+        .eq("status", "disputed")
+        .eq("refund_offer_cents", amount)
+        .is("refund_offered_at", null);
+      if (restoreError) {
+        reportError("[disputes] refund offer not restored after a failed refund", { orderId, restoreError });
+      }
+    }
     return {
       error: outcome.pending
         ? "Your refund is being confirmed with the card provider. It completes on its own — there's no need to accept again."

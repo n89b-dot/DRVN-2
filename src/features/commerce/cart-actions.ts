@@ -3,7 +3,11 @@
 import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { getCartIds, MAX_CART_ITEMS, removeCartIds, setCartIds } from "@/lib/cart";
-import { readGuestOrders } from "@/lib/guest-checkout";
+import { loadOwnCheckoutHolds } from "@/lib/checkout-data";
+import { statusNow } from "@/lib/checkout-hold";
+import { readGuestReceipts } from "@/lib/guest-checkout";
+import { sellersNotTakingPayment } from "@/lib/payments/connect";
+import { PART_NOT_BUYABLE_YET_MESSAGE } from "@/lib/payments/payout-readiness";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { CommerceState } from "./action-types";
@@ -29,17 +33,22 @@ export async function addToCart(formData: FormData): Promise<CommerceState> {
   // sit in the cart looking like a real line item.
   const { data: listing } = await supabase
     .from("listings")
-    .select("id, seller_id, status")
+    .select("id, seller_id, status, reserved_until")
     .eq("id", id)
     .maybeSingle();
 
-  if (!listing || listing.status !== "active") {
+  if (!listing || statusNow(listing) !== "active") {
     return { error: "That part is no longer available." };
   }
   // Only meaningful when we know who's asking; `purchase_begin` enforces it
   // again at claim time regardless of what the cookie holds.
   if (user && listing.seller_id === user.id) {
     return { error: "That's your own listing." };
+  }
+  // Walk-through issue 1: a seller who can't be paid yet can't be bought
+  // from, so the part never reaches the cart looking buyable.
+  if ((await sellersNotTakingPayment([listing.seller_id])).has(listing.seller_id)) {
+    return { error: PART_NOT_BUYABLE_YET_MESSAGE };
   }
 
   try {
@@ -60,12 +69,27 @@ export async function removeFromCart(formData: FormData): Promise<CommerceState>
   const id = String(formData.get("listing_id") ?? "");
   if (!id) return { error: "Missing listing." };
 
+  const { user } = await optionalUser();
+
+  // Review finding 12: an accepted offer's part comes out of the cart only.
+  // The offer is its own agreement: no payment is cancelled and no hold is
+  // released from here. Decided from the buyer's own holds, never from the
+  // form: a cart checkout's hold always goes down the release path below.
+  const hold = (await loadOwnCheckoutHolds(user?.id ?? null)).get(id);
+  if (hold?.kind === "offer") {
+    try { await removeCartIds([id]); }
+    catch { return { error: "Couldn't remove that part. Try again." }; }
+    revalidatePath("/cart");
+    return { ok: "Removed from your cart. Your accepted offer is still open." };
+  }
+
   // OS-W17 ("Edit cart"): a part the buyer's own unfinished checkout holds
   // can be removed too. That checkout's basket is released first (its
   // payment cancelled under the expiry rule), so what's left in the cart
   // checks out again straight away rather than reading "held" for 15 minutes.
-  const { user } = await optionalUser();
-  const guestOrderIds = user ? [] : await readGuestOrders();
+  // A guest's receipts only prove whose orders they are: one checkout, the
+  // one holding this part, is released.
+  const guestOrderIds = user ? [] : (await readGuestReceipts()).flat();
   const released = await releaseCheckoutHolding(
     createAdminClient(),
     user ? { listingId: id, buyerId: user.id } : { listingId: id, guestOrderIds }
@@ -84,7 +108,9 @@ export async function removeFromCart(formData: FormData): Promise<CommerceState>
     revalidatePath("/checkout");
     revalidatePath("/marketplace");
     revalidatePath(`/listings/${id}`);
-    return { ok: "Removed. Your checkout was released, so check out again with what's left." };
+    // Review finding 14: only what this did. The hold is released; whether
+    // each part is on sale again is not this checkout's to say.
+    return { ok: "Checkout cancelled. The hold was released." };
   }
   return { ok: "Removed from cart." };
 }

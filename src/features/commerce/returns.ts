@@ -4,6 +4,7 @@ import type { OrderReturn } from "@/lib/database.types";
 import { reportError } from "@/lib/monitoring";
 import { refundOrder } from "@/lib/payments/refunds";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { ACTIVE_RETURN_STATUSES } from "@/lib/domain/return-policy";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -19,17 +20,8 @@ type Admin = ReturnType<typeof createAdminClient>;
 
 export { RETURN_SHIP_DAYS, SELLER_INSPECT_HOURS } from "@/lib/domain/return-policy";
 
-/** Statuses where the RMA is the live resolution path — these pause the
- *  original dispute's auto-refund clock (§28) and block a second RMA. */
-export const ACTIVE_RETURN_STATUSES = [
-  "requested",
-  "approved",
-  "awaiting_shipment",
-  "in_transit",
-  "delivered",
-  "received",
-  "escalated",
-] as const;
+/** Statuses where the RMA is the live resolution path (lib/domain/return-policy). */
+export { ACTIVE_RETURN_STATUSES };
 
 /**
  * Refund entitlement for a set of returned items (§31): item price, plus that
@@ -51,16 +43,22 @@ export function returnEntitlementCents(
 
 /** True when this order has an RMA that supersedes the dispute clock (§28). */
 export async function orderHasActiveReturn(admin: Admin, orderId: string): Promise<boolean> {
+  // Unknown must read as "active": auto-refunding while a return might be
+  // in transit is the failure §28 exists to prevent.
+  return (await activeReturnState(admin, orderId)) ?? true;
+}
+
+/** Whether a return is under way on the order, or null when it can't be
+ *  read: a member is then told DRVN couldn't check, never that one is. */
+export async function activeReturnState(admin: Admin, orderId: string): Promise<boolean | null> {
   const { count, error } = await admin
     .from("returns")
     .select("id", { count: "exact", head: true })
     .eq("order_id", orderId)
     .in("status", [...ACTIVE_RETURN_STATUSES]);
   if (error) {
-    // Unknown must read as "active": auto-refunding while a return might be
-    // in transit is the failure §28 exists to prevent.
     reportError("[returns] active check failed", { orderId, error });
-    return true;
+    return null;
   }
   return (count ?? 0) > 0;
 }
@@ -68,8 +66,8 @@ export async function orderHasActiveReturn(admin: Admin, orderId: string): Promi
 /**
  * Executes a received return's agreed refund and closes the RMA. Idempotent:
  * re-entry after a crash re-runs refundOrder (whose cumulative idempotency
- * keys make the provider call replay-safe) and the final stamp is a
- * compare-and-set from 'received'. On refund failure the return stays
+ * keys make the provider call replay-safe) and complete_return closes the
+ * return only from 'received', once. On refund failure the return stays
  * 'received' and the timer worker retries next pass.
  */
 export async function completeReturn(
@@ -114,29 +112,13 @@ export async function completeReturn(
     }
   }
 
-  // The operation stamped requested_by = "return:<id>" — read it back so the
-  // RMA names the money movement it produced.
-  const { data: operation } = await admin
-    .from("refund_operations")
-    .select("id")
-    .eq("order_id", ret.order_id)
-    .eq("requested_by", `return:${ret.id}`)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  const { error: stampError } = await admin
-    .from("returns")
-    .update({
-      status: "completed",
-      completed_at: new Date().toISOString(),
-      refund_operation_id: operation?.id ?? null,
-    })
-    .eq("id", ret.id)
-    .eq("status", "received");
-  if (stampError) {
-    reportError("[returns] completion stamp failed", { returnId: ret.id, stampError });
-    return { ok: false, error: stampError.message };
+  // The database closes the return, names the refund it made, and, when the
+  // whole order has come back, gives the seller their part as a draft.
+  const { data: closed, error: closeError } = await admin.rpc("complete_return", { p_return: ret.id });
+  const outcome = closed as { ok: boolean; reason?: string } | null;
+  if (closeError || !outcome?.ok) {
+    reportError("[returns] completion failed", { returnId: ret.id, closeError, reason: outcome?.reason });
+    return { ok: false, error: closeError?.message ?? `return is ${outcome?.reason ?? "not received"}, not received` };
   }
   return { ok: true };
 }
@@ -147,7 +129,8 @@ export async function completeReturn(
  *    by re-approving a fresh return).
  *  - delivered past seller_respond_by → received (silence = acceptance),
  *    then completed via the refund path above.
- *  - received (a confirm whose refund crashed) → retried.
+ *  - received (a confirm whose refund crashed) → retried, unless the card
+ *    provider's refusals stopped the order's automatic refund.
  */
 export async function processReturnTimers(
   admin: Admin
@@ -187,11 +170,15 @@ export async function processReturnTimers(
       .eq("status", "delivered").throwOnError();
   }
 
-  const { data: receivable } = await admin
-    .from("returns")
-    .select("*")
-    .eq("status", "received")
-    .order("updated_at").limit(3).throwOnError();
+  // Received returns due their refund. An order whose automatic refund the
+  // card provider's refusals stopped, or that is waiting out its gap, is
+  // left out (returns_due_completion), so it never takes a place here.
+  const { data: due, error: dueError } = await admin.rpc("returns_due_completion", { p_limit: 3 });
+  if (dueError) throw new Error(`Return completion lookup failed: ${dueError.message}`);
+  const dueIds = (due ?? []).map((row) => row.id);
+  const { data: receivable } = dueIds.length
+    ? await admin.from("returns").select("*").in("id", dueIds).eq("status", "received").order("updated_at").throwOnError()
+    : { data: [] };
   for (const row of receivable ?? []) {
     const result = await completeReturn(admin, row);
     await admin.from("returns").update({ updated_at: new Date().toISOString() }).eq("id", row.id).throwOnError();

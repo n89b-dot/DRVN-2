@@ -1,6 +1,12 @@
 import { Suspense } from "react";
 
-import { ButtonLink, LivesheetBar, PageHead, SuggestingSearchField } from "@/components/ui";
+import {
+  ButtonLink,
+  LivesheetBar,
+  PageFrame,
+  PageProblem,
+  SuggestingSearchField,
+} from "@/components/ui";
 import { cartCount as getCartCount } from "@/lib/cart";
 import { loadShellCounts } from "@/lib/shell-counts";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -22,30 +28,30 @@ export default async function NotFound() {
       <Suspense fallback={<LivesheetBar signedIn={Boolean(user)} cartCount={cartCount} />}>
         {counts.then((values) => <LivesheetBar signedIn={Boolean(user)} {...values} />)}
       </Suspense>
-      <main className="wrap pb-16">
-        {/* A designed moment, not the dashed "not drawn yet" plate — that
-            recipe is for empty collections inside a page. Recovery leads:
-            search for what you were after, or take one of the two doors. */}
-        <PageHead
+      <PageFrame as="main" className="pb-16">
+        <PageProblem
           eyebrow="404"
-          title="Nothing at this address."
-          sub="That page doesn't exist, or whoever posted it has taken it down. Search for what you were after, or start from one of the two ways in."
-        >
-          <div className="notfound__actions">
-            <form action="/explore" role="search" className="notfound__search">
-              <SuggestingSearchField
-                label="Search DRVN"
-                placeholder="Search builds, parts, people"
-                endpoint="/api/explore/suggest"
-              />
-            </form>
-            <div className="flex flex-wrap gap-3">
-              <ButtonLink href="/explore">Explore builds</ButtonLink>
-              <ButtonLink href="/marketplace">Shop parts</ButtonLink>
+          statement={
+            <>
+              <strong>Nothing</strong> at this address.
+            </>
+          }
+          action={
+            <div className="notfound__actions">
+              <form action="/marketplace" role="search" data-parts-search className="notfound__search">
+                <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
+              </form>
+              <div className="flex flex-wrap gap-3">
+                <ButtonLink href="/marketplace" variant="live">
+                  Shop parts
+                </ButtonLink>
+              </div>
             </div>
-          </div>
-        </PageHead>
-      </main>
+          }
+        >
+          That page doesn&apos;t exist, or the part on it was taken down. Search for the part you were after.
+        </PageProblem>
+      </PageFrame>
     </div>
   );
 }

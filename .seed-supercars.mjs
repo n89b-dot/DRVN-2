@@ -1,7 +1,7 @@
 /**
  * Seeds three supercar community accounts (dario / imani / felix @drvn.test)
  * the same way `.seed-community.mjs` does — anon-key sign-in, RLS-clean,
- * idempotent by car slug / post title / listing title — and then, with the
+ * idempotent by car slug / listing title — and then, with the
  * service key, attaches generated photos to the existing image-less rows
  * (Dana Rossi's Lancia, Matthias Kessler's Evo, and their listings) whose
  * owners we can't sign in as.
@@ -35,7 +35,6 @@ const PASSWORD = process.env.DRVN_SEED_PASSWORD ?? env.DRVN_SEED_PASSWORD;
 if (!PASSWORD) {
   throw new Error("Set DRVN_SEED_PASSWORD (shell or .env.local) to the seeded accounts' test password.");
 }
-const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
 
 const PEOPLE = [
   {
@@ -48,7 +47,6 @@ const PEOPLE = [
     avatar: "dario-avatar",
     cars: [
       {
-        name: "Rosso",
         slug: "rosso-458-speciale",
         make: "Ferrari",
         model: "458 Speciale",
@@ -59,21 +57,6 @@ const PEOPLE = [
         tags: ["ferrari", "458", "speciale", "v8"],
         cover: "dario-car",
         gallery: ["dario-car"],
-        posts: [
-          {
-            title: "Brakes off for the ceramic inspection",
-            intro:
-              "Annual check on the carbon ceramics. Pads measured, discs weighed — all still well within Ferrari's limits. Back together by the weekend.",
-            image: "dario-post-lift",
-            ago: 3,
-          },
-          {
-            title: "Titanium tips finally on",
-            intro: "Swapped the valved rear boxes for the full titanium system. Cold start is antisocial in the best way.",
-            image: "dario-post-tips",
-            ago: 12,
-          },
-        ],
         listings: [
           {
             title: "Ferrari 458 Speciale forged 20in wheels, OEM set of four",
@@ -115,7 +98,6 @@ const PEOPLE = [
     avatar: "imani-avatar",
     cars: [
       {
-        name: "Verde",
         slug: "verde-performante",
         make: "Lamborghini",
         model: "Huracán Performante",
@@ -126,21 +108,6 @@ const PEOPLE = [
         tags: ["lamborghini", "huracan", "performante", "v10"],
         cover: "imani-car",
         gallery: ["imani-car"],
-        posts: [
-          {
-            title: "V10 service — plugs and coils",
-            intro:
-              "Engine cover off for the 4-year service. Plugs looked healthy, did the coils while I was in there. Also found where the rattle was coming from.",
-            image: "imani-post-engine",
-            ago: 5,
-          },
-          {
-            title: "First lapping day of the season",
-            intro: "Homestead in the heat. Tyres went off after four laps, lesson learned about pressures.",
-            image: "imani-post-track",
-            ago: 18,
-          },
-        ],
         listings: [
           {
             title: "Huracán Performante forged carbon rear wing, OEM",
@@ -182,7 +149,6 @@ const PEOPLE = [
     avatar: "felix-avatar",
     cars: [
       {
-        name: "Signal",
         slug: "signal-992-gt3",
         make: "Porsche",
         model: "911 GT3",
@@ -193,21 +159,6 @@ const PEOPLE = [
         tags: ["porsche", "992", "gt3", "nurburgring"],
         cover: "felix-car",
         gallery: ["felix-car"],
-        posts: [
-          {
-            title: "Seats out for the harness bar",
-            intro:
-              "Both buckets out to fit the Clubsport harness bar. Took the chance to clean carpets nobody has seen since Zuffenhausen.",
-            image: "felix-post-interior",
-            ago: 4,
-          },
-          {
-            title: "Wet Nordschleife, still worth it",
-            intro: "Rain all morning, dried by the afternoon. Cup 2s in the wet are a character-building experience.",
-            image: "felix-post-ring",
-            ago: 21,
-          },
-        ],
         listings: [
           {
             title: "Porsche 992 GT3 full bucket seats, carbon, pair",
@@ -303,14 +254,13 @@ for (const person of PEOPLE) {
     const existing = await sb.from("cars").select("id").eq("slug", car.slug).maybeSingle();
     if (existing.data) {
       carId = existing.data.id;
-      console.log(`   car ${car.name} exists`);
+      console.log(`   car ${car.slug} exists`);
     } else {
       const ins = await sb
         .from("cars")
         .insert({
           owner_id: userId,
           slug: car.slug,
-          name: car.name,
           make: car.make,
           model: car.model,
           year: car.year,
@@ -321,7 +271,7 @@ for (const person of PEOPLE) {
         })
         .select("id")
         .single();
-      if (ins.error) throw new Error(`car ${car.name}: ${ins.error.message}`);
+      if (ins.error) throw new Error(`car ${car.slug}: ${ins.error.message}`);
       carId = ins.data.id;
     }
 
@@ -332,40 +282,7 @@ for (const person of PEOPLE) {
       const dup = await sb.from("car_images").select("id").eq("car_id", carId).eq("url", url).maybeSingle();
       if (!dup.data) await sb.from("car_images").insert({ car_id: carId, url, position: i });
     }
-    console.log(`   car ${car.name} ok`);
-
-    for (const post of car.posts) {
-      const dup = await sb
-        .from("activity_posts")
-        .select("id")
-        .eq("car_id", carId)
-        .eq("title", post.title)
-        .maybeSingle();
-      if (dup.data) {
-        console.log(`   post "${post.title}" exists`);
-        continue;
-      }
-      const url = await uploadImage(sb, "activity-images", `${userId}/${carId}/seed-${post.image}.jpg`, post.image);
-      const postIns = await sb
-        .from("activity_posts")
-        .insert({
-          car_id: carId,
-          author_id: userId,
-          title: post.title,
-          intro: post.intro,
-          body: [
-            { type: "text", style: "normal", text: post.intro },
-            { type: "images", urls: [url] },
-          ],
-          published_at: daysAgo(post.ago),
-        })
-        .select("id")
-        .single();
-      if (postIns.error) throw new Error(`post ${post.title}: ${postIns.error.message}`);
-      const imgIns = await sb.from("activity_images").insert({ post_id: postIns.data.id, url, position: 0 });
-      if (imgIns.error) throw new Error(`post image ${post.title}: ${imgIns.error.message}`);
-      console.log(`   post "${post.title}" ok`);
-    }
+    console.log(`   car ${car.slug} ok`);
 
     for (const listing of car.listings) {
       const dup = await sb

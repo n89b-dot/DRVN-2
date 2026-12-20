@@ -23,6 +23,8 @@ function query(table: string) {
   return builder;
 }
 
+// The reader's zone is a cookie; here it is not known yet.
+vi.mock("@/lib/viewer-timezone-server", () => ({ readerTimeZone: async () => null }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("notFound");
@@ -41,7 +43,6 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/payments/customers", () => ({ listSavedCards: async () => [] }));
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/features/commerce/actions", () => ({ completeReservedOrder: vi.fn() }));
-vi.mock("@/components/livesheet", () => ({ Rv: ({ children, className }: { children: ReactNode; className?: string }) => <div className={className}>{children}</div> }));
 vi.mock("@/app/(discover)/checkout/checkout-steps", () => ({
   CheckoutSteps: (props: { priceNote?: string | null }) => {
     mocks.steps(props);

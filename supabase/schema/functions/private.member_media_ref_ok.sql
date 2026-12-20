@@ -16,7 +16,7 @@ begin
   if p_url !~ '^https?://[^/]+/storage/v1/object/public/' then return false; end if;
   k := private.media_object_key(p_url);
   if k is null
-     or split_part(k, '/', 1) not in ('avatars', 'car-images', 'activity-images', 'listing-images')
+     or split_part(k, '/', 1) not in ('avatars', 'car-images', 'listing-images')
      or split_part(k, '/', 2) <> p_owner::text then
     return false;
   end if;

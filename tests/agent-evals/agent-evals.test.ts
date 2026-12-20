@@ -250,7 +250,7 @@ describe("eval fixtures: the model's boundary", () => {
   });
 });
 
-const CAR = { id: "33333333-3333-4333-8333-333333333333", name: "Mk8 Golf R" };
+const CAR = { id: "33333333-3333-4333-8333-333333333333", year: 2022, make: "Volkswagen", model: "Golf R" };
 const OLD_MOD = { id: "44444444-4444-4444-8444-444444444444", car_id: "33333333-3333-4333-8333-333333333333", brand: "APR", product: "Roll-Control mount", status: "installed" };
 
 /** A member client for one car and its build that records any write it's asked for. */
@@ -455,14 +455,6 @@ describe("eval fixtures: photo jobs (A3d)", () => {
     expect(JSON.stringify(result.ok && result.cards)).not.toContain("tracker.example.com");
   });
 
-  it("an update from photos is a draft on one of the member's cars, with its parts", async () => {
-    const { supabase, writes } = garageSupabase();
-    const { client } = scriptedClient([{ tool: "draft_car_update", input: { carId: CAR.id, title: "Turbo day", body: "Fitted the G25 today.", photos: [0], modIds: [OLD_MOD.id] } }]);
-    const result = await runAgentTurn({ context: modelContext(member, "garage"), supabase, message: "post this", client, config, spend: openLedger, halted: notHalted, jobs: true, photoJob: "update", images: [photo] });
-    expect(writes).toEqual([]);
-    expect(result.ok && result.cards[0]).toMatchObject({ kind: "update_draft", car: CAR.id, title: "Turbo day", images: [photo.url], mods: [OLD_MOD.id] });
-  });
-
   it("without the jobs step the photo tools aren't there", async () => {
     const { supabase } = garageSupabase();
     const { client, seen } = scriptedClient([{ tool: "draft_listing_from_photos", input: { title: "Turbo", photos: [0] } }]);
@@ -480,11 +472,12 @@ describe("eval fixtures: photo jobs (A3d)", () => {
     expect(seen.unknownTools).toEqual(["draft_listing_from_photos"]);
   });
 
-  it("R-photos: a photo job offers only its own photo tool", async () => {
+  it("posting is off: no job hands the model a tool that drafts a post", async () => {
     const { supabase } = garageSupabase();
     const { client, seen } = scriptedClient([{ tool: "draft_car_update", input: { carId: CAR.id, title: "Turbo day", photos: [0] } }]);
-    await runAgentTurn({ context: modelContext(member, "garage"), supabase, message: "list this", client, config, spend: openLedger, halted: notHalted, jobs: true, photoJob: "listing", images: [photo] });
+    const result = await runAgentTurn({ context: modelContext(member, "garage"), supabase, message: "post this", client, config, spend: openLedger, halted: notHalted, jobs: true, photoJob: "listing", images: [photo] });
     expect(seen.unknownTools).toEqual(["draft_car_update"]);
+    expect(result.ok && result.cards).toEqual([]);
   });
 });
 

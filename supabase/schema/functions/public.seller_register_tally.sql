@@ -4,21 +4,19 @@ CREATE OR REPLACE FUNCTION public.seller_register_tally(p_seller uuid)
  RETURNS TABLE(all_count bigint, live_count bigint, offer_count bigint, draft_count bigint, paused_count bigint, reserved_count bigint, archived_count bigint, sold_count bigint)
  LANGUAGE sql
  STABLE
- SET search_path TO 'public'
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
   with base as (
-    select
-      l.status,
-      exists (select 1 from offers o
-        where o.listing_id = l.id and o.status in ('open', 'countered')) as under_offer
-    from listings l
+    select case when l.status = 'reserved' and l.reserved_until < now() then 'active' else l.status end as status,
+      exists (select 1 from public.live_listing_offers(l.id)) as under_offer
+    from public.listings l
     where l.seller_id = p_seller
       and p_seller = auth.uid()
   )
   select
     count(*) as all_count,
     count(*) filter (where status = 'active' and not under_offer) as live_count,
-    count(*) filter (where under_offer) as offer_count,
+    count(*) filter (where status = 'active' and under_offer) as offer_count,
     count(*) filter (where status = 'draft') as draft_count,
     count(*) filter (where status = 'paused') as paused_count,
     count(*) filter (where status = 'reserved') as reserved_count,

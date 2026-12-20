@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
-import { ConfirmDialog } from "@/components/ui";
+import { buttonClass, ConfirmDialog, TextField } from "@/components/ui";
 import { requestCancellation, type CommerceState } from "@/features/commerce/actions";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 
@@ -14,13 +14,14 @@ import { useRecoverableAction } from "@/features/commerce/use-recoverable-action
 export function CancelOrder({
   orderId,
   label = "Cancel this order",
-  triggerClassName = "relbtn !static",
+  triggerClassName = buttonClass("quiet"),
 }: {
   orderId: string;
   label?: string;
   triggerClassName?: string;
 }) {
   const [reason, setReason] = useState("");
+  const uid = useId();
   const [state, action, pending] = useRecoverableAction<CommerceState>(requestCancellation);
 
   return (
@@ -40,10 +41,19 @@ export function CancelOrder({
         error={state.error}
         triggerClassName={triggerClassName}
         fields={
-          <label className="field mt-3">
-            <span className="field__label">Reason (optional, recorded on the order)</span>
-            <input name="reason" value={reason} onChange={(event) => setReason(event.target.value)} disabled={pending} className="ctl !max-w-none" maxLength={500} />
-          </label>
+          <TextField
+            id={`${uid}-reason`}
+            label="Reason"
+            optional
+            hint="Recorded on the order."
+            fieldClassName="mt-3"
+            name="reason"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            disabled={pending}
+            className="!max-w-none"
+            maxLength={500}
+          />
         }
       >
         {label}

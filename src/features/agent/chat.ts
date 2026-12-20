@@ -121,9 +121,9 @@ export async function sendAgentMessage(input: {
   const photoJob = jobs ? parsePhotoJob(input.photoJob) : null;
   const images = photoJob ? (input.images ?? []).filter((url) => chatPhotoPath(url, user.id) !== null).slice(0, MAX_PHOTOS) : [];
   if ((input.images?.length ?? 0) > images.length) {
-    return { error: photoJob || !input.images?.length ? "Those photos can't be sent here. Add them again." : "Choose what the photos are for: a listing or an update." };
+    return { error: photoJob || !input.images?.length ? "Those photos can't be sent here. Add them again." : "Choose what the photos are for first." };
   }
-  const text = input.text.trim() || (photoJob === "listing" ? "List this part from my photos" : photoJob === "update" ? "Post an update" : "");
+  const text = input.text.trim() || (photoJob === "listing" ? "List this part from my photos" : "");
   if (!text) return { error: "Type a message first." };
   if (text.length > MAX_LENGTH) return { error: `Keep it under ${MAX_LENGTH} characters.` };
   if (input.requestId !== undefined && !UUID.test(input.requestId)) return { error: "Couldn't send that. Try again." };

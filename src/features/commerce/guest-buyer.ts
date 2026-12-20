@@ -34,6 +34,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const MEMBER_EMAIL_AT_GUEST_CHECKOUT =
   "That email already has a DRVN account. Sign in to buy with it, or use a different email.";
 
+/** Second review, finding 8: a checkout is reopened with its own email. */
+export const GUEST_EMAIL_DIFFERENT = "Use the email you started this checkout with.";
+
 export type GuestBuyer = {
   id: string;
   /** True when this checkout created the account, false when it already existed. */
@@ -50,7 +53,9 @@ export type GuestBuyer = {
  */
 export async function resolveGuestBuyer(
   email: string,
-  displayName: string | null
+  /** The buyer of the checkout being reopened: only their own email will do,
+   *  and no account is made for any other. */
+  expectedId?: string
 ): Promise<{ buyer?: GuestBuyer; error?: string }> {
   const admin = createAdminClient();
   const normalized = email.trim().toLowerCase();
@@ -65,6 +70,7 @@ export async function resolveGuestBuyer(
     reportError("[commerce] guest buyer lookup failed", lookupError);
     return { error: "We couldn't start that purchase. Nothing was charged." };
   }
+  if (expectedId && existing?.user_id !== expectedId) return { error: GUEST_EMAIL_DIFFERENT };
   if (existing) {
     // An account nobody has proven yet — one an earlier guest checkout made,
     // or a signup still waiting on its confirmation link — is no more anyone's
@@ -89,7 +95,10 @@ export async function resolveGuestBuyer(
     // Not confirmed: the magic link is what proves the address. Until then
     // the account can receive orders but cannot be signed into.
     email_confirm: false,
-    user_metadata: { full_name: displayName ?? undefined, drvn_guest: true },
+    // No name: the delivery name stays in the order's delivery details, which
+    // only the seller of a paid order reads. The person picks a public name
+    // when they claim the account (Round 9).
+    user_metadata: { drvn_guest: true },
   });
 
   if (createError || !created?.user) {

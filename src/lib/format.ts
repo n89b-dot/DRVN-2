@@ -22,14 +22,12 @@ export function cx(...classes: (false | null | string | undefined)[]): string {
   return classes.filter(Boolean).join(" ");
 }
 
-/** Monogram initials for the Avatar plate — first letters of up to two words. */
-export function initialsOf(name: string) {
-  return name
-    .split(" ")
-    .map((word) => word[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+/** A person's initial where they have no photo: the first letter of their
+ *  name (an "@" handle's first letter after the "@"), in capitals. One
+ *  letter everywhere, so a person reads the same on every page. */
+export function initialOf(name: string | null | undefined): string {
+  const letter = Array.from((name ?? "").replace(/^[\s@]+/, ""))[0];
+  return letter ? letter.toLocaleUpperCase() : "?";
 }
 
 /**
@@ -120,4 +118,70 @@ export function relativeTime(iso: string): string {
   const months = Math.floor(days / 30);
   if (months < 12) return `${months}mo ago`;
   return `${Math.floor(days / 365)}y ago`;
+}
+
+/**
+ * Time left until a moment, in words a person says: minutes under an hour,
+ * hours up to two days, then days ("20 hours", "45 minutes", "3 days").
+ * Rounded down, so it never promises more time than there is. Null once the
+ * moment has passed.
+ */
+export function timeLeftSaid(until: string | number | Date, now: number = Date.now()): string | null {
+  const ms = new Date(until).getTime() - now;
+  if (!(ms > 0)) return null;
+  const minutes = Math.max(1, Math.floor(ms / 60_000));
+  const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  if (minutes < 60) return unit(minutes, "minute");
+  const hours = Math.floor(minutes / 60);
+  if (hours <= 48) return unit(hours, "hour");
+  return unit(Math.floor(hours / 24), "day");
+}
+
+/**
+ * A clock time as a person reads it: "1:53 PM", never "01:53 PM". Messages
+ * and Offers both say times this way. `timeZone` is the reader's when the
+ * caller knows it; otherwise the runtime's.
+ */
+export function timeSaid(at: string | number | Date, timeZone?: string): string {
+  return new Date(at).toLocaleTimeString(undefined, { timeZone, hour: "numeric", minute: "2-digit" });
+}
+
+/**
+ * A short date as a person reads it: "Dec 11", with the year only when it
+ * isn't this one ("Nov 24, 2025"), in the reader's zone when the caller
+ * knows it. Your orders, Offers and Notifications all say dates this way.
+ */
+export function dateSaid(at: string | number | Date, timeZone?: string, now: Date = new Date()): string {
+  const year = (d: Date) => d.toLocaleDateString("en-US", { timeZone, year: "numeric" });
+  const date = new Date(at);
+  // One locale, so a client component draws the same words on the server and in the browser.
+  return date.toLocaleDateString("en-US", {
+    timeZone,
+    month: "short",
+    day: "numeric",
+    ...(year(date) === year(now) ? {} : { year: "numeric" }),
+  });
+}
+
+/** A day and a clock time: "Sep 24, 1:53 PM". */
+export function dayTimeSaid(at: string | number | Date, timeZone?: string): string {
+  return new Date(at).toLocaleString("en-US", { timeZone, day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+}
+
+/**
+ * A day in the reader's zone ("Dec 18"), for a deadline or a date on an
+ * order. With the zone not known yet, UTC's day: a day alone needs no label.
+ * `zone` is readerTimeZone()'s answer, passed down from the page.
+ */
+export function dayIn(at: string | number | Date, zone: string | null, now?: Date): string {
+  return dateSaid(at, zone ?? "UTC", now);
+}
+
+/**
+ * A day and a time in the reader's zone ("Dec 18, 5:43 PM"). With the zone
+ * not known yet, UTC, and the time says so ("Dec 18, 10:43 PM UTC"): a
+ * deadline in the server's zone would mislead.
+ */
+export function dayTimeIn(at: string | number | Date, zone: string | null): string {
+  return zone ? dayTimeSaid(at, zone) : `${dayTimeSaid(at, "UTC")} UTC`;
 }

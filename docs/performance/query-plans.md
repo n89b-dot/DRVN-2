@@ -1,5 +1,201 @@
 # Query plans at volume
 
+## Fits my garage walks the fit index (18 December 2026)
+
+Step 1b of [`../plans/2026-12-home-narrows-in-place.md`](../plans/2026-12-home-narrows-in-place.md): migration `20261224090000_marketplace_fit_walk.sql`.
+
+**What changed.** A newest-first page of one vehicle, or of the member's garage, with nothing else chosen, now walks `listing_vehicle_fit_newest_idx` one make and model at a time:
+
+- the walk starts from the position;
+- it checks the years and kind of fit on the index row, and the part by key as it comes;
+- it stops at the page.
+
+A garage's cars of one model are walked once, with all their years. Price order, counts, a vehicle together with the garage, and any other filter are read as before.
+
+**How it was measured.**
+
+- The 2M seed (2,000,000 parts, 1,199,321 for sale, 400,000 cars, 3.4M fit rows, 400 models), built for a 3 GB Docker VM (`SMALL_VM=1`: less index-build memory, no trigram or `listing_search` indexes, which these reads don't use).
+- Through a real PostgREST under row security. Medians of five after a warm-up, with the roles' real timeouts (8 s signed in).
+- `scripts/perf/fit-walk.sh` makes members `fitwalk-1` to `fitwalk-138`, whose cars are the commonest models, about two in three a different model. It times them and checks sameness.
+- `scripts/perf/home-read-ahead.sh` (PR 359's branch) gives the 21 reads at once.
+- Old and new were timed on the same database and the same quiet Mac, one after the other: main's definition was put back for the old figures. A first old run, made while the Mac was swapping, timed out from six cars and is not used.
+
+**Fits my garage, 13 rows (ms).** Old is main's function, new is the walk. Targets: six cars under 50 ms, 138 cars under 300 ms.
+
+| Cars | 1 | 2 | 3 | 6 | 12 | 30 | 138 |
+|---|---|---|---|---|---|---|---|
+| Stated, old | 173 | 371 | 535 | 712 | 829 | 3,005 | timed out (8 s) |
+| Stated, new | 8 | 8 | 8 | **9** | 10 | 13 | **38** |
+| Source, old | 9 | 14 | 16 | 26 | 47 | 104 | 456 |
+| Source, new | 8 | 8 | 8 | 9 | 10 | 11 | 22 |
+| Either kind, old | 9 | 12 | 16 | 25 | 45 | 108 | 452 |
+| Either kind, new | 10 | 8 | 14 | 9 | 9 | 12 | 20 |
+
+About 7 ms of every figure is PostgREST and HTTP: the cheapest read measured, a count, takes 4 ms.
+
+**One vehicle, 13 rows, signed in (ms).**
+
+| Vehicle | Fit rows | Year | Stated, old | Stated, new | Source, old | Source, new |
+|---|---|---|---|---|---|---|
+| Commonest model | 157,354 | any | 6 | 8 | 6 | 8 |
+| Commonest model | 157,354 | 2016 | **129** | 8 | 6 | 7 |
+| A middling model | 1,877 | any / 2016 | 6 / 9 | 8 / 8 | 6 / 6 | 7 / 7 |
+| The rarest model with parts | 644 | any / 2016 | 6 / 7 | 8 / 7 | 6 / 6 | 8 / 7 |
+| A make alone | | any / 2016 | 6 / 6 | 8 / 9 | 6 / 6 | 8 / 8 |
+
+Where the old read was already a short walk, the new one is one to two milliseconds slower.
+
+**Home's 21 reads**, as `home-read-ahead.sh`'s member makes them. That member has 138 cars: fits my garage reads all 138, and each car reads its six newest.
+
+| | Old | New |
+|---|---|---|
+| Fits my garage, stated | timed out (8 s) | 36 ms |
+| Fits my garage, source | 452 ms | 32 ms |
+| Car 1 and car 2, stated | 46, 41 ms | 9, 8 ms |
+| All 21 at once (five runs) | 8,149–8,244 ms, with reads failing | 207–506 ms (median 226), all 200 |
+
+**The plans** (`scripts/perf/fit-walk-plans.sql`, `EXPLAIN (ANALYZE, BUFFERS)` as the member's own role, stated fit, 13 rows). Execution times under `EXPLAIN ANALYZE` are about three times those through PostgREST, from timing every node.
+
+- **Six cars:** four models, so four walks.
+  - Each walk is an Index Only Scan on `listing_vehicle_fit_newest_idx` that reads about 98 rows.
+  - 52 candidates in all; 1,458 buffers, all in memory; 25 to 28 ms in two runs.
+- **138 cars:** 92 models, so 92 walks, about 120 rows each.
+  - 1,196 candidates; 28,776 buffers, all in memory; 113 to 168 ms in two runs.
+- **In neither** is there a bitmap scan or a sort of a model's rows. The only sort is the last one: the candidates sorted to keep 13.
+- **One vehicle:** one walk of 51 rows; 4.6 to 6.6 ms.
+
+**What the first version got wrong, and why the walk is written as it is.**
+
+- **The first version.** The level above the ordered walk had an `ORDER BY` as well as its `LIMIT`. Postgres tells a subquery how many rows are wanted only when the level above has no `ORDER BY`, so the walk was planned to return every row of the model.
+- **Where it went wrong.** For the commonest model (157,354 rows) the planner walked anyway. For models of about 37,000 rows it took a bitmap scan of all of them and sorted them: 30 to 140 ms under `EXPLAIN ANALYZE`, and 33 to 41 ms through PostgREST for Home's car 1 and car 2.
+- **Without the subquery,** as a plain ordered query with its `LIMIT`, it read every stated row of the model through the primary key instead (14,984 rows, 3,519 parts checked, 455 ms) when a year was given.
+- **The version shipped** keeps the ordered subquery (`OFFSET 0`) and takes its first passing rows with `LIMIT` alone. Checked by plan for every garage size and kind of fit, and for six vehicles in five years and three kinds of fit: all 111 walk the index.
+
+**Sameness.**
+
+- **`fit-walk.sh`, through PostgREST.** 774 pages, each kept from main's function before the migration and compared after it:
+  - garages of 1 to 138 cars, each kind of fit, the member's own parts left out;
+  - the six-car and 138-car members' own cars;
+  - four vehicles (common, middling, rarest, a make alone) in three years, signed in and signed out;
+  - each request at offsets 0 and 13, three pages forward by position and one back.
+
+  Every page was the same parts in the same order. Where the old read finishes in time (garages up to 12 cars, and every vehicle), each page was also compared with the same request read the old way on the new function: `p_max_cents` 2147483647, a ceiling no part passes over, keeps it off the walk. Those agreed too.
+- **`compare-pages.sql` at 2M**, inside the database as a visitor and as a member, all of it passed (1,098 checks):
+  - its 48 existing cases against `marketplace_browse_rows`, in every sort, at offsets 0, 25 and 100, and four pages by position and one back: 768 checks;
+  - a new part for the kind of fit and a seller left out. It covers the garage, a model, a model in a year, the rarest model in a year, a make alone and a middling model, each with stated, source and either kind of fit, with and without a seller left out, against the old read: 330 checks.
+
+  It now runs each case as its own statement. As one statement it ran the 3 GB VM out of memory, because Postgres 17 keeps the memory of every call until the statement ends.
+- **`compare-vehicle-fit.sql` at 2M, a sample only.** Each case compares `marketplace_browse_rows` with the evidence read part by part, as a set. It then compares the first 100 parts newest first, walked 25 at a time through `marketplace_page`, with the evidence in order. Four cases were compared, all identical:
+  - a rare model, 2,182 parts;
+  - the same model in 2001, 1,087 parts;
+  - the rarest model with parts, 447 parts;
+  - a model nothing is listed for, 0 parts.
+
+  Not compared at 2M, because the evidence read takes hours at that size (the six-car garage was stopped after 49 minutes): the six-car garage, the commonest model, the rest of the vehicle list and the 2-to-3-car garage. Those reads were compared at 2M with main's own function, page by page (`fit-walk.sh` above). Against the evidence they were compared only on the small database (the guards below). To finish them later on a 2M database: `psql -v from=2 -f scripts/perf/compare-vehicle-fit.sql` for the vehicle list and the garage, and `psql -v sample=1 -f scripts/perf/compare-vehicle-fit.sql` for the sample.
+- **`supabase/tests/marketplace_fit_walk_guard.sql`** checks every walked page against the old read on a small database: 1,287 checks, all passed on the function as shipped. It covers:
+  - private source cars, suspended sellers and suspended car owners;
+  - a hand-typed car with no catalogue ids, and cars with no year;
+  - cars of one model in different years and different letter cases;
+  - a garage of 106 cars;
+  - page sizes 1, 13 and 14, skipping, and walking by position both ways.
+
+  The three existing fit guards pass unchanged.
+
+**Not measured yet: a catalogue of many more models.** The 2M seed has 400 models. A garage's walk count grows with its distinct models, not with the catalogue, so more models should not slow a garage of the same size. It should make each model's walk shorter. That has not been measured. `seed-volume.sql` now takes `-v makes` and `-v models` (`MAKES` and `MODELS` in `fresh-db.sh`), so a seed of, say, 400 makes × 250 models can be built under another `NAME` and `PORT` and the same scripts run on it.
+
+> **December 2026.** Explore, the feed and build updates were deleted
+> (`docs/plans/2026-12-marketplace-first-plan.md` (in git history), steps 4 to 6): the pages, their
+> functions and the five post tables no longer exist, and `scripts/perf/` no
+> longer seeds or measures them. The Explore, feed and update figures below are
+> the record of what was measured at the time and cannot be re-run. Everything
+> about the Marketplace, cars, parts, saved items and writes still can.
+
+## Which kinds have a part, at two million parts (19 December 2026)
+
+Home's bar is to dim the categories and part types with nothing in them. The numbers here are for four candidate reads, checked against the plain answer and then timed through a real PostgREST. `scripts/perf/home-kinds.sh` now does the same for the three reads that were built; the candidates and the script that timed them are in git history (3c192708).
+
+**Read with every number here:** one 8 GB Mac that was swapping, with no network between PostgREST and the database; the database's VM had 2 CPUs and 3 GB. Nothing is cold, as the checks read the same pages first. Medians of five. Every timed answer matched the plain one. 36 kinds and part types were asked about; six have no part in the seed.
+
+| Read | Time | |
+|---|---|---|
+| All parts, a probe per kind | 80 ms | |
+| Sellers followed (3, 30 or 300), their parts grouped | 5 to 59 ms | first HTTP call up to 118 ms |
+| Sellers followed, a probe per kind | 16 to 197 ms | |
+| One car, a probe per kind | 52 to 58 ms (6 for a model with no parts) | needs two new columns and a 354 MB index |
+| One car, newest parts walked, at most 500 that fit | 9 to 12 ms (3) | |
+| One car, at most 2,000 | 8 to 23 ms (3) | first HTTP call up to 76 ms |
+| One car, at most 10,000 | 9 to 135 ms (3) | |
+| One car, any of those caps, asked only about kinds with a part somewhere in the shop | 7 to 9 ms (3) | |
+
+**What was built** (`20261228090000_home_kinds_present.sql`): the grouped read for the sellers followed, and the walk for a car with a cap of 2,000 rows read. The All parts answer counts a member's own parts too, so it is the same for everyone: one shared copy, at most a minute old, which the walk is given. No new columns. The wall does not wait for any of it.
+
+**The walk for a car is switched off** (`HOME_CAR_KINDS`, off unless it is `on`). With a car chosen, Home makes the All parts read only, and dims what the whole shop has none of.
+
+- **The All parts answer matters.** On the commonest model the walk alone stops at its cap, and a kind it has not seen is not known to be empty, so all 36 stay lit. Asked only about the 30 with a part somewhere, it finds them all and the other six can be dimmed.
+- **The cap counts rows read, not parts that fit.** As tried here it counted parts that fit. Where few fit the car's year, the walk read 64,388 rows of the commonest model to find 2,001: 594 ms, then 182, then 83 (one query as the member, in psql, not through the script).
+
+The walk as built has been timed only on a small stand-in, in psql, warm: one model of 160,000 fit rows on a plain Postgres 17. At its cap of 2,000 rows it took 13 to 16 ms (72 the first time) where every part fits the year, and 2 to 3 ms where one in a hundred does or none.
+
+**Not measured:** the walk as built at two million parts, which nothing runs while it is off; how many empty kinds stay lit on real stock (the seed spreads kinds evenly over models); a cold first request; and a fit table that has been vacuumed. This one had not been, so every index row was also looked up in the table.
+
+## Home's read ahead at two million parts (17 December 2026)
+
+This section is step 1 of [`../plans/2026-12-home-narrows-in-place.md`](../plans/2026-12-home-narrows-in-place.md).
+It asks what it costs to read ahead every wall Home's band offers (all parts, each of up to six cars, and the followed sellers), 12 cards each, so the wall can narrow in the same frame as a tap.
+
+**How it was measured.**
+
+- `scripts/perf/home-read-ahead.sh`, run through a real PostgREST against the 2M seed: 2,000,000 parts, 1,199,321 for sale, 400,000 cars and 3.4M fit rows.
+- The Docker VM had 3 GB, so the seed was built with less index-build memory and without the trigram text-search indexes (see `scripts/perf/README.md`). Home's reads use neither.
+- Times are medians of five after a warm-up.
+- **This is a database comparison, not the Home request.** It leaves out reading the member's cars and follows, filling in the cards, the marks, the fit evidence and signing the photos. The plan's second benchmark measures those, through the real signed-in handler. The script now fails the run when any read answers anything but 200 and the shape asked for. The run recorded here came before that check: each read alone printed its status (all 200), but the reads at once were not checked.
+
+**The member** has six cars, and they are the most popular models. Four are the commonest model in different years; the commonest model has 157,354 fit rows.
+
+| Read | Median | Target |
+|---|---|---|
+| All parts: fits my garage, stated | **656 ms** | 150 ms |
+| All parts: fits my garage, source | 34 ms | |
+| All parts: newest | 6 ms | |
+| One car, stated (six cars) | 20 to **151 ms** (slowest single run 170) | 150 ms |
+| One car, source (six cars) | 6 to 7 ms | |
+| One car, count capped at 100 (six cars) | 4 to 5 ms | |
+| **All 21 at once (the database's share)** | **0.9 to 1.1 s** | 400 ms |
+| A count by category and subcategory, commonest car (30 kinds, 54,293 parts) | **6.0 to 8.1 s** | 50 ms |
+
+**Fits my garage grows with the garage.** These are the same reads that Home's All parts makes on its first screen today, so it is not a cost the read ahead adds:
+
+| Cars (popular models) | 1 | 2 | 3 | 6 | 12 | 30 | 138 |
+|---|---|---|---|---|---|---|---|
+| Stated, warm (ms) | 144–287 | 263–321 | 456–572 | 872–1,195 | 1,142–1,746 | 2,508–3,202, first run timed out | timed out (8 s) every time |
+| Source, warm (ms) | 15–21 | 16–19 | 22–29 | 37–50 | 69–99 | 130–222 | 646–964 |
+
+**Why: the plan, not the index.**
+
+- For each car, Postgres takes a bitmap of every fit row of the make and model (157,354 rows for the commonest model, across all years and kinds of fit) from `listing_vehicle_fit_price_idx`. It then filters those to the car's year, looks each surviving part up in `listings` (10,393 for one car), and sorts to keep 13.
+- It does that once for each car. For this member that is four times over the same model.
+- Walking `listing_vehicle_fit_newest_idx` newest first instead, and checking each part as it goes, reads 13 rows a car. With the planner told to use it, the six cars took **8 to 18 ms** in all.
+- An extra index with the kind of fit in its key (make, model, via, newest) was tried. It brought six cars to 405–547 ms and 138 cars from a timeout to 3.9–6.7 s. Better, but not the 8 to 18 ms, so it is not the fix and was dropped.
+
+**Counting by kind cannot be done this way.** The fit table has no category, so a grouped count joins every fitting part (54,293 for the commonest car). Today's count avoids that because it stops at 100 and reads the fit rows alone (2 to 32 ms).
+
+**A review's run (18 December 2026), not yet repeated here.** An ordered walk per make and model (`OFFSET 0`), with each listing checked row by row, gave:
+
+- six cars: 699 ms down to 10 ms;
+- 138 cars: from a timeout to 58 ms;
+- all 21 at once: 1,288 ms down to 140 ms.
+
+The reviewer reported 43 identical answers and the guard's 48 checks passing. The database PR repeats this and records it.
+
+**What has to come first** (both now in the plan):
+
+1. Reshape the fits-my-garage read and the one-car read in `marketplace_query_sql`:
+   - each distinct make and model is walked newest first on `listing_vehicle_fit_newest_idx`, the years checked on the index, the part checked row by row, stopping at the page size;
+   - repeated cars of one model are read once.
+
+   Targets: six cars under 50 ms, 138 cars under 300 ms. The same change speeds up Home's first screen today.
+2. Either leave the figure in the sentence to wait for the server, or give the fit table the part's category and subcategory (kept by its trigger) with an index, so that each kind is counted up to 100.
+
 ## The car-and-parts graph at two million parts (B1, October 18, 2026)
 
 The B1 gate: product coverage measured, `listing_vehicle_fit` output
@@ -10,7 +206,7 @@ snapshots, 276k build lines with brand and part number, 20k alternates, 42k
 links, and two skewed products: Brembo `MEGA-1` (≈6,000 sales) and 4,000
 `HOT-k` numbers (≈40 sales each, some for sale). `scripts/perf/b1-gate.sh`
 measured before (main at `20261018100200`), applied B1, and measured again;
-raw results in `scripts/perf/results/b1/`.
+the raw results were written to `scripts/perf/results/b1/` (output, not kept in git since December 2026; the October runs are in git history).
 
 **Vehicle fit is unchanged.** `listing_vehicle_fit` before and after all of
 B1: 3,410,501 rows, identical checksum. Re-resolving every catalogued car's
@@ -259,7 +455,8 @@ Every replacement was compared with what it replaced before it shipped:
 - `precomputed_aggregates_guard.sql`: each table against the function it
   replaced, the cards against their old answer, the wall by position against
   the wall by skipping.
-- `update_read_rule_guard.sql` passes against the old policy and the new.
+- `update_read_rule_guard.sql` passed against the old policy and the new (the
+  guard was retired with the post tables in December 2026).
 - The search engine's vehicle and year filters were checked against
   Postgres' rule on the same 200,000 parts: identical counts for every
   vehicle and year tried.

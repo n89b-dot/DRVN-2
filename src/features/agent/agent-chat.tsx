@@ -4,7 +4,19 @@ import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { AgentResultCard } from "@/components/commerce";
-import { Button, ButtonLink, ChatComposer, DataRow, FilterButton, MessageBubble, MessageRun, MessageThread, ResultNote } from "@/components/ui";
+import {
+  Button,
+  ButtonLink,
+  ChatComposer,
+  DataRow,
+  FilterButton,
+  FilterGroup,
+  MessageBubble,
+  MessageRun,
+  MessageThread,
+  ResultNote,
+  TileHead,
+} from "@/components/ui";
 import { confirmBuildChange } from "./build";
 import { AGENT_CHAT_CLEARED, useAgentEvent } from "./chat-events";
 import { ClearAgentChat } from "./clear-agent-chat";
@@ -24,8 +36,8 @@ const REPLY_POLL_MS = 3_000;
 const REPLY_WAIT_MS = 150_000;
 const MAX_PHOTOS = 4;
 /** R-photos: photos go to the model only for one of these jobs, chosen here. */
-const PHOTO_JOB_STARTERS: Record<string, PhotoJob> = { "List this part from my photos": "listing", "Post an update": "update" };
-const PHOTO_JOB_LABEL: Record<PhotoJob, string> = { listing: "List this part", update: "Post an update" };
+const PHOTO_JOB_STARTERS: Record<string, PhotoJob> = { "List this part from my photos": "listing" };
+const PHOTO_JOB_LABEL: Record<PhotoJob, string> = { listing: "List this part" };
 
 /**
  * The agent thread on /agent and in the desktop side panel (A3c): the member's messages and the agent's
@@ -179,7 +191,7 @@ export function AgentChat({
     const text = draft.trim();
     if ((!text && !ready.length) || pending || uploading) return;
     if (ready.length && !photoJob) {
-      setError("Choose what the photos are for: a listing or an update.");
+      setError("Choose what the photos are for first.");
       return;
     }
     setError(null);
@@ -263,19 +275,10 @@ export function AgentChat({
                   image={card.image ? { src: card.image, alt: card.title } : undefined}
                   href={card.href}
                 />
-              ) : card.kind === "update_draft" ? (
-                <AgentResultCard
-                  key={card.id}
-                  eyebrow={`Update for your ${card.carName}`}
-                  title={card.title}
-                  meta="A draft in the update composer; you publish it"
-                  image={card.image ? { src: card.image, alt: card.title } : undefined}
-                  href={card.href}
-                />
               ) : card.kind === "list_part" ? (
                 <AgentResultCard
                   key={card.id}
-                  eyebrow={card.listed ? "Listed" : "Came off your " + card.carName}
+                  eyebrow={card.listed ? "Listed" : "Came off your " + card.carTitle}
                   title={card.part}
                   meta={card.listed ? "Open the listing" : "List it: fitment from your car; you add condition and photos"}
                   href={card.href}
@@ -300,7 +303,8 @@ export function AgentChat({
       )}
 
       {/* Starters (design 02): each fills the box, never sends. Built from the tools the agent has (starters.ts). */}
-      <div className="agentchat__starters mt-4 flex flex-wrap gap-2" role="group" aria-label="Starters">
+      <TileHead as="h2" label="Ask it to do a job" className="mt-6" />
+      <div className="agentchat__starters flex flex-wrap gap-2" role="group" aria-label="Starters">
         {startersFor(context, jobs).map((starter) => (
           <FilterButton
             key={starter}
@@ -325,47 +329,32 @@ export function AgentChat({
         pending={pending}
         placeholder="Ask your agent…"
         inputLabel="Message your agent"
-        above={
-          context || photos.length ? (
+        topic={
+          context ? (
             <>
-              {context && (
-                <div className="chatbox__topic">
-                  <span>
-                    About: <b className="text-ink">{context.label}</b>
-                    {context.kind === "listing" && (context.mine ? ", your listing" : "")}
-                  </span>
-                  <Button variant="quiet" onClick={() => setContext(null)} aria-label={`Stop asking about ${context.label}`}>
-                    ✕
-                  </Button>
-                </div>
-              )}
-              {photos.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="What are these photos for?">
-                  <span className="text-micro text-dim">Photos for:</span>
-                  {(Object.keys(PHOTO_JOB_LABEL) as PhotoJob[]).map((job) => (
-                    <FilterButton key={job} pressed={photoJob === job} onClick={() => setPhotoJob(job)}>
-                      {PHOTO_JOB_LABEL[job]}
-                    </FilterButton>
-                  ))}
-                </div>
-              )}
-              {photos.length > 0 && (
-                <span className="chatbox__pending">
-                  {photos.map((photo) => (
-                    <span key={photo.id} className="chatbox__thumb" title={photo.error ?? undefined}>
-                      {/* Local object URL preview — never optimised. */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={photo.preview} alt={photo.error ? `Failed: ${photo.error}` : "Photo to send"} style={{ opacity: photo.url ? 1 : 0.5 }} />
-                      <button type="button" onClick={() => removePhoto(photo.id)} aria-label="Remove photo">
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </span>
-              )}
+              <span>
+                About: <b className="text-ink">{context.label}</b>
+                {context.kind === "listing" && (context.mine ? ", your listing" : "")}
+              </span>
+              <Button variant="quiet" onClick={() => setContext(null)} aria-label={`Stop asking about ${context.label}`}>
+                ✕
+              </Button>
             </>
           ) : undefined
         }
+        above={
+          photos.length > 0 ? (
+            <FilterGroup label="Photos for" ariaLabel="What are these photos for?" className="!m-0 items-center">
+              {(Object.keys(PHOTO_JOB_LABEL) as PhotoJob[]).map((job) => (
+                <FilterButton key={job} pressed={photoJob === job} onClick={() => setPhotoJob(job)}>
+                  {PHOTO_JOB_LABEL[job]}
+                </FilterButton>
+              ))}
+            </FilterGroup>
+          ) : undefined
+        }
+        photos={photos.map((photo) => ({ id: photo.id, preview: photo.preview, ready: Boolean(photo.url), error: photo.error }))}
+        onRemovePhoto={removePhoto}
         below={<ResultNote error={error ?? photos.find((photo) => photo.error)?.error ?? null} ok={cleared} />}
       />
     </section>
@@ -405,7 +394,7 @@ function BuildChangeCard({ card }: { card: Extract<ResolvedCard, { kind: "build_
   }
 
   const list = card.kind === "build_list";
-  const title = list ? `${card.lines} ${card.lines === 1 ? "line" : "lines"} for your ${card.carName}` : card.part;
+  const title = list ? `${card.lines} ${card.lines === 1 ? "line" : "lines"} for your ${card.carTitle}` : card.part;
   const meta = list
     ? applied
       ? "On your build"
@@ -414,11 +403,11 @@ function BuildChangeCard({ card }: { card: Extract<ResolvedCard, { kind: "build_
         : "Ready to add to your build"
     : applied
       ? card.replaces
-        ? `On your ${card.carName}; ${card.replaces} came off`
-        : `On your ${card.carName}`
+        ? `On your ${card.carTitle}; ${card.replaces} came off`
+        : `On your ${card.carTitle}`
       : card.replaces
-        ? `Add to your ${card.carName}; mark ${card.replaces} removed`
-        : `Add to your ${card.carName}`;
+        ? `Add to your ${card.carTitle}; mark ${card.replaces} removed`
+        : `Add to your ${card.carTitle}`;
   const image = !list && card.image ? { src: card.image, alt: card.part } : undefined;
   // The link the change saves, before Confirm: its host, then its full address (N124).
   const details =

@@ -8,11 +8,7 @@ CREATE OR REPLACE FUNCTION private.restore_quarantined_photo_ref(p_id bigint)
 AS $function$
 declare
   q private.photo_refs_quarantined%rowtype;
-  v_still text[];
-  v_current jsonb;
-  v_original jsonb;
   v_rows integer;
-  v_write text := current_setting('drvn.activity_write', true);
 begin
   select * into strict q from private.photo_refs_quarantined where id = p_id for update;
   if q.action = 'deleted' then
@@ -26,22 +22,7 @@ begin
         using errcode = '55000';
     end if;
   else
-    -- Every photo of this post still moved aside, this one included, locked
-    -- so two restores of one post run one after the other.
-    perform 1 from private.photo_refs_quarantined
-      where relation = 'activity_posts' and row_data ->> 'id' = q.row_data ->> 'id' for update;
-    select array_agg(value) into v_still from private.photo_refs_quarantined
-     where relation = 'activity_posts' and row_data ->> 'id' = q.row_data ->> 'id';
-    v_original := q.row_data -> 'body';
-    select p.body into v_current from public.activity_posts p where p.id = (q.row_data ->> 'id')::uuid for update;
-    if not found or v_current is distinct from private.body_without_urls(v_original, v_still) then
-      raise exception 'Not restored: the post was edited or removed since its photo was moved aside (N940)' using errcode = '55000';
-    end if;
-    perform set_config('drvn.activity_write', 'v1', true);
-    update public.activity_posts
-       set body = private.body_without_urls(v_original, array_remove(v_still, q.value))
-     where id = (q.row_data ->> 'id')::uuid;
-    perform set_config('drvn.activity_write', coalesce(v_write, ''), true);
+    raise exception 'Not restored: % is not a way a photo is moved aside (N940)', q.action using errcode = '55000';
   end if;
   delete from private.photo_refs_quarantined where id = p_id;
   return q.relation || '.' || q.field || ' ' || q.action || ' reference restored';

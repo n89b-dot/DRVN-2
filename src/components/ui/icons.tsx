@@ -9,6 +9,7 @@ export type IconName =
   | "settings"
   | "bell"
   | "bookmark"
+  | "check"
   | "heart"
   | "play"
   | "back"
@@ -32,7 +33,17 @@ export type IconName =
   | "search"
   | "eye"
   | "eye-off"
-  | "agent";
+  | "agent"
+  | "plus"
+  | "menu"
+  | "more"
+  | "close"
+  | "chevron-down"
+  | "chevron-right"
+  | "grid"
+  | "people"
+  | "turn"
+  | "sign-out";
 
 export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
   const paths: Record<IconName, ReactNode> = {
@@ -45,7 +56,7 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
     ),
     market: <path d="M4 7h16l-1.5 13h-13L4 7ZM7 7a5 5 0 0 1 10 0" />,
     garage: <path d="M3 21V8l9-5 9 5v13M7 21v-7h10v7M7 14h10" />,
-    // A steering wheel: you stay the driver (A3 design, docs/design/agent-a3).
+    // A steering wheel: you stay the driver.
     agent: (
       <>
         <circle cx="12" cy="12" r="9" />
@@ -90,6 +101,7 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
     ),
     bell: <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 21h4" />,
     bookmark: <path d="M6 4h12v17l-6-4-6 4z" />,
+    check: <path d="M5 12.5 9.5 17 19 7.5" />,
     heart: <path d="M12 20s-7-4.4-7-9.5A3.5 3.5 0 0 1 12 7a3.5 3.5 0 0 1 7 3.5C19 15.6 12 20 12 20z" />,
     play: <path d="M8 5v14l11-7z" />,
     back: <path d="M15 18l-6-6 6-6" />,
@@ -159,6 +171,34 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
         <circle cx="12" cy="12" r="2.9" />
       </>
     ),
+    /* The frame's three: List a part on the phone's bar, the phone menu, and
+       closing what it opened. */
+    plus: <path d="M12 5v14M5 12h14" />,
+    menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+    // Three dots: more things to do with this (a member in Messages).
+    more: (
+      <>
+        <circle cx="5.5" cy="12" r="1" />
+        <circle cx="12" cy="12" r="1" />
+        <circle cx="18.5" cy="12" r="1" />
+      </>
+    ),
+    close: <path d="m6 6 12 12M18 6 6 18" />,
+    "chevron-down": <path d="m6 9 6 6 6-6" />,
+    "chevron-right": <path d="m9 6 6 6-6 6" />,
+    // Down, then along: a row that follows from the one above it.
+    turn: <path d="M6 4v7a4 4 0 0 0 4 4h9M15 11l4 4-4 4" />,
+    // A door left open, and the way out of it.
+    "sign-out": <path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />,
+    // Four rounded squares: everything, before a category is chosen.
+    grid: <path d="M5.5 3.5h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM15.5 3.5h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM5.5 13.5h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM15.5 13.5h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Z" />,
+    // Two people: the members you follow.
+    people: (
+      <>
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2.5 20c0-3.3 2.9-5.6 6.5-5.6s6.5 2.3 6.5 5.6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2.1.7 3.5 2.6 3.5 5.2" />
+      </>
+    ),
     "eye-off": (
       <>
         <path d="M10.7 5.9a9.6 9.6 0 0 1 1.3-.3c6-.7 9.5 6.4 9.5 6.4a17.4 17.4 0 0 1-3 3.8M6.5 6.5A17 17 0 0 0 2.5 12S6 18.4 12 18.4a9.3 9.3 0 0 0 5.3-1.7" />
@@ -173,7 +213,7 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}

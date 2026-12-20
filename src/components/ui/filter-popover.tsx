@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 
 import { cx } from "@/lib/format";
+
+import { usePopover } from "./use-popover";
 
 /**
  * One refinement behind one chip — the finder's per-filter popover.
@@ -33,55 +35,13 @@ export function FilterPopover({
   align?: "end";
   children: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-
-  // Compact: the panel is position:fixed (its row scrolls horizontally, and
-  // a scroll container would clip an absolute panel), so it tracks the
-  // trigger's live bottom edge — before the row sticks, while it sticks,
-  // and through resizes. Wider widths clear the inline top and let the CSS
-  // anchor it.
-  useEffect(() => {
-    if (!open) return;
-    const compact = window.matchMedia("(max-width: 639.98px)");
-    const place = () => {
-      const panel = panelRef.current;
-      const trigger = triggerRef.current;
-      if (!panel || !trigger) return;
-      panel.style.top = compact.matches
-        ? `${Math.round(trigger.getBoundingClientRect().bottom + 10)}px`
-        : "";
-    };
-    place();
-    window.addEventListener("scroll", place, { passive: true });
-    window.addEventListener("resize", place);
-    return () => {
-      window.removeEventListener("scroll", place);
-      window.removeEventListener("resize", place);
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    // Capture phase: the containment check must read the DOM before React's
-    // own pointerdown handlers run — a nested control (e.g. a ComboField
-    // option) can unmount its target during the same event, and a bubble-
-    // phase check would then see "outside" and wrongly close the panel.
-    document.addEventListener("pointerdown", onDown, true);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown, true);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  // Compact: the panel tracks the trigger's live bottom edge — before the
+  // row sticks, while it sticks, and through resizes. Wider widths let the
+  // CSS anchor it. Closes on outside press and Escape (usePopover).
+  const { open, setOpen } = usePopover({ root: rootRef, trigger: triggerRef, panel: panelRef, placement: "compact" });
 
   return (
     <div ref={rootRef} className={cx("fpop", align === "end" && "fpop--end")}>
@@ -108,7 +68,7 @@ export function FilterPopover({
         hidden={!open}
       >
         {children}
-        <button type="submit" className="btn w-full">
+        <button type="submit" className="btn btn--live w-full">
           Apply
         </button>
       </div>

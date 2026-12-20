@@ -1,10 +1,10 @@
-import Link from "next/link";
 
-import { Rv } from "@/components/livesheet";
-import { Alert, PageHead, TileHead } from "@/components/ui";
+import { Alert, Block, Deck, Note, PageHead, PageSub, Panel, Prose, Readout, Statement, TextLink, TileHead } from "@/components/ui";
 import { PLATFORM_FEE_BPS, platformFeeCents } from "@/lib/payments/fee";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { paymentsAreLive } from "@/lib/payments/provider";
+
+import { LegalPages } from "../_components/legal-pages";
 
 export const metadata = {
   title: "Fees - DRVN",
@@ -30,22 +30,31 @@ export default function FeesPage() {
 
   return (
     <>
-      <PageHead
-        eyebrow="Fees · plainly"
-        title={
-          <>
-            {percent}% of the sale. <span className="live-word">That&apos;s it.</span>
-          </>
-        }
-        sub={
-          <>
-            Listing is free. DRVN takes {percent}% of the sale total — the item price plus any
-            buyer-paid shipping — out of the seller&apos;s payout. There&apos;s no listing fee and
-            no subscription.
-          </>
-        }
-      />
+      <PageHead eyebrow="Fees · plainly">
+        <Statement>
+          <strong>{percent}% of the sale.</strong> That&apos;s it.
+        </Statement>
+        <PageSub>
+          Listing is free. DRVN takes {percent}% of the sale total — the item price plus any buyer-paid shipping — out
+          of the seller&apos;s payout. There&apos;s no listing fee and no subscription.
+        </PageSub>
+      </PageHead>
 
+      <Prose foot={<LegalPages current="fees" />}>
+      {/* The two figures the page is about: nothing to list, the fee when
+          it sells. The fee is the same constant the checkout charges. */}
+      <section aria-label="What DRVN charges" className="mb-6 grid gap-2 sm:grid-cols-2 sm:gap-3">
+        <Block className="feefig">
+          <Readout cents={0} size="3xl" />
+          <p className="feefig__words">to list a part.</p>
+        </Block>
+        {Number.isInteger(percent) && (
+          <Panel className="feefig">
+            <Readout value={percent} suffix="%" size="3xl" />
+            <p className="feefig__words">when it sells, out of the seller&apos;s payout.</p>
+          </Panel>
+        )}
+      </section>
       {/* Test mode is something a buyer needs before the maths, not in a
           tile at the bottom where it read like a bug report. */}
       {!paymentsAreLive() && (
@@ -53,18 +62,18 @@ export default function FeesPage() {
           DRVN currently runs on a test payment provider: orders are real records, but no money
           moves and no payouts are made yet. The fee maths below is already live in the code, so
           nothing about the numbers will change when real payments switch on.{" "}
-          <Link href="/terms" className="jumplink">
+          <TextLink href="/terms">
             Read the terms
-          </Link>
+          </TextLink>
         </Alert>
       )}
 
-      <section className="deck">
+      <Deck as="section">
         {/* Three plain columns with visible heads. The old two-column
             `.spec` put "fee $5.80 → seller gets $52.20" in one right-aligned
             cell, which broke mid-phrase on phones; each number now has its
             own column, so the key figures scan down a line. */}
-        <Rv className="tile">
+        <Block>
           <TileHead label="Worked examples" />
           <table className="feetable">
             <thead>
@@ -95,15 +104,15 @@ export default function FeesPage() {
               })}
             </tbody>
           </table>
-          <p className="spec-note">
+          <Note>
             The fee applies to the whole amount the buyer pays — item and shipping together — so
             the split between price and postage never changes what DRVN charges. Out of the seller
             side, actual postage costs (like a label bought through DRVN) then come out of the
             shipping the buyer already paid.
-          </p>
-        </Rv>
+          </Note>
+        </Block>
 
-        <Rv className="tile" stagger={1}>
+        <Block>
           <TileHead label="What the buyer pays" />
           <p className="text-body leading-relaxed">
             The item price plus shipping. When the seller sets the shipping, the listing shows it and
@@ -112,18 +121,18 @@ export default function FeesPage() {
             going, so checkout shows the rates once you&apos;ve entered your address, before you pay.
             DRVN&apos;s fee is never added on top — it comes out of the seller&apos;s side.
           </p>
-        </Rv>
+        </Block>
 
-        <Rv className="tile" stagger={2}>
+        <Block>
           <TileHead label="Why charge from day one" />
           <p className="text-body leading-relaxed">
             Because introducing a fee later, once people have built their listings around free, is a
             bait and switch. The rate has been the same since the first line of checkout code.
           </p>
-        </Rv>
+        </Block>
 
         {paymentsAreLive() && (
-          <Rv className="tile" stagger={3}>
+          <Block>
             <TileHead label="Payments are live" />
             <p className="text-body leading-relaxed">
               Payments run live through Stripe: orders move real money and payouts are made on the
@@ -131,13 +140,14 @@ export default function FeesPage() {
               checkout shipped.
             </p>
             <div className="mt-4">
-              <Link href="/terms" className="jumplink inline-flex">
+              <TextLink href="/terms" className="inline-flex">
                 Read the terms
-              </Link>
+              </TextLink>
             </div>
-          </Rv>
+          </Block>
         )}
-      </section>
+      </Deck>
+      </Prose>
     </>
   );
 }

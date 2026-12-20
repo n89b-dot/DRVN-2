@@ -86,7 +86,7 @@ describe("copyright takedown", () => {
   it("refuses links it can't place before asking the database", async () => {
     const result = await adminCopyrightTakedown(
       null,
-      form({ notice_id: NOTICE, more: "https://drvn.app/posts/abc", reason: "Notice" })
+      form({ notice_id: NOTICE, more: "https://drvn.app/cars/abc", reason: "Notice" })
     );
     expect(result?.error).toMatch(/Not a DRVN listing or photo link/);
     expect(mocks.sessionRpc).not.toHaveBeenCalled();

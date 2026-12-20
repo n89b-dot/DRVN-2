@@ -4,6 +4,4 @@ create policy "target owners read follows" on public.follows
   as permissive
   for select
   to public
-  using (target_type = 'profile'::text AND target_id = (( SELECT auth.uid() AS uid)) OR target_type = 'car'::text AND (EXISTS ( SELECT 1
-   FROM public.cars c
-  WHERE c.id = follows.target_id AND c.owner_id = (( SELECT auth.uid() AS uid)))));
+  using (target_type = 'profile'::text AND target_id = (( SELECT auth.uid() AS uid)));

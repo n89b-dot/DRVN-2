@@ -1,5 +1,4 @@
 import { NOTIFICATION_KINDS } from "@/lib/notifications/kinds";
-import { DOMAIN_STATES } from "@/lib/domain/states";
 
 /**
  * Generated blocks for the systems documentation — same governance as the
@@ -9,8 +8,6 @@ import { DOMAIN_STATES } from "@/lib/domain/states";
 
 export const KINDS_BEGIN = "<!-- BEGIN GENERATED: notification-kinds (npm run docs:systems) -->";
 export const KINDS_END = "<!-- END GENERATED: notification-kinds -->";
-export const STATES_BEGIN = "<!-- BEGIN GENERATED: domain-states (npm run docs:systems) -->";
-export const STATES_END = "<!-- END GENERATED: domain-states -->";
 
 export function renderNotificationKindsMarkdown(): string {
   const lines = [
@@ -27,29 +24,6 @@ export function renderNotificationKindsMarkdown(): string {
     "",
     KINDS_END,
   ];
-  return lines.join("\n");
-}
-
-export function renderDomainStatesMarkdown(): string {
-  const lines: string[] = [
-    STATES_BEGIN,
-    "",
-    "Source of truth: `src/lib/domain/states.ts` (PostgreSQL remains the enforcement — these maps document it).",
-    "",
-  ];
-  for (const domain of DOMAIN_STATES) {
-    lines.push(`### ${domain.title}`);
-    lines.push("");
-    lines.push(`Enforced by: ${domain.authority}`);
-    lines.push("");
-    lines.push("| From | May move to |");
-    lines.push("| --- | --- |");
-    for (const [from, targets] of Object.entries(domain.transitions)) {
-      lines.push(`| \`${from}\` | ${targets.length ? targets.map((t) => `\`${t}\``).join(" · ") : "**terminal**"} |`);
-    }
-    lines.push("");
-  }
-  lines.push(STATES_END);
   return lines.join("\n");
 }
 

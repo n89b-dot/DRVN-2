@@ -1,10 +1,28 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { Rv } from "@/components/livesheet";
-import { ButtonLink, buttonClass, Foot, Media, MessageBubble, MessageRun, MessageThread, SellingNav, TileHead } from "@/components/ui";
+import {
+  buttonClass,
+  ButtonLink,
+  FieldHint,
+  Foot,
+  MessageBubble,
+  MessageRun,
+  MessageThread,
+  Note,
+  ObjectRow,
+  PageFrame,
+  Readout,
+  RowList,
+  RowMeta,
+  SectionLabel,
+  SellingNav,
+  SplitView,
+  TextLink,
+  TileHead,
+} from "@/components/ui";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
-import { loadOffersNeedingAttention } from "@/lib/shell-counts";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { reportError } from "@/lib/monitoring";
 import { markThreadMessagesRead } from "@/features/commerce/actions";
@@ -13,13 +31,19 @@ import { markNotificationsReadForPage } from "@/lib/notifications-read";
 import { OfferRound as OfferRoundRow, StatusChip } from "@/components/commerce";
 import { StopBuyerAgent } from "@/features/agent/stop-buyer-agent";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
-import { agentStepOpen, agentTabOpen } from "@/lib/agent/beta";
-import { loadAgentMode } from "@/lib/agent/member-mode";
-import { agentModeAllowsChat, agentModeRefusal } from "@/lib/agent/mode";
+import { showAskAgent } from "@/lib/agent/show-ask";
 import { PRICE_ROUND_COLUMNS, agentPriceLine, type PriceRound } from "@/features/commerce/agent-price";
 import { CancelOrder } from "@/features/commerce/cancel-order";
 import { OfferDecision } from "@/features/commerce/offer-decision";
 import { offerHistoryFromRounds, type HistoryMandate, type OfferRound } from "@/features/commerce/offer-history";
+
+import { OffersHead } from "../offers-head";
+import { loadOffersList, OffersListPane, offersQuery, parseOffersParams } from "../offers-list";
+import { dayTimeIn, timeLeftSaid } from "@/lib/format";
+import { readerTimeZone } from "@/lib/viewer-timezone-server";
+import { cardDeliveryLabel } from "@/lib/marketplace/delivery";
+import { againstAsking, liveAmountCents } from "@/lib/offer-amount";
+import { carTitle } from "@/lib/vehicles/label";
 
 /** How much of the conversation the offer page previews. */
 const PREVIEW_COUNT = 3;
@@ -43,11 +67,16 @@ type HistoryEntry = { label: string; at: string; amount?: number; viaAgent?: boo
  */
 export default async function OfferThreadPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ role?: string; status?: string; listing?: string; page?: string; at?: string }>;
 }) {
   const { id } = await params;
+  // The list beside the offer keeps its own state from the URL.
+  const listParams = parseOffersParams(await searchParams);
   const supabase = await getPageClient();
+  const zone = await readerTimeZone();
   const user = await getViewer();
   if (!user) redirect(`/login?next=${encodeURIComponent(`/offers/${id}`)}`);
 
@@ -63,7 +92,7 @@ export default async function OfferThreadPage({
 
   const { data: listing } = await supabase
     .from("listings")
-    .select("id, title, price_cents, seller_id, status")
+    .select("id, title, price_cents, seller_id, status, shipping_cents, shipping_mode, allows_collection, source_car_id")
     .eq("id", offer.listing_id)
     .maybeSingle();
   if (!listing) notFound();
@@ -76,8 +105,16 @@ export default async function OfferThreadPage({
 
   const counterpartyId = incoming ? offer.buyer_id : listing.seller_id;
 
-  const [{ data: image }, { data: counterparty }, { data: rawMessages }, { data: rounds }, { count: buyerOffersUsed }, { data: ownMandate }] =
-    await Promise.all([
+  const [
+    { data: image },
+    { data: counterparty },
+    { data: rawMessages },
+    { data: rounds },
+    { count: buyerOffersUsed },
+    { data: ownMandate },
+    list,
+    { data: sourceCar },
+  ] = await Promise.all([
       supabase
         .from("listing_images")
         .select("url")
@@ -127,6 +164,14 @@ export default async function OfferThreadPage({
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
+      // The list beside it, in the same round. Opened from a notice with no
+      // list state in the URL, it shows the side this member is on.
+      loadOffersList(supabase, user.id, listParams, listParams.role ?? (incoming ? "received" : "made")),
+      // The car the part came off, when the seller linked one: said in the
+      // part's row, as the listing says it.
+      listing.source_car_id
+        ? supabase.from("cars").select("year, make, model, owner_id").eq("id", listing.source_car_id).maybeSingle()
+        : Promise.resolve({ data: null }),
     ]);
 
   // This viewer's read receipt for the thread — scoped to messages
@@ -153,14 +198,24 @@ export default async function OfferThreadPage({
   if (offer.status === "accepted") {
     const { data: order } = await supabase
       .from("orders")
-      .select("id, status, accepted_checkout_shipping")
+      .select("id, status")
       .eq("origin_offer_id", offer.id)
       .maybeSingle();
     acceptedOrderId = order?.id ?? null;
     acceptedOrderStatus = order?.status ?? null;
     // Cancel before checkout (A1): settle_seller_cancellation refuses once
     // the buyer's checkout is frozen, so the control only shows before that.
-    checkoutStarted = order?.accepted_checkout_shipping != null;
+    // The frozen copy holds the buyer's address, which members don't read
+    // off the row (20261220170000): only whether there is one is asked,
+    // with the service role, of the order this member's offer made.
+    if (order) {
+      const { data: frozen } = await createAdminClient()
+        .from("orders")
+        .select("accepted_checkout_shipping")
+        .eq("id", order.id)
+        .maybeSingle();
+      checkoutStarted = frozen?.accepted_checkout_shipping != null;
+    }
   }
   const canCancelBeforeCheckout =
     incoming && acceptedOrderId != null && acceptedOrderStatus === "pending" && !checkoutStarted;
@@ -169,11 +224,7 @@ export default async function OfferThreadPage({
   // AG-4: when an agent fixed the price the buyer is about to pay, say so here too.
   const priceLine = isBuyer && offer.status === "accepted" && rounds?.length ? agentPriceLine(rounds as PriceRound[]) : null;
   // "Ask your agent" about this offer (readiness 85), when the chat is open and the member's agent isn't off.
-  const agentChat = (await agentTabOpen()) && (await agentStepOpen("chat"));
-  const agentMode = agentChat ? await loadAgentMode(user.id) : "act";
-  const askDisabled = agentChat && !agentModeAllowsChat(agentMode) ? agentModeRefusal(agentMode) : null;
-
-  const offersCount = await loadOffersNeedingAttention(supabase, user.id);
+  const agentChat = await showAskAgent(user.id);
 
   const counterpartyName =
     counterparty?.display_name ??
@@ -188,15 +239,17 @@ export default async function OfferThreadPage({
   const derived: HistoryEntry[] = [
     {
       label: incoming
-        ? `${counterpartyName} made an offer`
-        : "You made an offer",
+        ? `${counterpartyName} offered ${formatPrice(offer.amount_cents)}`
+        : `You offered ${formatPrice(offer.amount_cents)}`,
       at: offer.created_at,
       amount: offer.amount_cents,
     },
   ];
   if (offer.countered_at && offer.counter_amount_cents) {
     derived.push({
-      label: incoming ? "You countered" : `${counterpartyName} countered`,
+      label: incoming
+        ? `You countered at ${formatPrice(offer.counter_amount_cents)}`
+        : `${counterpartyName} countered at ${formatPrice(offer.counter_amount_cents)}`,
       at: offer.countered_at,
       amount: offer.counter_amount_cents,
     });
@@ -223,7 +276,11 @@ export default async function OfferThreadPage({
         ? isBuyer
           ? "The seller withdrew this listing, so the offer ended"
           : "You withdrew the listing, so the offer ended"
-        : isBuyer
+        : offer.ended_reason === "shipping_changed"
+          ? isBuyer
+            ? "The seller changed how this part ships, so the offer ended"
+            : "You changed how this part ships, so the offer ended"
+          : isBuyer
           ? "You withdrew the offer"
           : `${counterpartyName} withdrew the offer`,
       at: offer.updated_at,
@@ -238,211 +295,203 @@ export default async function OfferThreadPage({
       }
     : null;
   const history: HistoryEntry[] = rounds?.length
-    ? offerHistoryFromRounds(rounds as OfferRound[], { incoming, mandate, endedReason: offer.ended_reason })
+    ? offerHistoryFromRounds(rounds as OfferRound[], {
+        incoming,
+        mandate,
+        endedReason: offer.ended_reason,
+        otherName: counterparty ? counterpartyName : null,
+      })
     : derived;
 
   const live = offer.status === "open" || offer.status === "countered";
   // What the dateline says depends on how the offer stands: a live offer
   // expires; a settled one says what happened and when — never "Expired"
   // with a future date on an offer that was withdrawn or accepted.
-  const stamp = (iso: string | null | undefined) =>
-    iso
-      ? new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
-      : null;
+  const stamp = (iso: string | null | undefined) => (iso ? dayTimeIn(iso, zone) : null);
   const settledAt: Record<string, [string, string | null | undefined]> = {
     accepted: ["Accepted", offer.responded_at],
     declined: ["Declined", offer.responded_at],
     withdrawn: ["Withdrawn", offer.updated_at],
     expired: ["Expired", offer.responded_at ?? offer.expires_at],
   };
+  // While it is live the decision card says when the turn runs out, except
+  // to a seller waiting on their own counter: only then is it said here.
+  const left = offer.expires_at ? timeLeftSaid(offer.expires_at) : null;
   const expiresLabel = live
-    ? offer.expires_at
-      ? `Expires ${stamp(offer.expires_at)}`
+    ? incoming && offer.status === "countered" && left
+      ? `Expires in ${left}`
       : null
     : settledAt[offer.status]
       ? [settledAt[offer.status][0], stamp(settledAt[offer.status][1])].filter(Boolean).join(" ")
       : null;
 
+  const lead = liveAmountCents(offer);
+  const gap = againstAsking(lead, listing.price_cents);
+  const backToList = `/offers${offersQuery({ ...listParams, role: listParams.role ?? list.role })}`;
+  // The part in one line: its asking price, how it gets to the buyer, and
+  // the car it came off when the seller linked one.
+  const delivery = cardDeliveryLabel(listing);
+  const offCar = sourceCar ? carTitle(sourceCar) : "";
+  const partMeta = [
+    listing.price_cents != null ? `Asking ${formatPrice(listing.price_cents)}` : null,
+    delivery,
+    offCar ? `From ${sourceCar?.owner_id === user.id ? "your" : "a"} ${offCar}` : null,
+  ].filter(Boolean).join(" · ");
+
   return (
-    <div className="wrap">
-      {/* A thread is still inside the Offers surface — the family nav keeps
-          saying so, and the breadcrumb underneath names the way back. */}
-
-      <SellingNav current="offers" offersCount={offersCount} />
-      <Rv as="header" className="pagehead pagehead--task">
-        <span className="microlabel">
-          <Link href="/offers" className="jumplink">
-            Offers
-          </Link>{" "}
-          / {listing.title}
-        </span>
-        <h1>
-          {incoming ? "Offer on your listing" : "Your offer"}{" "}
-          <span className="live-word">{formatPrice(offer.amount_cents)}</span>
-        </h1>
-      </Rv>
-      <Rv className="tile mb-4">
-        <Link
-          href={`/listings/${listing.id}`}
-          className="flex items-center gap-3"
-        >
-          <span className="tile__img block h-16 w-16 shrink-0 overflow-hidden rounded-[2px]">
-            <Media
-              src={image?.url ?? undefined}
-              alt={listing.title}
-              className="h-full w-full"
-              fallbackClassName="plate-undrawn"
-              role="row"
-            />
-          </span>
-          <span className="min-w-0">
-            <span className="order__name block truncate">{listing.title}</span>
-            <span className="order__meta">
-              {formatPrice(listing.price_cents)} asking
-            </span>
-          </span>
-        </Link>
-
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[color:var(--rule-soft)] pt-3">
+    <PageFrame>
+      <SellingNav current="offers" />
+      <SplitView
+        show="detail"
+        paneLabel={`Offer on ${listing.title}`}
+        back={{ href: backToList, label: "All offers" }}
+        head={<OffersHead waiting={list.attention} as="p" />}
+        inbox={<OffersListPane data={list} params={listParams} activeId={offer.id} zone={zone} />}
+      >
+        {/* One white block: who and where it stands, then the figure live
+            now against asking (it leads), the part, the decision, then the
+            history and the conversation. The h1 is the small line naming
+            the offer; "Offers" above both is not. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <SectionLabel as="h1">
+            {incoming ? `Offer from ${counterpartyName}` : `Offer to ${counterpartyName}`}
+          </SectionLabel>
           <StatusChip status={offer.status} />
-          <span className="order__meta">
-            {incoming ? `From ${counterpartyName}` : `To ${counterpartyName}`}
-            {expiresLabel && <> · {expiresLabel}</>}
-          </span>
+        </div>
+        <div className="grid gap-1">
+          <Readout cents={lead} size="3xl" announce />
+          {(listing.price_cents != null || gap) && (
+            // A line of its own under the amount, the asking price in ink (20,
+            // then 22 wide). Grey is ink-3, not the statement's second tone:
+            // the tone falls under 4.5:1 at this size on the offer's grey.
+            <p className="text-section font-semibold leading-[1.1] tracking-[-0.03em] text-ink-3 min-[901px]:text-title-22">
+              on <span className="text-ink">{formatPrice(listing.price_cents)}</span> asking{gap && <> · {gap}</>}
+            </p>
+          )}
+        </div>
+        <ObjectRow
+          quiet
+          href={`/listings/${listing.id}`}
+          media={{ src: image?.url ?? undefined, alt: listing.title }}
+          title={listing.title}
+          meta={partMeta || undefined}
+        />
+        {expiresLabel && <RowMeta as="p">{expiresLabel}</RowMeta>}
+
+        {/* Mounted whatever the status, so the move that settles the offer
+            keeps its result note when this page comes back settled
+            (OfferDecision renders nothing for a settled offer it didn't
+            settle). The figure is the Readout above, so the card leaves it
+            out; Accept still names it. */}
+        <div className="empty:hidden">
+          <OfferDecision
+            offerId={offer.id}
+            status={offer.status}
+            amountCents={offer.amount_cents}
+            counterAmountCents={offer.counter_amount_cents}
+            incoming={incoming}
+            counterpartyName={counterpartyName}
+            expiresAt={offer.expires_at}
+            round={offer.round_count}
+            buyerOffersLeft={buyerOffersUsed == null ? undefined : Math.max(0, 3 - buyerOffersUsed)}
+            amountShown={false}
+            askingCents={listing.price_cents}
+            block
+          />
         </div>
 
         {/* Accepted offers name the order they became — by the canonical
             relation (0034), not by guessing at the buyer's recent orders. */}
         {acceptedOrderId && (
-          <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-[color:var(--rule-soft)] pt-3">
+          <div className="flex flex-wrap items-center gap-4">
             {acceptedOrderStatus === "pending" && isBuyer ? (
               <ButtonLink href={`/orders/${acceptedOrderId}/checkout`} variant="live">
                 Complete checkout →
               </ButtonLink>
             ) : null}
-            <Link href={`/orders/${acceptedOrderId}`} className="jumplink">
-              Order {acceptedOrderId.slice(0, 8).toUpperCase()} →
-            </Link>
-            {priceLine && <span className="order__meta basis-full">{priceLine.text}</span>}
+            <TextLink href={`/orders/${acceptedOrderId}`}>Order {acceptedOrderId.slice(0, 8).toUpperCase()} →</TextLink>
+            {priceLine && (
+              <RowMeta as="span" className="basis-full">
+                {priceLine.text}
+              </RowMeta>
+            )}
           </div>
         )}
         {/* Mounted for any buyer mandate here, live or not, so "Stop
             negotiating for me" keeps its "Stopped." when this page comes back
-            with the mandate revoked (StopBuyerAgent renders only this visit's
-            result once it isn't live; empty:hidden drops the rule then). */}
+            with the mandate revoked. */}
         {isBuyer && ownMandate && (
-          <div className="mt-3 grid gap-2 border-t border-[color:var(--rule-soft)] pt-3 empty:hidden">
+          <div className="grid gap-2 empty:hidden">
             <StopBuyerAgent mandateId={ownMandate.id} offerId={offer.id} live={buyerMandateLive} />
             {buyerMandateLive && (
-              <p className="field__hint !mt-0">
+              <FieldHint className="!mt-0">
                 Your agent is negotiating this part within your max. Stopping it leaves this offer as it stands.
-              </p>
+              </FieldHint>
             )}
           </div>
         )}
         {agentChat && (
-          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-[color:var(--rule-soft)] pt-3">
-            <AskAgentButton about={{ kind: "listing", id: listing.id }} disabledReason={askDisabled} />
+          <div className="flex flex-wrap items-center gap-3">
+            <AskAgentButton about={{ kind: "listing", id: listing.id }} />
           </div>
         )}
         {canCancelBeforeCheckout && acceptedOrderId && (
-          <div className="mt-3 grid gap-2 border-t border-[color:var(--rule-soft)] pt-3">
-            <CancelOrder
-              orderId={acceptedOrderId}
-              label="Cancel before checkout"
-              triggerClassName={buttonClass("destructive", "justify-self-start")}
-            />
-            <p className="field__hint !mt-0">
-              Only until the buyer starts checkout. No mark against you during the beta.
-            </p>
+          <div className="grid gap-2">
+            <CancelOrder orderId={acceptedOrderId} label="Cancel before checkout" triggerClassName={buttonClass("destructive", "justify-self-start")} />
+            <FieldHint className="!mt-0">Only until the buyer starts checkout. No mark against you during the beta.</FieldHint>
           </div>
         )}
         {offer.status === "accepted" && !acceptedOrderId && (
-          <p className="spec-note mt-3 border-t border-[color:var(--rule-soft)] pt-3">
-            This offer was accepted before orders recorded which offer they came
-            from — find it in{" "}
-            <Link href="/orders" className="jumplink">
-              Orders
-            </Link>
-            .
-          </p>
+          <Note plain>
+            This offer was accepted before orders recorded which offer they came from — find it in <TextLink href="/orders">Orders</TextLink>.
+          </Note>
         )}
-      </Rv>
 
-      <Rv className="tile mb-4" stagger={1}>
-        <div className="tile__head">
-          <span className="microlabel microlabel--ink">History</span>
-        </div>
-        <ol className="rowlist">
-          {history.map((entry, i) => (
-            <OfferRoundRow
-              key={i}
-              who={entry.label}
-              amount={entry.amount != null ? formatPrice(entry.amount) : undefined}
-              when={new Date(entry.at).toLocaleString(undefined, {
-                day: "numeric",
-                month: "short",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-              viaAgent={entry.viaAgent}
-              reason={entry.reason}
-            />
-          ))}
-        </ol>
-      </Rv>
-
-      {/* Mounted whatever the status, so the move that settles the offer
-          keeps its result note when this page comes back settled
-          (OfferDecision renders nothing for a settled offer it didn't
-          settle; empty:hidden drops the slot's margin then). */}
-      <Rv className="mb-4 empty:hidden" stagger={2}>
-        <OfferDecision
-          offerId={offer.id}
-          status={offer.status}
-          amountCents={offer.amount_cents}
-          counterAmountCents={offer.counter_amount_cents}
-          incoming={incoming}
-          counterpartyName={counterpartyName}
-          expiresAt={offer.expires_at}
-          round={offer.round_count}
-          buyerOffersLeft={buyerOffersUsed == null ? undefined : Math.max(0, 3 - buyerOffersUsed)}
-          block
-        />
-      </Rv>
-
-      <Rv className="tile" stagger={3}>
-        <TileHead
-          label={`Conversation with ${counterpartyName}`}
-          end={
-            <Link href={`/messages/${offer.id}`} className="jumplink">
-              {preview.length ? "Open the conversation →" : `Message ${counterpartyName} →`}
-            </Link>
-          }
-        />
-        {preview.length > 0 ? (
-          <MessageThread className="mt-2">
-            {preview.map((m) => (
-              <MessageRun
-                key={m.id}
-                me={m.sender_id === user.id}
-                who={m.sender_id === user.id ? "You" : counterpartyName}
-                when={m.created_at}
-                whenLabel={new Date(m.created_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-              >
-                <MessageBubble>{m.body}</MessageBubble>
-              </MessageRun>
+        <section>
+          <TileHead label="History" />
+          <RowList as="ol">
+            {history.map((entry, i) => (
+              <OfferRoundRow
+                key={i}
+                who={entry.label}
+                when={dayTimeIn(entry.at, zone)}
+                viaAgent={entry.viaAgent}
+                reason={entry.reason}
+              />
             ))}
-          </MessageThread>
-        ) : (
-          <p className="field__hint mt-2">No messages yet. Agents never message the other side; only you do.</p>
-        )}
-      </Rv>
+          </RowList>
+        </section>
 
-      <Foot
-        left="DRVN — each turn on an offer lasts 72 hours"
-        right={<Link href="/offers">All offers →</Link>}
-      />
-    </div>
+        <section>
+          <TileHead
+            label={`Conversation with ${counterpartyName}`}
+            end={
+              <TextLink href={`/messages/${offer.id}`}>
+                {preview.length ? "Open the conversation →" : "Message →"}
+              </TextLink>
+            }
+          />
+          {preview.length > 0 ? (
+            <MessageThread className="mt-2">
+              {preview.map((m) => (
+                <MessageRun
+                  key={m.id}
+                  me={m.sender_id === user.id}
+                  who={m.sender_id === user.id ? "You" : counterpartyName}
+                  when={m.created_at}
+                  whenLabel={dayTimeIn(m.created_at, zone)}
+                >
+                  <MessageBubble>{m.body}</MessageBubble>
+                </MessageRun>
+              ))}
+            </MessageThread>
+          ) : (
+            <FieldHint className="mt-2">No messages yet. Agents never message the other side; only you do.</FieldHint>
+          )}
+        </section>
+      </SplitView>
+
+      <Foot left="DRVN — each turn on an offer lasts 72 hours" right={<Link href={backToList}>All offers →</Link>} />
+    </PageFrame>
   );
 }

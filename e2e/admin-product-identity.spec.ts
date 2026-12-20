@@ -64,7 +64,12 @@ test("admin decides an ambiguous product identity from the review list", async (
         number_compact: number,
         number: number.toUpperCase(),
         product_id: p.id,
-        basis: "brand_and_number",
+        // "verified", not "brand_and_number": the hourly grow_products() job
+        // closes a number-across-brands review ("Resolved itself") once no
+        // listing or build line still carries a brand_and_number pair, and
+        // these two have none behind them. It counts verified pairs as they
+        // stand, so the review stays open whenever the run lands on :17.
+        basis: "verified",
       }))
     );
     if (members.error) throw members.error;
@@ -97,10 +102,13 @@ test("admin decides an ambiguous product identity from the review list", async (
     await confirmAdminAuthenticator(page, admin, actorId, "/admin/products");
     await expect(page).toHaveURL(/\/admin\/products$/);
 
-    await expect(page.getByRole("heading", { name: "Products" })).toBeVisible();
+    // The head says how many wait ("3 to decide, oldest first.").
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("to decide");
     await expect(page.getByLabel("Product coverage")).toContainText("Listings with a product");
-    const row = page.locator(".order").filter({ hasText: number });
-    await expect(row).toContainText("One number, several brands");
+    // Only the Open tab's rows: a review the job closed sits in the hidden
+    // Decided panel, and this check says so instead of the click timing out.
+    const row = page.locator("#panel-open").getByTestId("object-row").filter({ hasText: number });
+    await expect(row, "the review must still be open").toContainText("One number, several brands");
     await expect(row).toContainText(`Bosch ${tag} · EV14 injector — ${number.toUpperCase()}`);
     await expect(row).toContainText(`Delphi ${tag}`);
 
@@ -109,7 +117,7 @@ test("admin decides an ambiguous product identity from the review list", async (
     await dialog.getByLabel("Decision").selectOption("keep_separate");
     await dialog.getByLabel(/Why/).fill(`Different makers ${stamp}`);
     await dialog.getByRole("button", { name: "Record decision" }).click();
-    await expect(page.locator("output.toast").filter({ hasText: "Kept separate." })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Kept separate." })).toBeVisible();
 
     await expect
       .poll(async () => {
@@ -127,7 +135,7 @@ test("admin decides an ambiguous product identity from the review list", async (
     expect(audit.data).toEqual({ action: "product.keep_separate", subject_type: "product_review", reason: `Different makers ${stamp}` });
 
     await page.goto("/admin/products?view=closed");
-    const decided = page.locator(".order").filter({ hasText: number });
+    const decided = page.getByTestId("object-row").filter({ hasText: number });
     await expect(decided).toContainText("Kept separate");
     await expect(decided).toContainText(`Different makers ${stamp}`);
     await expect(decided.getByRole("button", { name: "Decide" })).toHaveCount(0);

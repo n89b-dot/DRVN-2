@@ -92,3 +92,17 @@ describe("intent copy", () => {
     }
   });
 });
+
+describe("the sign-in page's head from an action (7.2, ruling 12)", () => {
+  it("reads only a listed action from an internal next", async () => {
+    const { authIntentFromNext, AUTH_SIGN_IN_HEAD } = await import("./auth-intent");
+    expect(authIntentFromNext("/listings/abc?action=offer")).toBe("offer");
+    expect(AUTH_SIGN_IN_HEAD.offer.to).toBe("to make an offer.");
+    expect(authIntentFromNext("/listings/abc?action=buy")).toBeNull();
+    expect(authIntentFromNext("/listings/abc?action=Sign+in+to+win")).toBeNull();
+    expect(authIntentFromNext("/listings/abc")).toBeNull();
+    expect(authIntentFromNext("https://evil.example/?action=offer")).toBeNull();
+    expect(authIntentFromNext("//evil.example/?action=offer")).toBeNull();
+    expect(authIntentFromNext(undefined)).toBeNull();
+  });
+});

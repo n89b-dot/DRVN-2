@@ -2,19 +2,19 @@
 
 import { useState } from "react";
 
-import { Button, type ButtonVariant } from "./button";
+import { Button, type ButtonSize, type ButtonVariant } from "./button";
 
 /**
  * Share a page: the system share sheet where there is one, the clipboard
- * where there isn't. Same behaviour as the share control on a feed card
- * (`features/social/card-actions.tsx`), as a labelled button for places
- * that have room for words — a profile header, a build page.
+ * where there isn't. A labelled button, for places that have room for
+ * words — a profile header, a build page.
  */
 export function ShareButton({
   url,
   title,
   variant = "ghost",
   label = "Share",
+  size = "m",
   className,
 }: {
   /** Absolute, or root-relative to this origin. */
@@ -23,6 +23,10 @@ export function ShareButton({
   title?: string;
   variant?: ButtonVariant;
   label?: string;
+  /** The pill's size, passed to Button: `s` where it sits in a row of
+   *  small ones (your own profile's head), `l` beside large ones. A quiet
+   *  variant has neither. */
+  size?: ButtonSize;
   className?: string;
 }) {
   const [copied, setCopied] = useState(false);
@@ -44,7 +48,7 @@ export function ShareButton({
   }
 
   return (
-    <Button variant={variant} onClick={share} className={className}>
+    <Button {...(variant !== "quiet" && variant !== "quiet-destructive" ? { variant, size } : { variant })} onClick={share} className={className}>
       {/* The label changes, so the change itself is what gets announced. */}
       <span aria-live="polite">{copied ? "Link copied" : label}</span>
     </Button>
