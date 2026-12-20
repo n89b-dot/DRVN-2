@@ -57,7 +57,7 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 | File | Applied to |
 | --- | --- |
-| `20261229120000_unlisted_cars_queue.sql` | not applied |
+| `20261229120000_unlisted_cars_queue.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
 
 ## December 29 — what a part fits, tied to the list of cars
 
@@ -69,7 +69,7 @@ The two writes that save a listing (`save_listing_creation`, `update_listing_ato
 
 | File | Applied to |
 | --- | --- |
-| `20261229110000_fitment_list_ids.sql` | not applied |
+| `20261229110000_fitment_list_ids.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
 
 ## December 29 — the list of cars, cleaned and filled in
 
@@ -83,7 +83,7 @@ A name only ever changes to the same letters in other capitals. `supabase/tests/
 
 | File | Applied to |
 | --- | --- |
-| `20261229100000_catalog_gaps.sql` | not applied |
+| `20261229100000_catalog_gaps.sql` | shared-dev 2026-12-19; staging 2026-12-19 |
 
 ## December 29 — what the car picker shows first
 
