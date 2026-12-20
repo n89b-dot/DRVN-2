@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 
 import { MotionPolicy } from "@/components/ui";
+import { LEAVING_SCRIPT } from "@/lib/leaving";
 import { ReaderTimeZone } from "@/lib/reader-time-zone";
 import { SITE_DESCRIPTION } from "@/lib/share-copy";
 import { siteUrl } from "@/lib/site";
 import { interTightFaces } from "@/lib/fonts/inter-tight";
-import { LEAVING_SCRIPT } from "./leaving";
 import "./globals.css";
 
 // Runs before paint; a request nonce authorizes the theme bootstrap.

@@ -355,7 +355,7 @@ for (const early of EARLY) {
  * the Marketplace here). Safari and Firefox drop the scripts a page is still
  * fetching once another page is asked for. Safari dropped the loader's second
  * try too, and the page being left, with nothing wrong with it, said "This
- * page didn't load" until the next one came (src/app/leaving.ts).
+ * page didn't load" until the next one came (src/lib/leaving.ts).
  */
 const FAILED = /didn.t load/;
 
