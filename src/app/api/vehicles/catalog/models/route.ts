@@ -1,4 +1,4 @@
-import { getPickerModels } from "@/lib/vehicles/catalog";
+import { CAR_LIST_CACHE, getPickerModels } from "@/lib/vehicles/catalog";
 
 /**
  * One make's models for the car picker, the popular ones with their place,
@@ -13,6 +13,6 @@ export async function GET(request: Request) {
   }
   return Response.json(
     { models: await getPickerModels(makeId) },
-    { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
+    { headers: CAR_LIST_CACHE },
   );
 }

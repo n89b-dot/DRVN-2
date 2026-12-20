@@ -1,4 +1,5 @@
 import "server-only";
+import { revalidateTag } from "next/cache";
 import { cache } from "react";
 
 import type { CatalogMake } from "@/lib/database.types";
@@ -13,8 +14,18 @@ import { namedCar, searchCars, type CarMatch, type SearchModel } from "./search"
 // models at runtime, and whichever spec touched the picker first froze an
 // empty catalogue for the next five minutes of the run.
 const CATALOG_REVALIDATE_SECONDS = process.env.E2E_TEST_PROJECT_REF === "local-drvn-remediation" ? 0 : 300;
-const catalogClient = () =>
-  createPublicClient({ maxAge: CATALOG_REVALIDATE_SECONDS, tags: ["vehicle-catalog"] });
+const CATALOG_TAG = "vehicle-catalog";
+const catalogClient = () => createPublicClient({ maxAge: CATALOG_REVALIDATE_SECONDS, tags: [CATALOG_TAG] });
+
+/**
+ * How long a copy of the picker's list may be used without asking again: once
+ * in each server's memory, and once in the CDN and the browser together (a
+ * browser counts the time the CDN already held it). So a car staff add is in
+ * everyone's picker within a minute. Asking again is cheap: memory refills
+ * from the shared copy, not the database.
+ */
+const LIST_SECONDS = Math.min(30, CATALOG_REVALIDATE_SECONDS);
+export const CAR_LIST_CACHE = { "Cache-Control": `public, max-age=${LIST_SECONDS}, s-maxage=${LIST_SECONDS}` };
 
 /**
  * The DRVN-owned vehicle catalog (0041) — reads for the Add Car picker.
@@ -53,6 +64,12 @@ type CarIndex = {
 };
 let carIndex: Promise<CarIndex> | null = null;
 
+/** Call after changing the list: the next read of it, here or on any server, comes from the database. */
+export function carListChanged(): void {
+  carIndex = null;
+  revalidateTag(CATALOG_TAG, { expire: 0 });
+}
+
 async function readCarIndex(): Promise<CarIndex> {
   const catalog = catalogClient();
   const models: CarIndex["models"] = [];
@@ -76,10 +93,10 @@ async function readCarIndex(): Promise<CarIndex> {
   };
 }
 
-/** Every make and model the picker offers (a hidden row is left out), kept in memory as long as the shared copy is. */
+/** Every make and model the picker offers (a hidden row is left out), kept in memory for a moment (LIST_SECONDS). */
 async function getCarIndex(): Promise<CarIndex> {
   const held = carIndex ? await carIndex.catch(() => null) : null;
-  if (held && Date.now() - held.readAt < CATALOG_REVALIDATE_SECONDS * 1000) return held;
+  if (held && Date.now() - held.readAt < LIST_SECONDS * 1000) return held;
   // A refresh that fails keeps the list already held: it rarely changes.
   carIndex = readCarIndex().catch((error: unknown) => {
     if (held) return held;
