@@ -17,6 +17,9 @@
  * answered a tap itself is read when a script is dropped, not at the tap,
  * when it is not yet known.
  *
+ * Listening for `beforeunload` does not stop a browser keeping the page whole
+ * for Back: measured with and without it in all three engines (PR 430).
+ *
  * The script is asked for by its address exactly as the loader wrote it: that
  * is how the loader knows it when it arrives.
  *

@@ -132,6 +132,30 @@ async function watchDim(page: Page) {
   });
 }
 
+/** Waits until the results hear a tap that narrows them. The category links
+ *  come alive first, usually by 7 to 39ms: a tap in that gap works, undimmed.
+ *  Asked with a link of the test's own that goes nowhere; the dim it causes
+ *  is taken off again. */
+async function listening(page: Page, list: ReturnType<Page["getByRole"]>) {
+  await expect
+    .poll(
+      () =>
+        list.evaluate((ul) => {
+          const link = document.createElement("a");
+          link.href = "/marketplace/engine?listening";
+          link.addEventListener("click", (event) => event.preventDefault());
+          document.body.append(link);
+          link.click();
+          link.remove();
+          const heard = ul.hasAttribute("data-waiting");
+          ul.removeAttribute("data-waiting");
+          return heard;
+        }),
+      { message: "the results hear a tap that narrows them" }
+    )
+    .toBe(true);
+}
+
 /** Notes, from now on, every view-transition group of a part's photo that runs. */
 async function watchPhotoGroups(page: Page) {
   await page.evaluate(() => {
@@ -263,6 +287,7 @@ for (const reduce of [false, true]) {
       await page.goto(`/marketplace?q=${encodeURIComponent(title)}`);
       const results = page.getByRole("list", { name: "Parts for sale", exact: true });
       await expect(results.getByRole("listitem")).toHaveCount(12);
+      await listening(page, results);
       await watchDim(page);
       // Every part found is an engine part: the same twelve come back.
       await page
