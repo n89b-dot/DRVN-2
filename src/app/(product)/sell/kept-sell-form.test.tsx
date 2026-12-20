@@ -118,7 +118,7 @@ const posted = () =>
 
 describe("keeping an unfinished listing in this browser (6.3e)", () => {
   it("keeps what is typed a second after the member stops, never the lowest offer, and picks it up as it was", async () => {
-    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    await draw(<KeptSellForm seed="" cars={CARS} userId={USER} />);
     type("#sell-title", "034 Motorsport downpipe");
     choose("category", "performance");
     choose("condition", "like_new");
@@ -134,7 +134,7 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
     const before = posted();
 
     redraw();
-    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    await draw(<KeptSellForm seed="" cars={CARS} userId={USER} />);
     expect(host.textContent).toContain("Picked up where you left off, just now.");
     expect(host.textContent).toContain("Your lowest offer is never kept on this device: type it again.");
     // Everything comes back but the lowest offer.
@@ -147,11 +147,11 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
   it("opens a picked-up form at the top, where its notice is, and leaves a fresh one where it is", async () => {
     const scrollTo = vi.fn();
     window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
-    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    await draw(<KeptSellForm seed="" cars={CARS} userId={USER} />);
     expect(scrollTo).not.toHaveBeenCalled();
     redraw();
     window.localStorage.setItem(KEY, JSON.stringify({ v: 1, savedAt: Date.now() - 60_000, seed: "", fields: { title: "Intercooler" }, photos: [], hadFloor: false }));
-    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    await draw(<KeptSellForm seed="" cars={CARS} userId={USER} />);
     expect(host.textContent).toContain("Picked up where you left off");
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
   });
@@ -172,7 +172,7 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
       }),
     );
     pickUpPhotos.mockResolvedValue({ checked: true, back: { "https://store.test/a.jpg?token=old": "https://store.test/a.jpg?token=new" } });
-    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    await draw(<KeptSellForm seed="" cars={CARS} userId={USER} />);
     expect(pickUpPhotos).toHaveBeenCalledWith(["https://store.test/a.jpg?token=old", "https://store.test/b.jpg?token=old"]);
     expect(host.textContent).toContain("Picked up where you left off, 3 hours ago.");
     expect(host.textContent).toContain("1 of your photos wasn't kept: photos not saved in a listing are cleared after two days. Add it again.");
@@ -183,7 +183,7 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
 
   it("Start again forgets the copy and draws the page's own form", async () => {
     window.localStorage.setItem(KEY, JSON.stringify({ v: 1, savedAt: Date.now() - 60_000, seed: "", fields: { title: "Intercooler" }, photos: [], hadFloor: false }));
-    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    await draw(<KeptSellForm seed="" cars={CARS} userId={USER} />);
     expect((field("#sell-title") as HTMLInputElement).value).toBe("Intercooler");
     const again = [...host.querySelectorAll("button")].find((button) => button.textContent === "Start again")!;
     act(() => again.click());
@@ -195,11 +195,11 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
   it("a page begun from another part leaves the copy alone, and another member never sees it", async () => {
     const kept = JSON.stringify({ v: 1, savedAt: Date.now() - 60_000, seed: "mod:1", fields: { title: "Intercooler" }, photos: [], hadFloor: false });
     window.localStorage.setItem(MOD1, kept);
-    await draw(<KeptSellForm seed="mod:2" cars={CARS} makes={["Lotus"]} userId={USER} initialValues={{ origin: "garage", title: "APR intake", modItemId: "2" }} />);
+    await draw(<KeptSellForm seed="mod:2" cars={CARS} userId={USER} initialValues={{ origin: "garage", title: "APR intake", modItemId: "2" }} />);
     expect(host.textContent).not.toContain("Picked up");
     expect((field("#sell-title") as HTMLInputElement).value).toBe("APR intake");
     redraw();
-    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId="00000000-0000-4000-8000-000000000002" />);
+    await draw(<KeptSellForm seed="" cars={CARS} userId="00000000-0000-4000-8000-000000000002" />);
     expect(host.textContent).not.toContain("Picked up");
     expect(window.localStorage.getItem(MOD1)).toBe(kept);
   });
@@ -208,7 +208,7 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
     const plain = JSON.stringify({ v: 1, savedAt: Date.now() - 60_000, seed: "", fields: { title: "Intercooler", price: "300.00" }, photos: [], hadFloor: false });
     window.localStorage.setItem(KEY, plain);
     const CAR = keptKey(USER, "car:car-1");
-    await draw(<KeptSellForm seed="car:car-1" cars={CARS} makes={["Lotus"]} userId={USER} initialValues={{ origin: "garage", carId: "car-1" }} />);
+    await draw(<KeptSellForm seed="car:car-1" cars={CARS} userId={USER} initialValues={{ origin: "garage", carId: "car-1" }} />);
     expect(host.textContent).not.toContain("Picked up");
     // A click with nothing done: no work here, and the plain copy is untouched.
     act(() => host.querySelector<HTMLElement>("#sell-title")!.click());
@@ -231,7 +231,7 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
     const plain = JSON.stringify({ v: 1, savedAt: Date.now() - 2 * 60 * 60 * 1000, seed: "", fields: { title: "Intercooler" }, photos: [], hadFloor: false });
     window.localStorage.setItem(KEY, plain);
     window.localStorage.setItem(MOD1, JSON.stringify({ v: 1, savedAt: Date.now() - 60_000, seed: "mod:1", fields: { title: "APR intake", category: "performance", price: "250.00" }, photos: [], hadFloor: false }));
-    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    await draw(<KeptSellForm seed="" cars={CARS} userId={USER} />);
     expect((field("#sell-title") as HTMLInputElement).value).toBe("APR intake");
     type("#sell-title", "APR intake, boxed");
     wait(1100);
@@ -255,7 +255,7 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
     const CAR = keptKey(USER, "car:car-1");
     window.localStorage.setItem(KEY, plain);
     window.localStorage.setItem(CAR, JSON.stringify({ v: 1, savedAt: Date.now() - 60_000, seed: "car:car-1", fields: { title: "Brake ducts" }, photos: [], hadFloor: false }));
-    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    await draw(<KeptSellForm seed="" cars={CARS} userId={USER} />);
     expect((field("#sell-title") as HTMLInputElement).value).toBe("Brake ducts");
     const again = [...host.querySelectorAll("button")].find((button) => button.textContent === "Start again")!;
     act(() => again.click());
@@ -278,7 +278,7 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
     expect(window.localStorage.getItem(KEY)).toBe(plain);
     // The older listing comes back on the next visit.
     redraw();
-    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    await draw(<KeptSellForm seed="" cars={CARS} userId={USER} />);
     expect((field("#sell-title") as HTMLInputElement).value).toBe("Intercooler");
   });
 
@@ -286,7 +286,7 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
     // A copy with no work of its own is never picked up, and never removed by a fresh form.
     const blank = JSON.stringify({ v: 1, savedAt: Date.now() - 60_000, seed: "", fields: { condition: "used" }, photos: [], hadFloor: false });
     window.localStorage.setItem(KEY, blank);
-    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    await draw(<KeptSellForm seed="" cars={CARS} userId={USER} />);
     expect(host.textContent).not.toContain("Picked up");
     act(() => host.querySelector<HTMLElement>("#sell-title")!.click());
     wait(1500);
@@ -297,7 +297,7 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
     for (let i = 1; i <= 5; i += 1) {
       window.localStorage.setItem(keptKey(USER, `mod:${i}`), JSON.stringify({ v: 1, savedAt: Date.now() - i * 60_000, seed: `mod:${i}`, fields: { title: `Part ${i}` }, photos: [], hadFloor: false }));
     }
-    await draw(<KeptSellForm seed="car:car-1" cars={CARS} makes={["Lotus"]} userId={USER} initialValues={{ origin: "garage", carId: "car-1" }} />);
+    await draw(<KeptSellForm seed="car:car-1" cars={CARS} userId={USER} initialValues={{ origin: "garage", carId: "car-1" }} />);
     type("#sell-title", "Brake ducts");
     wait(1100);
     const left = [1, 2, 3, 4, 5].filter((i) => window.localStorage.getItem(keptKey(USER, `mod:${i}`)) !== null);
@@ -312,7 +312,7 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
     ];
     window.localStorage.setItem(KEY, JSON.stringify({ v: 1, savedAt: Date.now() - 60 * 60 * 1000, seed: "", fields: { title: "Intercooler" }, photos, hadFloor: false }));
     pickUpPhotos.mockResolvedValueOnce({ checked: false });
-    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    await draw(<KeptSellForm seed="" cars={CARS} userId={USER} />);
     expect(host.textContent).toContain("Your 2 photos couldn't be loaded just now. They're still kept on this device.");
     expect(host.textContent).not.toContain("cleared after two days");
     // Working on it keeps the photos in the copy.
@@ -336,7 +336,7 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
   });
 
   it("forgets the copy once the save goes through, and keeps it when it doesn't", async () => {
-    await draw(<KeptSellForm seed="" cars={CARS} makes={["Lotus"]} userId={USER} />);
+    await draw(<KeptSellForm seed="" cars={CARS} userId={USER} />);
     type("#sell-title", "Coilovers");
     choose("category", "brakes-suspension");
     type("#sell-price", "900.00");
@@ -366,7 +366,7 @@ describe("keeping an unfinished listing in this browser (6.3e)", () => {
     await draw(
       <SellForm
         cars={CARS}
-        makes={["Lotus"]}
+       
         userId={USER}
         keep={{ onWork, onSaved: vi.fn() }}
         listing={{

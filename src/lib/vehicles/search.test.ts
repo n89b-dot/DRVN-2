@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { searchCars, searchMakes, searchModels, splitTyped, splitYear } from "./search";
+import { namedCar, searchCars, searchMakes, searchModels, splitTyped, splitYear } from "./search";
 
 const makes = [
   { id: 1, name: "Volkswagen" },
@@ -82,5 +82,22 @@ describe("finding a car from what is typed", () => {
     expect(splitTyped(makes, "mercedes benz 190 E")).toEqual({ make: "Mercedes-Benz", model: "190 E", year: null });
     expect(splitTyped(makes, "Autozam AZ-1")).toEqual({ make: "Autozam", model: "AZ-1", year: null });
     expect(splitTyped(makes, "")).toEqual({ make: "", model: "", year: null });
+  });
+});
+
+describe("the car a VIN names", () => {
+  const named = (make: string, model: string | null) => namedCar(names, models, make, model);
+  it("is the listed car when the make and model both name it", () => {
+    expect(named("NISSAN", "350Z")).toMatchObject({ makeId: 2, modelId: 20, model: "350 Z" });
+    expect(named("Volkswagen", "Rabbit")).toMatchObject({ modelId: 10, model: "Golf" });
+  });
+  it("is the make alone when the list names the model another way, never a near one", () => {
+    expect(named("BMW", "328i")).toEqual({ makeId: 5, make: "BMW", modelId: null, model: null });
+    expect(named("Volkswagen", "Golf R32")).toMatchObject({ modelId: null });
+    expect(named("BMW", null)).toMatchObject({ modelId: null });
+  });
+  it("is nothing when the make isn't listed", () => {
+    expect(named("Messerschmitt", "KR200")).toBeNull();
+    expect(named("", "Golf")).toBeNull();
   });
 });

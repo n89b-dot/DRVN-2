@@ -80,10 +80,10 @@ test("G-7 — the Garage opens on a card per car, main car first, each with List
     await expect(card.getByRole("heading").getByRole("link")).toHaveAttribute("href", `/garage?car=${carId}`);
     await expect(card.getByRole("link", { name: "List a part", exact: true })).toHaveAttribute("href", `/sell?car=${carId}`);
     await expect(card.getByRole("link", { name: "Manage →", exact: true })).toHaveAttribute("href", `/garage?car=${carId}`);
-    // Typed by hand, these cars aren't in the catalogue: no count, and the
+    // Typed by hand, these cars aren't listed: no count, and the
     // line says what to fix.
     await expect(card.getByText(/listed for it/)).toHaveCount(0);
-    await expect(card.getByRole("link", { name: "Check its make and model →" })).toHaveAttribute("href", `/garage/${carId}/edit`);
+    await expect(card.getByRole("link", { name: "Check the car →" })).toHaveAttribute("href", `/garage/${carId}/edit`);
   }
   // No panel and no large figure: the page's one statement is its h1.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your cars, and the parts for them.");
@@ -309,10 +309,10 @@ test("A-4 — List it saves the sheet, opens the sell form prefilled, keeps the 
   // Prefilled from the mod and the car.
   await expect(page.getByLabel("Title")).toHaveValue("Tein Flex Z coilovers");
   await expect(page.getByLabel("Brand")).toHaveValue("Tein");
-  await expect(page.getByRole("combobox", { name: "Fitment 1 make" })).toHaveValue("Mazda");
-  await expect(page.getByRole("combobox", { name: "Fitment 1 model" })).toHaveValue("RX-7");
-  await expect(page.getByRole("textbox", { name: "Fitment 1 first year" })).toHaveValue("1993");
-  await expect(page.getByRole("textbox", { name: "Fitment 1 last year" })).toHaveValue("1993");
+  await expect(page.getByRole("group", { name: "Car 1" }).getByLabel("Make")).toHaveValue("Mazda");
+  await expect(page.getByRole("group", { name: "Car 1" }).getByLabel("Model")).toHaveValue("RX-7");
+  await expect(page.getByRole("textbox", { name: "Car 1, first year" })).toHaveValue("1993");
+  await expect(page.getByRole("textbox", { name: "Car 1, last year" })).toHaveValue("1993");
 
   // Abandon the form: the part waits under Came off this car, with List it.
   await page.goto(editUrl);

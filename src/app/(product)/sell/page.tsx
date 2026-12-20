@@ -21,7 +21,6 @@ import {
 import { integratedShippingEnabled } from "@/lib/shipping/provider";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
-import { getVehicleMakes } from "@/lib/vehicles/vpic";
 
 import { KeptSellForm } from "./kept-sell-form";
 import { SellForm, type SellFormInitialValues } from "./sell-form";
@@ -98,12 +97,7 @@ function importInitialValues(row: {
     location: extraction.location,
     compatibilityNotes: extraction.compatibilityNotes,
     images,
-    fitment: (extraction.resolvedFitments ?? []).map((f) => ({
-      make: f.make,
-      model: f.model,
-      year_start: f.year_start,
-      year_end: f.year_end,
-    })),
+    fitment: extraction.resolvedFitments ?? [],
     importReview: {
       id: row.id,
       sourceLabel: sourceLabelFor({
@@ -135,7 +129,6 @@ export default async function SellPage({
   // review and the pre-fill mod line used to load in up to six steps.
   const [
     { data: cars, error },
-    makes,
     canPublish,
     fulfillment,
     { data: sellerProfile },
@@ -145,9 +138,8 @@ export default async function SellPage({
   ] = await Promise.all([
     supabase
       .from("cars")
-      .select("id, owner_id, make, model, year, created_at, cover_image_url, cover_focal_x, cover_focal_y")
+      .select("id, owner_id, make, model, year, catalog_make_id, catalog_model_id, created_at, cover_image_url, cover_focal_x, cover_focal_y")
       .eq("owner_id", user.id),
-    getVehicleMakes(createAdminClient()),
     // Fail open for the UI gate only: a payments misconfig must not 500 the
     // sell page (resolvePaymentsMode throws by design). The server action
     // re-checks on publish either way.
@@ -269,6 +261,8 @@ export default async function SellPage({
           model: sourceCar.model,
           year_start: sourceCar.year ?? null,
           year_end: sourceCar.year ?? null,
+          catalog_make_id: sourceCar.catalog_make_id,
+          catalog_model_id: sourceCar.catalog_model_id,
         },
       ];
     }
@@ -327,7 +321,6 @@ export default async function SellPage({
     agentRefusal: await sellerAgentRefusal(user.id),
     defaultOfferFloorPct: offerFloorPct ?? null,
     cars: orderedCars,
-    makes: makes.map((m) => m.name),
     userId: user.id,
     initialValues,
     canPublish,

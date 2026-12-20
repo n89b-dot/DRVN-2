@@ -129,7 +129,7 @@ test("garage pictures: one car and many, Manage with and without a photo, at 390
   type Shot = { name: string; as: "one" | "many"; path: () => string; title: string; check?: string; photos: number };
   const shots: Shot[] = [
     { name: "garage-one-car", as: "one", path: () => "/garage", title: "Your cars, and the parts for them.", check: "1 part listed for it", photos: 1 },
-    { name: "garage-four-cars", as: "many", path: () => "/garage", title: "Your cars, and the parts for them.", check: "Not in the catalogue", photos: 2 },
+    { name: "garage-four-cars", as: "many", path: () => "/garage", title: "Your cars, and the parts for them.", check: "in DRVN's list of cars", photos: 2 },
     { name: "manage-long-name-no-photo", as: "many", path: () => `/garage?car=${cars.long}`, title: "2019 Alfa Romeo Giulia Quadrifoglio Verde Carbon Ceramic Edition", photos: 0 },
     { name: "manage-photos", as: "many", path: () => `/garage?car=${cars.main}`, title: "2019 Volkswagen Golf R", photos: 1 },
   ];

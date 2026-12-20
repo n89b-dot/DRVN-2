@@ -73,6 +73,7 @@ declare
     'record_listing_edit(uuid,text,uuid,timestamp with time zone,jsonb)', -- the caller's own edit request
     'replay_listing_edit(uuid,text,uuid,timestamp with time zone)',      -- same request, replayed for its owner
     'resolve_product_identity_review(uuid,text,text)', -- refuses anyone but an admin with step-up (20261020120000)
+    'resolve_unlisted_car(text,text,text,text,text,text)', -- refuses anyone but an admin with step-up (20261229120000)
     'copyright_takedown(uuid,uuid[],text[],text)', -- refuses anyone but an admin with step-up (20261107231002)
     'reject_copyright_notice(uuid,text)', -- refuses anyone but an admin with step-up (20261107231002)
     'request_account_deletion()',                      -- the caller's own account

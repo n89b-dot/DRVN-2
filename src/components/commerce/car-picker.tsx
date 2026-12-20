@@ -399,7 +399,10 @@ export function CarPicker({
       // what this Enter means.
       if (offer && !(offer.kind === "car" && !answered)) choose(offer);
     } else if (event.key === "Escape") {
-      if (!pressed && !words) return;
+      // Only a press that changes something here is the picker's. A list that
+      // is always open has nothing to close, so Escape is the sheet's at once.
+      const stays = startOpen && !back && step !== "done";
+      if (!words && (stays ? every === null : !pressed)) return;
       event.preventDefault();
       event.stopPropagation();
       close();
@@ -516,7 +519,10 @@ export function CarPicker({
           {nothing ? `Nothing in the list matches ${words}.` : open && words && !waiting ? `${offers.length} to choose from.` : ""}
         </span>
         {open ? (
-          <div className="carpick__panel">
+          // A press here leaves the field focused if it was, and raises no
+          // keyboard if it was not. Safari focuses no button it presses: it
+          // would move focus out of the picker, which closes it.
+          <div className="carpick__panel" onMouseDown={(event) => event.preventDefault()}>
             {failed ? (
               <div className="carpick__note">
                 <FieldError>{failed === "makes" ? "The list of cars couldn’t be loaded." : "This make’s models couldn’t be loaded."}</FieldError>
@@ -546,9 +552,6 @@ export function CarPicker({
               aria-label={step === "model" && listed ? `${listed.make} models` : "Makes and models"}
               aria-busy={waiting || undefined}
               className={cx("carpick__list", offers.length === 0 && "is-empty")}
-              // A press on the list leaves the field focused if it was, and
-              // raises no keyboard if it was not.
-              onMouseDown={(event) => event.preventDefault()}
             >
               {groups.map((group) => (
                 <div key={group.name} role={group.name ? "group" : "presentation"} aria-label={group.name || undefined} className="carpick__group">

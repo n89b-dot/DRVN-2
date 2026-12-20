@@ -30,6 +30,7 @@ import {
   reporterNotice,
   type ReporterOutcome,
 } from "./report-outcome";
+import { carListChanged } from "@/lib/vehicles/catalog";
 import { carTitle } from "@/lib/vehicles/label";
 
 /**
@@ -835,6 +836,52 @@ export async function adminResolveIdentityReview(
   return {
     ok: decision === "merge" ? "Merged into one product." : decision === "keep_separate" ? "Kept separate." : "Dismissed.",
   };
+}
+
+/**
+ * A car the list doesn't have (20261229120000): name it as the list should
+ * have it, or leave it as typed. The database function checks the admin and a
+ * fresh step-up itself, ties the rows and writes the audit row in one
+ * transaction — this only parses the form.
+ */
+export async function adminResolveUnlistedCar(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { error: "Not found." };
+  if (!isCtx(ctx)) return ctx;
+
+  // As typed: the words are the key, so nothing is trimmed or tidied here.
+  const typedMake = String(formData.get("typed_make") ?? "");
+  const typedModel = String(formData.get("typed_model") ?? "");
+  const decision = field(formData, "decision");
+  const make = field(formData, "list_make");
+  const model = field(formData, "list_model");
+  const reason = field(formData, "reason");
+  if (!typedMake || !typedModel) return { error: "Missing car." };
+  if (decision !== "list" && decision !== "leave") return { error: "Pick a decision." };
+  if (decision === "list" && (!make || !model)) return { error: "Give the make and the model." };
+  if (!reason) return { error: "A note is required. It goes in the audit log." };
+
+  const session = await createClient();
+  const { data, error } = await session.rpc("resolve_unlisted_car", {
+    p_make: typedMake,
+    p_model: typedModel,
+    p_decision: decision,
+    p_reason: reason,
+    ...(decision === "list" && { p_list_make: make, p_list_model: model }),
+  });
+  if (error) {
+    if (error.code === "42501") return { error: "Confirm your authenticator again, then retry." };
+    return { error: error.message };
+  }
+  revalidatePath("/admin", "layout");
+  if (decision === "leave") return { ok: "Left as typed." };
+  carListChanged();
+  const result = data as { make: string; model: string; modelAdded: boolean };
+  const name = `${result.make} ${result.model}`;
+  return { ok: result.modelAdded ? `${name} is in the list. It shows in everyone's picker within a minute.` : `Tied to ${name}.` };
 }
 
 /**

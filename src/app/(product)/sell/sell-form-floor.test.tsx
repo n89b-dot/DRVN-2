@@ -41,7 +41,7 @@ afterEach(() => {
 async function draw() {
   await act(async () => {
     root = createRoot(host);
-    root.render(<SellForm cars={[]} makes={[]} userId="00000000-0000-4000-8000-000000000001" defaultOfferFloorPct={80} />);
+    root.render(<SellForm cars={[]} userId="00000000-0000-4000-8000-000000000001" defaultOfferFloorPct={80} />);
   });
 }
 

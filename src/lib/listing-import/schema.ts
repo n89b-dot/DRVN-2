@@ -149,6 +149,17 @@ export type ExtractedItem = {
 
 export type ImportCondition = "new" | "like_new" | "used" | "for_parts";
 
+/** A car an advert says the part fits, found in the list by its exact name. */
+export type ResolvedFitment = {
+  make: string;
+  model: string;
+  year_start: number | null;
+  year_end: number | null;
+  /** The row of the list it is: the picker draws it as chosen. */
+  catalog_make_id?: number;
+  catalog_model_id?: number;
+};
+
 export type ListingImportExtraction = {
   isSalePost: boolean;
   multipleItems: boolean;
@@ -177,7 +188,7 @@ export type ListingImportExtraction = {
   candidateFitments?: CandidateFitment[];
   /** Candidates the DRVN vehicle catalog confirmed (fitment.ts) — what the
    *  picker is seeded with. Years only ever come from the post's own words. */
-  resolvedFitments?: { make: string; model: string; year_start: number | null; year_end: number | null }[];
+  resolvedFitments?: ResolvedFitment[];
 
   needsReview: ImportReviewIssue[];
   /** Internal provenance per field ("json_ld", "explicit_text",
@@ -260,7 +271,7 @@ export function parseExtraction(raw: unknown): ListingImportExtraction | null {
 
   const resolvedFitments = Array.isArray(o.resolvedFitments)
     ? o.resolvedFitments
-        .map((r): { make: string; model: string; year_start: number | null; year_end: number | null } | null => {
+        .map((r): ResolvedFitment | null => {
           if (!r || typeof r !== "object") return null;
           const rec = r as Record<string, unknown>;
           const make = str(rec.make, 60);
@@ -268,7 +279,15 @@ export function parseExtraction(raw: unknown): ListingImportExtraction | null {
           if (!make || !model) return null;
           const year = (v: unknown): number | null =>
             typeof v === "number" && Number.isInteger(v) && v >= 1930 && v <= 2035 ? v : null;
-          return { make, model, year_start: year(rec.year_start), year_end: year(rec.year_end) };
+          const id = (v: unknown) => (typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? v : null);
+          const [makeId, modelId] = [id(rec.catalog_make_id), id(rec.catalog_model_id)];
+          return {
+            make,
+            model,
+            year_start: year(rec.year_start),
+            year_end: year(rec.year_end),
+            ...(makeId && modelId ? { catalog_make_id: makeId, catalog_model_id: modelId } : {}),
+          };
         })
         .filter((r): r is NonNullable<typeof r> => r !== null)
         .slice(0, 10)

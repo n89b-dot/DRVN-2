@@ -7,6 +7,8 @@
     inset: 0;
     z-index: 90;
     background: var(--scrim);
+    /* A native dialog brings its own black text, which the night theme hides. */
+    color: var(--ink);
     display: none;
     align-items: flex-end;
     justify-content: center;
@@ -47,6 +49,13 @@
     /* A dialog sits where its trigger is (a SettingRow's control is aligned
        right): it sets its own alignment, so it reads the same anywhere. */
     text-align: start;
+    /* At the foot of the screen, or centred, by its margins: a dialog taller
+       than the screen then starts at the top and scrolls. Aligned, its title
+       and Close went off the top, where no scroll reaches. */
+    margin-top: auto;
+  }
+  .sheetwrap--center > .dialogbox {
+    margin-block: auto;
   }
   /* Close — the quiet pill in the panel's top-right corner. */
   .dialogbox__close {

@@ -1,6 +1,6 @@
 import { abuseIdentity, attributedNetworkIdentity } from "@/lib/abuse-identity";
 import { RATE_LIMITS, allowAction } from "@/lib/rate-limit";
-import { findCatalogCars } from "@/lib/vehicles/catalog";
+import { CAR_LIST_CACHE, findCatalogCars } from "@/lib/vehicles/catalog";
 
 const MAX_QUERY = 80;
 
@@ -21,7 +21,5 @@ export async function GET(request: Request) {
       { status: 429, headers: { "Retry-After": String(rule.windowSeconds), "Cache-Control": "no-store" } },
     );
   }
-  return Response.json(await findCatalogCars(q), {
-    headers: { "Cache-Control": "public, max-age=300, s-maxage=3600" },
-  });
+  return Response.json(await findCatalogCars(q), { headers: CAR_LIST_CACHE });
 }

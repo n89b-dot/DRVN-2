@@ -1,11 +1,12 @@
 import "server-only";
+import { revalidateTag } from "next/cache";
 import { cache } from "react";
 
 import type { CatalogMake } from "@/lib/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
 
-import { searchCars, type CarMatch, type SearchModel } from "./search";
+import { namedCar, searchCars, type CarMatch, type SearchModel } from "./search";
 
 // Catalog names are public reference data, with no cookies or user-specific
 // visibility. Revalidate every five minutes; purchasing still checks live data.
@@ -13,8 +14,18 @@ import { searchCars, type CarMatch, type SearchModel } from "./search";
 // models at runtime, and whichever spec touched the picker first froze an
 // empty catalogue for the next five minutes of the run.
 const CATALOG_REVALIDATE_SECONDS = process.env.E2E_TEST_PROJECT_REF === "local-drvn-remediation" ? 0 : 300;
-const catalogClient = () =>
-  createPublicClient({ maxAge: CATALOG_REVALIDATE_SECONDS, tags: ["vehicle-catalog"] });
+const CATALOG_TAG = "vehicle-catalog";
+const catalogClient = () => createPublicClient({ maxAge: CATALOG_REVALIDATE_SECONDS, tags: [CATALOG_TAG] });
+
+/**
+ * How long a copy of the picker's list may be used without asking again: once
+ * in each server's memory, and once in the CDN and the browser together (a
+ * browser counts the time the CDN already held it). So a car staff add is in
+ * everyone's picker within a minute. Asking again is cheap: memory refills
+ * from the shared copy, not the database.
+ */
+const LIST_SECONDS = Math.min(30, CATALOG_REVALIDATE_SECONDS);
+export const CAR_LIST_CACHE = { "Cache-Control": `public, max-age=${LIST_SECONDS}, s-maxage=${LIST_SECONDS}` };
 
 /**
  * The DRVN-owned vehicle catalog (0041) — reads for the Add Car picker.
@@ -53,6 +64,12 @@ type CarIndex = {
 };
 let carIndex: Promise<CarIndex> | null = null;
 
+/** Call after changing the list: the next read of it, here or on any server, comes from the database. */
+export function carListChanged(): void {
+  carIndex = null;
+  revalidateTag(CATALOG_TAG, { expire: 0 });
+}
+
 async function readCarIndex(): Promise<CarIndex> {
   const catalog = catalogClient();
   const models: CarIndex["models"] = [];
@@ -60,6 +77,7 @@ async function readCarIndex(): Promise<CarIndex> {
     const { data, error } = await catalog
       .from("catalog_models")
       .select("id, make_id, name, aliases, popularity_decile, picker_order")
+      .eq("hidden", false)
       .order("id", { ascending: true })
       .range(from, from + PAGE - 1);
     if (error) throw new Error(`Vehicle catalog unavailable: ${error.code}`);
@@ -75,10 +93,10 @@ async function readCarIndex(): Promise<CarIndex> {
   };
 }
 
-/** Every make and model, kept in memory as long as the shared copy is. */
+/** Every make and model the picker offers (a hidden row is left out), kept in memory for a moment (LIST_SECONDS). */
 async function getCarIndex(): Promise<CarIndex> {
   const held = carIndex ? await carIndex.catch(() => null) : null;
-  if (held && Date.now() - held.readAt < CATALOG_REVALIDATE_SECONDS * 1000) return held;
+  if (held && Date.now() - held.readAt < LIST_SECONDS * 1000) return held;
   // A refresh that fails keeps the list already held: it rarely changes.
   carIndex = readCarIndex().catch((error: unknown) => {
     if (held) return held;
@@ -117,10 +135,15 @@ export async function findCatalogCars(query: string): Promise<{ cars: CarMatch[]
   return searchCars(makes, models, query);
 }
 
+/** The listed car a make and model name exactly, or the make alone (what a VIN says). */
+export async function findNamedCar(make: string, model: string | null) {
+  const { makes, models } = await getCarIndex();
+  return namedCar(makes, models, make, model);
+}
+
 /**
- * Case-insensitive catalog match for typed words (VIN decodes, manual entry) —
- * quiet automation: when the strings name a catalog vehicle, the references
- * come along free; when they don't, nulls are the right answer.
+ * Case-insensitive catalog match for a listing importer's words: when they
+ * name a catalog vehicle, its ids; when they don't, nulls.
  */
 export async function matchCatalogByName(
   make: string,

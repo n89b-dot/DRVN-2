@@ -318,22 +318,22 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     existsToday:
       "Add Car is a dialog of free-text Name/Year/Make/Model; VIN decoding (vPIC) exists but only on the car edit page, after the record already holds invented strings.",
     changing:
-      "The primary flow becomes vehicle selection — year, searchable make, searchable model, optional variant detail only when useful — with `Enter VIN instead` as the secondary shortcut and manual entry always available as fallback.",
+      "The car picker used everywhere a car is named, with its year. The VIN fills it in, and `My car isn't listed` takes a car DRVN's list doesn't have.",
     surfaces: ["/garage", "src/app/(product)/garage/add-car-form.tsx", "src/lib/vehicles/"],
     benefit:
       "A new car lands in the Garage as a recognized vehicle instead of whatever the owner happened to type — fitment, discovery and trust all inherit the accuracy.",
     approach:
-      "Searchable cascading picker over the DRVN vehicle catalog (vPIC cache + catalog work below); VIN path reuses the existing decoder and prefills; wording is `VIN decoded`, never \"verified\"; VIN stays private.",
+      "CarPicker over the DRVN vehicle catalog; the VIN path reuses the existing decoder and fills the picker in for the member to check; never \"verified\"; VIN stays private.",
     dependsOn: ["vehicle-catalog"],
     uxRules: [
-      "Picker first, VIN secondary, manual fallback always visible.",
+      "Picker first, the VIN a shortcut that fills it in, 'My car isn't listed' always the last line.",
       "No giant alphabetic menus — searchable controls with intelligent ranking.",
       "Never require variant detail that can be inferred or skipped.",
     ],
     decisions: [
-      "A new registered ComboField primitive (ARIA combobox on the .field/.ctl recipes) powers make/model — options ranked by catalog popularity, aliases matched as keywords ('rabbit' finds Golf).",
+      "One CarPicker everywhere a car is named (docs/decisions/one-car-picker.md): popular cars first, typing finds makes, models and other names ('rabbit' finds Golf).",
       "A car has no name of its own (removed 28 Nov 2026): it is called what it is ('2024 Volkswagen Golf'), so every mode ends with at least a make.",
-      "Manual entries that happen to name a catalog vehicle quietly gain the catalog reference — automation without a prompt.",
+      "A car typed by hand is not listed: it keeps its words and has no catalog reference, so no part is matched to it until a listed car is chosen.",
       "Visible data credit (VehiclesDB · NHTSA) sits as microcopy in the dialog foot, satisfying CC-BY attribution where the data is used.",
     ],
     validation:
@@ -991,7 +991,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "Stories use local data-URI imagery — no network, no CSP surprises.",
     ],
     validation:
-      "Static build green in ~4s; nine story files cover the priority list (Button states, ListingCard incl. no-photo/long-title/sold/fitment, order status chips+pipeline, MetricCard, Alert/EmptyState/Skeletons, ComboField, BeforeAfter, the full automotive block set, MessageThread); a11y addon on; day/night toolbar mirrors the app's data-theme; story render verified by screenshot.",
+      "Static build green in ~4s; nine story files cover the priority list (Button states, ListingCard incl. no-photo/long-title/sold/fitment, order status chips+pipeline, MetricCard, Alert/EmptyState/Skeletons, BeforeAfter, the full automotive block set, MessageThread); a11y addon on; day/night toolbar mirrors the app's data-theme; story render verified by screenshot.",
   },
 
   // ── 11 · Documentation ──────────────────────────────────────────────────

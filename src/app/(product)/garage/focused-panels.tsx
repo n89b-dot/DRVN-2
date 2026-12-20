@@ -112,10 +112,10 @@ export async function GarageCarOverview({
             end={vehicle && partsForIt?.length ? <TextLink href={sheet.partsHref}>Shop them →</TextLink> : undefined}
           />
           {!vehicle ? (
-            // A car the catalogue doesn't know: nothing can be matched to it.
+            // A car that isn't listed: nothing can be matched to it.
             <p className="text-body text-ink-3">
-              It isn&apos;t in the catalogue, so no part is matched to it.{" "}
-              <TextLink href={`/garage/${sheet.id}/edit`}>Check its make and model →</TextLink>
+              It isn&apos;t in DRVN&apos;s list of cars, so no part is matched to it.{" "}
+              <TextLink href={`/garage/${sheet.id}/edit`}>Check the car →</TextLink>
             </p>
           ) : partsForIt?.length ? (
             <PartGrid label="Parts for this car">

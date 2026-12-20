@@ -20,10 +20,11 @@ import { confirmIdentity } from "@/lib/confirm-identity";
 import { signsInWithPassword } from "@/lib/reauthentication";
 
 import { decodeVin, decodeVinResult } from "@/lib/vehicles/vpic";
-import { matchCatalogByName, resolveCatalogSelection } from "@/lib/vehicles/catalog";
+import { findNamedCar, resolveCatalogSelection } from "@/lib/vehicles/catalog";
 import { carTitle } from "@/lib/vehicles/label";
 import { safeRedirectPath } from "@/lib/safe-redirect";
-import { nextCatalogIds, type CatalogIds } from "@/lib/cars/catalog-identity";
+import { readCarIdentity } from "@/lib/cars/car-identity";
+import type { CarChoice } from "@/components/commerce";
 import type { Car, CarImage, ModStatus } from "@/lib/database.types";
 import { isKnownPlace, placeWrite } from "@/lib/geo/regions";
 
@@ -46,86 +47,63 @@ async function requireUser() {
   return { supabase, user };
 }
 
+/** What a VIN says the car is: the car to put in the picker, and the line that says so. */
+export type VinAnswer = { car: CarChoice; year: number | null; said: string } | { error: string };
+
+const VIN_SHAPE = "That VIN doesn't look right. It's 17 characters on modern cars.";
+const vinLooksRight = (vin: string) => vin.length >= 11 && vin.length <= 17;
+
 /**
- * Add Car (brief §E): three identity paths into one insert.
- *
- * - `picker` (primary): catalog make/model ids from the DRVN vehicle catalog
- *   (0041) — the car lands as a recognized vehicle, not invented strings.
- * - `vin` (secondary): one vPIC decode establishes identity; the VIN stays
- *   private on the row. Wording is "VIN decoded", never "verified".
- * - `manual` (always available): free text for kit/import/gray-market cars —
- *   quietly matched against the catalog when the words happen to line up.
- *
- * The display strings (make/model/year) are the frozen snapshot; catalog ids
- * are references. A car has no name of its own: it is called what it is
- * ("2024 Volkswagen Golf R"), so every path must end with a make.
+ * Looks a VIN up and answers with the car the picker should show. Saves
+ * nothing: the member sees the car it filled in and may change it first.
+ */
+export async function readVin(typed: string): Promise<VinAnswer> {
+  const { user } = await requireUser();
+  const vin = String(typed ?? "").trim().toUpperCase();
+  if (!vinLooksRight(vin)) return { error: VIN_SHAPE };
+  if (!(await allowAction(RATE_LIMITS.readVin, user.id))) return { error: rateLimitMessage(RATE_LIMITS.readVin) };
+  const result = await decodeVinResult(vin);
+  if (result.status === "unavailable") return { error: "VINs can't be looked up right now. Choose the car instead, or try later." };
+  if (result.status === "undecoded" || !result.decoded.make) return { error: "Nothing was found for that VIN. Check it, or choose the car instead." };
+  const { make, model, year } = result.decoded;
+  const says = `The VIN says ${carTitle({ year, make, model })}.`;
+  const named = await findNamedCar(make, model);
+  if (!named) return { car: { listed: false, make, model: model ?? "" }, year, said: says };
+  return {
+    car: { listed: true, ...named },
+    year,
+    // The registry's word for a model isn't always the list's: a BMW 328i is a 3 Series.
+    said: named.modelId ? says : `${says} Now choose its model.`,
+  };
+}
+
+/**
+ * Add a car. The car is a row of DRVN's list or words typed for one that
+ * isn't in it (`readCarIdentity`); a VIN given with it stays private on the
+ * row and adds the trim, engine and drivetrain. Wording is "read from the
+ * VIN", never "verified". A car has no name of its own: it is called what it
+ * is ("2024 Volkswagen Golf R"), so it always has a make.
  */
 export async function createCar(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
 
-  const mode = String(formData.get("mode") ?? "manual");
   const yearRaw = String(formData.get("year") ?? "").trim();
   let year = yearRaw ? Number(yearRaw) : null;
   if (year !== null && (!Number.isInteger(year) || year < 1900 || year > 2100)) {
     return { error: "Enter a valid year." };
   }
+  const vin = String(formData.get("vin") ?? "").trim().toUpperCase() || null;
+  if (vin && !vinLooksRight(vin)) return { error: VIN_SHAPE };
 
-  let make: string | null = null;
-  let model: string | null = null;
-  let catalogMakeId: number | null = null;
-  let catalogModelId: number | null = null;
-  let identitySource: "picker" | "vin" | "manual" = "manual";
-  let vin: string | null = null;
-  let decoded: Awaited<ReturnType<typeof decodeVin>> = null;
+  const answer = await readCarIdentity(formData, resolveCatalogSelection);
+  if ("error" in answer) return answer;
+  if (!answer.identity) return { error: "Choose the car." };
+  const { make, model, catalog_make_id, catalog_model_id } = answer.identity;
 
-  if (mode === "picker") {
-    catalogMakeId = Number(formData.get("catalog_make_id")) || null;
-    catalogModelId = Number(formData.get("catalog_model_id")) || null;
-    if (!catalogMakeId || !catalogModelId) {
-      return { error: "Pick the make and model — or switch to manual entry." };
-    }
-    const resolved = await resolveCatalogSelection(catalogMakeId, catalogModelId);
-    if (!resolved) return { error: "That vehicle selection didn't resolve — try again." };
-    make = resolved.make;
-    model = resolved.model;
-    identitySource = "picker";
-  } else if (mode === "vin") {
-    vin = String(formData.get("vin") ?? "").trim().toUpperCase() || null;
-    if (!vin || vin.length < 11 || vin.length > 17) {
-      return { error: "That VIN doesn't look right — 17 characters on modern cars." };
-    }
-    const result = await decodeVinResult(vin);
-    if (result.status === "unavailable") {
-      return {
-        error:
-          "VIN lookup is unavailable right now — choose the vehicle from the list or try later.",
-      };
-    }
-    if (result.status === "undecoded") {
-      return {
-        error:
-          "That VIN didn't decode. Check it, or choose the vehicle from the list instead.",
-      };
-    }
-    decoded = result.decoded;
-    make = decoded.make;
-    model = decoded.model;
-    year = year ?? decoded.year;
-    identitySource = "vin";
-  } else {
-    make = String(formData.get("make") ?? "").trim() || null;
-    model = String(formData.get("model") ?? "").trim() || null;
-  }
-  // The make is what a car is called at the least (cars.make is required).
-  if (!make) return { error: "Enter at least the make." };
-
-  // Manual words that happen to name a catalog vehicle quietly gain the
-  // reference — automation without a prompt (brief principle 3).
-  if (identitySource !== "picker" && make) {
-    const match = await matchCatalogByName(make, model);
-    catalogMakeId = match.makeId;
-    catalogModelId = match.modelId;
-  }
+  // The VIN adds what it knows; a lookup that is down never stops a car being added.
+  const decoded = vin ? await decodeVin(vin) : null;
+  year = year ?? decoded?.year ?? null;
+  const identitySource = decoded ? "vin" : catalog_model_id ? "picker" : "manual";
 
   const slug = `${slugify(carTitle({ year, make, model }))}-${crypto.randomUUID().slice(0, 6)}`;
 
@@ -143,8 +121,8 @@ export async function createCar(_prev: ActionState, formData: FormData): Promise
       drivetrain: decoded?.drivetrain ?? null,
       body_class: decoded?.bodyClass ?? null,
       vin_decoded_at: decoded ? new Date().toISOString() : null,
-      catalog_make_id: catalogMakeId,
-      catalog_model_id: catalogModelId,
+      catalog_make_id,
+      catalog_model_id,
       identity_source: identitySource,
     })
     .select("id")
@@ -169,15 +147,11 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
   const yearRaw = String(formData.get("year") ?? "").trim();
   const tagsRaw = String(formData.get("tags") ?? "").trim();
 
-  // VIN decode (0025): the VIN is the verification input, the decoded fields
-  // are the fitment key. A new/changed VIN triggers one vPIC decode; decoded
-  // identity fills make/model/year only where the form left them blank (the
-  // owner's own words win), while trim/engine/drivetrain/body always come
-  // from the decode — they have no manual fields to fight with.
+  // A new VIN is looked up once for the trim, engine, drivetrain and body,
+  // which have no fields of their own, and for a year left blank. What the
+  // car is comes from the picker alone, which the VIN may have filled in.
   const vinRaw = String(formData.get("vin") ?? "").trim().toUpperCase();
-  if (vinRaw && (vinRaw.length < 11 || vinRaw.length > 17)) {
-    return { error: "That VIN doesn't look right — 17 characters on modern cars." };
-  }
+  if (vinRaw && !vinLooksRight(vinRaw)) return { error: VIN_SHAPE };
   const { data: existingCar, error: existingError } = await supabase
     .from("cars")
     .select("slug, make, model, catalog_make_id, catalog_model_id")
@@ -189,8 +163,8 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
   if (vinError) return { error: "Couldn't load this car. Nothing was changed — try again." };
   const existing = { ...existingCar, vin: existingVin ?? null };
 
-  let make = String(formData.get("make") ?? "").trim() || null;
-  let model = String(formData.get("model") ?? "").trim() || null;
+  const answer = await readCarIdentity(formData, resolveCatalogSelection, existingCar);
+  if ("error" in answer) return answer;
   let year = yearRaw ? Number(yearRaw) : null;
   if (year !== null && (!Number.isInteger(year) || year < 1900 || year > 2100)) {
     return { error: "Enter a valid year." };
@@ -200,8 +174,6 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
   if (vinRaw && vinRaw !== (existing?.vin ?? "")) {
     const decoded = await decodeVin(vinRaw);
     if (decoded) {
-      make = make ?? decoded.make;
-      model = model ?? decoded.model;
       year = year ?? decoded.year;
       decodedFields = {
         trim: decoded.trim,
@@ -211,47 +183,20 @@ export async function updateCar(_prev: ActionState, formData: FormData): Promise
         vin_decoded_at: new Date().toISOString(),
       };
     } else {
-      decodeNote =
-        "Saved — but the VIN couldn't be decoded right now, so check make/model/year yourself.";
+      decodeNote = "Saved. The VIN couldn't be looked up, so check the car and its year yourself.";
     }
   } else if (!vinRaw && existing?.vin) {
     // VIN removed: keep make/model/year (they're the car's identity either
     // way) but drop the decode provenance.
     decodedFields = { vin_decoded_at: null };
   }
-  // The make is what a car is called at the least (cars.make is required).
-  if (!make) return { error: "Make is required." };
-  // The catalogue's ids follow the words (src/lib/cars/catalog-identity.ts):
-  // kept, retaken, or cleared, never left naming another car. A car typed by
-  // hand that the catalogue never matched gains them here once its words
-  // name a catalogue make and model (G-7 links here to fix that).
-  let catalogIds: Partial<CatalogIds>;
-  try {
-    catalogIds = await nextCatalogIds(
-      { make: existingCar.make, model: existingCar.model, makeId: existingCar.catalog_make_id, modelId: existingCar.catalog_model_id },
-      { make, model },
-      {
-        match: matchCatalogByName,
-        modelName: async (modelId) => {
-          const { data, error: nameError } = await supabase.from("catalog_models").select("name").eq("id", modelId).maybeSingle();
-          if (nameError) throw nameError;
-          return data?.name ?? null;
-        },
-      },
-    );
-  } catch {
-    return { error: "Couldn't check the car's make and model. Nothing was changed — try again." };
-  }
-
   const { data: updated, error } = await supabase
     .from("cars")
     .update({
-      make,
-      model,
+      ...(answer.identity && { ...answer.identity, identity_source: answer.identity.catalog_model_id ? "picker" : "manual" }),
       year,
       vin: vinRaw || null,
       ...decodedFields,
-      ...catalogIds,
       color: String(formData.get("color") ?? "").trim() || null,
       about: String(formData.get("about") ?? "").trim() || null,
       tags: tagsRaw ? tagsRaw.split(",").map((t) => t.trim()).filter(Boolean) : [],

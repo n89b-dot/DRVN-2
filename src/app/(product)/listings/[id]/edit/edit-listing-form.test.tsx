@@ -40,7 +40,6 @@ vi.mock("@/lib/supabase/page-context", () => ({
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/viewer-timezone-server", () => ({ readerTimeZone: async () => "UTC" }));
-vi.mock("@/lib/vehicles/vpic", () => ({ getVehicleMakes: async () => [] }));
 vi.mock("@/features/commerce/fulfillment", () => ({ fulfillmentProfileReady: () => false, loadFulfillmentProfile: async () => null }));
 vi.mock("@/lib/shipping/provider", () => ({ integratedShippingEnabled: () => false }));
 vi.mock("@/lib/agent/beta", () => ({ agentStepOpen: async () => false }));

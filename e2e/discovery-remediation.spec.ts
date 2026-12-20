@@ -1904,7 +1904,7 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       try {
         await page.goto(`/home?whose=car:${slug}-nomatch`);
         await expect(
-          page.getByText("This car isn't in the catalogue."),
+          page.getByText("This car isn't in DRVN's list of cars."),
         ).toBeVisible();
         await page.getByRole("link", { name: "Fix it in the Garage" }).click();
         await expect(page).toHaveURL(

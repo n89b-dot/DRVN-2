@@ -60,7 +60,7 @@ afterEach(() => {
 function posted(props: Partial<Props>): [string, string][] {
   act(() => {
     root = createRoot(host);
-    root.render(<SellForm cars={CARS} makes={["Lotus", "Honda"]} userId={USER} {...props} />);
+    root.render(<SellForm cars={CARS} userId={USER} {...props} />);
   });
   const form = host.querySelector("form");
   if (!form) throw new Error("no form");

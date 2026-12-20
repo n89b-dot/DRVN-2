@@ -57,8 +57,8 @@ describe("GarageCarCard (G-7)", () => {
   it("a car the catalogue doesn't know has no count, and a link to its details", () => {
     const html = renderToStaticMarkup(<GarageCarCard sheet={sheet({ catalogued: false, partsHref: "/marketplace?fit=1" })} count={4} />);
     expect(html).not.toMatch(/listed for it|Shop/);
-    expect(html).toContain("Not in the catalogue");
-    expect(links(html)).toContainEqual({ href: "/garage/car-1/edit", text: "Check its make and model →" });
+    expect(html).toContain("in DRVN&#x27;s list of cars");
+    expect(links(html)).toContainEqual({ href: "/garage/car-1/edit", text: "Check the car →" });
   });
 
   it("leaves zero facts out", () => {

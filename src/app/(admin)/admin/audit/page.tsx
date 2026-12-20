@@ -38,6 +38,7 @@ const SUBJECT_TYPES: AdminAuditSubjectType[] = [
   "report",
   "payment",
   "product_review",
+  "car_list",
   "export",
 ];
 
