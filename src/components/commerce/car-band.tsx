@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, type KeyboardEvent } from "react";
 
 import { Media, Ruler } from "@/components/ui";
 import type { VehicleSummary } from "@/components/ui/vehicle-card";
 import { cx } from "@/lib/format";
+import { inPlace } from "@/lib/plain-click";
 import { carTitle } from "@/lib/vehicles/label";
 
 /** Whose parts a wall shows: everyone's, one of your cars, or sellers you follow. */
@@ -21,15 +23,18 @@ export type CarBandChoice = "all" | "following" | `car:${string}`;
  * name does not make the band taller for everyone; choosing one shows it
  * whole.
  *
- * Each choice is a toggle button (`aria-pressed`) in a labelled group, so
- * the Ruler's needle stands under the chosen one. The band scrolls sideways
- * when it is wider than the screen, with the next choice showing; the Left
- * and Right arrow keys move between choices. Choosing is the caller's: the
- * band only says which was pressed.
+ * Each choice is a link to its own address (`hrefFor`) in a labelled group,
+ * the chosen one `aria-current`, so the Ruler's needle stands under it. A
+ * plain press is the caller's to answer (`onChoose`); before the page's
+ * script is ready, or in a new tab, the link opens as any link does. It is
+ * never read ahead. The band scrolls sideways when it is wider than the
+ * screen, with the next choice showing; the Left and Right arrow keys move
+ * between choices.
  */
 export function CarBand({
   cars,
   chosen,
+  hrefFor,
   onChoose,
   label = "Whose parts to show",
   className,
@@ -37,6 +42,8 @@ export function CarBand({
   /** The member's cars, in garage order. None: All parts and Following only. */
   cars: VehicleSummary[];
   chosen: CarBandChoice;
+  /** The address of a choice: the same one `onChoose` goes to. */
+  hrefFor: (choice: CarBandChoice) => string;
   onChoose: (choice: CarBandChoice) => void;
   /** What the group is called for a screen reader. */
   label?: string;
@@ -47,8 +54,8 @@ export function CarBand({
   // Left and Right move between choices, as along a dial; Tab still reaches each.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    const choices = Array.from(row.current?.querySelectorAll<HTMLButtonElement>(".carband__who") ?? []);
-    const at = choices.indexOf(document.activeElement as HTMLButtonElement);
+    const choices = Array.from(row.current?.querySelectorAll<HTMLAnchorElement>(".carband__who") ?? []);
+    const at = choices.indexOf(document.activeElement as HTMLAnchorElement);
     if (at < 0) return;
     const next = choices[at + (event.key === "ArrowRight" ? 1 : -1)];
     if (!next) return;
@@ -57,16 +64,18 @@ export function CarBand({
   };
 
   const choice = (value: CarBandChoice, name: string, car?: VehicleSummary) => (
-    <button
+    <Link
       key={value}
-      type="button"
+      href={hrefFor(value)}
+      prefetch={false}
+      draggable={false}
       className="carband__who"
-      aria-pressed={chosen === value}
-      onClick={() => onChoose(value)}
+      aria-current={chosen === value ? "true" : undefined}
+      onClick={inPlace(() => onChoose(value))}
     >
       {car && <Media src={car.cover_image_url ?? undefined} alt="" sizes="60px" fallback="car" focal={car.cover_focal} className="carband__img" />}
       <span className={cx("carband__name", chosen !== value && "clamp2")}>{name}</span>
-    </button>
+    </Link>
   );
 
   return (

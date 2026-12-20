@@ -31,7 +31,7 @@ import {
   CategoryShape,
   CategoryShapeRow,
   ColumnWall,
-  FilterButton,
+  FilterLink,
   forgetNarrowing,
   FilterGroup,
   Icon,
@@ -68,10 +68,12 @@ import { CATEGORIES, getCategory } from "@/lib/marketplace/taxonomy";
 import { durations, wallGlideMs } from "@/lib/motion";
 import { lessMovement } from "@/lib/motion/less-movement";
 import { createMovement, playLoose, type Movement } from "@/lib/motion/movement";
+import { inPlace, isPlainClick } from "@/lib/plain-click";
 import { carTitle } from "@/lib/vehicles/label";
 
 import { keptCards, loadMoreWall, type KeptCards } from "./actions";
 import { arriveHome } from "./arrival";
+import { earlyTapOut, homeIsLive } from "./early-tap";
 import { cameByHistory, forgetWall, keepEntryName, keepWall, MARKS_MOST, recallWall, wallMemoryKey, type Kept } from "./wall-memory";
 
 /**
@@ -179,6 +181,17 @@ export function useWall(): Wall {
   if (!wall)
     throw new Error("A piece of Home's wall is outside its WallProvider");
   return wall;
+}
+
+/**
+ * One of Home's choices as a link: its own address, the same one `go` writes,
+ * so a tap before the script is ready opens the same wall, as a page. A plain
+ * tap after that is answered in place. Never read ahead (Neil, 19 December
+ * 2026), in view, under the pointer or on a touch.
+ */
+function useChoiceLink() {
+  const { go } = useWall();
+  return (to: WallState) => ({ href: wallHref(to), prefetch: false, draggable: false, onClick: inPlace(() => go(to)) });
 }
 
 /** A choice made and not yet answered: the wall it froze (the first one's,
@@ -297,9 +310,16 @@ export function WallProvider({
   const calm = useCallback((href: string) => {
     if (tap.current?.href === href) tap.current = { href, far: false };
   }, []);
+  useEffect(() => homeIsLive(), []);
   const go = useCallback(
     (next: WallState) => {
       const href = wallHref(next);
+      // A tap made before this script was ready is still loading its page:
+      // this one is asked for as a page too, so the last tap wins.
+      if (earlyTapOut()) {
+        window.location.assign(href);
+        return;
+      }
       const out = choice.current;
       // The choice already wanted (the chosen car or part type pressed
       // again): nothing to ask, so nothing moves, as the drawing returns.
@@ -405,7 +425,7 @@ export function WallProvider({
  * the tap was taken, and several quick taps end in one change, to the last.
  */
 export function WallSentence({ said }: { said: SaidPiece[] }) {
-  const { state, drawn, go, arrival, tapFor, preview } = useWall();
+  const { state, drawn, arrival, tapFor, preview } = useWall();
   // The words that were showing, kept for the moment they fade out over the
   // new ones (derived from the change, during render, so both draw at once).
   const words = said.map((part) => part.text).join("");
@@ -480,7 +500,7 @@ export function WallSentence({ said }: { said: SaidPiece[] }) {
       >
         <Pieces said={shown.said} rollFrom={shown.rollFrom} />
       </h1>{" "}
-      <ClearButton narrowed={narrowed} onClear={() => go(ALL_PARTS)} />
+      <ClearLink narrowed={narrowed} />
       {leaving && (
         // The old words, over the new as they fade out. Never read out: the
         // heading is the one sentence a screen reader hears.
@@ -530,18 +550,19 @@ function figureOf(said: SaidPiece[]): number | undefined {
 
 /** Clear: back to all parts. It keeps its room with nothing chosen: there,
  *  hidden, out of the tab order and inert. */
-function ClearButton({ narrowed, onClear }: { narrowed: boolean; onClear: () => void }) {
+function ClearLink({ narrowed }: { narrowed: boolean }) {
+  const link = useChoiceLink();
   return (
-    <Button
+    <ButtonLink
+      {...link(ALL_PARTS)}
       size="s"
       className={cx("wallhead__clear", !narrowed && "is-off")}
-      onClick={onClear}
       aria-hidden={narrowed ? undefined : true}
       tabIndex={narrowed ? undefined : -1}
       inert={!narrowed}
     >
       Clear
-    </Button>
+    </ButtonLink>
   );
 }
 
@@ -590,6 +611,7 @@ export function WallBand({ cars }: { cars: VehicleSummary[] }) {
       <CarBand
         cars={cars}
         chosen={state.whose as CarBandChoice}
+        hrefFor={(whose) => wallHref({ ...state, whose: whose as Whose })}
         onChoose={(whose) => go({ ...state, whose: whose as Whose })}
       />
     </div>
@@ -664,15 +686,16 @@ function WhoseButton({ cars }: { cars: VehicleSummary[] }) {
  * is black with a ×; pressing it again clears it. Each row scrolls sideways
  * when it has to, never wraps. A kind or part type known to have no part
  * (in the shop, or from the sellers followed) is dimmed and does nothing, as
- * the drawing has it; until that is known, all are lit.
+ * the drawing has it; until that is known, all are lit. Each is a link.
  */
 export function WallBar({ cars }: { cars: VehicleSummary[] }) {
-  const { state, go, present } = useWall();
+  const { state, present } = useWall();
+  const link = useChoiceLink();
   const category = state.cat ? getCategory(state.cat) : null;
   // The kind that opened the row below, for its pills to be dealt from.
   const rows = useRef<HTMLDivElement>(null);
   const dealFrom = () => {
-    const kind = rows.current?.querySelector<HTMLElement>(':scope > .filters:first-child > .fbtn[aria-pressed="true"]');
+    const kind = rows.current?.querySelector<HTMLElement>(':scope > .filters:first-child > .fbtn[aria-current="true"]');
     if (!kind) return null;
     const box = kind.getBoundingClientRect();
     return box.left + box.width / 2;
@@ -687,17 +710,17 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
             {CATEGORIES.map((c) => {
               const chosen = state.cat === c.slug;
               return (
-                <FilterButton
+                <FilterLink
                   key={c.slug}
-                  pressed={chosen}
+                  {...link({ ...state, cat: chosen ? null : c.slug, sub: null })}
+                  selected={chosen}
                   unavailable={!kindLit(present, chosen, c.slug)}
-                  onClick={() => go({ ...state, cat: chosen ? null : c.slug, sub: null })}
                 >
                   <CategoryShape category={c.slug} className="wallbar__shape" />
                   <span className="wallbar__short">{KIND_SHORT[c.slug] ?? c.label}</span>
                   <span className="wallbar__full">{c.label}</span>
                   {chosen && <Icon name="close" className="wallbar__x" />}
-                </FilterButton>
+                </FilterLink>
               );
             })}
           </FilterGroup>
@@ -710,20 +733,20 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
                   <span className="wallbar__step" aria-hidden="true">
                     <Icon name="turn" className="h-5 w-5" />
                   </span>
-                  <FilterButton pressed={!state.sub} onClick={() => go({ ...state, sub: null })}>
+                  <FilterLink {...link({ ...state, sub: null })} selected={!state.sub}>
                     All {KIND_SHORT[category.slug] ?? category.label}
-                  </FilterButton>
+                  </FilterLink>
                   {category.subcategories.map((s) => (
-                    <FilterButton
+                    <FilterLink
                       key={s.slug}
-                      pressed={state.sub === s.slug}
+                      {...link({ ...state, sub: s.slug })}
+                      selected={state.sub === s.slug}
                       unavailable={!kindLit(present, state.sub === s.slug, category.slug, s.slug)}
-                      onClick={() => go({ ...state, sub: s.slug })}
                     >
                       {/* One word on a phone, as the kinds are ("Turbos"). */}
                       <span className="wallbar__short">{s.short ?? s.label}</span>
                       <span className="wallbar__full">{s.label}</span>
-                    </FilterButton>
+                    </FilterLink>
                   ))}
                 </FilterGroup>
               </div>
@@ -738,7 +761,9 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
 /**
  * Whether a tap on the wall takes the member away from it: a plain click
  * (or Enter) on a link to another page of this site, opened here. Save,
- * Like, a click with a key held (a new tab) and a link opened elsewhere stay.
+ * Like, a click with a key held (a new tab) and a link opened elsewhere stay;
+ * so does one of Home's own choices (the ways to widen at the wall's end),
+ * which is answered in place.
  */
 export function leavesTheWall(event: {
   button: number;
@@ -748,11 +773,11 @@ export function leavesTheWall(event: {
   altKey: boolean;
   target: EventTarget | null;
 }): boolean {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+  if (!isPlainClick(event)) return false;
   const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
   if (!(link instanceof HTMLAnchorElement)) return false;
   if (link.hasAttribute("download") || (link.target && link.target !== "_self")) return false;
-  return link.origin === window.location.origin;
+  return link.origin === window.location.origin && link.pathname !== window.location.pathname;
 }
 
 /** The name Home's wall keeps its places under, for the next wall to move from. */
@@ -984,7 +1009,8 @@ export function WallParts({
   carNamed?: boolean;
 }) {
   const router = useRouter();
-  const { state, drawn, pending, go, record, tapFor, arrive, offer, present, light } = useWall();
+  const { state, drawn, pending, record, tapFor, arrive, offer, present, light } = useWall();
+  const link = useChoiceLink();
   // Drawn after a tap: the parts move from the last wall's (ColumnWall).
   // Cut to the top from far down, the wall arrives there afresh.
   const [tapped] = useState(() => tapFor(wallHref(drawn)));
@@ -1416,9 +1442,9 @@ export function WallParts({
           const variant = index === 0 ? "live" : "ghost";
           const to = way.state;
           return to ? (
-            <Button key={way.label} variant={variant} onClick={() => go(to)}>
+            <ButtonLink key={way.label} {...link(to)} variant={variant}>
               {way.label}
-            </Button>
+            </ButtonLink>
           ) : (
             <ButtonLink key={way.label} href={way.href ?? "/marketplace"} variant={variant}>
               {way.label}

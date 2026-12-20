@@ -156,12 +156,21 @@ function Count({ count, live }: { count?: number | null; live?: boolean }) {
   return <FilterCount live={live}>{count}</FilterCount>;
 }
 
+/** An unavailable choice is a link that opens nothing, in a new tab either. */
+const opensNothing = (event: MouseEvent) => event.preventDefault();
+
 /**
  * Link-mode filter chip — for server-rendered, URL-backed refinement (the
  * DRVN default: every filter state is a shareable address).
+ *
+ * `unavailable`: a choice known to have nothing behind it. It is dimmed, says
+ * it is unavailable and does nothing when pressed, but it can still be
+ * reached: a row of them scrolls by keyboard, and one that dims under the
+ * member's focus keeps it (it stays the same link).
  */
 export function FilterLink({
   selected = false,
+  unavailable = false,
   tile = false,
   count,
   live,
@@ -170,6 +179,8 @@ export function FilterLink({
   ...rest
 }: {
   selected?: boolean;
+  /** Known to have nothing behind it: dimmed, reachable, does nothing. */
+  unavailable?: boolean;
   /** A category tile: its shape (CategoryShape) over its name, in a raised
    *  rounded square, black when chosen. In a FilterGroup `tiles`. */
   tile?: boolean;
@@ -183,6 +194,7 @@ export function FilterLink({
       className={cx("fbtn", tile && "fbtn--tile", selected && "is-on", className)}
       aria-current={selected ? "true" : undefined}
       {...rest}
+      {...(unavailable && { "aria-disabled": true, onClick: opensNothing, onAuxClick: opensNothing })}
     >
       {children}
       <Count count={count} live={live} />
@@ -202,15 +214,9 @@ export function FilterLink({
  * `clear` (with `selected`): the chip names what is chosen and ends in a ×
  * that lets it go — one black pill holding two targets, the name (which
  * still opens its sheet) and the × (a link back without it).
- *
- * `unavailable`: a choice known to have nothing behind it. It is dimmed, says
- * it is unavailable and does nothing when pressed, but it can still be
- * reached: a row of them scrolls by keyboard, and one that dims under the
- * member's focus keeps it. `disabled` would do neither.
  */
 export function FilterButton({
   pressed = false,
-  unavailable = false,
   selected,
   count,
   live,
@@ -222,8 +228,6 @@ export function FilterButton({
   ...rest
 }: {
   pressed?: boolean;
-  /** Known to have nothing behind it: dimmed, reachable, does nothing. */
-  unavailable?: boolean;
   /** Shows the filter is set, on a chip that is not a toggle. */
   selected?: boolean;
   count?: number | null;
@@ -255,7 +259,6 @@ export function FilterButton({
       className={cx("fbtn", selected && "is-on", className)}
       aria-pressed={selected === undefined ? pressed : undefined}
       {...rest}
-      {...(unavailable && { "aria-disabled": true, onClick: (event: MouseEvent) => event.preventDefault() })}
     >
       {children}
       <Count count={count} live={live} />

@@ -94,7 +94,7 @@ test.describe.serial("mobile layout @ 375x812", () => {
     await page.goto("/home");
     const band = page.getByRole("group", { name: "Whose parts to show" });
     await expect(band).toBeVisible();
-    const sizes = await band.getByRole("button").evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().height));
+    const sizes = await band.getByRole("link").evaluateAll((links) => links.map((b) => b.getBoundingClientRect().height));
     // All parts, each car, Following.
     expect(sizes.length).toBeGreaterThanOrEqual(3);
     for (const height of sizes) expect(height).toBeGreaterThanOrEqual(48);
