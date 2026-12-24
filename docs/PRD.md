@@ -83,11 +83,11 @@ Three things about design are product requirements, because they decide what peo
 | ID | Requirement | P |
 |---|---|---|
 | N-1 | Side menu order: Home, Marketplace, Garage, then Selling, Messages, Profile, Settings. The agent has no row while it is off | P0 |
-| N-2 | **One search, and it finds parts.** It is in the top bar on every page and says what it searches. Suggestions list parts first, then sellers, then cars. Enter opens the Marketplace on those words. On a phone it is a button in the top bar that opens the field | P0 |
+| N-2 | **One search, and it finds parts.** It is in the top bar on every page and says what it searches. Suggestions list parts first, then sellers, then cars. Enter opens the Marketplace on those words. On a phone it is a button in the top bar, drawn as the field and as long as the room beside the icons allows, that opens the field | P0 |
 | N-3 | **List a part** is the one filled action in the menus | P0 |
 | N-5 | Messages shows when something is unread | P1 |
 | N-6 | `/explore` redirects to the Marketplace and carries the search words across | P0 |
-| N-7 | On a phone a bottom bar holds Home, Marketplace, List a part, Garage and Messages, as icons. List a part is the centre one and the only filled one. Each icon has its name for screen readers. Signed out it holds Marketplace, Sell and Join. The bar hides on checkout and on the sell form. Cart, notifications, saved and the full menu are in the top bar | P0 |
+| N-7 | On a phone a bottom bar holds Home, Marketplace, List a part, Garage and Messages, as icons. List a part is the centre one and the only filled one. Each icon has its name for screen readers. Signed out it holds Marketplace, Sell and Join. The bar hides on checkout and on the sell form. Notifications, the cart and the full menu are in the top bar, the cart beside the menu button. Saved is a row in the menu | P0 |
 
 ### Front door
 

@@ -37,12 +37,22 @@ export { BAR_ROUTES };
 /** The member the frame names: in the phone menu's head and at the rail's foot. */
 export type ShellMember = { name: string; avatarUrl: string | null };
 
-// Icon-only in the top bar at every width: the furniture that stays to hand.
+// Saved is an icon in the bar on a wide screen and a row in the phone menu:
+// on a phone the bar gives its room to the search (N-2, N-7).
+const SAVED_ROUTE: IconRoute = { href: "/saved", label: "Saved", note: "Parts, builds and sellers you follow", icon: "bookmark" };
+
+// Icon-only in the top bar: the furniture that stays to hand. The cart is
+// last, so on a phone it is the one beside the menu button.
 const UTILITY_ROUTES: IconRoute[] = [
-  { href: "/cart", label: "Cart", note: "Parts waiting for checkout", icon: "cart" },
   { href: "/notifications", label: "Notifications", note: "Offers, sales and activity", icon: "bell" },
-  { href: "/saved", label: "Saved", note: "Parts, builds and sellers you follow", icon: "bookmark" },
+  SAVED_ROUTE,
+  { href: "/cart", label: "Cart", note: "Parts waiting for checkout", icon: "cart" },
 ];
+
+// The phone menu's rows, signed in: every section, and Saved after Messages.
+const MENU_ROUTES = PRIMARY_NAV.flatMap((entry) =>
+  entry.kind !== "route" ? [] : entry.href === "/messages" ? [entry, { kind: "route" as const, ...SAVED_ROUTE }] : [entry],
+);
 
 const GUEST_UTILITY_ROUTES = UTILITY_ROUTES.filter((route) => route.href === "/cart");
 
@@ -128,10 +138,14 @@ function BarSearch({ className, pathname }: { className: string; pathname: strin
  * Signed out it is the public header: the wordmark alone (F-2), the search,
  * Marketplace and Sell, the theme, the cart, Sign in and Join DRVN.
  *
- * On a phone (900px and down) the bar is the wordmark and icons. The search
- * is a button that opens the same field over the bar; a page that draws its
- * own search (the Marketplace, Home) has no button, so a page never shows
- * two. The menu button opens the phone menu, a drawer from the left.
+ * On a phone (900px and down) the bar is the wordmark, the search, then
+ * notifications, the cart and the menu button. The search is a button drawn
+ * as the field it opens: it takes the room the icons leave and says "Search
+ * parts", "Search" where that is all that fits, and is a round icon where no
+ * word fits. A press opens the field over the bar. A page that draws its own
+ * search (the Marketplace) has no button, so a page never shows two. Saved
+ * is a row in the phone menu, a drawer from the left that the menu button
+ * opens.
  */
 export function LivesheetBar({
   initialNight = false,
@@ -361,7 +375,15 @@ export function LivesheetBar({
               aria-controls={SEARCH_ID}
               aria-label={SEARCH_LABEL}
             >
-              <Icon name="search" className="h-6 w-6" />
+              {/* What a phone draws: the field's grey pill, its magnifier and
+                  its words. The button's name is its label, so the words
+                  here are not read twice. */}
+              <span className="topbar__searchfield">
+                <Icon name="search" className="h-5 w-5" />
+                <span className="topbar__searchword" aria-hidden="true">
+                  Search<span className="topbar__searchmore"> parts</span>
+                </span>
+              </span>
             </button>
             {/* Guests can fill a cart and check out, so the cart is theirs
                 too; notifications and saved need an account. */}
@@ -371,7 +393,7 @@ export function LivesheetBar({
                 <Link
                   key={route.href}
                   href={route.href}
-                  className={cx("topbar__ico", isActive(route.href) && "is-here")}
+                  className={cx("topbar__ico", route.href === "/saved" && "topbar__saved", isActive(route.href) && "is-here")}
                   aria-label={badge > 0 ? `${route.label} (${badge})` : route.label}
                   title={route.label}
                 >
@@ -494,7 +516,7 @@ export function LivesheetBar({
 
           <nav className="navdrawer__list" aria-label="All sections">
             {(signedIn
-              ? PRIMARY_NAV.flatMap((entry) => (entry.kind === "route" ? [entry] : []))
+              ? MENU_ROUTES
               : [
                   { kind: "route" as const, href: "/marketplace", label: "Marketplace", note: "", icon: "market" as const },
                   { kind: "route" as const, href: "/cart", label: "Cart", note: "", icon: "cart" as const },

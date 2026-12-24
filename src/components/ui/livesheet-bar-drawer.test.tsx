@@ -121,3 +121,38 @@ describe("the phone search", () => {
     });
   }
 });
+
+/** On a phone the bar gives its room to the search: the cart is the icon
+ *  beside the menu button, and Saved is a row in the menu (PRD N-2, N-7). */
+describe("the phone bar's icons, and Saved in the menu", () => {
+  it("draws the search, notifications, saved, then the cart, then the menu button", () => {
+    act(() => root.render(<LivesheetBar signedIn me={{ name: "Kaito", avatarUrl: null }} />));
+    const acts = host.querySelector(".topbar__acts")!;
+    expect([...acts.children].map((el) => el.getAttribute("aria-label"))).toEqual([
+      "Search parts",
+      "Notifications",
+      "Saved",
+      "Cart",
+      "Switch to dark theme",
+      "Open the menu",
+    ]);
+    // Saved is the one the phone's stylesheet takes out of the bar.
+    expect([...acts.querySelectorAll(".topbar__saved")].map((el) => el.getAttribute("href"))).toEqual(["/saved"]);
+  });
+
+  it("says what the search button opens, in words a screen reader hears once", () => {
+    act(() => root.render(<LivesheetBar signedIn me={{ name: "Kaito", avatarUrl: null }} />));
+    const button = host.querySelector<HTMLButtonElement>('header button[aria-label="Search parts"]')!;
+    const word = button.querySelector(".topbar__searchword")!;
+    expect(word.textContent).toBe("Search parts");
+    expect(word.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("lists Saved in the menu after Messages when signed in, and not when signed out", () => {
+    act(() => root.render(<LivesheetBar signedIn me={{ name: "Kaito", avatarUrl: null }} />));
+    const rows = () => [...host.querySelectorAll('[role="dialog"][aria-label="Menu"] nav a')].map((a) => a.getAttribute("href"));
+    expect(rows().slice(rows().indexOf("/messages"), rows().indexOf("/messages") + 3)).toEqual(["/messages", "/saved", "/profile"]);
+    act(() => root.render(<LivesheetBar signedIn={false} />));
+    expect(rows()).toEqual(["/marketplace", "/cart", "/login"]);
+  });
+});

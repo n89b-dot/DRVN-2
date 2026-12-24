@@ -860,6 +860,7 @@
     .topbar__search,
     .topbar__links,
     .topbar__theme,
+    .topbar__saved,
     .topbar__signin,
     .topbar .topbar__join {
       display: none;
@@ -867,6 +868,68 @@
     .topbar__searchbtn,
     .topbar__menubtn {
       display: inline-grid;
+    }
+    /* The icons' group takes the room beside the wordmark, so the search
+       can: the icons stay at the right where a page has no search button. */
+    .topbar__acts {
+      flex: 1 1 auto;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+    /* The search on a phone: a button drawn as the field it opens, as long
+       as the room the icons leave. The button is the room and the press;
+       the pill inside it is what is drawn, so the pill can answer to the
+       room: both words, one word, or a round icon beside the others. */
+    .topbar__searchbtn {
+      container: barsearch / inline-size;
+      flex: 1 1 0;
+      justify-items: end;
+      width: auto;
+      min-width: var(--touch);
+      margin: 0 4px;
+    }
+    .topbar__searchbtn:hover {
+      background: none;
+    }
+    .topbar__searchfield {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: var(--touch);
+      height: var(--touch);
+      border-radius: var(--radius-pill);
+      background: var(--canvas-2);
+      color: var(--ink);
+      transition: background var(--t-fade-out) ease;
+    }
+    .topbar__searchbtn:hover .topbar__searchfield {
+      background: var(--canvas-3);
+    }
+    /* The field's placeholder grey, at the field's size. */
+    .topbar__searchword {
+      display: none;
+      color: var(--ink-3);
+      font-size: var(--text-small);
+      white-space: nowrap;
+    }
+    .topbar__searchmore {
+      display: none;
+    }
+    @container barsearch (min-width: 100px) {
+      .topbar__searchfield {
+        justify-content: flex-start;
+        width: 100%;
+        padding: 0 12px;
+      }
+      .topbar__searchword {
+        display: inline;
+      }
+    }
+    @container barsearch (min-width: 128px) {
+      .topbar__searchmore {
+        display: inline;
+      }
     }
     /* A page with its own search (the Marketplace, Home) has no search
        button: one search to a page. */
