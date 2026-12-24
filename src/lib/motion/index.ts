@@ -90,6 +90,10 @@ export const durations = {
   send: 0.36,
   /** Develop: the large photo at a page's head comes up as it lands. CSS `--t-develop`. */
   develop: 0.9,
+  /** Swing, the band: the chosen car's photo grows and comes into colour. CSS `--t-swell`. */
+  swell: 0.56,
+  /** ... as it nears the needle, after the last one has started back. CSS `--t-swell-start`. */
+  swellStart: 0.08,
   /** Turn to: the chosen tab's panel rises. CSS `--t-turn-to`. */
   turnTo: 0.42,
   /** Older names, until phase 3 gives each piece its Tuner movement. */

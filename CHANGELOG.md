@@ -5,7 +5,7 @@
 Neil's ruling of 24 December, chosen from drawings of the real page (`design-mockups/car-row/`).
 - **The photo** is 60 by 40 on a phone and 84 by 56 from 768px, up from 48 by 32 and 60 by 40, still the 3:2 "Frame the cover" shows. The chosen car's is 84 by 56, and 108 by 72. Its corners are a new size, 8 (`--radius-thumb`): at 12 a photo this small read as a pill.
 - **The name** is two lines, the year and make over the model, both smaller than before, so it no longer competes with the sentence above. Every word is still there. "All parts" and "Following" keep their size. A car not chosen keeps each line to one; the chosen one is never cut.
-- **The movement.** The chosen photo grows as the last one shrinks back, and the names glide along. The row keeps the larger photo's height, so the parts below never move. It can be interrupted part way, and is a plain cut with reduce motion on.
+- **The movement.** The last photo shrinks back first, then the chosen one swells into colour as it comes under the needle, and the names keep pace. So going from one car to the next shows the growth, not only going from "All parts" to the first. The row keeps the larger photo's height, so the parts below never move. It can be interrupted part way, and is a plain cut with reduce motion on.
 - **The Ruler** now aims at where the chosen one will rest, not where it is part way through a movement.
 - The first part starts 8px lower than before on a phone and 24px lower on a wide screen. A member with no car sees no change in height.
 

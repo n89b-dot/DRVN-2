@@ -47,6 +47,8 @@ describe("movement values, CSS and Motion", () => {
       ["wall", "t-wall"],
       ["wallWide", "t-wall-wide"],
       ["riseFade", "t-rise-fade"],
+      ["swell", "t-swell"],
+      ["swellStart", "t-swell-start"],
       ["arrive", "t-arrive"],
       ["arriveStep", "t-arrive-step"],
       ["tick", "t-tick"],

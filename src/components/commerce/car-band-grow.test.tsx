@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { VehicleSummary } from "@/components/ui/vehicle-card";
+import { durations } from "@/lib/motion";
 
 import { CarBand, type CarBandChoice } from "./car-band";
 
@@ -25,7 +26,7 @@ const leftOf = (el: Element): number => {
   return left;
 };
 
-type Played = { what: string; from: Keyframe; cancel: ReturnType<typeof vi.fn> };
+type Played = { what: string; from: Keyframe; options: KeyframeAnimationOptions; cancel: ReturnType<typeof vi.fn> };
 let played: Played[] = [];
 let less = false;
 let root: Root;
@@ -43,10 +44,10 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get() { return widthOf(this as HTMLElement); } });
   Object.defineProperty(HTMLElement.prototype, "offsetLeft", { configurable: true, get() { return (this as HTMLElement).matches(".carband__who") ? leftOf(this as HTMLElement) : 0; } });
-  HTMLElement.prototype.animate = function (this: HTMLElement, frames: Keyframe[]) {
+  HTMLElement.prototype.animate = function (this: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
     const who = this.closest(".carband__who")?.getAttribute("href")?.split("whose=")[1] ?? "";
     const cancel = vi.fn();
-    played.push({ what: `${who} ${this.className.split(" ").find((name) => name.startsWith("carband__"))}`, from: frames[0], cancel });
+    played.push({ what: `${who} ${this.className.split(" ").find((name) => name.startsWith("carband__"))}`, from: frames[0], options, cancel });
     return { cancel, onfinish: null, oncancel: null } as unknown as Animation;
   } as typeof HTMLElement.prototype.animate;
   host = document.body.appendChild(document.createElement("div"));
@@ -87,6 +88,24 @@ describe("the chosen car's photo grows", () => {
       "car:m4 carband__img": `${60 / 84}`,
       "car:m4 carband__name": "-24px 0",
     });
+  });
+
+  it("the last one goes at once, and the next swells after it, so its growth is seen where it lands (Neil, 24 Dec 2026)", () => {
+    draw("car:m3");
+    draw("car:m4");
+    const timing = Object.fromEntries(played.map(({ what, options }) => [what, [options.delay ?? 0, options.duration]]));
+    const back = [0, durations.slide * 1000];
+    const swell = [durations.swellStart * 1000, durations.swell * 1000];
+    expect(timing).toEqual({
+      "car:m3 carband__img": back,
+      "car:m3 carband__name": back,
+      "car:m4 carband__who": back,
+      "car:m4 carband__img": swell,
+      "car:m4 carband__name": swell,
+    });
+    // It holds the size it was seen at until it starts, and nobody waits on it.
+    expect(played.filter(({ options }) => options.delay).every(({ options }) => options.fill === "backwards")).toBe(true);
+    expect(swell[0] + swell[1]).toBeLessThanOrEqual(700);
   });
 
   it("the next tap ends the last movement and starts from where things are", () => {

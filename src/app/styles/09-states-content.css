@@ -2657,6 +2657,10 @@
   .carband__who[aria-current="true"] .carband__img img {
     filter: none;
     opacity: 1;
+    /* It comes into colour as it grows. */
+    transition:
+      filter var(--t-swell) var(--ease-swell) var(--t-swell-start),
+      opacity var(--t-swell) var(--ease-swell) var(--t-swell-start);
   }
   @media (min-width: 768px) {
     .carband__in {

@@ -23,7 +23,9 @@ const placesIn = (row: HTMLElement) =>
   );
 
 /**
- * The chosen photo grows and the last one shrinks. The page is laid out at
+ * The last photo shrinks back at once, and the chosen one swells as the row
+ * brings it under the needle: grown any sooner, a car that comes in from the
+ * side has done its growing before it can be seen. The page is laid out at
  * its new sizes at once, so the Ruler can aim at where the chosen car will
  * rest; this draws the way there, from where each thing was last seen, so
  * the next tap can interrupt it part way.
@@ -63,14 +65,28 @@ function useGrow(row: { readonly current: HTMLElement | null }, chosen: CarBandC
     movement.current?.stop();
     if (!moves.some(({ shift, seen, width }) => shift || seen !== width)) return;
     const next = (movement.current = createMovement());
-    const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-settle").trim() || "ease-out";
-    const options = { duration: durations.slide * 1000, easing };
+    const page = getComputedStyle(document.documentElement);
+    const curve = (name: string, or: string) => page.getPropertyValue(name).trim() || or;
+    const back = { duration: durations.slide * 1000, easing: curve("--ease-settle", "ease-out") };
+    // It waits at the size it was seen at (`fill`) until it starts.
+    const swell = {
+      duration: durations.swell * 1000,
+      delay: durations.swellStart * 1000,
+      easing: curve("--ease-swell", "ease-in-out"),
+      fill: "backwards" as const,
+    };
+    const glide = (el: HTMLElement, by: number, options: KeyframeAnimationOptions) => {
+      if (by) next.play(el, [{ translate: `${by}px 0` }, { translate: "0 0" }], options);
+    };
     for (const { who, photo, shift, seen, width } of moves) {
-      if (shift) next.play(who, [{ translate: `${shift}px 0` }, { translate: "0 0" }], options);
+      // Pushed along by a photo that grows, or drawn in by one that shrinks:
+      // each keeps pace with its own. What is past both stays where it is.
+      glide(who, shift, shift < 0 ? swell : back);
       if (!photo || !width || seen === width) continue;
+      const options = seen < width ? swell : back;
       next.play(photo, [{ scale: `${seen / width}` }, { scale: "1" }], options);
       const name = who.querySelector<HTMLElement>(".carband__name");
-      if (name) next.play(name, [{ translate: `${seen - width}px 0` }, { translate: "0 0" }], options);
+      if (name) glide(name, seen - width, options);
     }
   }, [row, chosen]);
 }
@@ -94,9 +110,9 @@ const nameOf = (car: VehicleSummary) => car.model?.trim() || carTitle(car);
  * to two lines, so one long name does not make the band taller for everyone;
  * choosing one shows it whole.
  *
- * The chosen car's photo is larger. When the choice changes it grows from
- * the size it was as the last one shrinks back, and the names glide to their
- * new places (`useGrow`). The band always keeps the larger photo's height,
+ * The chosen car's photo is larger. When the choice changes the last one
+ * shrinks back first, then the chosen one swells into colour as it comes
+ * under the needle, and the names keep pace (`useGrow`). The band always keeps the larger photo's height,
  * so nothing under it moves. With reduce motion on it is a cut.
  *
  * Each choice is a link to its own address (`hrefFor`) in a labelled group,
