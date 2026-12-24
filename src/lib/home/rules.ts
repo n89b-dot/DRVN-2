@@ -406,12 +406,12 @@ export type SaidPiece = {
  * Black is what the member chose, and only that (DESIGN.md, Type): the
  * figure, the kind, the part type and whose. "parts", "for sale" and "No"
  * stay grey: "[Performance] parts for sale", "[9] [Engine] parts for your
- * [2003 BMW M3]". With All parts and no kind, the choice is named as the
- * band names it: "[All parts] for sale", the same words for every member
- * (until 24 Dec 2026 it said how the wall is ordered, "Parts for sale, yours
+ * [2003 BMW M3]". With All parts and no kind it invites: "[Shop all parts]
+ * for sale", the same words for every member (Neil's wording, 24 Dec 2026;
+ * before that day it said how the wall is ordered, "Parts for sale, yours
  * first" or "newest first"; the order is H-16's and needs no saying). That
- * opening sentence, and only it, is two lines by its own break, after "All
- * parts"; every other sentence wraps where it needs to.
+ * opening sentence, and only it, is two lines by its own break, after "Shop
+ * all parts"; every other sentence wraps where it needs to.
  */
 export function wallSentence({
   state,
@@ -464,7 +464,7 @@ export function wallSentence({
       ...whose,
     ]);
   }
-  if (!categoryLabel && !subLabel && !whose.length) return [{ text: "All parts ", strong: true, breakAfter: true }, { text: "for sale" }];
+  if (!categoryLabel && !subLabel && !whose.length) return [{ text: "Shop all parts ", strong: true, breakAfter: true }, { text: "for sale" }];
   return joined([...capital(noun("parts"), true), ...(whose.length ? whose : [{ text: " for sale" }])]);
 }
 
