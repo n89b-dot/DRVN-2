@@ -20,7 +20,7 @@ import path from "node:path";
 import yaml from "js-yaml";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { FIXED_SECONDS, NEAR_EQUAL_SECONDS, findUnder, fixedSeconds, inventoryProblems, judgeParts, laneOf, manifestProblems, mergeJUnit, mergeSummaries, planPart, proposeSplit, pullRequestRunsProject, pullRequestSkipsTitle, readManifest, rebalance, timedFromJUnit } from "../../scripts/ci-e2e-parts.mjs";
+import { FIXED_SECONDS, NEAR_EQUAL_SECONDS, findUnder, fixedSeconds, inventoryProblems, judgeParts, laneOf, manifestProblems, newestAttemptDir, mergeJUnit, mergeSummaries, planPart, proposeSplit, pullRequestRunsProject, pullRequestSkipsTitle, readManifest, rebalance, timedFromJUnit } from "../../scripts/ci-e2e-parts.mjs";
 
 const root = path.resolve(__dirname, "../..");
 const manifest = readManifest();
@@ -357,7 +357,7 @@ describe("the merged results keep their old names and shapes (plan 2 A0b)", () =
   });
 
   /** Lays out what the part jobs upload, runs the real merge command, and returns what it wrote. */
-  function merge(name: string, shape: (part: string) => { result?: object | null; flat?: boolean; summary?: boolean; excluded?: number; flaky?: number }, lane?: string) {
+  function merge(name: string, shape: (part: string) => { result?: object | null; flat?: boolean; summary?: boolean; excluded?: number; flaky?: number }, lane?: string, extra?: (partsDir: string) => void) {
     const partsDir = path.join(tmp, name, "parts");
     const out = path.join(tmp, name, "out");
     const outputs = path.join(tmp, name, "outputs");
@@ -378,6 +378,7 @@ describe("the merged results keep their old names and shapes (plan 2 A0b)", () =
       if (summary) fs.writeFileSync(path.join(dir, "release-results/browser-release-abc.json"), JSON.stringify({ candidate: "abc", part, exclusionsRequired: 2, playwrightStatus: "passed", releaseStatus: "passed", counts: { selected: 2 + excluded, expected: 2 - flaky, flaky, excluded, unexpected: 0 } }));
     }
     fs.mkdirSync(partsDir, { recursive: true });
+    extra?.(partsDir);
     const run = spawnSync("node", [path.join(root, "scripts/ci-e2e-parts.mjs"), "merge", partsDir, out], {
       encoding: "utf8",
       env: { NODE_ENV: "test", PATH: process.env.PATH, GITHUB_SHA: "abc", GITHUB_OUTPUT: outputs, ...(lane ? { E2E_LANE: lane } : {}) } as NodeJS.ProcessEnv,
@@ -457,6 +458,44 @@ describe("the merged results keep their old names and shapes (plan 2 A0b)", () =
     expect(merged.stdout).toContain("part 1: the suite did not run");
     expect(merged.stdout).not.toContain("part 1: no result");
     expect(findUnder(path.join(tmp, "flat/parts/e2e-part-1-abc"), "part.json")).toMatch(/e2e-part-1-abc\/part\.json$/);
+  });
+
+  it("a part run again is judged by its newest attempt, and its first attempt's files are left out of the merge", () => {
+    // Attempt 1 of part 5 died before the suite ran; "Re-run failed jobs" ran it again and it passed.
+    const merged = merge("rerun", (part) => (part === "5" ? { result: { part, sha: "abc", ran: false, first_attempt_passed: false }, flat: true } : {}), undefined, (partsDir) => {
+      const again = path.join(partsDir, "e2e-part-5-abc-attempt-2");
+      fs.mkdirSync(path.join(again, "e2e-part"), { recursive: true });
+      fs.mkdirSync(path.join(again, "test-results"), { recursive: true });
+      fs.mkdirSync(path.join(again, "release-results"), { recursive: true });
+      fs.writeFileSync(path.join(again, "e2e-part/part.json"), JSON.stringify({ part: "5", sha: "abc", ran: true, first_attempt_passed: true }));
+      fs.writeFileSync(path.join(again, "test-results/playwright.xml"), junit(suite("part5.spec.ts", "chromium", 2), 2));
+      fs.writeFileSync(path.join(again, "release-results/browser-release-abc.json"), JSON.stringify({ candidate: "abc", part: "5", exclusionsRequired: 2, playwrightStatus: "passed", releaseStatus: "passed", counts: { selected: 2, expected: 2, flaky: 0, excluded: 0, unexpected: 0 } }));
+      // A stray folder that only looks like an attempt is not one.
+      fs.mkdirSync(path.join(partsDir, "e2e-part-5-abc-attempt-x"), { recursive: true });
+    });
+    expect(merged.stdout).not.toContain("part 5");
+    expect(merged.status).toBe(0);
+    expect(merged.outputs).toBe("ran=true\nfirst_attempt_passed=true\npassed=true\n");
+    expect(merged.read("test-results/playwright.xml")).toMatch(/tests="12"/);
+    expect(JSON.parse(merged.read("release-results/browser-release-abc.json")!)).toMatchObject({ releaseStatus: "passed", parts: 6 });
+    const parts = path.join(tmp, "rerun/parts");
+    expect(newestAttemptDir(parts, "5", "abc")).toBe(path.join(parts, "e2e-part-5-abc-attempt-2"));
+    expect(newestAttemptDir(parts, "4", "abc")).toBe(path.join(parts, "e2e-part-4-abc"));
+    // The newest wins whatever order they are listed in, and part 1 is not part 10's.
+    fs.mkdirSync(path.join(parts, "e2e-part-5-abc-attempt-10"));
+    fs.mkdirSync(path.join(parts, "e2e-part-50-abc-attempt-11"));
+    expect(newestAttemptDir(parts, "5", "abc")).toBe(path.join(parts, "e2e-part-5-abc-attempt-10"));
+    expect(newestAttemptDir(path.join(tmp, "nowhere"), "5", "abc")).toBe(path.join(tmp, "nowhere", "e2e-part-5-abc"));
+  });
+
+  it("a later attempt that failed is the one judged, not the earlier pass", () => {
+    const merged = merge("rerun-red", () => ({}), undefined, (partsDir) => {
+      const again = path.join(partsDir, "e2e-part-2-abc-attempt-2");
+      fs.mkdirSync(again, { recursive: true });
+      fs.writeFileSync(path.join(again, "part.json"), JSON.stringify({ part: "2", sha: "abc", ran: true, first_attempt_passed: false }));
+    });
+    expect(merged.status).toBe(1);
+    expect(merged.stdout).toContain("part 2: the suite did not pass on its first attempt");
   });
 
   it("no parts at all (every job skipped): exit 1", () => {
@@ -651,14 +690,15 @@ describe("the workflow runs the parts and judges them (plan 2 A0b)", () => {
     expect(record.env).toEqual({ RAN: "${{ steps.executed.outputs.ran }}", FIRST_ATTEMPT_PASSED: "${{ steps.executed.outputs.first_attempt_passed }}" });
     const upload = step(parts, "Retain this part's results");
     expect(upload.if).toBe("always()");
-    expect(upload.with).toMatchObject({ name: "e2e-part-${{ matrix.part }}-${{ github.sha }}", "if-no-files-found": "error" });
+    // The first attempt's name is the one it has always had; a later attempt's says which attempt it is.
+    expect(upload.with).toMatchObject({ name: "e2e-part-${{ matrix.part }}-${{ github.sha }}${{ github.run_attempt != 1 && format('-attempt-{0}', github.run_attempt) || '' }}", "if-no-files-found": "error" });
   });
 
   it("the judging job runs when a part has failed, not on a documents-only change, and owns the gate's two outputs", () => {
     expect(judge.needs).toEqual(["changes", "e2e-parts"]);
     expect(judge.if).toBe("${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true' }}");
     expect(judge.outputs).toEqual({ ran: "${{ steps.merge.outputs.ran }}", first_attempt_passed: "${{ steps.merge.outputs.first_attempt_passed }}", passed: "${{ steps.merge.outputs.passed }}" });
-    expect(step(judge, "Fetch every part's results").with).toMatchObject({ pattern: "e2e-part-*-${{ github.sha }}" });
+    expect(step(judge, "Fetch every part's results").with).toMatchObject({ pattern: "e2e-part-*-${{ github.sha }}*" });
     expect(step(judge, "Judge the parts and merge their results")).toMatchObject({ id: "merge", run: 'node scripts/ci-e2e-parts.mjs merge "$PARTS_DIR" .' });
   });
 
