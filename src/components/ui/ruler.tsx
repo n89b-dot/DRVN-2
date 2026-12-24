@@ -170,7 +170,13 @@ export function Ruler({
       };
     };
     const bringIntoView = (chosen: HTMLElement, live: boolean) => {
-      const to = rulerScrollFor(measure(chosen));
+      // With no needle drawn (a row that hides its ticks, as Home's line of
+      // cars does on a phone) there is nothing to stand the chosen one over:
+      // the row moves only as far as shows it whole, so its first choice
+      // stays in view.
+      const ticks = box.querySelector<HTMLElement>(":scope > .ruler__ticks");
+      const needle = !ticks || getComputedStyle(ticks).display !== "none";
+      const to = needle ? rulerScrollFor(measure(chosen)) : rulerScrollToShow({ ...measure(chosen), scrollLeft: row.scrollLeft });
       if (to === row.scrollLeft) return;
       slide?.stop();
       if (!live || still()) row.scrollLeft = to; // the first draw, or reduce motion: no movement

@@ -2616,6 +2616,43 @@
     filter: none;
     opacity: 1;
   }
+  /* The phone's short name (its model), shown in the line below. */
+  .carband__short {
+    display: none;
+  }
+  /* On a phone the band is a quiet line close under Home's sentence: body
+     words, small photos, no ticks, and a car by its model, since the
+     sentence above has its full name. Wider, it is the large words. */
+  @media (max-width: 900px) {
+    .carband .ruler__in {
+      padding-bottom: 0;
+    }
+    .carband .ruler__ticks {
+      display: none;
+    }
+    .carband__in {
+      gap: 20px;
+    }
+    .carband__who {
+      gap: 8px;
+      min-height: 40px;
+      font-size: var(--text-body-17);
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+      font-weight: 600;
+    }
+    .carband__img {
+      width: 30px;
+      height: 20px;
+      border-radius: calc(var(--radius-field) / 2);
+    }
+    .carband__full {
+      display: none;
+    }
+    .carband__short {
+      display: inline;
+    }
+  }
   @media (min-width: 768px) {
     .carband__in {
       gap: 32px;

@@ -179,11 +179,12 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     expect(text(html)).toContain(`${category.label} parts for sale`);
   });
 
-  it("one car chosen: its count and its name, the current one in the band", async () => {
+  it("one car chosen: its name and no number of parts (trial, 24 Dec 2026), the current one in the band", async () => {
     state.params = { whose: "car:m3" };
     state.wall = wall({ plan: { car: m3, unmatched: false }, count: 7 });
     const html = await render();
-    expect(text(html)).toContain("7 parts for your 2003 BMW M3");
+    expect(text(html)).toContain("Parts for your 2003 BMW M3");
+    expect(text(html)).not.toContain("7 parts");
     expect(html).toMatch(/aria-current="true"[^>]*>(?:(?!<\/a>).)*2003 BMW M3/);
   });
 

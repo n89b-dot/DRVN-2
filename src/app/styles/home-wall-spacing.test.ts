@@ -50,15 +50,16 @@ describe("the Home wall's spacing (round 9, 22)", () => {
     expect(declOf(".partcard--home .partcard__body", "padding", null)).toBe("var(--space-2) var(--space-2) 0");
     expect(declOf(".partcard--home .partcard__title", "font-weight", null)).toBe("500");
   });
-  // Measured on Tuner's Home: the band's words stand 22 under the sentence's
-  // room on a phone (three lines' height) and 40 under it wide (two lines').
-  // The room already holds the empty line, so the gap is counted from the
-  // room, never from the last line of words: 48 under a three-line room was
-  // the gap counted twice.
-  it("the band stands 24 under the sentence's room on a phone (8, and the head's own 16), 40 wide, and the wide rule comes after (so it wins)", () => {
+  // A phone (trial, Neil, 24 Dec 2026): the sentence takes the room its words
+  // need, with no empty line kept under it, and the line of cars stands the
+  // head's own 16 under its last line; 20 clears the search above. Wide is
+  // as Tuner's Home has it: two lines' room, and 40 to the band (24 and 16).
+  it("on a phone the sentence keeps no empty room and the cars stand 16 under it; 40 under two lines wide", () => {
     expect(declOf(".wallhead", "gap", null)).toBe("var(--space-4)");
-    expect(declOf(".wallhead > .wallhead__said", "margin-bottom", null)).toBe("var(--space-2)");
+    expect(declOf(".wallhead", "padding", null)).toBe("var(--space-5) 0 var(--space-2)");
+    expect(declOf(".wallhead__said", "min-height", null)).toBeUndefined();
+    expect(declOf(".wallhead .wallhead__said", "min-height", "media (min-width: 901px)")).toBe("2lh");
+    expect(orderOf(".wallhead > .wallhead__said", "margin-bottom")).toEqual(["media (min-width: 901px)"]);
     expect(declOf(".wallhead > .wallhead__said", "margin-bottom", "media (min-width: 901px)")).toBe("var(--space-6)");
-    expect(orderOf(".wallhead > .wallhead__said", "margin-bottom")).toEqual([null, "media (min-width: 901px)"]);
   });
 });

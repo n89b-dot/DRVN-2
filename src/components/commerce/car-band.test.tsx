@@ -13,7 +13,10 @@ const draw = (cars: VehicleSummary[], chosen: CarBandChoice = "all") =>
 const links = (html: string) =>
   [...html.matchAll(/<a([^>]*)>(.*?)<\/a>/g)].map(([, attributes, inner]) => ({
     current: attributes.includes('aria-current="true"'),
-    text: inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
+    // The full name: the phone's short one is a second span beside it.
+    text: inner.replace(/<span class="carband__name carband__short">.*?<\/span>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
+    short: inner.match(/<span class="carband__name carband__short">(.*?)<\/span>/)?.[1] ?? null,
+    label: attributes.match(/aria-label="([^"]*)"/)?.[1] ?? null,
   }));
 
 describe("CarBand", () => {
@@ -38,8 +41,8 @@ describe("CarBand", () => {
 
   it("with no cars has All parts and Following only", () => {
     expect(links(draw([], "following"))).toEqual([
-      { current: false, text: "All parts" },
-      { current: true, text: "Following" },
+      { current: false, text: "All parts", short: null, label: null },
+      { current: true, text: "Following", short: null, label: null },
     ]);
   });
 
@@ -59,8 +62,23 @@ describe("CarBand", () => {
     const estate: VehicleSummary = { id: "c3", slug: "e55", year: 2004, make: "Mercedes-Benz", model: "E 55 AMG Estate 4MATIC Designo Edition", cover_image_url: null };
     const chosen = draw([estate], "car:e55");
     expect(links(chosen).map((b) => b.text)).toContain("2004 Mercedes-Benz E 55 AMG Estate 4MATIC Designo Edition");
-    expect(chosen).toMatch(/class="carband__name">2004 Mercedes/);
+    expect(chosen).toMatch(/class="carband__name carband__full">2004 Mercedes/);
     // Not chosen, it keeps two lines, so the band stays its height (round 9 review).
-    expect(draw([estate], "all")).toMatch(/class="carband__name clamp2">2004 Mercedes/);
+    expect(draw([estate], "all")).toMatch(/class="carband__name carband__full clamp2">2004 Mercedes/);
+  });
+
+  it("gives each car a short name for the phone's line: its model, with its year when two share one", () => {
+    const cars = links(draw([golf, giulia])).slice(1, 3);
+    expect(cars.map((b) => b.short)).toEqual(["Golf R", "Giulia Quadrifoglio"]);
+    // The link is still named in full, whichever of the two names is showing.
+    expect(cars.map((b) => b.label)).toEqual(["2019 Volkswagen Golf R", "2019 Alfa Romeo Giulia Quadrifoglio"]);
+    const older: VehicleSummary = { id: "c4", slug: "golf-r-2016", year: 2016, make: "Volkswagen", model: "golf r", cover_image_url: null };
+    expect(links(draw([golf, older])).slice(1, 3).map((b) => b.short)).toEqual(["2019 Golf R", "2016 golf r"]);
+  });
+
+  it("a car with no model has one name, its full one", () => {
+    const unknown: VehicleSummary = { id: "c5", slug: "mystery", year: 1990, make: "Nissan", model: null, cover_image_url: null };
+    const [, car] = links(draw([unknown]));
+    expect(car).toEqual({ current: false, text: "1990 Nissan", short: null, label: null });
   });
 });

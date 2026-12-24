@@ -277,7 +277,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### CarBand
 
-- **Job:** Your cars as a line of large words with their photos, on a Ruler (DESIGN.md, "Band"): All parts, each car by its full name, then Following. The chosen one is ink with its photo in colour; the rest are grey. A car with no photo has the grey block with the garage mark.
+- **Job:** Your cars as a line of large words with their photos, on a Ruler (DESIGN.md, "Band"): All parts, each car by its full name, then Following. The chosen one is ink with its photo in colour; the rest are grey. A car with no photo has the grey block with the garage mark. On a phone it is a quiet line of smaller words with no ticks, a car called by its model.
 - **Use it for:** Home's first step, whose parts the wall shows (PRD H-15). Each choice is a link: the caller gives its address (`hrefFor`) and answers a plain press in place (`onChoose`), keeps the choice (`all`, `car:<slug>`, `following`) and reads the wall.
 - **Not for:** Filters or categories (FilterGroup), tabs between pages, or anywhere but Home. Never a count of parts.
 - **Built from:** [Media](#media), [Ruler](#ruler)
@@ -714,7 +714,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** A search field whose short queries should surface direct destinations — the bar's search, on every page.
 - **Not for:** Plain filter search where results are the page anyway (SearchField).
 - **Built from:** [Icon](#icon)
-- **Used by:** pages `/`, `/marketplace`; also `src/components/ui/livesheet-bar.tsx`
+- **Used by:** pages `/`, `/home`, `/marketplace`; also `src/components/ui/livesheet-bar.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### SwitchRow

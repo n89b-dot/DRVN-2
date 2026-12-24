@@ -46,8 +46,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     // The bar's word for it, short where room is short (round 9).
     categoryLabel: kind.word,
     subLabel: kind.sub,
-    // A tier that failed may hold parts: no total then (finding 22).
-    count: wall.incomplete ? null : wall.count,
+    // Trial (Neil, 24 Dec 2026): the sentence says whose and what kind,
+    // without the number of parts. H-17 is not rewritten until he rules.
+    count: null,
     empty: empty && !wall.plan.unmatched && !(state.whose === "following" && wall.followCount === 0),
     hasCars: wall.cars.length > 0,
   });
