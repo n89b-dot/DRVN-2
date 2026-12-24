@@ -1427,9 +1427,9 @@ a.cartbtn:hover {
        its own row, never the page. */
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
-    /* On a phone: clear of the search above (its 8 and these 20), 16 from
-       the sentence to the line of cars, and 8 above the category bar's own
-       8. Wide: 24 and 8, as Tuner's Home has it. */
+    /* On a phone: clear of the search above (its 8 and these 20), and 8
+       above the category bar's own 8. Wide: 24 and 8, as Tuner's Home has
+       it. */
     padding: var(--space-5) 0 var(--space-2);
   }
   @media (min-width: 901px) {
@@ -1464,10 +1464,15 @@ a.cartbtn:hover {
     line-height: var(--text-statement-s-30--line-height);
     letter-spacing: var(--text-statement-s-30--letter-spacing);
   }
-  /* Wide, the band's words stand 40 under the sentence's two lines, as the
-     drawing has it: 24 and the head's 16. Through the head, so the
-     statement's own margin of none gives way. On a phone there is no margin:
-     the head's 16 is the whole distance. */
+  /* How far the band's words stand under the sentence: 8 and the head's 16
+     on a phone, counted from the sentence's last line; 24 and the 16 wide,
+     counted from its two lines' room. Through the head, so the statement's
+     own margin of none gives way. */
+  .wallhead > .wallhead__said {
+    margin-bottom: var(--space-2);
+  }
+  /* After the phone's rule: the two are as specific as each other, so the
+     later one wins. */
   @media (min-width: 901px) {
     .wallhead > .wallhead__said {
       margin-bottom: var(--space-6);

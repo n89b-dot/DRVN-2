@@ -9,18 +9,6 @@ import { cx } from "@/lib/format";
 import { inPlace } from "@/lib/plain-click";
 import { carTitle } from "@/lib/vehicles/label";
 
-/**
- * What a car is called in the phone's line: its model, where the sentence
- * above has the full name. With its year when another of the member's cars
- * has the same model; its full name when it has no model to go by.
- */
-function shortName(car: VehicleSummary, cars: VehicleSummary[]): string {
-  const model = car.model?.trim();
-  if (!model) return carTitle(car);
-  const shared = cars.some((other) => other.slug !== car.slug && other.model?.trim().toLowerCase() === model.toLowerCase());
-  return shared && car.year ? `${car.year} ${model}` : model;
-}
-
 /** Whose parts a wall shows: everyone's, one of your cars, or sellers you follow. */
 export type CarBandChoice = "all" | "following" | `car:${string}`;
 
@@ -42,12 +30,6 @@ export type CarBandChoice = "all" | "following" | `car:${string}`;
  * never read ahead. The band scrolls sideways when it is wider than the
  * screen, with the next choice showing; the Left and Right arrow keys move
  * between choices.
- *
- * On a phone (900 and down) the band is a quiet line of smaller words with
- * no ticks, close under the sentence that names the chosen car in full. A
- * car there is called by its model ("M4 Competition"), with its year when
- * two of the member's cars share a model; its link is still named in full
- * for a screen reader. The line moves only as far as shows the chosen one.
  */
 export function CarBand({
   cars,
@@ -81,31 +63,20 @@ export function CarBand({
     next.focus();
   };
 
-  const choice = (value: CarBandChoice, name: string, car?: VehicleSummary) => {
-    const short = car ? shortName(car, cars) : null;
-    return (
-      <Link
-        key={value}
-        href={hrefFor(value)}
-        prefetch={false}
-        draggable={false}
-        className="carband__who"
-        aria-current={chosen === value ? "true" : undefined}
-        aria-label={short && short !== name ? name : undefined}
-        onClick={inPlace(() => onChoose(value))}
-      >
-        {car && <Media src={car.cover_image_url ?? undefined} alt="" sizes="60px" fallback="car" focal={car.cover_focal} className="carband__img" />}
-        {short && short !== name ? (
-          <>
-            <span className={cx("carband__name carband__full", chosen !== value && "clamp2")}>{name}</span>
-            <span className="carband__name carband__short">{short}</span>
-          </>
-        ) : (
-          <span className={cx("carband__name", chosen !== value && "clamp2")}>{name}</span>
-        )}
-      </Link>
-    );
-  };
+  const choice = (value: CarBandChoice, name: string, car?: VehicleSummary) => (
+    <Link
+      key={value}
+      href={hrefFor(value)}
+      prefetch={false}
+      draggable={false}
+      className="carband__who"
+      aria-current={chosen === value ? "true" : undefined}
+      onClick={inPlace(() => onChoose(value))}
+    >
+      {car && <Media src={car.cover_image_url ?? undefined} alt="" sizes="60px" fallback="car" focal={car.cover_focal} className="carband__img" />}
+      <span className={cx("carband__name", chosen !== value && "clamp2")}>{name}</span>
+    </Link>
+  );
 
   return (
     <Ruler className={className ? `carband ${className}` : "carband"}>
