@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 — The phone's top bar is the same on every page, and Messages keeps its bottom bar
+
+Two things Neil saw on his phone on 24 December. Nothing changes wider than 900px.
+- **The top bar.** On a phone it had a search button on Garage, Messages, Selling and most other pages, and none on Home and the Marketplace, which draw the search themselves. The button is gone, with the field it opened over the bar: the bar is now the wordmark, notifications, saved, the cart and the menu button on every page (signed out: the wordmark, the cart and the menu button). Search is the field on Home and on the Marketplace, and one tap away in the bottom bar everywhere else. PRD N-2 and `DESIGN.md` ("Layout") say so.
+- **Where the bottom bar hides**, search is two taps: the menu, then Marketplace. That is the part page and a cart with parts in it (their purchase bar has the bottom edge), checkout, the sell form, an open conversation and the sign-in pages. The two "page not found" screens have their own field.
+- **Messages.** The list of conversations had no bottom bar on a phone once it had loaded. The page also holds the newest conversation, which a wide screen shows open beside the list; a phone never draws it, but its reply box was still counted as "a reply box has the bottom edge", the rule that hides the bar inside an open conversation. A reply box in that pane no longer counts, so the list keeps the bar, clears it at its foot, and a notice sits above it. An open conversation still gives the edge to its reply box, as before.
+- **Tests.** `bottom-nav-stand-down.test.tsx` reads the rule from the stylesheet and holds it against the pages' markup; `e2e/messages-page.spec.ts` checks the bar on the list on a phone, and that the top bar's controls are the same on Home, Messages, Garage and Selling.
+
 ## 2026-12-24 — A pull request's browser tests take about nine minutes, not eighteen
 
 Neil's ruling of 24 December: a 25-minute wait on every failure is not acceptable, and Firefox need not hold a pull request up. The suite had grown to 489 tests and 40 minutes of test time.
