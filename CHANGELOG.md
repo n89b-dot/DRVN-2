@@ -7,6 +7,7 @@ Neil's ruling of 24 December: a 25-minute wait on every failure is not acceptabl
 - **A test that fails on a pull request is tried once more.** If it passes, the pull request is green and the run names the test in a warning. Before, one failure in 489 failed the part and the rerun repeated all of it.
 - **Six parts, not four,** so the longest wait is about four minutes of tests on top of four and a half of set-up.
 - **Main is unchanged in what it proves:** every push runs the whole suite, Firefox and pictures included, first attempt only, and a deploy waits for it. A pull request can now merge green and main's run then fail on what the pull request left out; that shows on main and holds the deploy.
+- **A stalled browser install is stopped at four minutes and tried again,** twice more (`scripts/ci-install-browsers.sh`). It used to run to the job's 35-minute limit and fail the run.
 - **A picture test must say "pictures"** in its title or its file's name (`e2e/README.md`, "Two lanes"); that word is how a pull request knows to leave it out.
 
 ## 2026-12-24 — Home on a phone has its search as a full-width field, its sentence keeps two lines, and it opens "All parts for sale"
