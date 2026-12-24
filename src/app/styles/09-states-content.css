@@ -2560,13 +2560,19 @@
     padding-bottom: 24px;
   }
 
-  /* CarBand: your cars as a line of large words on a Ruler (DESIGN.md,
-     "Band"). Grey until chosen; the chosen one is ink, its photo in colour.
-     A name wraps to two lines at most, so the next choice still shows. */
+  /* CarBand: your cars in a line, on a Ruler (DESIGN.md, "Band"). A name is
+     two lines, the year and make over the model. Grey until chosen; the
+     chosen one is ink, its photo in colour and larger. The band keeps the
+     larger photo's height, so nothing under it moves. The photos are 3:2 at
+     every size, as "Frame the cover" previews them (round 9, 19); how the
+     chosen one grows is in the component. */
   .carband__in {
     display: flex;
     align-items: center;
     gap: 24px;
+  }
+  .carband__in:has(.carband__img) {
+    min-height: 56px;
   }
   .carband__who {
     flex: none;
@@ -2574,20 +2580,16 @@
     align-items: center;
     gap: 12px;
     min-height: 48px;
-    max-width: 16em;
+    max-width: 288px;
     border-radius: var(--radius-field);
-    color: var(--tone);
-    font-size: var(--text-title);
-    line-height: var(--text-title--line-height);
-    letter-spacing: var(--text-title--letter-spacing);
-    font-weight: var(--text-title--font-weight);
+    color: var(--ink-3);
     text-align: start;
     transition:
       color var(--t-fade) var(--ease-fade),
       scale var(--t-press) var(--ease-fade);
   }
   .carband__who:hover {
-    color: var(--ink-3);
+    color: var(--ink-2);
   }
   .carband__who:active {
     scale: 0.97;
@@ -2596,18 +2598,50 @@
     color: var(--ink);
   }
   .carband__name {
+    min-width: 0;
+  }
+  .carband__make,
+  .carband__model {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .carband__make {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-weight: 500;
+  }
+  .carband__model {
+    font-size: var(--text-price);
+    line-height: var(--text-price--line-height);
+    letter-spacing: var(--text-price--letter-spacing);
+    font-weight: var(--text-price--font-weight);
+  }
+  .carband__who[aria-current="true"] .carband__make,
+  .carband__who[aria-current="true"] .carband__model {
+    overflow: visible;
     overflow-wrap: anywhere;
+    white-space: normal;
   }
   .carband__img {
     flex: none;
-    width: 48px;
-    height: 32px;
-    border-radius: var(--radius-field);
+    width: 60px;
+    height: 40px;
+    border-radius: var(--radius-thumb);
     background: var(--canvas-3);
+    transform-origin: 0 50%;
+    /* Its size is never a transition, not even reduce motion's instant one:
+       the Ruler measures it the moment the choice changes. */
+    transition: none;
+  }
+  .carband__who[aria-current="true"] .carband__img {
+    width: 84px;
+    height: 56px;
   }
   .carband__img img {
     filter: grayscale(1);
-    opacity: 0.55;
+    opacity: 0.75;
     transition:
       filter var(--t-fade) var(--ease-fade),
       opacity var(--t-fade) var(--ease-fade);
@@ -2620,10 +2654,28 @@
     .carband__in {
       gap: 32px;
     }
-    /* 3:2 at both sizes, as "Frame the cover" previews it (round 9, 19). */
+    .carband__in:has(.carband__img) {
+      min-height: 72px;
+    }
+    .carband__who {
+      gap: 16px;
+      max-width: 320px;
+    }
+    .carband__make {
+      font-size: var(--text-body);
+      line-height: 1.25;
+    }
+    .carband__model {
+      font-size: var(--text-section);
+      line-height: var(--text-section--line-height);
+    }
     .carband__img {
-      width: 60px;
-      height: 40px;
+      width: 84px;
+      height: 56px;
+    }
+    .carband__who[aria-current="true"] .carband__img {
+      width: 108px;
+      height: 72px;
     }
   }
 

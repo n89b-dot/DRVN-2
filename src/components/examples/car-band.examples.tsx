@@ -16,7 +16,7 @@ function Band({ cars, start }: { cars: VehicleSummary[]; start: CarBandChoice })
 }
 
 export const Default: Example = {
-  name: "Two cars, one chosen: ink and in colour, the rest grey",
+  name: "Two cars, one chosen: ink, in colour and larger, the rest grey",
   render: () => <Band cars={[CARS.golfR, CARS.mr2]} start={`car:${CARS.golfR.slug}`} />,
 };
 

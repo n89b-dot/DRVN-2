@@ -96,6 +96,18 @@ export function rulerScrollToShow({
   return Math.round(Math.min(Math.max(0, to), Math.max(0, scrollWidth - view)));
 }
 
+/**
+ * How far a choice stands from the start of the Ruler's own box, once
+ * everything is at rest: a choice still gliding to its place (CarBand) or
+ * sliding in (Home's arrival) is measured where it will stand, so the needle
+ * and the row set off for the right spot at once.
+ */
+function restingLeft(el: HTMLElement, box: HTMLElement): number {
+  let left = 0;
+  for (let at: HTMLElement | null = el; at && at !== box; at = at.offsetParent as HTMLElement | null) left += at.offsetLeft;
+  return left;
+}
+
 export function Ruler({
   sweep = false,
   at,
@@ -144,9 +156,7 @@ export function Ruler({
         shown = null;
         return;
       }
-      const a = box.getBoundingClientRect();
-      const b = chosen.getBoundingClientRect();
-      box.style.setProperty("--nx", `${Math.round(b.left - a.left + b.width / 2)}px`);
+      box.style.setProperty("--nx", `${Math.round(restingLeft(chosen, box) + chosen.offsetWidth / 2)}px`);
       box.setAttribute("data-at", "");
 
       // Keep the chosen one in view by scrolling the row alone: on the first
@@ -159,11 +169,9 @@ export function Ruler({
     };
     // Where a choice sits in the row's scrolled content, and the row's size.
     const measure = (el: HTMLElement) => {
-      const b = el.getBoundingClientRect();
-      const r = row.getBoundingClientRect();
       return {
-        start: b.left - r.left + row.scrollLeft,
-        width: b.width,
+        start: box.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft + restingLeft(el, box),
+        width: el.offsetWidth,
         view: row.clientWidth,
         scrollWidth: row.scrollWidth,
         inset: parseFloat(getComputedStyle(row).paddingLeft) || 0,

@@ -73,6 +73,7 @@ rounded:
   block: "24px"   # blocks, cards, the panel
   photo: "16px"   # a photo inside a block: 24 less the block's 8 of padding, so the corners run parallel
   field: "12px"   # fields, thumbnails
+  thumb: "8px"    # a photo 40 to 72 tall beside words (the band): at 12 it reads as a pill
 
 motion:
   press:  "80ms down, 180ms back, spring"
@@ -233,7 +234,7 @@ Each movement above is one of these, so the same thing moves the same way on eve
 | **Unfold** | A chosen pill's own row opens below it. Its pills are dealt out from the chosen one: from its place, 12px up and at 86%, one after another. A turn arrow draws itself before them. What a Disclosure opens comes down from 8px under its words | row 420ms settle; pills 480ms spring, 28ms apart from 50ms; arrow 300ms after 40ms | FilterGroup and ChoiceGroup `deal`: Home, the Marketplace's part types, Sell's part types; every Disclosure; the car picker's list, which comes down from under its field |
 | **Appear beside** | A small control that comes with a choice (Clear) springs in from 70%, after what it belongs to | 420ms spring, 140ms after | Yes, Home |
 | **Say** | Words change once, when the answer is in: the new words fade up from 8px below as the old fade | new 360ms settle; old 200ms fade | Home's statement; `Said` for status words and changing lines: StatusChip, DealChip, the Marketplace's results line, Offers' and Orders' waiting counts |
-| **Swing** | The needle swings to the chosen word | chosen 520ms spring; on arrival 640ms settle | Yes |
+| **Swing** | The needle swings to the chosen word. In the band, the chosen car's photo grows as the last one shrinks back, and the names glide along | needle 520ms spring, on arrival 640ms settle; photo and names 520ms settle | Yes |
 | **Narrow** | <ul><li>While the new list loads, the old one dims to 40% (Home's wall, 50%).</li><li>Parts that go shrink to 94% and fade, first.</li><li>Parts that stay glide to their places, in a wave down the screen.</li><li>New parts rise after them, one after another: 24px for cards, 12px for rows, at most six steps.</li><li>Home's wall moves as the drawing: the wave follows how far down the screen each part stands, the new parts in view rise top row first then left to right, at most twelve steps, and the wall's height eases, so its end slides up.</li></ul> | leave 180ms; glide 580ms settle, waved up to 70ms; rise from 90ms, 30ms apart. Home's wall: glide and height `--t-wall` 460ms settle (`--t-wall-wide` 560ms from 901px); rise 24px from 90ms, 30ms apart, fading in over `--t-rise-fade` 300ms | The Marketplace (PartGrid `narrows`) and `Narrowing` around every list a row of filters narrows: Saved, My listings, Offers, Orders, Notifications, the staff queues; Home's wall (ColumnWall `glide`). A new page of the list, a Back or a refresh is still. Only Home's height is eased. Home's wall narrows in place at the tap where it has the parts, and dims only where it has none (`docs/plans/2026-12-home-narrows-in-place.md`). The drawing rises 26px; the app rises 24, on the grid |
 | **Roll** | A figure's digits roll to the new figure, units first. A price, a total or an offer rolls only when it changes, and is drawn still as its page opens. Home's count rolls up from 0 as Home opens (as the drawing does; never after a Back), from the old count when the sentence had one (its words then change with no fade), and up from 0 as its words fade up when it had none | 2.2's roll, digits apart by `--t-roll-step` | Readout: the cart and checkout totals, the offer. RollingFigure: the count in Home's sentence |
 | **Tick** | Something done says so where it was pressed: a tick draws itself along its stroke before the words. A step done while watched draws its tick over its numeral | 300ms settle | Button `done`, ActionFooter's done status, the worded Save and Follow, the cart square, Save search, Stepper |
@@ -262,7 +263,7 @@ The curves and times live in `src/lib/motion` and the CSS values, and are shared
 | **Panel** | Black, with fine vertical lines. White in dark | At most one to a page: what the page leads with or ends on |
 | **Ruler** | A row of ticks with the red needle | Under a row of choices, marking the chosen one |
 | **Readout** | A very large figure whose digits roll | A price, an offer, "2 days". Never a number of parts: a count is a word in a sentence (RollingFigure) |
-| **Band** | Your cars as a line of large words with their photos | Home |
+| **Band** | Your cars in a line, each its photo and its full name: the year and make, small, over the model. The chosen one's photo grows | Home |
 | **Part card** | Photo first, then price and title | Anywhere a part is for sale |
 
 ## Checking a page

@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -10,6 +13,9 @@ const giulia: VehicleSummary = { id: "c2", slug: "giulia-2019", year: 2019, make
 
 const draw = (cars: VehicleSummary[], chosen: CarBandChoice = "all") =>
   renderToStaticMarkup(<CarBand cars={cars} chosen={chosen} hrefFor={(choice) => `/home?whose=${choice}`} onChoose={() => {}} />);
+const styles = readFileSync(join(process.cwd(), "src/app/styles/09-states-content.css"), "utf8");
+/** The first rule with this selector. */
+const rule = (selector: string) => styles.split(`\n  ${selector} {`)[1]?.split("}")[0] ?? "";
 const links = (html: string) =>
   [...html.matchAll(/<a([^>]*)>(.*?)<\/a>/g)].map(([, attributes, inner]) => ({
     current: attributes.includes('aria-current="true"'),
@@ -59,8 +65,20 @@ describe("CarBand", () => {
     const estate: VehicleSummary = { id: "c3", slug: "e55", year: 2004, make: "Mercedes-Benz", model: "E 55 AMG Estate 4MATIC Designo Edition", cover_image_url: null };
     const chosen = draw([estate], "car:e55");
     expect(links(chosen).map((b) => b.text)).toContain("2004 Mercedes-Benz E 55 AMG Estate 4MATIC Designo Edition");
-    expect(chosen).toMatch(/class="carband__name">2004 Mercedes/);
-    // Not chosen, it keeps two lines, so the band stays its height (round 9 review).
-    expect(draw([estate], "all")).toMatch(/class="carband__name clamp2">2004 Mercedes/);
+    // Not chosen, each of its two lines is cut short, so the band stays its height (round 9 review).
+    expect(rule(".carband__make,\n  .carband__model")).toMatch(/white-space: nowrap/);
+    expect(rule('.carband__who[aria-current="true"] .carband__make,\n  .carband__who[aria-current="true"] .carband__model')).toMatch(/white-space: normal/);
+  });
+
+  it("sets the year and make over the model, and still reads as one name", () => {
+    expect(draw([giulia])).toContain('<span class="carband__make">2019 Alfa Romeo </span><span class="carband__model">Giulia Quadrifoglio</span>');
+    // With no model there is one line, whatever is known.
+    const bare: VehicleSummary = { id: "c4", slug: "bare", year: 1994, make: "Toyota", model: "", cover_image_url: null };
+    expect(draw([bare])).toContain('<span class="carband__name"><span class="carband__model">1994 Toyota</span></span>');
+  });
+
+  it("keeps the larger photo's height in the band, so nothing under it moves when a car is chosen", () => {
+    expect(rule(".carband__in:has(.carband__img)")).toMatch(/min-height: 56px/);
+    expect(rule('.carband__who[aria-current="true"] .carband__img')).toMatch(/width: 84px;\s*height: 56px/);
   });
 });

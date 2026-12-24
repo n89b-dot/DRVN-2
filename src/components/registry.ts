@@ -2230,12 +2230,12 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "navigation",
     status: "active",
     description:
-      "Your cars as a line of large words with their photos, on a Ruler (DESIGN.md, \"Band\"): All parts, each car by its full name, then Following. The chosen one is ink with its photo in colour; the rest are grey. A car with no photo has the grey block with the garage mark.",
+      "Your cars in a line, each its photo and its full name, on a Ruler (DESIGN.md, \"Band\"): All parts, each car, then Following. A name is two lines, the year and make over the model. The chosen one is ink with its photo in colour, and its photo grows; the rest are grey. A car with no photo has the grey block with the garage mark.",
     use: "Home's first step, whose parts the wall shows (PRD H-15). Each choice is a link: the caller gives its address (`hrefFor`) and answers a plain press in place (`onChoose`), keeps the choice (`all`, `car:<slug>`, `following`) and reads the wall.",
     avoid: "Filters or categories (FilterGroup), tabs between pages, or anywhere but Home. Never a count of parts.",
     states: ["All parts chosen", "a car chosen", "Following chosen", "no cars (All parts and Following)", "a car with no photo"],
     a11y: "A labelled group of links, the chosen one `aria-current`; a car's photo is decorative, its name says which car. Left and Right move between choices; Tab reaches each. A plain cut with reduce motion on.",
-    responsive: "Scrolls sideways when wider than the screen, with the next choice showing; the Ruler keeps the chosen one in view. The chosen car's long name wraps onto the lines it needs and is never cut; the others keep to two lines. Larger photos and more room from 768px.",
+    responsive: "Scrolls sideways when wider than the screen, with the next choice showing; the Ruler keeps the chosen one in view. The chosen car's long name wraps onto the lines it needs and is never cut; the others keep to two lines. The band keeps the larger photo's height, so nothing under it moves. Larger photos and more room from 768px.",
     cssRecipe: ".carband",
   },
   {
