@@ -419,14 +419,26 @@ jobs:
           echo "::error title=supabase/schema is out of date::The database the migrations build differs from supabase/schema/. Run 'npm run db:schema' (see supabase/schema/README.md), or take this run's schema-snapshot artifact, and commit the result. The step 'Schema snapshot matches migrations' lists the files."
           exit 1
 
-  # The browser suite, in four parts side by side (plan 2 item A0b). One job
+  # The browser suite, in six parts side by side (plan 2 item A0b). One job
   # took about 20 minutes, twelve of them the suite itself on a single worker.
-  # e2e/parts.json splits the spec files into four parts of near-equal
+  # e2e/parts.json splits the spec files into six parts of near-equal
   # measured time; each part is this job once, with its own fresh Supabase
   # stack and its own build, and one worker inside it because the tests share
   # database state. Together the parts run every test of the unsplit suite
   # exactly once (tests/ci/e2e-parts.test.ts lists both and compares). The
-  # `e2e` job below judges the four and merges their results.
+  # `e2e` job below judges the six and merges their results.
+  #
+  # Two lanes (24 December 2026). By then the suite was 40 minutes of tests
+  # and a pull request waited 18 to 26 minutes for it, and again in full when
+  # one test in 489 failed once. A pull request now runs the pull-request
+  # lane: no Firefox project and none of the tests that only take pictures
+  # for review (together 19 of the 40 minutes), and a failed test is tried
+  # once more and named. Every other run is the release lane, the whole suite
+  # on its first attempt: main gets it on every push, and deploy.yml waits
+  # for it, so nothing a pull request leaves out reaches a deploy unproven.
+  # What can now happen that could not before: a pull request merges green
+  # and main's run then fails on a picture test or in Firefox. That shows on
+  # main, holds the deploy, and is fixed by the next pull request.
   #
   # Skipped on a documents-only pull request (the `changes` job, plan 2 item
   # A0). release-gate accepts that skip only when `changes` succeeded and said
@@ -439,7 +451,7 @@ jobs:
       # A failing part must not cancel the others: each part's result is evidence.
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -447,6 +459,11 @@ jobs:
       PAYMENTS_ALLOW_STUB_IN_PRODUCTION: 'true'
       RELEASE_SUMMARY_DIR: release-results
       E2E_PART: ${{ matrix.part }}
+      # The lane (e2e/parts.json, "pullRequest"). A pull request leaves out
+      # the Firefox project and the tests that only take pictures for review,
+      # and tries a failed test once more. Every other run (a push to main, a
+      # manual run) is the release lane: the whole suite, first attempt only.
+      E2E_LANE: ${{ github.event_name == 'pull_request' && 'pull-request' || 'release' }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -456,8 +473,8 @@ jobs:
           node-version: 22.22.0
           cache: npm
       - run: npm ci
-      # Which browsers this part needs, and whether it is the one part that
-      # runs the recovery drills: both read from e2e/parts.json.
+      # Which browsers this part needs in this lane, and whether it is the
+      # one part that runs the recovery drills: both read from e2e/parts.json.
       - name: Plan this part
         id: plan
         run: node scripts/ci-e2e-parts.mjs plan "$E2E_PART"
@@ -470,7 +487,7 @@ jobs:
       - name: Start isolated Supabase with captured email
         run: bash scripts/ci-supabase-start.sh logflare,vector,studio,edge-runtime,imgproxy
       - run: node scripts/prepare-ci-supabase.mjs
-      # The recovery drills run once, in one part, not four times.
+      # The recovery drills run once, in one part, not once a part.
       # Typesense publishes on Docker Hub only, which refuses the shared
       # runners' pulls at times; this is Google's mirror of it, same digest.
       - name: Start isolated Typesense
@@ -494,16 +511,26 @@ jobs:
       - name: Stop test search engine
         if: always() && steps.plan.outputs.operations == 'true'
         run: docker stop drvn-typesense
+      # With a five-minute limit and two more tries, each after the stopped
+      # package install has been ended (scripts/ci-install-browsers.sh): a
+      # stalled install used to run to the job's 35 minutes.
       - name: Install this part's browsers
+        timeout-minutes: 18
         env:
           BROWSERS: ${{ steps.plan.outputs.browsers }}
-        run: npx playwright install --with-deps $BROWSERS
+        run: scripts/ci-install-browsers.sh $BROWSERS
       - name: Required browser regression suite
         id: executed
         env:
           # Pin the release invocation to first-attempt evidence even if a
           # similarly named repository/environment variable is introduced.
+          # (A pull request's one second try is the lane's, from
+          # e2e/parts.json, and is not this variable.)
           E2E_DIAGNOSTIC_RETRIES: '0'
+        # The flag says the suite passed. In the release lane that is a
+        # first-attempt pass, because a second try fails the run there. On a
+        # pull request the next step reads how many tests needed their second
+        # try and records "passed first time" only when none did.
         run: |
           echo "ran=true" >> "$GITHUB_OUTPUT"
           npm run test:e2e
@@ -550,10 +577,12 @@ jobs:
           path: test-results/
           retention-days: 3
 
-  # Judges the four parts and merges what they wrote. The rule is the one the
-  # gate has always had, now per part: every part ran and passed on its first
-  # attempt. A part that is missing, skipped, cancelled or failed fails this
-  # job. It also writes the files a single-job suite used to write, under the
+  # Judges the parts and merges what they wrote. In the release lane the rule
+  # is the one the gate has always had, now per part: every part ran and
+  # passed on its first attempt. On a pull request every part ran and passed,
+  # and a test that needed its second try is reported, not failed. A part that
+  # is missing, skipped, cancelled or failed fails this job in either lane.
+  # It also writes the files a single-job suite used to write, under the
   # same artifact names (browser-release-summary-<sha>, test-results-<sha>-e2e,
   # design-screenshots-<sha>), so their readers do not change.
   #
@@ -568,8 +597,13 @@ jobs:
       # A diagnostic retry cannot set a part's own flag, so it can never
       # satisfy release-gate.
       first_attempt_passed: ${{ steps.merge.outputs.first_attempt_passed }}
+      # True when every part passed. The same as the line above in the release
+      # lane; on a pull request it stays true when a test passed on its second try.
+      passed: ${{ steps.merge.outputs.passed }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      E2E_LANE: ${{ github.event_name == 'pull_request' && 'pull-request' || 'release' }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -771,7 +805,9 @@ jobs:
       # PAYMENTS_MODE is not "stub" here, so no stub row is written: the
       # database enforces payout readiness, as it will in production.
       - run: node scripts/prepare-ci-supabase.mjs
-      - run: npx playwright install --with-deps chromium
+      - name: Install the browser
+        timeout-minutes: 18
+        run: scripts/ci-install-browsers.sh chromium
 
       - name: Launch-configuration browser lane
         id: executed
@@ -820,6 +856,7 @@ jobs:
           STRIPE: ${{ needs.stripe-integration.result }}
           E2E_RAN: ${{ needs.e2e.outputs.ran }}
           E2E_FIRST_ATTEMPT: ${{ needs.e2e.outputs.first_attempt_passed }}
+          E2E_PASSED: ${{ needs.e2e.outputs.passed }}
           LAUNCH: ${{ needs.e2e-launch.result }}
           LAUNCH_RAN: ${{ needs.e2e-launch.outputs.ran }}
           LAUNCH_PASSED: ${{ needs.e2e-launch.outputs.passed }}
@@ -848,7 +885,11 @@ jobs:
           # pull request, the `changes` job succeeded, and it said the diff is
           # documents only. Then each must be 'skipped', never failed,
           # cancelled or run. In every other case each must have run and
-          # passed (the browser lanes on their first attempt).
+          # passed. The browser suite must have passed on its first attempt
+          # everywhere but on a pull request, where a failed test is tried
+          # once more and the Firefox project and the picture tests are left
+          # to the run on main (e2e/parts.json, "pullRequest"): a commit
+          # reaches a deploy only through that run, first attempt only.
           scope=full
           if [ "$EVENT" = pull_request ] && [ "$CHANGES" = success ] && [ "$DOCS_ONLY" = true ]; then
             scope=documents-only
@@ -866,13 +907,17 @@ jobs:
             require "e2e-launch (documents-only pull request: skipped by design)" "$LAUNCH" skipped
             require "stripe-integration (documents-only pull request: skipped by design)" "$STRIPE" skipped
           else
-            # The browser suite runs as four parts (e2e-parts); the e2e job
-            # judges them. Both are required: the parts' own result, and the
-            # judgement that each one ran and passed on its first attempt.
-            require "e2e parts (all four)" "$E2E_PARTS" success
+            # The browser suite runs as parts (e2e-parts); the e2e job judges
+            # them. Both are required: the parts' own result, and the
+            # judgement that each one ran and passed.
+            require "e2e parts (every part)" "$E2E_PARTS" success
             require e2e "$E2E" success
             require "e2e executed" "$E2E_RAN" true
-            require "e2e first attempt passed (diagnostic retries never count)" "$E2E_FIRST_ATTEMPT" true
+            if [ "$EVENT" = pull_request ]; then
+              require "e2e passed (pull request: a failed test is tried once more)" "$E2E_PASSED" true
+            else
+              require "e2e first attempt passed (diagnostic retries never count)" "$E2E_FIRST_ATTEMPT" true
+            fi
             require e2e-launch "$LAUNCH" success
             require "e2e-launch executed" "$LAUNCH_RAN" true
             require "e2e-launch passed (launch configuration, no retries)" "$LAUNCH_PASSED" true
@@ -954,8 +999,8 @@ jobs:
             echo "| Secret scan, full (all reachable commits incl. merges + tracked tree) | ${{ needs.secrets-full.result }} |"
             echo "| SQL guards (all registered suites) | ${{ needs.sql-guard.result }} |"
             echo "| Change scope (documents-only pull requests skip the browser suite and the Stripe lane) | ${{ needs.changes.result }}; documents only=${{ needs.changes.outputs.docs_only || 'false' }} |"
-            echo "| Browser suite parts (four, side by side) | ${{ needs.e2e-parts.result }} |"
-            echo "| Required browser regression suite | ${{ needs.e2e.result }}; executed=${{ needs.e2e.outputs.ran || 'false' }}; first attempt passed=${{ needs.e2e.outputs.first_attempt_passed || 'false' }} |"
+            echo "| Browser suite parts (six, side by side) | ${{ needs.e2e-parts.result }} |"
+            echo "| Required browser regression suite (${{ github.event_name == 'pull_request' && 'pull-request lane: no Firefox project, no picture tests, a failed test tried once more; main runs the whole suite' || 'release lane: the whole suite, first attempt only' }}) | ${{ needs.e2e.result }}; executed=${{ needs.e2e.outputs.ran || 'false' }}; passed=${{ needs.e2e.outputs.passed || 'false' }}; first attempt passed=${{ needs.e2e.outputs.first_attempt_passed || 'false' }} |"
             echo "| Launch-configuration browser lane (Stripe test mode, cache on, agent and DRVN Shipping off) | ${{ needs.e2e-launch.result }}; executed=${{ needs.e2e-launch.outputs.ran || 'false' }}; passed=${{ needs.e2e-launch.outputs.passed || 'false' }} |"
             echo "| Stripe test-mode integration | ${{ needs.stripe-integration.result }}; executed=${{ needs.stripe-integration.outputs.ran }} |"
             echo "| JUnit results (one artifact per job, prefix \`test-results-${{ github.sha }}-\`) | verify, sql-guard, e2e, stripe-integration; see docs/ids.md |"

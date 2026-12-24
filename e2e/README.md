@@ -65,50 +65,92 @@ runs don't collide.
 
 ## In CI
 
-The whole suite runs on every push to `main` and on every pull
-request that changes anything other than documents, as **four parts side by
-side** (the `e2e-parts` jobs, "e2e part 1" to "e2e part 4"), each against its
+The suite runs on every push to `main` and on every pull
+request that changes anything other than documents, as **six parts side by
+side** (the `e2e-parts` jobs, "e2e part 1" to "e2e part 6"), each against its
 own `supabase start` stack (Auth, Storage, Mailpit and Realtime; migrations
-applied by `scripts/prepare-ci-supabase.mjs`), first attempt only. The
-`release-gate` job fails unless it ran and passed, with zero unexpected or
-flaky results and only the named exclusions. A pull request whose every
+applied by `scripts/prepare-ci-supabase.mjs`). A push to `main` runs the whole
+suite, first attempt only: the `release-gate` job fails unless it ran and
+passed, with zero unexpected or flaky results and only the named exclusions.
+A pull request runs most of it and may try a failed test once more ("Two
+lanes", below). A pull request whose every
 changed file is a document skips the job, and the gate accepts that skip only
 (`docs/owner/branch-protection.md`, "Documents-only pull requests"). Live message delivery is proven
 by `realtime-delivery.spec.ts`, which waits less than the 20-second fallback
 refresh so polling can't pass it. (Until 1 October 2026 this section said E2E
 wasn't in CI; it has been since September.)
 
-### The four parts
+### Two lanes
+
+By 24 December 2026 the suite was 40 minutes of tests, and a pull request
+waited 18 to 26 minutes for it, then the same again when one test in 489
+failed once. So the workflow now sets `E2E_LANE` from the event:
+
+- **A pull request** runs the `pull-request` lane: every test in Chrome and
+  Safari's engine except the ones that only take pictures for review, and
+  nothing in Firefox. That is 21 of the 40 minutes, about nine minutes on the
+  clock. A test that fails is tried once more; if it then passes, the pull
+  request is green and the run names the test in a warning.
+- **Everything else** (a push to `main`, a manual run) runs the `release`
+  lane: the whole suite, first attempt only, as before. `deploy.yml` waits for
+  that run, so nothing a pull request left out reaches a deploy unproven.
+
+What a pull request leaves out is written once, in `e2e/parts.json` under
+`pullRequest`, and `playwright.config.ts` and the judge both read it there.
+What this costs: a pull request can merge green and the run on `main` then
+fail in Firefox or in a picture test. It shows on `main`, it holds the deploy,
+and the next pull request fixes it.
+
+**A picture test says "pictures" in its title or its file's name.** That word
+is how a pull request knows to leave it out. A test that asserts something a
+member depends on must not say it, and a test that only takes pictures must.
+
+### The six parts
 
 One job took about 20 minutes, twelve of them the suite itself on one worker.
-`e2e/parts.json` splits the spec files into four parts of near-equal measured
+`e2e/parts.json` splits the spec files into six parts of near-equal measured
 time. Each part has its own fresh database and its own build, and one worker
 inside it, because the tests share database state. The job named `e2e` then
-judges the four (every part must have run and passed on its first attempt; a
-part that is missing, skipped, cancelled or failed fails it) and merges their
-results into the files one job used to write.
+judges the six (every part must have run and passed, on its first attempt
+outside a pull request; a part that is missing, skipped, cancelled or failed
+fails it) and merges their results into the files one job used to write.
 
 - **Adding a spec file:** add it to exactly one part in `e2e/parts.json`,
   under `chromium`; put it in the lightest part. `npm test` fails until you do
   (`tests/ci/e2e-parts.test.ts` asks Playwright to list the whole suite and
   each part and compares them test by test), because a file in no part would
   never run in CI.
-- **Rebalancing:** `npm run e2e:parts -- balance <playwright.xml>` proposes a
-  split from a run's measured times (take `playwright.xml` from a run's
-  `test-results-<sha>-e2e` artifact).
+- **Rebalancing:** `npm run e2e:parts -- balance <playwright.xml>…` evens the
+  split out by a run's measured times, moving as few spec files as it can, so
+  a spec keeps the neighbours it has passed beside. Give it each part's
+  `playwright.xml` (the run's `e2e-part-<n>-<sha>` artifacts) or the merged
+  one (`test-results-<sha>-e2e`). It prints the proposal; `--write
+  --run=<run id>` writes `e2e/parts.json`. `--parts=N` proposes a split into
+  more parts, which also needs the workflow's `part: [1, 2, 3, 4, 5, 6]`
+  changed. It evens out what a pull request runs first, because that is the
+  wait people sit through, then places what a pull request leaves out so the
+  whole suite is as even as that allows. Give it the results of a run on
+  `main`: a pull request's run has no times for what it left out.
+  A part costs about four and a half minutes before its first test (install,
+  database, build). On a pull request the six parts are about four minutes of
+  tests each; on `main` they are six to ten, the longest being the part that
+  holds the profile page's 209-second picture test.
 - **The recovery drills** (`npm run test:operations`) run once, in the part
-  the manifest names (`operationsPart`). Firefox and WebKit run their two
-  specs in one part, the only one that installs them.
+  the manifest names (`operationsPart`). Firefox runs its six specs in one
+  part, the only one that installs it. WebKit's are in two parts, because the
+  Home sentence file is more than half of its time.
 - **The two named exclusions** (two importer tests that need the production
   network guard, and are the only tests allowed to be skipped) live in one
   part. The rule "the suite has exactly those two, skipped" is about the whole
   suite, so one part cannot hold it: each part reports how many it saw, and
-  the `e2e` job fails unless the four add up to exactly two. Every other rule
-  of `e2e/release-reporter.ts` (no other skip, no flaky test, no failure, at
-  least one test) holds inside each part as it does in the whole suite.
-- **Locally nothing changes:** with `E2E_PART` unset, `npm run test:e2e` runs
-  the whole suite and holds every rule itself. `E2E_PART=2 npm run test:e2e`
-  runs one part.
+  the `e2e` job fails unless the six add up to exactly two. Every other rule
+  of `e2e/release-reporter.ts` (no other skip, no flaky test outside a pull
+  request, no failure, at least one test) holds inside each part as it does in
+  the whole suite.
+- **Locally nothing changes:** with `E2E_PART` and `E2E_LANE` unset, `npm run
+  test:e2e` runs the whole suite and holds every rule itself. `E2E_PART=2 npm
+  run test:e2e` runs one part; `E2E_LANE=pull-request npm run test:e2e` runs
+  what a pull request runs.
 
 ### The launch-configuration lane
 

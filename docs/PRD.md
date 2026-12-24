@@ -83,7 +83,7 @@ Three things about design are product requirements, because they decide what peo
 | ID | Requirement | P |
 |---|---|---|
 | N-1 | Side menu order: Home, Search, Garage, then Selling, Messages, Profile, Settings. Search is the Marketplace: a magnifier and the word Search, here, in the phone's menu and in its bottom bar, because searching is what you go there to do. The agent has no row while it is off | P0 |
-| N-2 | **One search, and it finds parts.** It is in the top bar on every page and says what it searches. Suggestions list parts first, then sellers, then cars. Enter opens the Marketplace on those words. On a phone it is a button in the top bar that opens the field, except on a page that has the field itself: Home has it under the top bar, the page's full width, and the Marketplace has its own | P0 |
+| N-2 | **One search, and it finds parts.** It says what it searches. Suggestions list parts first, then sellers, then cars. Enter opens the Marketplace on those words. On a wide screen it is a field in the top bar on every page. On a phone the top bar has no search, so it is the same on every page: Home has the field under the top bar, the page's full width, the Marketplace has its own, and from every other page the bottom bar opens the Marketplace in one tap. Where the bottom bar hides, the Marketplace is in the menu, as Search | P0 |
 | N-3 | **List a part** is the one filled action in the menus | P0 |
 | N-5 | Messages shows when something is unread | P1 |
 | N-6 | `/explore` redirects to the Marketplace and carries the search words across | P0 |

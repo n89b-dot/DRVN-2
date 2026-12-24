@@ -53,7 +53,6 @@ const GUEST_UTILITY_ROUTES = UTILITY_ROUTES.filter((route) => route.href === "/c
 const SEARCH_ACTION = "/marketplace";
 const SEARCH_LABEL = "Search parts";
 const SEARCH_ENDPOINT = "/api/search/suggest";
-const SEARCH_ID = "topbar-search";
 
 const onMarketplace = (pathname: string) => pathname === SEARCH_ACTION || pathname.startsWith(`${SEARCH_ACTION}/`);
 
@@ -62,7 +61,7 @@ const onMarketplace = (pathname: string) => pathname === SEARCH_ACTION || pathna
  *  visitor types before the page's code arrives is kept. */
 function SearchForm({ className, action = SEARCH_ACTION }: { className: string; action?: string }) {
   return (
-    <form action={action} role="search" className={className} id={SEARCH_ID}>
+    <form action={action} role="search" className={className}>
       <SuggestingSearchField label={SEARCH_LABEL} placeholder={SEARCH_LABEL} endpoint={SEARCH_ENDPOINT} />
     </form>
   );
@@ -78,7 +77,7 @@ function MarketplaceSearchForm({ className, pathname }: { className: string; pat
   const q = params.get("q") ?? "";
   const carried = [...params.entries()].filter(([key, value]) => key !== "q" && key !== "page" && value);
   return (
-    <form action={pathname} role="search" className={className} id={SEARCH_ID}>
+    <form action={pathname} role="search" className={className}>
       {carried.map(([key, value], index) => (
         <input key={`${key}:${index}`} type="hidden" name={key} value={value} />
       ))}
@@ -130,10 +129,12 @@ function BarSearch({ className, pathname }: { className: string; pathname: strin
  * Signed out it is the public header: the wordmark alone (F-2), the search,
  * Marketplace and Sell, the theme, the cart, Sign in and Join DRVN.
  *
- * On a phone (900px and down) the bar is the wordmark and icons. The search
- * is a button that opens the same field over the bar; a page that draws its
- * own search (the Marketplace, Home) has no button, so a page never shows
- * two. The menu button opens the phone menu, a drawer from the left.
+ * On a phone (900px and down) the bar is the wordmark and icons, the same on
+ * every page: notifications, saved, the cart, then the menu button (signed
+ * out, the cart and the menu button). It has no search: Home and the
+ * Marketplace draw the field themselves, and the bottom bar reaches the
+ * Marketplace from every other page (N-2, N-7). The menu button opens the
+ * phone menu, a drawer from the left.
  */
 export function LivesheetBar({
   initialNight = false,
@@ -161,10 +162,8 @@ export function LivesheetBar({
   // The menu button does nothing until the page is live: it says so, so a
   // press is not lost without a word (round 9).
   const live = useHydrated();
-  const [searching, setSearching] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
-  const searchBtnRef = useRef<HTMLButtonElement>(null);
   // Where a drag began, how far it has pulled (dx), and how fast it was
   // last moving (v, px per ms; negative is back towards the edge).
   const drag = useRef<{ x: number; y: number; t: number; on: boolean; dx: number; v: number; w: number } | null>(null);
@@ -192,40 +191,14 @@ export function LivesheetBar({
   // The red line crosses with the other theme behind it (lib/theme-turn).
   const toggleTheme = () => turnTheme();
 
-  // Close the menu and the phone search on navigation: the page you asked for
-  // is now underneath. Adjusted during render (React's reset-on-change
-  // pattern) rather than in an effect, so it never costs an extra paint.
+  // Close the menu on navigation: the page you asked for is now underneath.
+  // Adjusted during render (React's reset-on-change pattern) rather than in
+  // an effect, so it never costs an extra paint.
   const [lastPath, setLastPath] = useState(pathname);
   if (pathname !== lastPath) {
     setLastPath(pathname);
     setOpen(false);
-    setSearching(false);
   }
-
-  // The phone search: opening it puts the caret in the field; Escape or
-  // Close closes it and gives focus back to the button. The button is hidden
-  // while the search is open, so focus goes back once it is shown again,
-  // after the close has been drawn, never before (round 9).
-  const giveBackSearch = useRef(false);
-  const closeSearch = () => {
-    giveBackSearch.current = true;
-    setSearching(false);
-  };
-  useEffect(() => {
-    if (searching || !giveBackSearch.current) return;
-    giveBackSearch.current = false;
-    searchBtnRef.current?.focus();
-  }, [searching]);
-  useEffect(() => {
-    if (!searching) return;
-    document.querySelector<HTMLInputElement>(`#${SEARCH_ID} input:not([type="hidden"])`)?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      closeSearch();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [searching]);
 
   // Escape closes the menu; the page behind must not scroll while it is
   // over it; Tab is kept inside it; closing gives focus back to the button.
@@ -328,14 +301,15 @@ export function LivesheetBar({
 
   return (
     <>
-      <header className={cx("topbar", searching && "is-searching")} data-signed-in={signedIn ? "true" : "false"}>
+      <header className="topbar" data-signed-in={signedIn ? "true" : "false"}>
         <div className="topbar__in">
           <Link className="bar__logo topbar__brand" href={signedIn ? "/home" : "/"} aria-label="DRVN home">
             <Wordmark />
           </Link>
 
           {/* N-2: one search, and it finds parts. Wide screens show the
-              field; a phone opens it from the button below. */}
+              field; a phone's bar has none (the stylesheet hides it at
+              900px and down). */}
           <BarSearch className="topbar__search" pathname={pathname} />
 
           {!signedIn && (
@@ -354,17 +328,6 @@ export function LivesheetBar({
           )}
 
           <div className="topbar__acts">
-            <button
-              ref={searchBtnRef}
-              type="button"
-              className="topbar__ico topbar__searchbtn"
-              onClick={() => setSearching(true)}
-              aria-expanded={searching}
-              aria-controls={SEARCH_ID}
-              aria-label={SEARCH_LABEL}
-            >
-              <Icon name="search" className="h-6 w-6" />
-            </button>
             {/* Guests can fill a cart and check out, so the cart is theirs
                 too; notifications and saved need an account. */}
             {utilities.map((route) => {
@@ -424,15 +387,6 @@ export function LivesheetBar({
               <Icon name="menu" className="h-6 w-6" />
             </button>
           </div>
-
-          <button
-            type="button"
-            className="topbar__ico topbar__searchclose"
-            onClick={closeSearch}
-            aria-label="Close search"
-          >
-            <Icon name="close" className="h-6 w-6" />
-          </button>
         </div>
       </header>
 

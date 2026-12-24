@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { defineConfig, devices } from "@playwright/test";
-import { partProjects } from "./e2e/parts";
+import { laneOf, laneRules, partProjects } from "./e2e/parts";
 import { assertIsolatedTestTarget } from "./tests/support/test-target";
 
 // Make the Supabase URL + service key visible to the test process (admin
@@ -47,6 +47,13 @@ if (!Number.isInteger(diagnosticRetries) || diagnosticRetries < 0 || diagnosticR
   throw new Error("E2E_DIAGNOSTIC_RETRIES must be an integer from 0 to 2.");
 }
 const diagnosticLane = diagnosticRetries > 0;
+// The lane (e2e/parts.json, "pullRequest"). A pull request leaves out the
+// Firefox project and the tests that only take pictures for review, and tries
+// a failed test once more, so one unsteady test costs seconds and not a whole
+// rerun. Every other run is the release lane: the whole suite, first attempt
+// only. What a pull request leaves out is still run on main before a deploy.
+const lane = laneOf();
+const rules = laneRules(lane);
 
 // Every project of the whole suite. chromium runs every spec; the other two
 // run the three specs whose behaviour differs by browser.
@@ -61,17 +68,18 @@ const WHOLE_SUITE = [
   { name: "firefox", testMatch: CROSS_BROWSER, use: { ...BROWSERS.firefox } },
   { name: "webkit", testMatch: CROSS_BROWSER, use: { ...BROWSERS.webkit } },
 ];
-// Plan 2 item A0b: CI runs the suite as four parts side by side (E2E_PART=1…4,
+// Plan 2 item A0b: CI runs the suite as parts side by side (E2E_PART=1…6,
 // e2e/parts.json), each a list of whole spec files per project. Unset, as on a
 // developer's machine, the suite is whole. tests/ci/e2e-parts.test.ts proves
 // the parts together are exactly the whole suite, each test once.
 const part = process.env.E2E_PART;
-const projects = part
+const projects = (part
   ? partProjects(part).map(({ name, files }) => {
       if (!(name in BROWSERS)) throw new Error(`e2e/parts.json names a project this config does not have: ${name}`);
       return { name, testMatch: files.map((file) => `**/${file}`), use: { ...BROWSERS[name as keyof typeof BROWSERS] } };
     })
-  : WHOLE_SUITE;
+  : WHOLE_SUITE
+).filter(({ name }) => rules.runsProject(name));
 
 export default defineConfig({
   testDir: "./e2e",
@@ -84,8 +92,11 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   // A release pass is first-attempt evidence. Retries are available only via
-  // the explicitly labeled diagnostic lane and never replace its result.
-  retries: diagnosticRetries,
+  // the explicitly labeled diagnostic lane and never replace its result. A
+  // pull request is not a release pass: it tries a failed test once more, and
+  // the reporter names every test that needed it.
+  retries: diagnosticLane ? diagnosticRetries : rules.retries,
+  grepInvert: rules.grepInvert,
   // JUnit beside the existing reporters gives the Intelligence OS a result per
   // test per commit (docs/ids.md). A diagnostic rerun writes its own file, so
   // it never stands in for the first attempt's results.

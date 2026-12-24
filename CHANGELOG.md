@@ -8,13 +8,31 @@ Neil's rulings of 24 December.
 - **The top of the page.** With nothing chosen the Marketplace draws no title and no line about buyer protection, at any width. A phone starts with the search field, where Home's is; a wide screen starts with the vehicle row, the search being in the top bar. "Marketplace" stays as the page's one level-one heading, for screen readers. A category's page keeps its title and the way back, without the protection line under it. Buyer protection is still said on the front door, on every part's page and on the order pages. Signed out, the line "No account needed to buy · Payment held until it arrives" is gone as well, so the page is the same signed in or out. PRD M-1 says so.
 - **Four across.** From 1024px the column of categories and filters is 256px (it was 304) with 24px beside it (it was 40), and a part card there may be as narrow as 192px (224 elsewhere): PartGrid `dense`. With the side menu open the parts are three across at 1280 (two before) and four from 1420, so at 1440, 1512 and 1728 (three before). Below 1024px nothing changes. PRD M-15 and `DESIGN.md` say so.
 
-## 2026-12-24 — Home on a phone has its search as a full-width field, its sentence keeps two lines, and it opens "All parts for sale"
+## 2026-12-24 — The phone's top bar is the same on every page, and Messages keeps its bottom bar
+
+Two things Neil saw on his phone on 24 December. Nothing changes wider than 900px.
+- **The top bar.** On a phone it had a search button on Garage, Messages, Selling and most other pages, and none on Home and the Marketplace, which draw the search themselves. The button is gone, with the field it opened over the bar: the bar is now the wordmark, notifications, saved, the cart and the menu button on every page (signed out: the wordmark, the cart and the menu button). Search is the field on Home and on the Marketplace, and one tap away in the bottom bar everywhere else. PRD N-2 and `DESIGN.md` ("Layout") say so.
+- **Where the bottom bar hides**, search is two taps: the menu, then Search (the Marketplace's row, as the entry above names it). That is the part page and a cart with parts in it (their purchase bar has the bottom edge), checkout, the sell form, an open conversation and the sign-in pages. The two "page not found" screens have their own field.
+- **Messages.** The list of conversations had no bottom bar on a phone once it had loaded. The page also holds the newest conversation, which a wide screen shows open beside the list; a phone never draws it, but its reply box was still counted as "a reply box has the bottom edge", the rule that hides the bar inside an open conversation. A reply box in that pane no longer counts, so the list keeps the bar, clears it at its foot, and a notice sits above it. An open conversation still gives the edge to its reply box, as before.
+- **Tests.** `bottom-nav-stand-down.test.tsx` reads the rule from the stylesheet and holds it against the pages' markup; `e2e/messages-page.spec.ts` checks the bar on the list on a phone, and that the top bar's controls are the same on Home, Messages, Garage and Selling.
+
+## 2026-12-24 — A pull request's browser tests take about nine minutes, not eighteen
+
+Neil's ruling of 24 December: a 25-minute wait on every failure is not acceptable, and Firefox need not hold a pull request up. The suite had grown to 489 tests and 40 minutes of test time.
+- **A pull request leaves two things to the run on main:** the Firefox project (64 tests, 3 minutes) and the tests that only take pictures for review (40 tests, 16 minutes). It still runs every other test in Chrome and in Safari's engine.
+- **A test that fails on a pull request is tried once more.** If it passes, the pull request is green and the run names the test in a warning. Before, one failure in 489 failed the part and the rerun repeated all of it.
+- **Six parts, not four,** so the longest wait is about four minutes of tests on top of four and a half of set-up.
+- **Main is unchanged in what it proves:** every push runs the whole suite, Firefox and pictures included, first attempt only, and a deploy waits for it. A pull request can now merge green and main's run then fail on what the pull request left out; that shows on main and holds the deploy.
+- **A stalled browser install is stopped at five minutes and tried again,** twice more (`scripts/ci-install-browsers.sh`). It used to run to the job's 35-minute limit and fail the run. The package install it stops is ended and settled before the next try: the first version (four minutes, same day) left it running with its lock held, so both further tries failed in two seconds.
+- **A picture test must say "pictures"** in its title or its file's name (`e2e/README.md`, "Two lanes"); that word is how a pull request knows to leave it out.
+
+## 2026-12-24 — Home on a phone has its search as a full-width field, its sentence keeps two lines, and it opens "Shop all parts for sale"
 
 Neil's rulings of 24 December, after trying both on a phone. Nothing changes wider than 900px except the order of the top bar's icons.
 - **Search.** On a phone Home draws the search as a field under the top bar, the page's full width, in place of the bar's search button; Enter opens the Marketplace on those words, as before. Other pages keep the button. PRD N-2 says so.
 - **The top bar's icons** are now notifications, saved, then the cart, so the cart is the one beside the menu. PRD N-7 says so.
 - **The sentence** keeps two lines' room at every width. On a phone it kept three, and the empty third line read as a gap over the row of cars. A sentence that needs a third line takes it and what is below slides, with the movement Home already had. The row of cars, the number of parts and how the words come in are unchanged. `DESIGN.md` says so.
-- **The opening words** with nothing chosen are "All parts" then "for sale", for every member, naming the choice as the row of cars names it. They were "Parts for sale, yours first", or "newest first" for a member with no car, which read as a sorting note. The order itself (H-16) is unchanged.
+- **The opening words** with nothing chosen are "Shop all parts" then "for sale", for every member (Neil's wording; "All parts for sale" went to main for an hour first). They were "Parts for sale, yours first", or "newest first" for a member with no car, which read as a sorting note. The order itself (H-16) is unchanged.
 
 ## 2026-12-24 — Three cheerio advisories are excepted from the dependency check until 31 January
 

@@ -1089,14 +1089,14 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
         name: "no-cars",
         who: none.id,
         path: "/home",
-        check: /All parts for sale/,
+        check: /Shop all parts for sale/,
         cardPhotos: 4,
       },
       {
         name: "one-car",
         who: one.id,
         path: "/home",
-        check: /All parts for sale/,
+        check: /Shop all parts for sale/,
         bandPhotos: 1,
         cardPhotos: 4,
       },
@@ -1104,7 +1104,7 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
         name: "three-cars",
         who: three.id,
         path: "/home",
-        check: /All parts for sale/,
+        check: /Shop all parts for sale/,
         bandPhotos: 2,
         cardPhotos: 4,
       },
@@ -1452,7 +1452,7 @@ test("home wall: taps build on each other, and Back from a part keeps your place
       // The heading keeps its words until the server has answered the last
       // tap: it changes once, never to the wanted words first (round 9).
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-        "All parts for sale",
+        "Shop all parts for sale",
       );
       const kinds = page.getByRole("group", { name: "What kind of part" });
       await kinds.getByRole("link", { name: "Engine" }).click();
