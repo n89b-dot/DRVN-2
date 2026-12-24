@@ -2561,7 +2561,8 @@
   }
 
   /* CarBand: your cars in a line, on a Ruler (DESIGN.md, "Band"). A name is
-     two lines, the year and make over the model. Grey until chosen; the
+     two lines, the year and make over the model; All parts and Following are
+     one line at the title size. Grey until chosen; the
      chosen one is ink, its photo in colour and larger. The band keeps the
      larger photo's height, so nothing under it moves. The photos are 3:2 at
      every size, as "Frame the cover" previews them (round 9, 19); how the
@@ -2601,7 +2602,8 @@
     min-width: 0;
   }
   .carband__make,
-  .carband__model {
+  .carband__model,
+  .carband__word {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2617,6 +2619,12 @@
     line-height: var(--text-price--line-height);
     letter-spacing: var(--text-price--letter-spacing);
     font-weight: var(--text-price--font-weight);
+  }
+  .carband__word {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    letter-spacing: var(--text-title--letter-spacing);
+    font-weight: var(--text-title--font-weight);
   }
   .carband__who[aria-current="true"] .carband__make,
   .carband__who[aria-current="true"] .carband__model {

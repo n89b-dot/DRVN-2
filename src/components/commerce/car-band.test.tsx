@@ -66,12 +66,15 @@ describe("CarBand", () => {
     const chosen = draw([estate], "car:e55");
     expect(links(chosen).map((b) => b.text)).toContain("2004 Mercedes-Benz E 55 AMG Estate 4MATIC Designo Edition");
     // Not chosen, each of its two lines is cut short, so the band stays its height (round 9 review).
-    expect(rule(".carband__make,\n  .carband__model")).toMatch(/white-space: nowrap/);
+    expect(rule(".carband__make,\n  .carband__model,\n  .carband__word")).toMatch(/white-space: nowrap/);
     expect(rule('.carband__who[aria-current="true"] .carband__make,\n  .carband__who[aria-current="true"] .carband__model')).toMatch(/white-space: normal/);
   });
 
   it("sets the year and make over the model, and still reads as one name", () => {
     expect(draw([giulia])).toContain('<span class="carband__make">2019 Alfa Romeo </span><span class="carband__model">Giulia Quadrifoglio</span>');
+    // All parts and Following are one line, at the title size.
+    for (const word of ["All parts", "Following"]) expect(draw([giulia])).toContain(`<span class="carband__name"><span class="carband__word">${word}</span></span>`);
+    expect(rule(".carband__word")).toMatch(/font-size: var\(--text-title\)/);
     // With no model there is one line, whatever is known.
     const bare: VehicleSummary = { id: "c4", slug: "bare", year: 1994, make: "Toyota", model: "", cover_image_url: null };
     expect(draw([bare])).toContain('<span class="carband__name"><span class="carband__model">1994 Toyota</span></span>');

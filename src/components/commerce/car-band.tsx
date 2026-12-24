@@ -86,7 +86,8 @@ const nameOf = (car: VehicleSummary) => car.model?.trim() || carTitle(car);
  * CarBand — DESIGN.md, "Signature pieces": your cars in a line, each its
  * photo and its full name, on a Ruler. Home's first step (PRD H-15): All
  * parts, each of your cars, then Following. A name is two lines: the year
- * and make, small, over the model. The chosen one is black with its photo in
+ * and make, small, over the model. All parts and Following are one larger
+ * line. The chosen one is black with its photo in
  * colour; the rest are grey, their photos grey too. A car with no photo has
  * the grey block with the garage mark. The chosen car's name wraps onto the
  * lines it needs and is never cut: a car is its full name. The others keep
@@ -152,7 +153,7 @@ export function CarBand({
       {car && <Media src={car.cover_image_url ?? undefined} alt="" sizes="(min-width: 768px) 108px, 84px" fallback="car" focal={car.cover_focal} className="carband__img" />}
       <span className="carband__name">
         {car && over(car) && <span className="carband__make">{over(car)} </span>}
-        <span className="carband__model">{words}</span>
+        <span className={car ? "carband__model" : "carband__word"}>{words}</span>
       </span>
     </Link>
   );

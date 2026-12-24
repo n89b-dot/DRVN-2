@@ -277,7 +277,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### CarBand
 
-- **Job:** Your cars in a line, each its photo and its full name, on a Ruler (DESIGN.md, "Band"): All parts, each car, then Following. A name is two lines, the year and make over the model. The chosen one is ink with its photo in colour, and its photo grows; the rest are grey. A car with no photo has the grey block with the garage mark.
+- **Job:** Your cars in a line, each its photo and its full name, on a Ruler (DESIGN.md, "Band"): All parts, each car, then Following. A name is two lines, the year and make over the model; All parts and Following are one larger line. The chosen one is ink with its photo in colour, and its photo grows; the rest are grey. A car with no photo has the grey block with the garage mark.
 - **Use it for:** Home's first step, whose parts the wall shows (PRD H-15). Each choice is a link: the caller gives its address (`hrefFor`) and answers a plain press in place (`onChoose`), keeps the choice (`all`, `car:<slug>`, `following`) and reads the wall.
 - **Not for:** Filters or categories (FilterGroup), tabs between pages, or anywhere but Home. Never a count of parts.
 - **Built from:** [Media](#media), [Ruler](#ruler)

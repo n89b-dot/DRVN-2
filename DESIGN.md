@@ -263,7 +263,7 @@ The curves and times live in `src/lib/motion` and the CSS values, and are shared
 | **Panel** | Black, with fine vertical lines. White in dark | At most one to a page: what the page leads with or ends on |
 | **Ruler** | A row of ticks with the red needle | Under a row of choices, marking the chosen one |
 | **Readout** | A very large figure whose digits roll | A price, an offer, "2 days". Never a number of parts: a count is a word in a sentence (RollingFigure) |
-| **Band** | Your cars in a line, each its photo and its full name: the year and make, small, over the model. The chosen one's photo grows | Home |
+| **Band** | Your cars in a line, each its photo and its full name: the year and make, small, over the model. All parts and Following are one line, larger. The chosen one's photo grows | Home |
 | **Part card** | Photo first, then price and title | Anywhere a part is for sale |
 
 ## Checking a page
