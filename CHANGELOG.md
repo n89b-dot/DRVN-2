@@ -9,13 +9,13 @@ Neil's ruling of 24 December, chosen from drawings of the real page (`design-moc
 - **The Ruler** now aims at where the chosen one will rest, not where it is part way through a movement.
 - The first part starts 8px lower than before on a phone and 24px lower on a wide screen. A member with no car sees no change in height.
 
-## 2026-12-24 — Home on a phone has its search as a full-width field, its sentence keeps two lines, and it opens "All parts for sale"
+## 2026-12-24 — Home on a phone has its search as a full-width field, its sentence keeps two lines, and it opens "Shop all parts for sale"
 
 Neil's rulings of 24 December, after trying both on a phone. Nothing changes wider than 900px except the order of the top bar's icons.
 - **Search.** On a phone Home draws the search as a field under the top bar, the page's full width, in place of the bar's search button; Enter opens the Marketplace on those words, as before. Other pages keep the button. PRD N-2 says so.
 - **The top bar's icons** are now notifications, saved, then the cart, so the cart is the one beside the menu. PRD N-7 says so.
 - **The sentence** keeps two lines' room at every width. On a phone it kept three, and the empty third line read as a gap over the row of cars. A sentence that needs a third line takes it and what is below slides, with the movement Home already had. The row of cars, the number of parts and how the words come in are unchanged. `DESIGN.md` says so.
-- **The opening words** with nothing chosen are "All parts" then "for sale", for every member, naming the choice as the row of cars names it. They were "Parts for sale, yours first", or "newest first" for a member with no car, which read as a sorting note. The order itself (H-16) is unchanged.
+- **The opening words** with nothing chosen are "Shop all parts" then "for sale", for every member (Neil's wording; "All parts for sale" went to main for an hour first). They were "Parts for sale, yours first", or "newest first" for a member with no car, which read as a sorting note. The order itself (H-16) is unchanged.
 
 ## 2026-12-24 — Three cheerio advisories are excepted from the dependency check until 31 January
 
