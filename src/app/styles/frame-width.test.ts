@@ -52,3 +52,27 @@ describe("the frame's widths (row 4.1)", () => {
     ]);
   });
 });
+
+/**
+ * The top bar is as wide as the page under it. `.wrap` keeps its gutters
+ * outside the 1240 of content; when the bar counted its own inside the 1240
+ * the search began 40px to the right of the page's text on a wide screen and
+ * the icons ended 40px short of it.
+ */
+describe("the top bar's width (frame)", () => {
+  const rule = (file: string, selector: string) => {
+    const css = readFileSync(join(STYLES, file), "utf8");
+    const at = css.indexOf(`\n  ${selector} {`);
+    expect(at).toBeGreaterThan(-1);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  const read = (body: string, property: string) => body.match(new RegExp(`\\s${property}:\\s*([^;]+);`))?.[1].trim();
+
+  it("has the page's gutter, outside the page's width", () => {
+    const wrap = rule("01-foundation.css", ".wrap");
+    const bar = rule("02-shell.css", ".topbar__in");
+    expect(read(bar, "--gutter")).toBe(read(wrap, "--gutter"));
+    expect(read(bar, "max-width")).toBe(read(wrap, "max-width"));
+    expect(read(bar, "padding")).toBe(read(wrap, "padding"));
+  });
+});
