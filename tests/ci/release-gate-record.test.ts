@@ -53,7 +53,7 @@ describe("release-gate record (OS-signals)", () => {
       RUNNER_TEMP: tmp,
       EVENT: "pull_request", CHANGES: "success", DOCS_ONLY: "false", E2E_PARTS: "success",
       VERIFY: "success", SECRETS: "success", SECRETS_FULL: "success", SQL: "failure", E2E: "success",
-      STRIPE: "success", E2E_RAN: "true", E2E_FIRST_ATTEMPT: "true", STRIPE_RAN: "true",
+      STRIPE: "success", E2E_RAN: "true", E2E_FIRST_ATTEMPT: "true", E2E_PASSED: "true", STRIPE_RAN: "true",
       LAUNCH: "success", LAUNCH_RAN: "true", LAUNCH_PASSED: "true",
     };
     const gate = spawnSync("bash", ["-e", "-c", steps[0].run!], { env, encoding: "utf8" });
@@ -74,7 +74,10 @@ describe("release-gate record (OS-signals)", () => {
     });
     expect(Object.keys(record.requirements)).toHaveLength(14);
     expect(record.requirements["e2e-launch"]).toEqual({ value: "success", needs: "success", ok: true });
-    expect(record.requirements["e2e parts (all four)"]).toEqual({ value: "success", needs: "success", ok: true });
+    expect(record.requirements["e2e parts (every part)"]).toEqual({ value: "success", needs: "success", ok: true });
+    // On a pull request the browser requirement is a pass, with a failed test tried once more; on main it is a first-attempt pass.
+    expect(record.requirements["e2e passed (pull request: a failed test is tried once more)"]).toEqual({ value: "true", needs: "true", ok: true });
+    expect(record.requirements["e2e first attempt passed (diagnostic retries never count)"]).toBeUndefined();
     expect(record.requirements["change scope decided"]).toEqual({ value: "success", needs: "success", ok: true });
     expect(record.requirements["sql-guard"]).toEqual({ value: "failure", needs: "success", ok: false });
     expect(record.requirements.verify).toEqual({ value: "success", needs: "success", ok: true });

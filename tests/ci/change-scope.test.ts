@@ -235,12 +235,12 @@ describe.skipIf(!hasJq)("release-gate with a change scope (plan 2 A0)", () => {
   const green = {
     EVENT: "pull_request", CHANGES: "success", DOCS_ONLY: "false",
     VERIFY: "success", SECRETS: "success", SECRETS_FULL: "success", SQL: "success",
-    E2E_PARTS: "success", E2E: "success", E2E_RAN: "true", E2E_FIRST_ATTEMPT: "true",
+    E2E_PARTS: "success", E2E: "success", E2E_RAN: "true", E2E_FIRST_ATTEMPT: "true", E2E_PASSED: "true",
     LAUNCH: "success", LAUNCH_RAN: "true", LAUNCH_PASSED: "true",
     STRIPE: "success", STRIPE_RAN: "true",
   };
   // What GitHub hands the gate when the browser lanes and the Stripe lane were skipped: no result but 'skipped', no outputs.
-  const skipped = { E2E_PARTS: "skipped", E2E: "skipped", E2E_RAN: "", E2E_FIRST_ATTEMPT: "", LAUNCH: "skipped", LAUNCH_RAN: "", LAUNCH_PASSED: "", STRIPE: "skipped", STRIPE_RAN: "" };
+  const skipped = { E2E_PARTS: "skipped", E2E: "skipped", E2E_RAN: "", E2E_FIRST_ATTEMPT: "", E2E_PASSED: "", LAUNCH: "skipped", LAUNCH_RAN: "", LAUNCH_PASSED: "", STRIPE: "skipped", STRIPE_RAN: "" };
   const launchSkipped = { LAUNCH: "skipped", LAUNCH_RAN: "", LAUNCH_PASSED: "" };
   const stripeSkipped = { STRIPE: "skipped", STRIPE_RAN: "" };
   const docsOnly = { ...green, DOCS_ONLY: "true", ...skipped };
@@ -258,6 +258,20 @@ describe.skipIf(!hasJq)("release-gate with a change scope (plan 2 A0)", () => {
 
   it("a code change with every suite green passes, as before", () => {
     expect(gate(green)).toMatchObject({ status: 0, scope: "full" });
+  });
+
+  it("a pull request passes when a browser test needed its second try; a push to main and a manual run do not", () => {
+    const retried = { ...green, E2E_FIRST_ATTEMPT: "false", E2E_PASSED: "true" };
+    const onPullRequest = gate(retried);
+    expect(onPullRequest).toMatchObject({ status: 0, scope: "full" });
+    expect(onPullRequest.out).toContain("ok: e2e passed (pull request: a failed test is tried once more)");
+    for (const event of ["push", "workflow_dispatch"]) {
+      const result = gate({ ...retried, EVENT: event });
+      expect(result.status, event).toBe(1);
+      expect(result.out).toContain("e2e first attempt passed (diagnostic retries never count)");
+    }
+    // And a push that did pass first time is not asked for anything new.
+    expect(gate({ ...green, EVENT: "push", E2E_PASSED: "" }).status).toBe(0);
   });
 
   it("a documents-only pull request passes with the browser suite skipped", () => {
@@ -295,6 +309,9 @@ describe.skipIf(!hasJq)("release-gate with a change scope (plan 2 A0)", () => {
     ["parts that were skipped on a code change, even if the judging job said success", { ...green, E2E_PARTS: "skipped" }],
     ["parts that passed but were never judged", { ...green, E2E: "skipped", E2E_RAN: "", E2E_FIRST_ATTEMPT: "" }],
     ["a judgement that a part did not pass first time", { ...green, E2E: "failure", E2E_FIRST_ATTEMPT: "false" }],
+    ["a pull request whose browser suite is not said to have passed, first attempt or not", { ...green, E2E_PASSED: "" }],
+    ["a pull request whose browser suite did not pass, whatever the first-attempt flag says", { ...green, E2E_PASSED: "false" }],
+    ["a push whose suite says first attempt in any way but exactly 'true'", { ...green, EVENT: "push", E2E_FIRST_ATTEMPT: "True" }],
     ["a documents-only pull request whose parts ran and failed", { ...docsOnly, E2E_PARTS: "failure" }],
     ["a code change whose e2e failed", { ...green, E2E: "failure", E2E_FIRST_ATTEMPT: "" }],
     ["a code change whose e2e was cancelled", { ...green, E2E: "cancelled", E2E_RAN: "", E2E_FIRST_ATTEMPT: "" }],

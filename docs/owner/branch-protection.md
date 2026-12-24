@@ -8,9 +8,13 @@ aggregate job: it fails unless `verify`, `secrets`, `secrets-full`,
 needs the Actions variable `STRIPE_TEST_PUBLISHABLE_KEY` beside the secret in
 step 2 below.) There is one
 exception, described under "Documents-only pull requests" below. The browser
-suite runs as four parts side by side (`e2e-parts`, shown as "e2e part 1" to
-"e2e part 4"); the job named `e2e` judges them, and the gate requires both the
+suite runs as six parts side by side (`e2e-parts`, shown as "e2e part 1" to
+"e2e part 6"); the job named `e2e` judges them, and the gate requires both the
 parts' own result and that judgement (plan 2 item A0b, `e2e/README.md`).
+On a pull request the parts run without the Firefox project and without the
+tests that only take pictures for review, and a failed test is tried once
+more; the run on `main` after the merge is the whole suite on its first
+attempt, and a deploy waits for that run (`e2e/README.md`, "Two lanes").
 
 Script: `scripts/owner/branch-protection.sh`. Background: runbook §8
 (`docs/production-runbook.md`).
