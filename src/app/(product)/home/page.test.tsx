@@ -106,7 +106,7 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     const parts = html.indexOf('aria-label="Parts for sale"');
     expect([h1, band, kinds, parts].every((at) => at > 0)).toBe(true);
     expect([h1, band, kinds, parts]).toEqual([h1, band, kinds, parts].sort((a, b) => a - b));
-    expect(text(html)).toContain("Parts for sale for modified cars");
+    expect(text(html)).toContain("All parts for sale");
     expect(html).not.toMatch(/\/explore|feedcard|\?tab=|homesec|deck--main|aria-label="Your cars"/);
     for (const title of ["Coilovers", "Bucket seats", "Roof rack"]) expect(html).toContain(title);
   });
@@ -224,7 +224,7 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
   it("a member with no car is asked what they drive, once, as an offer (H-11)", async () => {
     state.wall = wall({ cars: [] });
     const html = await render();
-    expect(text(html)).toContain("Parts for sale for modified cars");
+    expect(text(html)).toContain("All parts for sale");
     expect(html).toMatch(/What do you drive\? <a[^>]*href="\/garage"[^>]*>Add your car<\/a>/);
     expect(html).toContain("Roof rack");
   });

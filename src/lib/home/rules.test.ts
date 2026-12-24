@@ -269,8 +269,8 @@ describe("Home: the sentence says what is showing (H-17)", () => {
   const base = { car: null, categoryLabel: null, subLabel: null, count: null, empty: false };
 
   it("all parts: the same words for every member, and none about the order (Neil, 24 Dec 2026)", () => {
-    expect(said(wallSentence({ ...base, state: ALL_PARTS }))).toBe("[Parts for sale ]for modified cars");
-    // The opening sentence is two lines by its own break, after "sale"
+    expect(said(wallSentence({ ...base, state: ALL_PARTS }))).toBe("[All parts ]for sale");
+    // The opening sentence is two lines by its own break, after "All parts"
     // (Tuner's Home); no other sentence carries one.
     expect(wallSentence({ ...base, state: ALL_PARTS }).map((piece) => Boolean(piece.breakAfter))).toEqual([true, false]);
     expect(wallSentence({ ...base, state: { ...ALL_PARTS, cat: "engine" }, categoryLabel: "Engine" }).some((piece) => piece.breakAfter)).toBe(false);
