@@ -140,6 +140,9 @@ export function wallGlideMs(): number {
 /** Colour and opacity: a plain curve. CSS `--ease-fade`. */
 export const ease = [0.2, 0.8, 0.2, 1] as const;
 
+/** A photo growing where it stands, and what moves with it. CSS `--ease-swell`. */
+export const easeSwell = [0.4, 0, 0.2, 1] as const;
+
 /* ------------------------------------------------------------------ */
 /* Springs — physical movement for things that change place or size.   */
 /* `bounce: 0` settles; `bounce: 0.3` goes about 4% past and back,      */
@@ -155,6 +158,8 @@ export const springs = {
   settle,
   /** Small things: the chosen piece, a toggle, a chip. A little past and back. */
   spring,
+  /** The band: the row and the needle keep the photo's own pace. A curve, not a spring. */
+  swell: { duration: durations.swell, ease: easeSwell } satisfies Transition,
   /** A press springing back. */
   pressBack,
   /** Older names, until phase 3: small things spring, larger things settle. */

@@ -2496,6 +2496,9 @@
   .ruler__in[data-live] {
     transition: --nx var(--t-slide) var(--ease-spring);
   }
+  .ruler--swell .ruler__in[data-live] {
+    transition: --nx var(--t-swell) var(--ease-swell);
+  }
   .ruler__ticks {
     --tick: color-mix(in srgb, var(--ink) 30%, transparent);
     position: absolute;
@@ -2651,8 +2654,8 @@
     filter: grayscale(1);
     opacity: 0.75;
     transition:
-      filter var(--t-fade) var(--ease-fade),
-      opacity var(--t-fade) var(--ease-fade);
+      filter var(--t-swell) var(--ease-swell),
+      opacity var(--t-swell) var(--ease-swell);
   }
   .carband__who[aria-current="true"] .carband__img img {
     filter: none;

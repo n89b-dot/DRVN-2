@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { distances, durations, leaveScale, pressScales } from "./index";
+import { distances, durations, easeSwell, leaveScale, pressScales } from "./index";
 
 /** The movement values are written twice, once for CSS and once for Motion:
  *  this keeps the two the same (DESIGN.md, Movement). */
@@ -18,6 +18,10 @@ const ms = (name: string) => Number(token(name).replace(/ms$/, "")) / 1000;
 const px = (name: string) => Number(token(name).replace(/px$/, ""));
 
 describe("movement values, CSS and Motion", () => {
+  it("the swell curve is the same in both", () => {
+    expect(token("ease-swell")).toBe(`cubic-bezier(${easeSwell.join(", ")})`);
+  });
+
   it("every time is the same in both", () => {
     const pairs: Array<[keyof typeof durations, string]> = [
       ["press", "t-press"],

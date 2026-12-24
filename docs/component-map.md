@@ -391,7 +391,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### Ruler
 
-- **Job:** A row of ticks with the red needle, under a row of choices, marking the chosen one. The needle swings to a new choice on the shared spring; the ticks beside it stand taller.
+- **Job:** A row of ticks with the red needle, under a row of choices, marking the chosen one. The needle swings to a new choice on the shared spring, or with `pace="swell"` keeps a growing photo's pace (CarBand); the ticks beside it stand taller.
 - **Use it for:** Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars). With `at`, a gauge between two ends (an offer's counter).
 - **Not for:** More than one needle in view, a row with no chosen state, or a progress bar or a count. Red is a mark, never a surface: nothing else on the row is red.
 - **Built from:** no other shared component

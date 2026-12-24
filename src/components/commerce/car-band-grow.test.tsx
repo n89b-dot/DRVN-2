@@ -94,7 +94,7 @@ describe("the chosen car's photo grows", () => {
     draw("car:m3");
     draw("car:m4");
     const timing = Object.fromEntries(played.map(({ what, options }) => [what, [options.delay ?? 0, options.duration]]));
-    const back = [0, durations.slide * 1000];
+    const back = [0, durations.swell * 1000];
     const swell = [durations.swellStart * 1000, durations.swell * 1000];
     expect(timing).toEqual({
       "car:m3 carband__img": back,

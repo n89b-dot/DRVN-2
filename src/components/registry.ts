@@ -421,7 +421,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "navigation",
     status: "active",
     description:
-      "A row of ticks with the red needle, under a row of choices, marking the chosen one. The needle swings to a new choice on the shared spring; the ticks beside it stand taller.",
+      "A row of ticks with the red needle, under a row of choices, marking the chosen one. The needle swings to a new choice on the shared spring, or with `pace=\"swell\"` keeps a growing photo's pace (CarBand); the ticks beside it stand taller.",
     use: "Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars). With `at`, a gauge between two ends (an offer's counter).",
     avoid: "More than one needle in view, a row with no chosen state, or a progress bar or a count. Red is a mark, never a surface: nothing else on the row is red.",
     states: ["a choice chosen (needle)", "nothing chosen (ticks only)", "no choices (draws nothing)", "sweep: no choices, the needle runs along the ticks and back while something is read (Import); still in the middle with reduced movement", "gauge (`at`): no choices, the needle at a fraction between two ends the words beside it name (a counter between their offer and your asking price)"],

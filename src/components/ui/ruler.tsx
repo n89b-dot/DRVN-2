@@ -26,6 +26,9 @@ import { springs } from "@/lib/motion";
  * on a change it slides with the shared spring, a cut with reduce motion on.
  * The row has room on every side for a choice's focus ring.
  *
+ * `pace="swell"`: both move at a growing photo's pace instead of the spring
+ * (`--t-swell`, `--ease-swell`), for a row whose choices change size (CarBand).
+ *
  * The ticks and the needle are drawn for the eye only: the choices carry
  * their own state for a screen reader.
  *
@@ -111,6 +114,7 @@ function restingLeft(el: HTMLElement, box: HTMLElement): number {
 export function Ruler({
   sweep = false,
   at,
+  pace = "spring",
   className,
   children,
 }: {
@@ -119,6 +123,9 @@ export function Ruler({
   /** A gauge: the needle at this fraction of the way along (0 to 1), or no
    *  needle when null. */
   at?: number | null;
+  /** How the needle and the row move to a new choice: on the shared spring,
+   *  or at a growing photo's pace (`swell`), so they land as one (CarBand). */
+  pace?: "spring" | "swell";
   className?: string;
   children?: ReactNode;
 }) {
@@ -182,7 +189,7 @@ export function Ruler({
       if (to === row.scrollLeft) return;
       slide?.stop();
       if (!live || still()) row.scrollLeft = to; // the first draw, or reduce motion: no movement
-      else slide = animate(row.scrollLeft, to, { ...springs.spring, onUpdate: (x) => (row.scrollLeft = x) });
+      else slide = animate(row.scrollLeft, to, { ...springs[pace], onUpdate: (x) => (row.scrollLeft = x) });
     };
     place();
     const watch = new MutationObserver(place);
@@ -216,7 +223,7 @@ export function Ruler({
       resize.disconnect();
       row.removeEventListener("focusin", focused);
     };
-  }, [sweep, gauge]);
+  }, [sweep, gauge, pace]);
 
   if (gauge) {
     const placed = at == null || !Number.isFinite(at) ? null : Math.min(1, Math.max(0, at));
@@ -248,7 +255,7 @@ export function Ruler({
   }
   if (children == null || children === false) return null;
   return (
-    <div className={cx("ruler", className)}>
+    <div className={cx("ruler", pace === "swell" && "ruler--swell", className)}>
       <div ref={inner} className="ruler__in">
         {children}
         <span className="ruler__ticks" aria-hidden="true">

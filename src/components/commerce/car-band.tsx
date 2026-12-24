@@ -23,7 +23,7 @@ const placesIn = (row: HTMLElement) =>
   );
 
 /**
- * The last photo shrinks back at once, and the chosen one swells as the row
+ * The last photo starts back at once, and the chosen one swells as the row
  * brings it under the needle: grown any sooner, a car that comes in from the
  * side has done its growing before it can be seen. The page is laid out at
  * its new sizes at once, so the Ruler can aim at where the chosen car will
@@ -65,16 +65,14 @@ function useGrow(row: { readonly current: HTMLElement | null }, chosen: CarBandC
     movement.current?.stop();
     if (!moves.some(({ shift, seen, width }) => shift || seen !== width)) return;
     const next = (movement.current = createMovement());
-    const page = getComputedStyle(document.documentElement);
-    const curve = (name: string, or: string) => page.getPropertyValue(name).trim() || or;
-    const back = { duration: durations.slide * 1000, easing: curve("--ease-settle", "ease-out") };
-    // It waits at the size it was seen at (`fill`) until it starts.
-    const swell = {
+    // One pace for all of it, the row and the needle too (Ruler `swell`), so
+    // it feels the same from All parts to a car and from one car to the next.
+    const back = {
       duration: durations.swell * 1000,
-      delay: durations.swellStart * 1000,
-      easing: curve("--ease-swell", "ease-in-out"),
-      fill: "backwards" as const,
+      easing: getComputedStyle(document.documentElement).getPropertyValue("--ease-swell").trim() || "ease-in-out",
     };
+    // It waits at the size it was seen at (`fill`) until it starts.
+    const swell = { ...back, delay: durations.swellStart * 1000, fill: "backwards" as const };
     const glide = (el: HTMLElement, by: number, options: KeyframeAnimationOptions) => {
       if (by) next.play(el, [{ translate: `${by}px 0` }, { translate: "0 0" }], options);
     };
@@ -175,7 +173,7 @@ export function CarBand({
   );
 
   return (
-    <Ruler className={className ? `carband ${className}` : "carband"}>
+    <Ruler pace="swell" className={className ? `carband ${className}` : "carband"}>
       <div ref={row} className="carband__in" role="group" aria-label={label} onKeyDown={onKeyDown}>
         {choice("all", "All parts")}
         {cars.map((car) => choice(`car:${car.slug}`, nameOf(car), car))}
