@@ -714,7 +714,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** A search field whose short queries should surface direct destinations — the bar's search, on every page.
 - **Not for:** Plain filter search where results are the page anyway (SearchField).
 - **Built from:** [Icon](#icon)
-- **Used by:** pages `/`, `/marketplace`; also `src/components/ui/livesheet-bar.tsx`
+- **Used by:** pages `/`, `/home`, `/marketplace`; also `src/components/ui/livesheet-bar.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### SwitchRow
