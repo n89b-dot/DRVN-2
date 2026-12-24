@@ -1404,6 +1404,18 @@ a.cartbtn:hover {
    top, then the parts and the end. While a choice loads the parts dim and
    the wall says it is busy; the next tap wins. */
 @layer components {
+  /* Home's own search on a phone: the page's full width, close under the
+     top bar, and gone with the page as it scrolls (the category bar is what
+     stays). Wider than 900 the bar draws the search: one to a page. */
+  .wallsearch {
+    display: block;
+    margin: var(--space-1) 0 var(--space-2);
+  }
+  @media (min-width: 901px) {
+    .wallsearch {
+      display: none;
+    }
+  }
   .wallhead {
     display: grid;
     /* One column that may be narrower than the band: the band scrolls in

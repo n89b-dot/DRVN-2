@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AccountRowList } from "@/components/commerce";
-import { Alert, PageFrame } from "@/components/ui";
+import { Alert, PageFrame, SuggestingSearchField } from "@/components/ui";
 import { FollowButton } from "@/features/social/buttons";
 import { readWall } from "@/lib/home/reads";
 import { kindWords, parseWallState, wallEnd, wallHref, wallSentence } from "@/lib/home/rules";
@@ -57,6 +57,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       {/* Runs as it is read, long before the page's own script. The nonce is
           as the root layout has it: hidden from the DOM once it has run. */}
       <script nonce={(await headers()).get("x-nonce") ?? undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: EARLY_TAP_SCRIPT }} />
+      {/* On a phone Home has the search as a field of its own, the page's
+          full width, under the top bar (N-2): the bar's search button stands
+          down where a page draws its own. Wider, the bar's field is it. */}
+      <form action="/marketplace" role="search" data-parts-search className="wallsearch">
+        <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
+      </form>
       <WallProvider state={state} cars={wall.cars} kinds={wall.kinds}>
         <header className="wallhead">
           <WallSentence
