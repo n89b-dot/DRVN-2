@@ -74,7 +74,7 @@ describe("CarBand", () => {
     expect(draw([giulia])).toContain('<span class="carband__make">2019 Alfa Romeo </span><span class="carband__model">Giulia Quadrifoglio</span>');
     // All parts and Following are one line, at the title size.
     for (const word of ["All parts", "Following"]) expect(draw([giulia])).toContain(`<span class="carband__name"><span class="carband__word">${word}</span></span>`);
-    expect(rule(".carband__word")).toMatch(/font-size: var\(--text-title\)/);
+    expect(styles).toMatch(/\}\n  \.carband__word \{\n    font-size: var\(--text-title\);/);
     // With no model there is one line, whatever is known.
     const bare: VehicleSummary = { id: "c4", slug: "bare", year: 1994, make: "Toyota", model: "", cover_image_url: null };
     expect(draw([bare])).toContain('<span class="carband__name"><span class="carband__model">1994 Toyota</span></span>');
