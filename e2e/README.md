@@ -93,12 +93,20 @@ results into the files one job used to write.
   (`tests/ci/e2e-parts.test.ts` asks Playwright to list the whole suite and
   each part and compares them test by test), because a file in no part would
   never run in CI.
-- **Rebalancing:** `npm run e2e:parts -- balance <playwright.xml>` proposes a
-  split from a run's measured times (take `playwright.xml` from a run's
-  `test-results-<sha>-e2e` artifact).
+- **Rebalancing:** `npm run e2e:parts -- balance <playwright.xml>…` evens the
+  split out by a run's measured times, moving as few spec files as it can, so
+  a spec keeps the neighbours it has passed beside. Give it each part's
+  `playwright.xml` (the run's `e2e-part-<n>-<sha>` artifacts) or the merged
+  one (`test-results-<sha>-e2e`). It prints the proposal; `--write
+  --run=<run id>` writes `e2e/parts.json`. `--parts=N` proposes a split into
+  more parts, which also needs the workflow's `part: [1, 2, 3, 4]` changed.
+  A part costs about four and a half minutes before its first test (install,
+  database, build) and the suite is 44 minutes of tests, so four even parts
+  take about sixteen minutes each; six would take about twelve.
 - **The recovery drills** (`npm run test:operations`) run once, in the part
-  the manifest names (`operationsPart`). Firefox and WebKit run their two
-  specs in one part, the only one that installs them.
+  the manifest names (`operationsPart`). Firefox and WebKit each run their six
+  specs in one part, the only one that installs that browser; the two may be
+  different parts.
 - **The two named exclusions** (two importer tests that need the production
   network guard, and are the only tests allowed to be skipped) live in one
   part. The rule "the suite has exactly those two, skipped" is about the whole
