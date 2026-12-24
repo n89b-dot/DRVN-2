@@ -6,7 +6,8 @@
 //   record <part> <dir>      write this part's result (ran, passed first time)
 //   merge <partsDir> <out>   judge the four parts and merge their results into
 //                            the files a single-job suite used to write
-//   balance <playwright.xml> propose a new split from a run's measured times
+//   balance <playwright.xml>… even the split out by a run's measured times,
+//                            moving as few spec files as it can
 //
 // The rule `merge` enforces is the one the release gate has always had, now
 // per part: every part must have run and passed on its first attempt. A part
@@ -148,15 +149,104 @@ export function mergeSummaries(summaries, candidate) {
   return { candidate, playwrightStatus: all("playwrightStatus"), releaseStatus: all("releaseStatus"), counts, parts: summaries.length };
 }
 
-/** A greedy split of (project, file, seconds) units into `count` parts of near-equal time. */
-export function balance(units, count, fixed = {}) {
-  const bins = Array.from({ length: count }, (_, i) => ({ part: String(i + 1), seconds: fixed[String(i + 1)] ?? 0, units: [] }));
-  for (const unit of [...units].sort((a, b) => b.seconds - a.seconds || `${a.project} ${a.file}`.localeCompare(`${b.project} ${b.file}`))) {
-    const bin = bins.reduce((least, b) => (b.seconds < least.seconds ? b : least));
-    bin.units.push(unit);
-    bin.seconds += unit.seconds;
+/**
+ * Seconds a part spends beyond its tests, measured on CI run 51656346351: the
+ * recovery drills (Typesense and the drills themselves), and each browser a
+ * part runs besides chromium (installing it, and starting it).
+ */
+export const FIXED_SECONDS = { operations: 31, browser: 27 };
+
+/** A rebalance stops once the heaviest and lightest parts are this close: two runs of one part differ by more. */
+export const NEAR_EQUAL_SECONDS = 30;
+
+/** The fixed seconds of one part of a manifest: the drills if it runs them, and each browser besides chromium. */
+export function fixedSeconds(manifest, part) {
+  const browsers = Object.keys(manifest.parts[part] ?? {}).filter((project) => project !== "chromium").length;
+  return (manifest.operationsPart === String(part) ? FIXED_SECONDS.operations : 0) + browsers * FIXED_SECONDS.browser;
+}
+
+/**
+ * Evens parts out in place by moving as little as it can. Each step moves one
+ * unit from a heavier part to a lighter one: the move that evens the parts
+ * most, which between the heaviest and the lightest is the unit nearest half
+ * the gap. It stops when the heaviest and lightest are within `tolerance`
+ * seconds, or when no move would help. Everything else stays where it was,
+ * beside the neighbours it has passed with. `bins` are `{ part, seconds,
+ * units }`, where `seconds` already counts the part's units and its fixed
+ * cost. Returns the moves it made.
+ */
+export function rebalance(bins, tolerance = NEAR_EQUAL_SECONDS) {
+  const moves = [];
+  for (;;) {
+    const all = bins.map((bin) => bin.seconds);
+    if (Math.max(...all) - Math.min(...all) <= tolerance) return moves;
+    let best = null;
+    for (const from of bins) {
+      for (const to of bins) {
+        const gap = from.seconds - to.seconds;
+        for (const unit of from.units) {
+          // Moving `unit` narrows this pair's gap only when it is smaller than the gap; by how much is unit × (gap − unit).
+          const gain = unit.seconds * (gap - unit.seconds);
+          if (gain > 0 && (!best || gain > best.gain)) best = { gain, unit, from, to };
+        }
+      }
+    }
+    if (!best) return moves;
+    const { unit, from, to } = best;
+    from.units.splice(from.units.indexOf(unit), 1);
+    to.units.push(unit);
+    from.seconds -= unit.seconds;
+    to.seconds += unit.seconds;
+    moves.push({ unit, from: from.part, to: to.part });
   }
-  return bins;
+}
+
+/**
+ * A manifest's split evened out by a run's measured times, into `count` parts
+ * (more than the manifest has starts the new ones empty). The manifest says
+ * which spec files exist; `timed` (project, file, seconds, one per testsuite
+ * of the run's JUnit) only says how long each took. What moves is a chromium
+ * spec file, or a whole cross-browser project: its files stay together, so
+ * exactly one part installs that browser, and the two browsers may sit in
+ * different parts. The recovery drills stay in the part that has them.
+ */
+export function proposeSplit(manifest, timed, count = Object.keys(manifest.parts).length) {
+  const current = Object.keys(manifest.parts);
+  if (!Number.isInteger(count) || count < current.length) throw new Error(`The split has ${current.length} parts; a rebalance can keep that number or add to it, not ${count}.`);
+  const secondsOf = new Map(timed.map((u) => [`${u.project} ${u.file}`, u.seconds]));
+  const unmeasured = [];
+  const measure = (project, file) => {
+    if (!secondsOf.has(`${project} ${file}`)) unmeasured.push(`${file} (${project})`);
+    return secondsOf.get(`${project} ${file}`) ?? 0;
+  };
+  const bins = Array.from({ length: count }, (_, i) => {
+    const part = String(i + 1);
+    const units = Object.entries(manifest.parts[part] ?? {}).flatMap(([project, files]) => {
+      const tests = files.map((file) => ({ file, seconds: measure(project, file) }));
+      if (project === "chromium") return tests.map(({ file, seconds }) => ({ project, files: [file], tests: seconds, seconds }));
+      const sum = tests.reduce((total, t) => total + t.seconds, 0);
+      return [{ project, files, tests: sum, seconds: sum + FIXED_SECONDS.browser }];
+    });
+    const fixed = manifest.operationsPart === part ? FIXED_SECONDS.operations : 0;
+    return { part, seconds: fixed + units.reduce((total, u) => total + u.seconds, 0), units };
+  });
+  const moved = rebalance(bins).map(({ unit, from, to }) => ({ project: unit.project, files: unit.files, seconds: Math.round(unit.tests), from, to }));
+  const parts = Object.fromEntries(bins.map((bin) => {
+    /** @type {Record<string, string[]>} */
+    const projects = {};
+    // chromium first, then the other browsers by name; files by name.
+    for (const unit of [...bin.units].sort((x, y) => Number(x.project !== "chromium") - Number(y.project !== "chromium") || x.project.localeCompare(y.project))) (projects[unit.project] ??= []).push(...unit.files);
+    for (const files of Object.values(projects)) files.sort();
+    return [bin.part, projects];
+  }));
+  return {
+    // Each part's tests alone (what `measured.seconds` records), and with its fixed costs.
+    seconds: Object.fromEntries(bins.map((bin) => [bin.part, Math.round(bin.units.reduce((total, u) => total + u.tests, 0))])),
+    withFixedCosts: Object.fromEntries(bins.map((bin) => [bin.part, Math.round(bin.seconds)])),
+    moved,
+    unmeasured,
+    parts,
+  };
 }
 
 function output(values) {
@@ -267,24 +357,30 @@ function main() {
   }
 
   if (command === "balance" && a) {
-    const xml = fs.readFileSync(a, "utf8");
-    const units = [...xml.matchAll(/<testsuite\b[^>]*>/g)].map((m) => ({ project: attribute(m[0], "hostname"), file: attribute(m[0], "name"), seconds: Number(attribute(m[0], "time") ?? 0) }));
-    const cross = units.filter((u) => u.project !== "chromium");
-    const crossPart = Object.entries(manifest.parts).find(([, projects]) => Object.keys(projects).some((p) => p !== "chromium"))?.[0] ?? "4";
-    // Fixed costs: the recovery drills, and installing two more browsers.
-    const fixed = { [manifest.operationsPart]: 31, [crossPart]: 25 + cross.reduce((sum, u) => sum + u.seconds, 0) };
-    const bins = balance(units.filter((u) => u.project === "chromium"), Object.keys(manifest.parts).length, fixed);
-    bins.find((bin) => bin.part === crossPart).units.push(...cross);
-    const parts = Object.fromEntries(bins.map((bin) => {
-      const projects = {};
-      for (const unit of [...bin.units].sort((x, y) => `${x.project} ${x.file}`.localeCompare(`${y.project} ${y.file}`))) (projects[unit.project] ??= []).push(unit.file);
-      return [bin.part, projects];
-    }));
-    console.log(JSON.stringify({ seconds: Object.fromEntries(bins.map((bin) => [bin.part, Math.round(bin.seconds)])), parts }, null, 2));
+    // balance <playwright.xml>… [--parts=N] [--write --run=<CI run id>]
+    const rest = process.argv.slice(3);
+    const flag = (name) => rest.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
+    const files = rest.filter((arg) => !arg.startsWith("--"));
+    const timed = files.flatMap((file) => [...fs.readFileSync(file, "utf8").matchAll(/<testsuite\b[^>]*>/g)].map((m) => ({ project: attribute(m[0], "hostname"), file: attribute(m[0], "name"), seconds: Number(attribute(m[0], "time") ?? 0) })));
+    const proposal = proposeSplit(manifest, timed, flag("parts") ? Number(flag("parts")) : undefined);
+    for (const name of proposal.unmeasured) console.error(`No time for ${name} in these results: counted as 0 seconds and left where it is.`);
+    if (!rest.includes("--write")) {
+      console.log(JSON.stringify(proposal, null, 2));
+      return;
+    }
+    if (!/^\d+$/.test(flag("run") ?? "")) {
+      console.error("--write needs --run=<the id of the CI run the results came from>");
+      process.exit(2);
+    }
+    // The manifest's own words (description, operationsPart) are kept; only the times and the split change.
+    const next = { ...JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8")), measured: { run: Number(flag("run")), seconds: proposal.seconds }, parts: proposal.parts };
+    fs.writeFileSync(MANIFEST_PATH, `${JSON.stringify(next, null, 2)}\n`);
+    for (const move of proposal.moved) console.log(`part ${move.from} -> part ${move.to}: ${move.project === "chromium" ? move.files[0] : `the ${move.project} project (${move.files.length} files)`}, ${move.seconds}s`);
+    console.log(`Wrote e2e/parts.json. Seconds a part, fixed costs included: ${JSON.stringify(proposal.withFixedCosts)}`);
     return;
   }
 
-  console.error("usage: ci-e2e-parts.mjs plan <part> | record <part> <dir> | merge <partsDir> <outDir> | balance <playwright.xml>");
+  console.error("usage: ci-e2e-parts.mjs plan <part> | record <part> <dir> | merge <partsDir> <outDir> | balance <playwright.xml>… [--parts=N] [--write --run=<id>]");
   process.exit(2);
 }
 

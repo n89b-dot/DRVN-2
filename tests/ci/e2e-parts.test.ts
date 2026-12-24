@@ -16,7 +16,7 @@ import path from "node:path";
 import yaml from "js-yaml";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { balance, findUnder, inventoryProblems, judgeParts, manifestProblems, mergeJUnit, mergeSummaries, planPart, readManifest } from "../../scripts/ci-e2e-parts.mjs";
+import { FIXED_SECONDS, NEAR_EQUAL_SECONDS, findUnder, fixedSeconds, inventoryProblems, judgeParts, manifestProblems, mergeJUnit, mergeSummaries, planPart, proposeSplit, readManifest, rebalance } from "../../scripts/ci-e2e-parts.mjs";
 
 const root = path.resolve(__dirname, "../..");
 const manifest = readManifest();
@@ -146,10 +146,12 @@ describe("a manifest that would drop or repeat a test is refused (plan 2 A0b)", 
     expect(manifestProblems(changed, whole).join("\n")).toMatch(message);
   });
 
-  it("the recovery drills run in exactly one part, and only one part installs the other browsers", () => {
+  it("the recovery drills run in exactly one part, and each of the other browsers is installed by exactly one part", () => {
     const plans = PARTS.map((part) => planPart(manifest, part));
     expect(plans.filter((plan) => plan.operations)).toHaveLength(1);
-    expect(plans.filter((plan) => plan.browsers !== "chromium").map((plan) => plan.browsers)).toEqual(["chromium firefox webkit"]);
+    for (const plan of plans) expect(plan.browsers.split(" ")).toContain("chromium");
+    // A cross-browser project is kept whole, so its browser is installed once; the two may sit in different parts.
+    for (const browser of ["firefox", "webkit"]) expect(plans.filter((plan) => plan.browsers.split(" ").includes(browser)), browser).toHaveLength(1);
     expect(() => planPart(manifest, "9")).toThrow(/no part "9"/);
   });
 });
@@ -331,18 +333,99 @@ describe("the merged results keep their old names and shapes (plan 2 A0b)", () =
 });
 
 describe("the split is by measured time (plan 2 A0b)", () => {
-  it("puts each unit in the lightest part, heaviest first, honouring a part's fixed cost", () => {
-    const units = [50, 40, 30, 20, 10, 10].map((seconds, i) => ({ project: "chromium", file: `s${i}.spec.ts`, seconds }));
-    const bins = balance(units, 2, { "1": 20 });
-    expect(bins.map((bin) => Math.round(bin.seconds))).toEqual([90, 90]);
-    expect(bins.flatMap((bin) => bin.units).length).toBe(6);
+  const unit = (seconds: number, name = `s${seconds}`) => ({ name, seconds });
+  const bin = (part: string, fixed: number, seconds: number[]) => ({ part, seconds: fixed + seconds.reduce((a, b) => a + b, 0), units: seconds.map((s) => unit(s)) });
+
+  it("evens the parts out by moving from the heavier to the lighter, the unit nearest half the gap first", () => {
+    const bins = [bin("1", 0, [300, 200, 100, 60, 40]), bin("2", 0, [50, 50])];
+    const moves = rebalance(bins, 30);
+    // 700 against 100: the 300 goes first (half the gap), then nothing else is needed.
+    expect(moves.map((move) => [move.unit.seconds, move.from, move.to])).toEqual([[300, "1", "2"]]);
+    expect(bins.map((b) => b.seconds)).toEqual([400, 400]);
+    expect(bins.flatMap((b) => b.units)).toHaveLength(7);
   });
 
-  it("the committed split is near-equal on the run it was measured from", () => {
-    const seconds = Object.values((manifest as unknown as { measured: { seconds: Record<string, number> } }).measured.seconds);
-    expect(seconds).toHaveLength(PARTS.length);
-    // Parts 1 and 4 carry fixed costs (the drills; two more browsers), so their tests are fewer seconds.
-    expect(Math.max(...seconds) - Math.min(...seconds)).toBeLessThanOrEqual(60);
+  it("moves nothing when the parts are already near-equal, and nothing that would not help", () => {
+    const even = [bin("1", 0, [100, 100]), bin("2", 0, [90, 90])];
+    expect(rebalance(even, 30)).toEqual([]);
+    // One unit bigger than the gap: moving it would only swap which part is heavy.
+    const stuck = [bin("1", 0, [500]), bin("2", 0, [100])];
+    expect(rebalance(stuck, 30)).toEqual([]);
+    expect(stuck.map((b) => b.seconds)).toEqual([500, 100]);
+  });
+
+  it("counts a part's fixed cost, and fills a new part from the others", () => {
+    const bins = [bin("1", 40, [60, 50, 50]), bin("2", 0, [100, 100]), bin("3", 0, [])];
+    rebalance(bins, 30);
+    // 200 (40 of it fixed), 200 and 0 become 150, 150 and 100: no unit left is smaller than the gap of 50.
+    expect(bins.map((b) => b.seconds)).toEqual([150, 150, 100]);
+    expect(bins.map((b) => b.units.map((u) => u.seconds))).toEqual([[60, 50], [100, 50], [100]]);
+  });
+
+  describe("a proposed split", () => {
+    const heavy = {
+      operationsPart: "1",
+      parts: {
+        "1": { chromium: ["a.spec.ts", "b.spec.ts"] },
+        "2": { chromium: ["c.spec.ts", "d.spec.ts", "e.spec.ts", "f.spec.ts"], firefox: ["a.spec.ts", "c.spec.ts"], webkit: ["a.spec.ts", "c.spec.ts"] },
+      },
+    };
+    const timed = [
+      ...["a", "b", "c", "d", "e", "f"].map((name) => ({ project: "chromium", file: `${name}.spec.ts`, seconds: 100 })),
+      ...["firefox", "webkit"].flatMap((project) => ["a", "c"].map((name) => ({ project, file: `${name}.spec.ts`, seconds: 80 }))),
+    ];
+    const whole = { chromium: ["a", "b", "c", "d", "e", "f"].map((name) => `${name}.spec.ts`), firefox: ["a.spec.ts", "c.spec.ts"], webkit: ["a.spec.ts", "c.spec.ts"] };
+
+    it("still names every spec file of every browser exactly once", () => {
+      for (const count of [2, 3, 4]) {
+        const proposal = proposeSplit(heavy, timed, count);
+        expect(Object.keys(proposal.parts)).toHaveLength(count);
+        // An emptied or never-filled part would be refused by the manifest check; none is left so here.
+        expect(manifestProblems({ operationsPart: "1", parts: proposal.parts }, whole)).toEqual([]);
+      }
+    });
+
+    it("keeps each cross-browser project whole, and lets the two sit in different parts", () => {
+      // Each browser's two files take 300 seconds here, too much for one part to take both.
+      const proposal = proposeSplit(heavy, timed.map((u) => (u.project === "chromium" ? u : { ...u, seconds: 150 })), 3);
+      const holders = (browser: string) => Object.entries(proposal.parts).filter(([, projects]) => browser in projects);
+      for (const browser of ["firefox", "webkit"]) {
+        expect(holders(browser), browser).toHaveLength(1);
+        expect(holders(browser)[0][1][browser]).toEqual(["a.spec.ts", "c.spec.ts"]);
+      }
+      expect(holders("firefox")[0][0]).not.toBe(holders("webkit")[0][0]);
+    });
+
+    it("reports each part's tests alone and with its fixed costs, and what it moved", () => {
+      const proposal = proposeSplit(heavy, timed, 2);
+      const next = { operationsPart: "1", parts: proposal.parts };
+      for (const part of ["1", "2"]) expect(proposal.withFixedCosts[part]).toBe(proposal.seconds[part] + fixedSeconds(next, part));
+      expect(Object.values(proposal.seconds).reduce((a, b) => a + b, 0)).toBe(920);
+      expect(proposal.moved.length).toBeGreaterThan(0);
+      expect(proposal.moved.every((move) => move.from === "2" && move.to === "1")).toBe(true);
+    });
+
+    it("takes what exists from the manifest, not from the results", () => {
+      // A spec with no time (added since the run) stays where it is, counted as 0; a result for a spec that is gone is ignored.
+      const proposal = proposeSplit(heavy, [...timed.filter((u) => !(u.project === "chromium" && u.file === "b.spec.ts")), { project: "chromium", file: "gone.spec.ts", seconds: 500 }], 2);
+      expect(proposal.unmeasured).toEqual(["b.spec.ts (chromium)"]);
+      expect(proposal.parts["1"].chromium).toContain("b.spec.ts");
+      expect(JSON.stringify(proposal.parts)).not.toContain("gone.spec.ts");
+      expect(manifestProblems({ operationsPart: "1", parts: proposal.parts }, whole)).toEqual([]);
+    });
+
+    it("refuses fewer parts than there are", () => {
+      expect(() => proposeSplit(heavy, timed, 1)).toThrow(/can keep that number or add to it, not 1/);
+    });
+  });
+
+  it("the committed split is near-equal on the run it was measured from, fixed costs counted", () => {
+    const measured = (manifest as unknown as { measured: { run: number; seconds: Record<string, number> } }).measured;
+    expect(Object.keys(measured.seconds)).toEqual(PARTS);
+    // The drills and each browser besides chromium cost a part time its tests do not show.
+    expect(FIXED_SECONDS).toEqual({ operations: 31, browser: 27 });
+    const seconds = PARTS.map((part) => measured.seconds[part] + fixedSeconds(manifest, part));
+    expect(Math.max(...seconds) - Math.min(...seconds)).toBeLessThanOrEqual(NEAR_EQUAL_SECONDS);
   });
 });
 
