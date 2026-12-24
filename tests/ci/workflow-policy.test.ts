@@ -136,10 +136,10 @@ describe("release-gate", () => {
   });
 
   it("requires first-attempt browser evidence that a diagnostic retry cannot supply", () => {
-    // The suite runs as four parts (plan 2 item A0b). In each, only the
+    // The suite runs as six parts (plan 2 item A0b). In each, only the
     // required step (id: executed, retries pinned to 0) sets the part's flag,
     // and only after the suite passed; the e2e job sets the gate's flag from
-    // the four parts' recorded flags and nothing else.
+    // the parts' recorded flags and nothing else.
     expect(job("e2e").outputs?.first_attempt_passed).toBe("${{ steps.merge.outputs.first_attempt_passed }}");
     expect(step("e2e-parts", named("Record this part's result")).env?.FIRST_ATTEMPT_PASSED).toBe("${{ steps.executed.outputs.first_attempt_passed }}");
     const required = step("e2e-parts", (s) => s.id === "executed");

@@ -61,7 +61,7 @@ const WHOLE_SUITE = [
   { name: "firefox", testMatch: CROSS_BROWSER, use: { ...BROWSERS.firefox } },
   { name: "webkit", testMatch: CROSS_BROWSER, use: { ...BROWSERS.webkit } },
 ];
-// Plan 2 item A0b: CI runs the suite as four parts side by side (E2E_PART=1…4,
+// Plan 2 item A0b: CI runs the suite as six parts side by side (E2E_PART=1…6,
 // e2e/parts.json), each a list of whole spec files per project. Unset, as on a
 // developer's machine, the suite is whole. tests/ci/e2e-parts.test.ts proves
 // the parts together are exactly the whole suite, each test once.

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Plan 2 item A0b: the browser suite runs in CI as four parts side by side
+// Plan 2 item A0b: the browser suite runs in CI as several parts side by side
 // (e2e/parts.json). This is everything the workflow needs around that:
 //
 //   plan <part>              what this part must install and run, as step outputs
 //   record <part> <dir>      write this part's result (ran, passed first time)
-//   merge <partsDir> <out>   judge the four parts and merge their results into
+//   merge <partsDir> <out>   judge the parts and merge their results into
 //                            the files a single-job suite used to write
 //   balance <playwright.xml>… even the split out by a run's measured times,
 //                            moving as few spec files as it can
@@ -156,8 +156,8 @@ export function mergeSummaries(summaries, candidate) {
  */
 export const FIXED_SECONDS = { operations: 31, browser: 27 };
 
-/** A rebalance stops once the heaviest and lightest parts are this close: two runs of one part differ by more. */
-export const NEAR_EQUAL_SECONDS = 30;
+/** A rebalance stops once the heaviest and lightest parts are this close: one part's job differs by minutes between two runs, by the runner it drew. */
+export const NEAR_EQUAL_SECONDS = 60;
 
 /** The fixed seconds of one part of a manifest: the drills if it runs them, and each browser besides chromium. */
 export function fixedSeconds(manifest, part) {
@@ -169,35 +169,50 @@ export function fixedSeconds(manifest, part) {
  * Evens parts out in place by moving as little as it can. Each step moves one
  * unit from a heavier part to a lighter one: the move that evens the parts
  * most, which between the heaviest and the lightest is the unit nearest half
- * the gap. It stops when the heaviest and lightest are within `tolerance`
- * seconds, or when no move would help. Everything else stays where it was,
+ * the gap. When no single move would help (every unit of the heavier part is
+ * bigger than the gap), two units change places instead, a bigger one for a
+ * smaller. It stops when the heaviest and lightest are within `tolerance`
+ * seconds, or when nothing would help. Everything else stays where it was,
  * beside the neighbours it has passed with. `bins` are `{ part, seconds,
  * units }`, where `seconds` already counts the part's units and its fixed
  * cost. Returns the moves it made.
  */
 export function rebalance(bins, tolerance = NEAR_EQUAL_SECONDS) {
   const moves = [];
-  for (;;) {
-    const all = bins.map((bin) => bin.seconds);
-    if (Math.max(...all) - Math.min(...all) <= tolerance) return moves;
-    let best = null;
-    for (const from of bins) {
-      for (const to of bins) {
-        const gap = from.seconds - to.seconds;
-        for (const unit of from.units) {
-          // Moving `unit` narrows this pair's gap only when it is smaller than the gap; by how much is unit × (gap − unit).
-          const gain = unit.seconds * (gap - unit.seconds);
-          if (gain > 0 && (!best || gain > best.gain)) best = { gain, unit, from, to };
-        }
-      }
-    }
-    if (!best) return moves;
-    const { unit, from, to } = best;
+  const move = (unit, from, to) => {
     from.units.splice(from.units.indexOf(unit), 1);
     to.units.push(unit);
     from.seconds -= unit.seconds;
     to.seconds += unit.seconds;
     moves.push({ unit, from: from.part, to: to.part });
+  };
+  for (;;) {
+    const all = bins.map((bin) => bin.seconds);
+    if (Math.max(...all) - Math.min(...all) <= tolerance) return moves;
+    // Taking `seconds` from one part to another narrows that pair's gap only when it is less than the gap; by how much is seconds × (gap − seconds).
+    let one = null;
+    let two = null;
+    for (const from of bins) {
+      for (const to of bins) {
+        const gap = from.seconds - to.seconds;
+        if (gap <= 0) continue;
+        for (const unit of from.units) {
+          const gain = unit.seconds * (gap - unit.seconds);
+          if (gain > 0 && (!one || gain > one.gain)) one = { gain, unit, from, to };
+          if (one) continue;
+          for (const back of to.units) {
+            const net = unit.seconds - back.seconds;
+            const swapGain = net * (gap - net);
+            if (net > 0 && swapGain > 0 && (!two || swapGain > two.gain)) two = { gain: swapGain, unit, back, from, to };
+          }
+        }
+      }
+    }
+    if (one) move(one.unit, one.from, one.to);
+    else if (two) {
+      move(two.unit, two.from, two.to);
+      move(two.back, two.to, two.from);
+    } else return moves;
   }
 }
 
@@ -205,7 +220,9 @@ export function rebalance(bins, tolerance = NEAR_EQUAL_SECONDS) {
  * A manifest's split evened out by a run's measured times, into `count` parts
  * (more than the manifest has starts the new ones empty). The manifest says
  * which spec files exist; `timed` (project, file, seconds, one per testsuite
- * of the run's JUnit) only says how long each took. What moves is a chromium
+ * of a run's JUnit) only says how long each took, and given several runs a
+ * file counts as the mean of its times: one run's runner can be a third
+ * slower than the next. What moves is a chromium
  * spec file, or a whole cross-browser project: its files stay together, so
  * exactly one part installs that browser, and the two browsers may sit in
  * different parts. The recovery drills stay in the part that has them.
@@ -213,7 +230,9 @@ export function rebalance(bins, tolerance = NEAR_EQUAL_SECONDS) {
 export function proposeSplit(manifest, timed, count = Object.keys(manifest.parts).length) {
   const current = Object.keys(manifest.parts);
   if (!Number.isInteger(count) || count < current.length) throw new Error(`The split has ${current.length} parts; a rebalance can keep that number or add to it, not ${count}.`);
-  const secondsOf = new Map(timed.map((u) => [`${u.project} ${u.file}`, u.seconds]));
+  const times = new Map();
+  for (const u of timed) times.set(`${u.project} ${u.file}`, [...(times.get(`${u.project} ${u.file}`) ?? []), u.seconds]);
+  const secondsOf = new Map([...times].map(([key, all]) => [key, all.reduce((total, t) => total + t, 0) / all.length]));
   const unmeasured = [];
   const measure = (project, file) => {
     if (!secondsOf.has(`${project} ${file}`)) unmeasured.push(`${file} (${project})`);
@@ -347,7 +366,7 @@ function main() {
     console.log(`Browser suite across ${expected.length} parts: ${summary.counts.selected} tests, ${summary.counts.expected} expected, ${summary.counts.unexpected} unexpected, ${summary.counts.flaky} flaky.`);
     if (process.env.GITHUB_STEP_SUMMARY) {
       const row = (part) => `| ${part} | ${results[part] ? (results[part].ran ? "yes" : "no") : "missing"} | ${results[part]?.first_attempt_passed ? "yes" : "no"} |`;
-      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Browser suite, four parts\n\n| Part | Ran | Passed first time |\n|---|---|---|\n${expected.map(row).join("\n")}\n\n${summary.counts.selected} tests in all.\n`);
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Browser suite, ${expected.length} parts\n\n| Part | Ran | Passed first time |\n|---|---|---|\n${expected.map(row).join("\n")}\n\n${summary.counts.selected} tests in all.\n`);
     }
     if (problems.length) {
       for (const problem of problems) console.log(`::error title=Browser suite::${problem}`);
@@ -357,7 +376,7 @@ function main() {
   }
 
   if (command === "balance" && a) {
-    // balance <playwright.xml>… [--parts=N] [--write --run=<CI run id>]
+    // balance <playwright.xml>… [--parts=N] [--write --runs=<CI run id>[,<id>…]]
     const rest = process.argv.slice(3);
     const flag = (name) => rest.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
     const files = rest.filter((arg) => !arg.startsWith("--"));
@@ -368,19 +387,19 @@ function main() {
       console.log(JSON.stringify(proposal, null, 2));
       return;
     }
-    if (!/^\d+$/.test(flag("run") ?? "")) {
-      console.error("--write needs --run=<the id of the CI run the results came from>");
+    if (!/^\d+(,\d+)*$/.test(flag("runs") ?? "")) {
+      console.error("--write needs --runs=<the ids of the CI runs the results came from, comma-separated>");
       process.exit(2);
     }
     // The manifest's own words (description, operationsPart) are kept; only the times and the split change.
-    const next = { ...JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8")), measured: { run: Number(flag("run")), seconds: proposal.seconds }, parts: proposal.parts };
+    const next = { ...JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8")), measured: { runs: flag("runs").split(",").map(Number), seconds: proposal.seconds }, parts: proposal.parts };
     fs.writeFileSync(MANIFEST_PATH, `${JSON.stringify(next, null, 2)}\n`);
     for (const move of proposal.moved) console.log(`part ${move.from} -> part ${move.to}: ${move.project === "chromium" ? move.files[0] : `the ${move.project} project (${move.files.length} files)`}, ${move.seconds}s`);
     console.log(`Wrote e2e/parts.json. Seconds a part, fixed costs included: ${JSON.stringify(proposal.withFixedCosts)}`);
     return;
   }
 
-  console.error("usage: ci-e2e-parts.mjs plan <part> | record <part> <dir> | merge <partsDir> <outDir> | balance <playwright.xml>… [--parts=N] [--write --run=<id>]");
+  console.error("usage: ci-e2e-parts.mjs plan <part> | record <part> <dir> | merge <partsDir> <outDir> | balance <playwright.xml>… [--parts=N] [--write --runs=<id>[,<id>…]]");
   process.exit(2);
 }
 

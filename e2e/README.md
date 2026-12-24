@@ -66,8 +66,8 @@ runs don't collide.
 ## In CI
 
 The whole suite runs on every push to `main` and on every pull
-request that changes anything other than documents, as **four parts side by
-side** (the `e2e-parts` jobs, "e2e part 1" to "e2e part 4"), each against its
+request that changes anything other than documents, as **six parts side by
+side** (the `e2e-parts` jobs, "e2e part 1" to "e2e part 6"), each against its
 own `supabase start` stack (Auth, Storage, Mailpit and Realtime; migrations
 applied by `scripts/prepare-ci-supabase.mjs`), first attempt only. The
 `release-gate` job fails unless it ran and passed, with zero unexpected or
@@ -78,15 +78,22 @@ by `realtime-delivery.spec.ts`, which waits less than the 20-second fallback
 refresh so polling can't pass it. (Until 1 October 2026 this section said E2E
 wasn't in CI; it has been since September.)
 
-### The four parts
+### The six parts
 
 One job took about 20 minutes, twelve of them the suite itself on one worker.
-`e2e/parts.json` splits the spec files into four parts of near-equal measured
+`e2e/parts.json` splits the spec files into six parts of near-equal measured
 time. Each part has its own fresh database and its own build, and one worker
 inside it, because the tests share database state. The job named `e2e` then
-judges the four (every part must have run and passed on its first attempt; a
+judges the six (every part must have run and passed on its first attempt; a
 part that is missing, skipped, cancelled or failed fails it) and merges their
 results into the files one job used to write.
+
+There were four parts until 24 December 2026. A part spends about four and a
+half minutes before its first test (install, database, build), and the suite
+is about 40 minutes of tests, so four parts took about 13 minutes each and 17
+on a slow runner; a pull request waits for the slowest. Six take about 11, and
+13 on a slow runner. Runners differ: the same spec files run up to a third
+slower in one run than the next.
 
 - **Adding a spec file:** add it to exactly one part in `e2e/parts.json`,
   under `chromium`; put it in the lightest part. `npm test` fails until you do
@@ -94,15 +101,17 @@ results into the files one job used to write.
   each part and compares them test by test), because a file in no part would
   never run in CI.
 - **Rebalancing:** `npm run e2e:parts -- balance <playwright.xml>…` evens the
-  split out by a run's measured times, moving as few spec files as it can, so
-  a spec keeps the neighbours it has passed beside. Give it each part's
-  `playwright.xml` (the run's `e2e-part-<n>-<sha>` artifacts) or the merged
-  one (`test-results-<sha>-e2e`). It prints the proposal; `--write
-  --run=<run id>` writes `e2e/parts.json`. `--parts=N` proposes a split into
-  more parts, which also needs the workflow's `part: [1, 2, 3, 4]` changed.
-  A part costs about four and a half minutes before its first test (install,
-  database, build) and the suite is 44 minutes of tests, so four even parts
-  take about sixteen minutes each; six would take about twelve.
+  split out by measured times, moving as few spec files as it can, so a spec
+  keeps the neighbours it has passed beside. Give it each part's
+  `playwright.xml` (a run's `e2e-part-<n>-<sha>` artifacts) or the merged one
+  (`test-results-<sha>-e2e`), from one run or, better, several: a spec file
+  then counts as the mean of its times, which one slow runner cannot skew. It
+  prints the proposal; `--write --runs=<run id>,<run id>` writes
+  `e2e/parts.json`. It stops when the parts are within a minute of each other.
+- **More parts:** `--parts=N` proposes a split into more parts. The matrix in
+  `.github/workflows/ci.yml` (`part: [1, 2, 3, 4, 5, 6]`, job `e2e-parts`)
+  must list the same parts; `tests/ci/e2e-parts.test.ts` fails when the two
+  differ.
 - **The recovery drills** (`npm run test:operations`) run once, in the part
   the manifest names (`operationsPart`). Firefox and WebKit each run their six
   specs in one part, the only one that installs that browser; the two may be
@@ -111,7 +120,7 @@ results into the files one job used to write.
   network guard, and are the only tests allowed to be skipped) live in one
   part. The rule "the suite has exactly those two, skipped" is about the whole
   suite, so one part cannot hold it: each part reports how many it saw, and
-  the `e2e` job fails unless the four add up to exactly two. Every other rule
+  the `e2e` job fails unless the parts add up to exactly two. Every other rule
   of `e2e/release-reporter.ts` (no other skip, no flaky test, no failure, at
   least one test) holds inside each part as it does in the whole suite.
 - **Locally nothing changes:** with `E2E_PART` unset, `npm run test:e2e` runs

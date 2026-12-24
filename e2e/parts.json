@@ -1,12 +1,19 @@
 {
-  "description": "Which part of the split browser suite runs which spec file (plan 2 item A0b). CI runs the four parts side by side, each on its own database and its own build; together they run every test of the unsplit suite exactly once, which tests/ci/e2e-parts.test.ts proves by listing both. A new spec file must be added to exactly one part: put it in the lightest. The split is by measured time, not by file count: the seconds below are each part's tests by the times of CI run 51656346351 (24 December 2026). A part's fixed costs are counted on top of them when the parts are compared (scripts/ci-e2e-parts.mjs, FIXED_SECONDS): 31 seconds for the recovery drills and 27 for each browser besides chromium, so parts 1 and 3 hold slightly fewer seconds of tests. Before this split part 4 had grown to 1,484 seconds of tests against 263 to 474 in the others, and every pull request waited on it. `npm run e2e:parts -- balance <playwright.xml>\u2026` evens the split out from a later run's results, moving as few spec files as it can (give it each part's playwright.xml, or the merged one; `--write --run=<id>` writes this file). The two cross-browser projects each stay whole, so one part installs Firefox (part 1) and one installs WebKit (part 3). The recovery drills (npm run test:operations) run once, in the part named by operationsPart.",
+  "description": "Which part of the split browser suite runs which spec file (plan 2 item A0b). CI runs the six parts side by side, each on its own database and its own build; together they run every test of the unsplit suite exactly once, which tests/ci/e2e-parts.test.ts proves by listing both. A new spec file must be added to exactly one part: put it in the lightest. The split is by measured time, not by file count: the seconds below are each part's tests, each spec file counted as the mean of its times in the four CI runs named (24 December 2026), because one run's runner can be a third slower than the next. A part's fixed costs are counted on top of them when the parts are compared (scripts/ci-e2e-parts.mjs, FIXED_SECONDS): 31 seconds for the recovery drills and 27 for each browser besides chromium. There were four parts until 24 December 2026; each spends about four and a half minutes before its first test, so four came to 13 minutes a part and 17 on a slow runner, and six bring that to about 11 and 13. `npm run e2e:parts -- balance <playwright.xml>\u2026` evens the split out from later runs' results, moving as few spec files as it can (give it each part's playwright.xml, from one run or several; `--write --runs=<id>,<id>` writes this file; `--parts=N` changes the number of parts, which the matrix in .github/workflows/ci.yml must then match). The two cross-browser projects each stay whole, so one part installs WebKit (part 5) and one installs Firefox (part 6). The recovery drills (npm run test:operations) run once, in the part named by operationsPart.",
   "measured": {
-    "run": 51656346351,
+    "runs": [
+      51656385467,
+      51656346351,
+      51665336807,
+      51668463588
+    ],
     "seconds": {
-      "1": 628,
-      "2": 685,
-      "3": 642,
-      "4": 670
+      "1": 378,
+      "2": 408,
+      "3": 403,
+      "4": 421,
+      "5": 384,
+      "6": 428
     }
   },
   "operationsPart": "1",
@@ -24,7 +31,6 @@
         "direction-journeys.spec.ts",
         "feature-regression.spec.ts",
         "feedback-settings-recovery.spec.ts",
-        "golden-path.spec.ts",
         "guest-checkout.spec.ts",
         "message-recovery.spec.ts",
         "mobile-matrix.spec.ts",
@@ -35,15 +41,8 @@
         "orders-pictures.spec.ts",
         "private-photos.spec.ts",
         "report-recovery.spec.ts",
+        "responsive.spec.ts",
         "social-notification-recovery.spec.ts"
-      ],
-      "firefox": [
-        "golden-path.spec.ts",
-        "home-sentence.spec.ts",
-        "movement.spec.ts",
-        "page-fade.spec.ts",
-        "phone-menu.spec.ts",
-        "remediation-security.spec.ts"
       ]
     },
     "2": {
@@ -55,12 +54,12 @@
         "discovery-remediation.spec.ts",
         "gallery-recovery.spec.ts",
         "garage-sell-lifecycle.spec.ts",
+        "golden-path.spec.ts",
         "marketplace-shopping.spec.ts",
         "offer-action-recovery.spec.ts",
         "offer-submission-recovery.spec.ts",
         "order-pictures.spec.ts",
         "phone-menu.spec.ts",
-        "profile-page.spec.ts",
         "remediation-security.spec.ts",
         "return-dispute-recovery.spec.ts",
         "transaction-completion.spec.ts"
@@ -85,17 +84,10 @@
         "offer-pickup-pictures.spec.ts",
         "prd-p0-behaviour.spec.ts",
         "realtime-delivery.spec.ts",
+        "sell-pictures.spec.ts",
         "seller-store-link.spec.ts",
         "theme-turn-pictures.spec.ts",
         "what-came-off.spec.ts"
-      ],
-      "webkit": [
-        "golden-path.spec.ts",
-        "home-sentence.spec.ts",
-        "movement.spec.ts",
-        "page-fade.spec.ts",
-        "phone-menu.spec.ts",
-        "remediation-security.spec.ts"
       ]
     },
     "4": {
@@ -117,16 +109,39 @@
         "notifications-page.spec.ts",
         "offers-page.spec.ts",
         "page-fade.spec.ts",
-        "responsive.spec.ts",
         "saved-pictures.spec.ts",
-        "sell-pictures.spec.ts",
         "seller-agent.spec.ts",
         "selling-money-pictures.spec.ts",
         "selling-pictures.spec.ts",
         "settings-pictures.spec.ts",
         "sign-in-pictures.spec.ts",
-        "states-pictures.spec.ts",
         "thread-reading.spec.ts"
+      ]
+    },
+    "5": {
+      "chromium": [
+        "states-pictures.spec.ts"
+      ],
+      "webkit": [
+        "golden-path.spec.ts",
+        "home-sentence.spec.ts",
+        "movement.spec.ts",
+        "page-fade.spec.ts",
+        "phone-menu.spec.ts",
+        "remediation-security.spec.ts"
+      ]
+    },
+    "6": {
+      "chromium": [
+        "profile-page.spec.ts"
+      ],
+      "firefox": [
+        "golden-path.spec.ts",
+        "home-sentence.spec.ts",
+        "movement.spec.ts",
+        "page-fade.spec.ts",
+        "phone-menu.spec.ts",
+        "remediation-security.spec.ts"
       ]
     }
   }

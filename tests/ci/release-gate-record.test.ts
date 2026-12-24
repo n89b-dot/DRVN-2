@@ -74,7 +74,7 @@ describe("release-gate record (OS-signals)", () => {
     });
     expect(Object.keys(record.requirements)).toHaveLength(14);
     expect(record.requirements["e2e-launch"]).toEqual({ value: "success", needs: "success", ok: true });
-    expect(record.requirements["e2e parts (all four)"]).toEqual({ value: "success", needs: "success", ok: true });
+    expect(record.requirements["e2e parts (all six)"]).toEqual({ value: "success", needs: "success", ok: true });
     expect(record.requirements["change scope decided"]).toEqual({ value: "success", needs: "success", ok: true });
     expect(record.requirements["sql-guard"]).toEqual({ value: "failure", needs: "success", ok: false });
     expect(record.requirements.verify).toEqual({ value: "success", needs: "success", ok: true });

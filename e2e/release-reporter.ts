@@ -25,7 +25,7 @@ function isNamedImporterExclusion(test: TestCase): boolean {
 }
 
 /**
- * Plan 2 item A0b: CI runs the suite as four parts (E2E_PART=1…4), and the two
+ * Plan 2 item A0b: CI runs the suite as six parts (E2E_PART=1…6), and the two
  * named exclusions live in one of them. A part therefore cannot hold the
  * whole-suite rule "exactly two named exclusions"; it reports how many it saw
  * and how many the whole suite must have, and the job that judges the parts

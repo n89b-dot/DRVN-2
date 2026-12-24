@@ -205,7 +205,7 @@ describe("the workflow wires the scope to the browser suite only (plan 2 A0)", (
   });
 
   it("the browser lanes and the Stripe lane are conditional on it, the launch lane among them (N1078), and the Stripe lane does not wait on e2e", () => {
-    // The suite's four parts (plan 2 item A0b) and the job that judges them.
+    // The suite's parts (plan 2 item A0b) and the job that judges them.
     expect(ci.jobs["e2e-parts"].needs).toEqual(["changes"]);
     expect(ci.jobs["e2e-parts"].if).toBe("needs.changes.outputs.docs_only != 'true'");
     expect(ci.jobs.e2e.needs).toEqual(["changes", "e2e-parts"]);
@@ -289,7 +289,7 @@ describe.skipIf(!hasJq)("release-gate with a change scope (plan 2 A0)", () => {
     ["a launch lane that reports success without having run its specs", { ...green, LAUNCH_RAN: "", LAUNCH_PASSED: "" }],
     ["a documents-only pull request whose launch lane failed", { ...docsOnly, LAUNCH: "failure" }],
     ["a documents-only pull request whose launch lane ran instead of being skipped", { ...docsOnly, LAUNCH: "success", LAUNCH_RAN: "true", LAUNCH_PASSED: "true" }],
-    // Plan 2 item A0b: the four parts' own result is required beside the judgement.
+    // Plan 2 item A0b: the parts' own result is required beside the judgement.
     ["a part that failed, even if the judging job said success", { ...green, E2E_PARTS: "failure" }],
     ["a part that was cancelled", { ...green, E2E_PARTS: "cancelled" }],
     ["parts that were skipped on a code change, even if the judging job said success", { ...green, E2E_PARTS: "skipped" }],

@@ -1,4 +1,5 @@
-// Plan 2 item A0b: the browser suite runs in CI as four parts side by side.
+// Plan 2 item A0b: the browser suite runs in CI as several parts side by side
+// (six; four until 24 December 2026). Nothing here depends on how many.
 // What must stay true, and is proven here by running the real code:
 //
 //   1. The parts together run every test of the unsplit suite exactly once.
@@ -72,7 +73,7 @@ const filesByProject = (tests: Listed[]) => {
   return out;
 };
 
-describe("the four parts are the whole browser suite, each test once (plan 2 A0b)", () => {
+describe("the parts are the whole browser suite, each test once (plan 2 A0b)", () => {
   const whole = list(null);
   const parts = Object.fromEntries(PARTS.map((part) => [part, list(part)]));
 
@@ -160,7 +161,7 @@ describe("every part must have run and passed first time (plan 2 A0b)", () => {
   const ok = (part: string) => ({ part, sha: "abc", ran: true, first_attempt_passed: true });
   const all = () => Object.fromEntries(PARTS.map((part) => [part, ok(part)])) as Record<string, ReturnType<typeof ok> | null>;
 
-  it("four parts that ran and passed are a passing suite", () => {
+  it("parts that all ran and passed are a passing suite", () => {
     expect(judgeParts(PARTS, all())).toEqual({ ran: true, first_attempt_passed: true, problems: [] });
   });
 
@@ -169,7 +170,7 @@ describe("every part must have run and passed first time (plan 2 A0b)", () => {
     ["a part whose suite did not run", (r: ReturnType<typeof all>) => { r["2"] = { ...ok("2"), ran: false, first_attempt_passed: false }; }, /part 2: the suite did not run/],
     ["a part that failed its first attempt", (r: ReturnType<typeof all>) => { r["4"] = { ...ok("4"), first_attempt_passed: false }; }, /part 4: the suite did not pass on its first attempt/],
     ["one part's result standing in for another", (r: ReturnType<typeof all>) => { r["2"] = ok("1"); }, /part 2: its result file says it is part 1/],
-    ["a part nobody asked for", (r: ReturnType<typeof all>) => { r["5"] = ok("5"); }, /part 5: not a part of this suite/],
+    ["a part nobody asked for", (r: ReturnType<typeof all>) => { r["99"] = ok("99"); }, /part 99: not a part of this suite/],
   ])("refuses %s", (_, change, message) => {
     const results = all();
     change(results);
@@ -196,7 +197,7 @@ describe("the two named exclusions are counted across the parts (plan 2 A0b)", (
   });
 
   it.each([
-    ["one of the two gone (deleted, renamed, or no longer skipped)", all({ "3": 1 }), /must have exactly 2; the parts have 1 \(part 1: 0, part 2: 0, part 3: 1, part 4: 0\)/],
+    ["one of the two gone (deleted, renamed, or no longer skipped)", all({ "3": 1 }), new RegExp(`must have exactly 2; the parts have 1 \\(${PARTS.map((part) => `part ${part}: ${part === "3" ? 1 : 0}`).join(", ")}\\)`)],
     ["both gone", all({}), /must have exactly 2; the parts have 0/],
     ["the same two counted in two parts", all({ "2": 2, "3": 2 }), /must have exactly 2; the parts have 4/],
   ])("refuses %s", (_, summaries, message) => {
@@ -248,7 +249,7 @@ describe("the merged results keep their old names and shapes (plan 2 A0b)", () =
     expect(mergeSummaries([], "abc")).toMatchObject({ releaseStatus: "failed", counts: { selected: 0 } });
   });
 
-  /** Lays out what four part jobs upload, runs the real merge command, and returns what it wrote. */
+  /** Lays out what the part jobs upload, runs the real merge command, and returns what it wrote. */
   function merge(name: string, shape: (part: string) => { result?: object | null; flat?: boolean; summary?: boolean; excluded?: number }) {
     const partsDir = path.join(tmp, name, "parts");
     const out = path.join(tmp, name, "out");
@@ -278,13 +279,13 @@ describe("the merged results keep their old names and shapes (plan 2 A0b)", () =
     return { status: run.status, stdout: run.stdout, outputs: fs.existsSync(outputs) ? fs.readFileSync(outputs, "utf8") : "", read, out };
   }
 
-  it("four good parts: exit 0, both outputs true, and the three old artifacts' files are written", () => {
+  it("every part good: exit 0, both outputs true, and the three old artifacts' files are written", () => {
     const merged = merge("good", () => ({}));
     expect(merged.status).toBe(0);
     expect(merged.outputs).toBe("ran=true\nfirst_attempt_passed=true\n");
-    expect(merged.read("test-results/playwright.xml")).toMatch(/^<testsuites id="" name="" tests="8"/);
+    expect(merged.read("test-results/playwright.xml")).toMatch(new RegExp(`^<testsuites id="" name="" tests="${2 * PARTS.length}"`));
     expect(merged.read("test-results/operations.xml")).toContain("drills");
-    expect(JSON.parse(merged.read("release-results/browser-release-abc.json")!)).toEqual({ candidate: "abc", playwrightStatus: "passed", releaseStatus: "passed", parts: 4, counts: { selected: 10, expected: 8, flaky: 0, excluded: 2, unexpected: 0 } });
+    expect(JSON.parse(merged.read("release-results/browser-release-abc.json")!)).toEqual({ candidate: "abc", playwrightStatus: "passed", releaseStatus: "passed", parts: PARTS.length, counts: { selected: 2 * PARTS.length + 2, expected: 2 * PARTS.length, flaky: 0, excluded: 2, unexpected: 0 } });
     expect(fs.readdirSync(path.join(merged.out, "test-results/design")).sort()).toEqual(PARTS.map((part) => `shot-${part}.png`));
   });
 
@@ -293,7 +294,7 @@ describe("the merged results keep their old names and shapes (plan 2 A0b)", () =
     expect(merged.status).toBe(1);
     expect(merged.outputs).toBe("ran=true\nfirst_attempt_passed=false\n");
     expect(merged.stdout).toContain("::error title=Browser suite::part 2: the suite did not pass on its first attempt");
-    expect(merged.read("test-results/playwright.xml")).toMatch(/tests="8"/);
+    expect(merged.read("test-results/playwright.xml")).toMatch(new RegExp(`tests="${2 * PARTS.length}"`));
   });
 
   it("every part green but a named exclusion missing from the whole suite: exit 1, and the summary says failed", () => {
@@ -316,7 +317,7 @@ describe("the merged results keep their old names and shapes (plan 2 A0b)", () =
     expect(merged.status).toBe(1);
     expect(merged.outputs).toBe("ran=false\nfirst_attempt_passed=false\n");
     expect(merged.stdout).toContain("part 3: no result");
-    expect(JSON.parse(merged.read("release-results/browser-release-abc.json")!)).toMatchObject({ releaseStatus: "failed", parts: 3 });
+    expect(JSON.parse(merged.read("release-results/browser-release-abc.json")!)).toMatchObject({ releaseStatus: "failed", parts: PARTS.length - 1 });
   });
 
   it("a part that died before the suite ran still has its result read, wherever the upload put the file", () => {
@@ -352,6 +353,14 @@ describe("the split is by measured time (plan 2 A0b)", () => {
     const stuck = [bin("1", 0, [500]), bin("2", 0, [100])];
     expect(rebalance(stuck, 30)).toEqual([]);
     expect(stuck.map((b) => b.seconds)).toEqual([500, 100]);
+  });
+
+  it("when no single move would help, two units change places, a bigger for a smaller", () => {
+    // 500 against 350: nothing in the heavier part is under the gap of 150, but 300 for 220 takes 80 across.
+    const bins = [bin("1", 0, [300, 200]), bin("2", 0, [220, 130])];
+    const moves = rebalance(bins, 30);
+    expect(moves.map((move) => [move.unit.seconds, move.from, move.to])).toEqual([[300, "1", "2"], [220, "2", "1"]]);
+    expect(bins.map((b) => b.seconds)).toEqual([420, 430]);
   });
 
   it("counts a part's fixed cost, and fills a new part from the others", () => {
@@ -414,13 +423,22 @@ describe("the split is by measured time (plan 2 A0b)", () => {
       expect(manifestProblems({ operationsPart: "1", parts: proposal.parts }, whole)).toEqual([]);
     });
 
+    it("counts a spec file as the mean of its times when several runs are given", () => {
+      // One slow run (three times as long) and two ordinary ones of a.spec.ts: 300, 100, 100 is 166.67.
+      const several = [...timed, ...[300, 100].map((seconds) => ({ project: "chromium", file: "a.spec.ts", seconds }))];
+      const one = proposeSplit(heavy, timed, 2);
+      const mean = proposeSplit(heavy, several, 2);
+      expect(Object.values(mean.seconds).reduce((a, b) => a + b, 0) - Object.values(one.seconds).reduce((a, b) => a + b, 0)).toBeCloseTo(67, 0);
+    });
+
     it("refuses fewer parts than there are", () => {
       expect(() => proposeSplit(heavy, timed, 1)).toThrow(/can keep that number or add to it, not 1/);
     });
   });
 
-  it("the committed split is near-equal on the run it was measured from, fixed costs counted", () => {
-    const measured = (manifest as unknown as { measured: { run: number; seconds: Record<string, number> } }).measured;
+  it("the committed split is near-equal by the runs it was measured from, fixed costs counted", () => {
+    const measured = (manifest as unknown as { measured: { runs: number[]; seconds: Record<string, number> } }).measured;
+    expect(measured.runs.length).toBeGreaterThan(0);
     expect(Object.keys(measured.seconds)).toEqual(PARTS);
     // The drills and each browser besides chromium cost a part time its tests do not show.
     expect(FIXED_SECONDS).toEqual({ operations: 31, browser: 27 });

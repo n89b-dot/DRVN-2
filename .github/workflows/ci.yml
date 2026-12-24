@@ -419,14 +419,16 @@ jobs:
           echo "::error title=supabase/schema is out of date::The database the migrations build differs from supabase/schema/. Run 'npm run db:schema' (see supabase/schema/README.md), or take this run's schema-snapshot artifact, and commit the result. The step 'Schema snapshot matches migrations' lists the files."
           exit 1
 
-  # The browser suite, in four parts side by side (plan 2 item A0b). One job
+  # The browser suite, in six parts side by side (plan 2 item A0b; four parts
+  # until 24 December 2026). One job
   # took about 20 minutes, twelve of them the suite itself on a single worker.
-  # e2e/parts.json splits the spec files into four parts of near-equal
+  # e2e/parts.json splits the spec files into six parts of near-equal
   # measured time; each part is this job once, with its own fresh Supabase
   # stack and its own build, and one worker inside it because the tests share
   # database state. Together the parts run every test of the unsplit suite
   # exactly once (tests/ci/e2e-parts.test.ts lists both and compares). The
-  # `e2e` job below judges the four and merges their results.
+  # `e2e` job below judges the six and merges their results. The list of parts
+  # here must be the parts of e2e/parts.json (tests/ci/e2e-parts.test.ts).
   #
   # Skipped on a documents-only pull request (the `changes` job, plan 2 item
   # A0). release-gate accepts that skip only when `changes` succeeded and said
@@ -439,7 +441,7 @@ jobs:
       # A failing part must not cancel the others: each part's result is evidence.
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -470,7 +472,7 @@ jobs:
       - name: Start isolated Supabase with captured email
         run: bash scripts/ci-supabase-start.sh logflare,vector,studio,edge-runtime,imgproxy
       - run: node scripts/prepare-ci-supabase.mjs
-      # The recovery drills run once, in one part, not four times.
+      # The recovery drills run once, in one part, not six times.
       # Typesense publishes on Docker Hub only, which refuses the shared
       # runners' pulls at times; this is Google's mirror of it, same digest.
       - name: Start isolated Typesense
@@ -550,7 +552,7 @@ jobs:
           path: test-results/
           retention-days: 3
 
-  # Judges the four parts and merges what they wrote. The rule is the one the
+  # Judges the six parts and merges what they wrote. The rule is the one the
   # gate has always had, now per part: every part ran and passed on its first
   # attempt. A part that is missing, skipped, cancelled or failed fails this
   # job. It also writes the files a single-job suite used to write, under the
@@ -866,10 +868,10 @@ jobs:
             require "e2e-launch (documents-only pull request: skipped by design)" "$LAUNCH" skipped
             require "stripe-integration (documents-only pull request: skipped by design)" "$STRIPE" skipped
           else
-            # The browser suite runs as four parts (e2e-parts); the e2e job
+            # The browser suite runs as six parts (e2e-parts); the e2e job
             # judges them. Both are required: the parts' own result, and the
             # judgement that each one ran and passed on its first attempt.
-            require "e2e parts (all four)" "$E2E_PARTS" success
+            require "e2e parts (all six)" "$E2E_PARTS" success
             require e2e "$E2E" success
             require "e2e executed" "$E2E_RAN" true
             require "e2e first attempt passed (diagnostic retries never count)" "$E2E_FIRST_ATTEMPT" true
@@ -954,7 +956,7 @@ jobs:
             echo "| Secret scan, full (all reachable commits incl. merges + tracked tree) | ${{ needs.secrets-full.result }} |"
             echo "| SQL guards (all registered suites) | ${{ needs.sql-guard.result }} |"
             echo "| Change scope (documents-only pull requests skip the browser suite and the Stripe lane) | ${{ needs.changes.result }}; documents only=${{ needs.changes.outputs.docs_only || 'false' }} |"
-            echo "| Browser suite parts (four, side by side) | ${{ needs.e2e-parts.result }} |"
+            echo "| Browser suite parts (six, side by side) | ${{ needs.e2e-parts.result }} |"
             echo "| Required browser regression suite | ${{ needs.e2e.result }}; executed=${{ needs.e2e.outputs.ran || 'false' }}; first attempt passed=${{ needs.e2e.outputs.first_attempt_passed || 'false' }} |"
             echo "| Launch-configuration browser lane (Stripe test mode, cache on, agent and DRVN Shipping off) | ${{ needs.e2e-launch.result }}; executed=${{ needs.e2e-launch.outputs.ran || 'false' }}; passed=${{ needs.e2e-launch.outputs.passed || 'false' }} |"
             echo "| Stripe test-mode integration | ${{ needs.stripe-integration.result }}; executed=${{ needs.stripe-integration.outputs.ran }} |"
