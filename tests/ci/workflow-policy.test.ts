@@ -20,6 +20,7 @@ type Step = {
 type Job = {
   if?: string;
   needs?: string[];
+  env?: Record<string, string>;
   outputs?: Record<string, string>;
   permissions?: Record<string, string>;
   services?: Record<string, { image?: string }>;
@@ -136,10 +137,12 @@ describe("release-gate", () => {
   });
 
   it("requires first-attempt browser evidence that a diagnostic retry cannot supply", () => {
-    // The suite runs as four parts (plan 2 item A0b). In each, only the
-    // required step (id: executed, retries pinned to 0) sets the part's flag,
-    // and only after the suite passed; the e2e job sets the gate's flag from
-    // the four parts' recorded flags and nothing else.
+    // The suite runs as parts (plan 2 item A0b). In each, only the required
+    // step (id: executed, diagnostic retries pinned to 0) sets the part's
+    // flag, and only after the suite passed; the e2e job sets the gate's flag
+    // from the parts' recorded flags and nothing else. A pull request's one
+    // second try (e2e/parts.json) lets it merge, and never lets a commit
+    // deploy: the gate asks for the first-attempt flag on every other event.
     expect(job("e2e").outputs?.first_attempt_passed).toBe("${{ steps.merge.outputs.first_attempt_passed }}");
     expect(step("e2e-parts", named("Record this part's result")).env?.FIRST_ATTEMPT_PASSED).toBe("${{ steps.executed.outputs.first_attempt_passed }}");
     const required = step("e2e-parts", (s) => s.id === "executed");
@@ -152,6 +155,11 @@ describe("release-gate", () => {
     const gateEnv = job("release-gate").steps?.[0]?.env ?? {};
     expect(gateEnv.E2E_FIRST_ATTEMPT).toBe("${{ needs.e2e.outputs.first_attempt_passed }}");
     expect(job("release-gate").steps?.[0]?.run).toContain('"$E2E_FIRST_ATTEMPT" true');
+    // The lane is decided by the event alone, in the workflow, and nowhere a pull request's own files can set it.
+    const lane = "${{ github.event_name == 'pull_request' && 'pull-request' || 'release' }}";
+    expect(job("e2e-parts").env?.E2E_LANE).toBe(lane);
+    expect(job("e2e").env?.E2E_LANE).toBe(lane);
+    for (const s of [...(job("e2e-parts").steps ?? []), ...(job("e2e").steps ?? [])]) expect(s.env?.E2E_LANE, s.name).toBeUndefined();
   });
 });
 

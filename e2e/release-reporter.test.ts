@@ -34,6 +34,7 @@ afterEach(() => {
   delete process.env.RELEASE_CANDIDATE_SHA;
   delete process.env.RELEASE_SUMMARY_DIR;
   delete process.env.E2E_PART;
+  delete process.env.E2E_LANE;
 });
 
 describe("required browser coverage", () => {
@@ -97,6 +98,46 @@ describe("required browser coverage", () => {
       part: "3",
       exclusionsRequired: 2,
     });
+  });
+
+  it("on a pull request a test that passed on its second try does not fail the run, and is counted and named", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "drvn-release-reporter-"));
+    process.env.RELEASE_CANDIDATE_SHA = "abc";
+    process.env.RELEASE_SUMMARY_DIR = dir;
+    process.env.E2E_PART = "2";
+    process.env.E2E_LANE = "pull-request";
+    const said = vi.spyOn(console, "log").mockImplementation(() => {});
+    expect((await run([result("expected"), result("flaky", "the unsteady one")])).status).toBe("passed");
+    expect(said.mock.calls.flat().join("\n")).toContain("::warning title=Passed on the second try::the unsteady one (required.spec.ts:1)");
+    expect(JSON.parse(fs.readFileSync(path.join(dir, "browser-release-abc.json"), "utf8"))).toEqual({
+      candidate: "abc",
+      playwrightStatus: "passed",
+      releaseStatus: "passed",
+      counts: { selected: 2, expected: 1, flaky: 1, excluded: 0, unexpected: 0 },
+      part: "2",
+      exclusionsRequired: 2,
+      lane: "pull-request",
+    });
+  });
+
+  it("a pull request's second try excuses nothing else: a failure, a new skip and an empty run still fail", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    process.env.E2E_PART = "2";
+    process.env.E2E_LANE = "pull-request";
+    expect((await run([result("expected"), result("unexpected")])).status).toBe("failed");
+    expect((await run([result("expected"), result("flaky")], "failed")).status).toBe("failed");
+    expect((await run([result("expected"), result("skipped", "account deletion", "remediation-security.spec.ts")])).status).toBe("failed");
+    expect((await run([])).status).toBe("failed");
+  });
+
+  it("the release lane, named or not, never accepts a second try; an unknown lane is an error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    process.env.E2E_PART = "2";
+    process.env.E2E_LANE = "release";
+    expect((await run([result("expected"), result("flaky")])).status).toBe("failed");
+    process.env.E2E_LANE = "anything-else";
+    await expect(run([result("expected")])).rejects.toThrow(/E2E_LANE must be/);
   });
 
   it("does not exempt a similarly named importer test", async () => {

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-24 — A pull request's browser tests take about nine minutes, not eighteen
+
+Neil's ruling of 24 December: a 25-minute wait on every failure is not acceptable, and Firefox need not hold a pull request up. The suite had grown to 489 tests and 40 minutes of test time.
+- **A pull request leaves two things to the run on main:** the Firefox project (64 tests, 3 minutes) and the tests that only take pictures for review (40 tests, 16 minutes). It still runs every other test in Chrome and in Safari's engine.
+- **A test that fails on a pull request is tried once more.** If it passes, the pull request is green and the run names the test in a warning. Before, one failure in 489 failed the part and the rerun repeated all of it.
+- **Six parts, not four,** so the longest wait is about four minutes of tests on top of four and a half of set-up.
+- **Main is unchanged in what it proves:** every push runs the whole suite, Firefox and pictures included, first attempt only, and a deploy waits for it. A pull request can now merge green and main's run then fail on what the pull request left out; that shows on main and holds the deploy.
+- **A stalled browser install is stopped at four minutes and tried again,** twice more (`scripts/ci-install-browsers.sh`). It used to run to the job's 35-minute limit and fail the run.
+- **A picture test must say "pictures"** in its title or its file's name (`e2e/README.md`, "Two lanes"); that word is how a pull request knows to leave it out.
+
 ## 2026-12-24 — Home on a phone has its search as a full-width field, its sentence keeps two lines, and it opens "All parts for sale"
 
 Neil's rulings of 24 December, after trying both on a phone. Nothing changes wider than 900px except the order of the top bar's icons.
