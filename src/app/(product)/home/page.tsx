@@ -49,7 +49,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     // A tier that failed may hold parts: no total then (finding 22).
     count: wall.incomplete ? null : wall.count,
     empty: empty && !wall.plan.unmatched && !(state.whose === "following" && wall.followCount === 0),
-    hasCars: wall.cars.length > 0,
   });
 
   return (

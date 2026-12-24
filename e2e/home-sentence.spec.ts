@@ -13,7 +13,7 @@ import { expectSettledWithin, live } from "./helpers";
  * kind pressed while the whole of a car's wall is on screen with parts of
  * that kind: those are shown at the tap (a preview), under words that say
  * what they are with no figure, and the server's answer adds the figure. The sentence is one size and wraps as it
- * needs to; the head keeps three lines' height on a phone and two wide, so
+ * needs to; the head keeps two lines' height at every width, so
  * for All parts, each car, Following, every kind, and a car with a kind, at
  * 360, 390, 430, 768 and 1440 wide, the band of cars below stays put while
  * the words fit that height, and slides once, one way, when a long name
@@ -242,7 +242,7 @@ for (const width of [360, 390, 430, 768, 1440]) {
     const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
     const { context, page } = await signedIn(browser, baseURL, width);
     try {
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale, yours first");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale for modified cars");
       await settled(page);
       const start = await bandTop(page);
       const engine = KINDS[1];
@@ -265,10 +265,10 @@ for (const width of [360, 390, 430, 768, 1440]) {
         ]),
         [{ where: "whose", name: "Following", final: /./ }, /^You follow no one yet$/],
         [{ where: "whose", name: "All parts", final: /./ }, forSale(KINDS[5])],
-        [{ where: "clear", name: "Clear", final: /./ }, /^Parts for sale, yours first$/],
+        [{ where: "clear", name: "Clear", final: /./ }, /^Parts for sale for modified cars$/],
       ];
-      // The head keeps three lines' height on a phone, two wide.
-      const kept = width <= 900 ? 3 : 2;
+      // The head keeps two lines' height at every width; a third takes its own.
+      const kept = 2;
       for (const [step, final, previewed] of steps) {
         const frames = await tap(page, step, final);
         const what = `${String(step.name)} at ${width}`;
@@ -586,7 +586,7 @@ test("several quick taps end in one change, to the last (round 9)", async ({ bro
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
   const { context, page } = await signedIn(browser, baseURL, 390);
   try {
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale, yours first");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale for modified cars");
     await settled(page);
     // The server's answers are held until the last tap is made, so each tap
     // is made while the ones before it are still out (taps quicker than the
@@ -605,7 +605,7 @@ test("several quick taps end in one change, to the last (round 9)", async ({ bro
       await button.click();
       await expect(button, "chosen at once").toHaveAttribute("aria-current", "true");
     }
-    await expect(page.getByRole("heading", { level: 1 }), "the words wait for the server").toHaveText("Parts for sale, yours first");
+    await expect(page.getByRole("heading", { level: 1 }), "the words wait for the server").toHaveText("Parts for sale for modified cars");
     release();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("You follow no one yet");
     await page.unroute(answer);
@@ -672,7 +672,7 @@ for (const width of [390, 1440]) {
     const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
     const { context, page } = await signedIn(browser, baseURL, width, true);
     try {
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale, yours first");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale for modified cars");
       await settled(page);
       // Two quick taps: the rise that is seen is the last one's, whole.
       await recordRise(page);
@@ -835,7 +835,7 @@ for (const width of [390, 768, 901, 1440]) {
     const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
     const { context, page } = await signedIn(browser, baseURL, width);
     try {
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale, yours first");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Parts for sale for modified cars");
       await kinds(page).getByRole("link", { name: kindName(KINDS[1]) }).click();
       const parts = page.getByRole("group", { name: "Which Engine part" });
       await expect(parts).toBeVisible();

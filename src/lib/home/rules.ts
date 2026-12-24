@@ -407,9 +407,11 @@ export type SaidPiece = {
  * figure, the kind, the part type and whose. "parts", "for sale" and "No"
  * stay grey: "[Performance] parts for sale", "[9] [Engine] parts for your
  * [2003 BMW M3]". With nothing chosen no word is picked out, so the lead is
- * black: "[Parts for sale,] yours first". That opening sentence, and only
- * it, is two lines by its own break, after the comma; every other sentence
- * wraps where it needs to.
+ * black: "[Parts for sale] for modified cars", the same words for every
+ * member (until 24 Dec 2026 it said how the wall is ordered, "yours first"
+ * or "newest first"; the order is H-16's and needs no saying). That opening
+ * sentence, and only it, is two lines by its own break, after "sale"; every
+ * other sentence wraps where it needs to.
  */
 export function wallSentence({
   state,
@@ -418,7 +420,6 @@ export function wallSentence({
   subLabel,
   count,
   empty,
-  hasCars,
 }: {
   state: WallState;
   /** The chosen car's full name, when one is chosen. */
@@ -429,7 +430,6 @@ export function wallSentence({
   count: number | null;
   /** Nothing to show for what is chosen. */
   empty: boolean;
-  hasCars: boolean;
 }): SaidPiece[] {
   const whose: SaidPiece[] = car
     ? [{ text: " for your " }, { text: car, strong: true }]
@@ -464,7 +464,7 @@ export function wallSentence({
       ...whose,
     ]);
   }
-  if (!categoryLabel && !subLabel && !whose.length) return [{ text: "Parts for sale, ", strong: true, breakAfter: true }, { text: hasCars ? "yours first" : "newest first" }];
+  if (!categoryLabel && !subLabel && !whose.length) return [{ text: "Parts for sale ", strong: true, breakAfter: true }, { text: "for modified cars" }];
   return joined([...capital(noun("parts"), true), ...(whose.length ? whose : [{ text: " for sale" }])]);
 }
 
@@ -536,7 +536,6 @@ export function previewSentence(
     subLabel: kind.sub,
     count: null,
     empty: false,
-    hasCars: cars.length > 0,
   });
 }
 

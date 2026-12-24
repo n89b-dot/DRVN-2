@@ -110,10 +110,10 @@ async function draw(said: SaidPiece[], state = ALL_PARTS, { tap = true } = {}) {
 
 describe("Home's sentence (round 9)", () => {
   it("is one sentence that wraps as it needs to: the heading's words are the sentence, black where chosen, and Clear follows its last word outside it", async () => {
-    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "Parts for sale ", strong: true }, { text: "for modified cars" }]);
     const h1 = host.querySelector("h1")!;
-    expect(h1.textContent).toBe("Parts for sale, yours first");
-    expect([...h1.querySelectorAll("strong")].map((b) => b.textContent)).toEqual(["Parts for sale, "]);
+    expect(h1.textContent).toBe("Parts for sale for modified cars");
+    expect([...h1.querySelectorAll("strong")].map((b) => b.textContent)).toEqual(["Parts for sale "]);
     // No lines of its own: the words are pieces in one flow.
     expect([...h1.children].map((el) => el.tagName)).toEqual(["STRONG", "SPAN"]);
     // Clear comes straight after the heading, in the same flow.
@@ -121,10 +121,10 @@ describe("Home's sentence (round 9)", () => {
   });
 
   it("sets the opening sentence on two lines, as its drawing has it: a break after the piece that asks for one, and the words still read as one sentence", async () => {
-    await draw([{ text: "Parts for sale, ", strong: true, breakAfter: true }, { text: "yours first" }]);
+    await draw([{ text: "Parts for sale ", strong: true, breakAfter: true }, { text: "for modified cars" }]);
     const h1 = host.querySelector("h1")!;
     expect([...h1.children].map((el) => el.tagName)).toEqual(["STRONG", "BR", "SPAN"]);
-    expect(h1.textContent).toBe("Parts for sale, yours first");
+    expect(h1.textContent).toBe("Parts for sale for modified cars");
   });
 
   it("where the words have no space at the break, a screen reader still hears one", async () => {
@@ -133,7 +133,7 @@ describe("Home's sentence (round 9)", () => {
   });
 
   it("keeps Clear's room with nothing chosen: there, hidden and out of reach", async () => {
-    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "Parts for sale ", strong: true }, { text: "for modified cars" }]);
     const clear = [...host.querySelectorAll("a")].find((b) => b.textContent === "Clear")!;
     expect(clear.getAttribute("aria-hidden")).toBe("true");
     expect(clear.tabIndex).toBe(-1);
@@ -141,7 +141,7 @@ describe("Home's sentence (round 9)", () => {
   });
 
   it("when a tap's answer changes its height after all, what is below slides from where it was", async () => {
-    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "Parts for sale ", strong: true }, { text: "for modified cars" }]);
     await draw([{ text: "Engine parts for your 2003 BMW M3 Coupe", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
     height = 120;
     act(() => resized());
@@ -151,7 +151,7 @@ describe("Home's sentence (round 9)", () => {
   });
 
   it("a Back, a Forward or a refresh that changes its height moves nothing below (finding 12)", async () => {
-    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "Parts for sale ", strong: true }, { text: "for modified cars" }]);
     height = 120;
     await draw([{ text: "Engine parts for your 2003 BMW M3 Coupe", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState, { tap: false });
     act(() => resized());
@@ -161,7 +161,7 @@ describe("Home's sentence (round 9)", () => {
   describe("only the navigation that earned it moves what is below (second review, 23)", () => {
     const ENGINE = { whose: "all", cat: "engine", sub: null } as WallState;
     const WHEELS = { whose: "all", cat: "wheels", sub: null } as WallState;
-    const PARTS: SaidPiece[] = [{ text: "Parts for sale, ", strong: true }, { text: "yours first" }];
+    const PARTS: SaidPiece[] = [{ text: "Parts for sale ", strong: true }, { text: "for modified cars" }];
     const LONG: SaidPiece[] = [{ text: "Engine parts for your 2003 BMW M3 Coupe", strong: true }];
     const back = () => act(() => void window.dispatchEvent(new PopStateEvent("popstate")));
     const cancel = vi.fn();
@@ -236,7 +236,7 @@ describe("Home's sentence (round 9)", () => {
   });
 
   it("the same height moves nothing, and with reduce motion nothing moves", async () => {
-    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "Parts for sale ", strong: true }, { text: "for modified cars" }]);
     act(() => resized());
     expect(animate).not.toHaveBeenCalled();
     motion(true);
@@ -246,7 +246,7 @@ describe("Home's sentence (round 9)", () => {
   });
 
   it("a tap's new words arrive once, over the old as they fade, and the heading is only the new", async () => {
-    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "Parts for sale ", strong: true }, { text: "for modified cars" }]);
     expect(host.querySelector(".wallhead__leaving")).toBeNull();
     await draw([{ text: "4 Engine parts", strong: true }, { text: " for your " }, { text: "2003 BMW M3", strong: true }], { whose: "car:m3", cat: "engine", sub: null } as WallState);
     expect(host.querySelector("h1")!.textContent).toBe("4 Engine parts for your 2003 BMW M3");
@@ -254,7 +254,7 @@ describe("Home's sentence (round 9)", () => {
     const leaving = host.querySelector(".wallhead__leaving")!;
     // The old words, and Clear's room as it stood beside them, so they fade
     // where they were: the room is a span, not a second button.
-    expect(leaving.textContent).toBe("Parts for sale, yours first Clear");
+    expect(leaving.textContent).toBe("Parts for sale for modified cars Clear");
     expect(leaving.querySelector("button")).toBeNull();
     expect(leaving.getAttribute("aria-hidden")).toBe("true");
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
@@ -271,7 +271,7 @@ describe("Home's sentence (round 9)", () => {
   });
 
   it("the old words leaving never cuts the new words' rise short (Astra 7)", async () => {
-    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "Parts for sale ", strong: true }, { text: "for modified cars" }]);
     await draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
     const leaving = host.querySelector(".wallhead__leaving")!;
     // A leave's end on the heading, or an arrive's end on the old copy, is not theirs.
@@ -283,7 +283,7 @@ describe("Home's sentence (round 9)", () => {
 
   it("reduce motion never keeps an outgoing sentence, and never rises", async () => {
     motion(true);
-    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "Parts for sale ", strong: true }, { text: "for modified cars" }]);
     await draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
     expect(host.querySelector(".wallhead__leaving")).toBeNull();
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
@@ -291,7 +291,7 @@ describe("Home's sentence (round 9)", () => {
   });
 
   it("asking for less movement mid-change cuts it", async () => {
-    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "Parts for sale ", strong: true }, { text: "for modified cars" }]);
     await draw([{ text: "4 Engine parts", strong: true }], { whose: "all", cat: "engine", sub: null } as WallState);
     expect(host.querySelector(".wallhead__leaving")).not.toBeNull();
     motion(true);
@@ -301,8 +301,8 @@ describe("Home's sentence (round 9)", () => {
   });
 
   it("the same words drawn again change nothing", async () => {
-    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
-    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "Parts for sale ", strong: true }, { text: "for modified cars" }]);
+    await draw([{ text: "Parts for sale ", strong: true }, { text: "for modified cars" }]);
     expect(host.querySelector(".wallhead__leaving")).toBeNull();
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
   });
@@ -312,7 +312,7 @@ describe("Home's sentence (round 9)", () => {
       root.render(
         <WallProvider state={{ whose: "all", cat: "engine", sub: null } as WallState}>
           <header>
-            <WallSentence said={[{ text: "Engine parts for sale, ", strong: true }, { text: "yours first" }]} />
+            <WallSentence said={[{ text: "Engine parts ", strong: true }, { text: "for sale" }]} />
           </header>
           <WallBar cars={[]} />
         </WallProvider>
@@ -349,7 +349,7 @@ describe("Home's sentence, its count", () => {
   });
 
   it("a count that first appears rolls up from 0 as its words fade up", async () => {
-    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }]);
+    await draw([{ text: "Parts for sale ", strong: true }, { text: "for modified cars" }]);
     await draw(car(9, "2003 BMW M3"), m3);
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(true);
     expect(host.querySelector(".wallhead__leaving")).not.toBeNull();
@@ -398,7 +398,7 @@ describe("Home's sentence, its count", () => {
     expect(host.querySelector("h1")!.classList.contains("is-arriving")).toBe(false);
     expect(host.querySelector(".wallhead__leaving")).toBeNull();
     // From a wall with no count, Forward to one with a count: still too.
-    await draw([{ text: "Parts for sale, ", strong: true }, { text: "yours first" }], ALL_PARTS, { tap: false });
+    await draw([{ text: "Parts for sale ", strong: true }, { text: "for modified cars" }], ALL_PARTS, { tap: false });
     await draw(car(9, "2003 BMW M3"), m3, { tap: false });
     expect(host.querySelector("h1 .rollfig")!.classList.contains("is-rolling")).toBe(false);
     expect(host.querySelector(".wallhead__leaving")).toBeNull();
