@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 — Three cheerio advisories are excepted from the dependency check until 31 January
+
+Neil's ruling of 24 December. Advisories published this month put `parse5` 7 and `domutils` 3 inside three high-severity denial-of-service advisories, which failed CI's "Production dependency advisories" step on every pull request. Both come from `cheerio` 1.2.0, the newest release, which the listing importer reads pages with. The fixes exist only in `parse5` 8.1.1 and `domutils` 4.1.2, and no published `cheerio-select` runs on `domutils` 4, so neither an update nor an `overrides` entry clears them ([cheeriojs/cheerio#5852](https://github.com/cheeriojs/cheerio/issues/5852)).
+- **The step** now runs `scripts/check-dependency-advisories.mjs`: the same `npm audit --omit=dev`, failing on every high or critical advisory except GHSA-wp8c-jm64-5g84 (`parse5`), GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr (`domutils`). Each is allowed only while the installed copy is reached through `cheerio` alone, and only until 31 January 2027. The step fails again when that date passes, and when a listed advisory stops being reported, so the entry is deleted.
+- **Lockfile.** `parse5` under `jsdom` 8.0.1 → 8.1.1 and `semver` under `sharp` 7.8.5 → 7.8.6, both inside the ranges their parents ask for. The importer's fallback reader (jsdom) is now outside the `parse5` advisory.
+- **To do when cheerio publishes a release on the patched parsers:** update it and delete the three entries.
+
 ## 2026-12-18 — Order emails are on at launch
 
 Neil's ruling of 18 December, recorded in [`docs/decisions/order-emails-at-launch.md`](docs/decisions/order-emails-at-launch.md). Without a provider an order email is dropped, not delayed, so a deployment with a live Stripe key now refuses to start without `EMAIL_PROVIDER`, `EMAIL_FROM` and `RESEND_API_KEY`. Staging, CI and local work may still run with email off. The launch record says email is on, and the PRD, runbook, owner list and legal checklist say the provider must be set up before launch. No provider is chosen or set up yet: Resend is the one the build supports, and the choice and the set-up are Neil's (R-email). Which emails are sent, and their wording, is unchanged.
