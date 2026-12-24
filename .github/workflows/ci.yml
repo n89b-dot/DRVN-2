@@ -75,8 +75,15 @@ jobs:
       # RR-23: a production dependency with a known high or critical advisory
       # fails the build. Dev-only tooling is reviewed separately so a test
       # runner advisory can't block a release it never ships in.
+      #
+      # The script runs `npm audit --omit=dev` and fails on every high or
+      # critical advisory except a dated list it holds: three denial-of-service
+      # advisories in parse5 and domutils that cheerio 1.2.0 cannot be moved
+      # off yet, allowed only when reached through cheerio and only until
+      # 31 Jan 2027. It fails again when the date passes, and when a listed
+      # advisory stops being reported, so the entry gets deleted.
       - name: Production dependency advisories
-        run: npm audit --omit=dev --audit-level=high
+        run: node scripts/check-dependency-advisories.mjs
 
       - name: Typecheck
         run: npm run typecheck
