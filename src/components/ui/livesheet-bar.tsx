@@ -38,10 +38,11 @@ export { BAR_ROUTES };
 export type ShellMember = { name: string; avatarUrl: string | null };
 
 // Icon-only in the top bar at every width: the furniture that stays to hand.
+// The cart is last, so on a phone it is the one beside the menu button.
 const UTILITY_ROUTES: IconRoute[] = [
-  { href: "/cart", label: "Cart", note: "Parts waiting for checkout", icon: "cart" },
   { href: "/notifications", label: "Notifications", note: "Offers, sales and activity", icon: "bell" },
   { href: "/saved", label: "Saved", note: "Parts, builds and sellers you follow", icon: "bookmark" },
+  { href: "/cart", label: "Cart", note: "Parts waiting for checkout", icon: "cart" },
 ];
 
 const GUEST_UTILITY_ROUTES = UTILITY_ROUTES.filter((route) => route.href === "/cart");

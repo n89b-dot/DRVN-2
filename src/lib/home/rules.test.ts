@@ -266,15 +266,13 @@ describe("Home: what is chosen lives in the address (H-15, H-18)", () => {
 });
 
 describe("Home: the sentence says what is showing (H-17)", () => {
-  const base = { car: null, categoryLabel: null, subLabel: null, count: null, empty: false, hasCars: true };
+  const base = { car: null, categoryLabel: null, subLabel: null, count: null, empty: false };
 
-  it("all parts: yours first for a member with a car, newest first without", () => {
-    expect(said(wallSentence({ ...base, state: ALL_PARTS }))).toBe("[Parts for sale, ]yours first");
-    expect(said(wallSentence({ ...base, state: ALL_PARTS, hasCars: false }))).toBe("[Parts for sale, ]newest first");
-    // The opening sentence is two lines by its own break, after the comma
+  it("all parts: the same words for every member, and none about the order (Neil, 24 Dec 2026)", () => {
+    expect(said(wallSentence({ ...base, state: ALL_PARTS }))).toBe("[All parts ]for sale");
+    // The opening sentence is two lines by its own break, after "All parts"
     // (Tuner's Home); no other sentence carries one.
     expect(wallSentence({ ...base, state: ALL_PARTS }).map((piece) => Boolean(piece.breakAfter))).toEqual([true, false]);
-    expect(wallSentence({ ...base, state: ALL_PARTS, hasCars: false }).map((piece) => Boolean(piece.breakAfter))).toEqual([true, false]);
     expect(wallSentence({ ...base, state: { ...ALL_PARTS, cat: "engine" }, categoryLabel: "Engine" }).some((piece) => piece.breakAfter)).toBe(false);
   });
 
@@ -446,14 +444,14 @@ describe("Home: a preview at the tap, from the cards on screen (plan: narrows in
     const cars = [{ slug: "golf", year: 2019, make: "Volkswagen", model: "Golf R" }];
     const named = previewSentence({ whose: "car:golf", cat: "engine", sub: null }, cars);
     expect(words(named)).toBe(
-      words(wallSentence({ state: { whose: "car:golf", cat: "engine", sub: null }, car: "2019 Volkswagen Golf R", categoryLabel: "Engine", subLabel: null, count: null, empty: false, hasCars: true }))
+      words(wallSentence({ state: { whose: "car:golf", cat: "engine", sub: null }, car: "2019 Volkswagen Golf R", categoryLabel: "Engine", subLabel: null, count: null, empty: false }))
     );
     expect(words(named)).toMatch(/2019 Volkswagen Golf R/);
     expect(named?.some((part) => "figure" in part && part.figure !== undefined)).toBe(false);
     expect(words(previewSentence({ whose: "car:golf", cat: null, sub: null }, cars))).toMatch(/2019 Volkswagen Golf R/);
     expect(previewSentence({ whose: "car:gone", cat: null, sub: null }, cars)).toBeNull();
     const kind = previewSentence(engine, cars);
-    expect(words(kind)).toBe(words(wallSentence({ state: engine, car: null, categoryLabel: "Engine", subLabel: null, count: null, empty: false, hasCars: true })));
+    expect(words(kind)).toBe(words(wallSentence({ state: engine, car: null, categoryLabel: "Engine", subLabel: null, count: null, empty: false })));
     expect(words(previewSentence({ whose: "following", cat: null, sub: null }, []))).toMatch(/sellers you follow/);
   });
 });

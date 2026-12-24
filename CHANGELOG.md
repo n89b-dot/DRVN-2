@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 — Home on a phone has its search as a full-width field, its sentence keeps two lines, and it opens "All parts for sale"
+
+Neil's rulings of 24 December, after trying both on a phone. Nothing changes wider than 900px except the order of the top bar's icons.
+- **Search.** On a phone Home draws the search as a field under the top bar, the page's full width, in place of the bar's search button; Enter opens the Marketplace on those words, as before. Other pages keep the button. PRD N-2 says so.
+- **The top bar's icons** are now notifications, saved, then the cart, so the cart is the one beside the menu. PRD N-7 says so.
+- **The sentence** keeps two lines' room at every width. On a phone it kept three, and the empty third line read as a gap over the row of cars. A sentence that needs a third line takes it and what is below slides, with the movement Home already had. The row of cars, the number of parts and how the words come in are unchanged. `DESIGN.md` says so.
+- **The opening words** with nothing chosen are "All parts" then "for sale", for every member, naming the choice as the row of cars names it. They were "Parts for sale, yours first", or "newest first" for a member with no car, which read as a sorting note. The order itself (H-16) is unchanged.
+
 ## 2026-12-24 — Three cheerio advisories are excepted from the dependency check until 31 January
 
 Neil's ruling of 24 December. Advisories published this month put `parse5` 7 and `domutils` 3 inside three high-severity denial-of-service advisories, which failed CI's "Production dependency advisories" step on every pull request. Both come from `cheerio` 1.2.0, the newest release, which the listing importer reads pages with. The fixes exist only in `parse5` 8.1.1 and `domutils` 4.1.2, and no published `cheerio-select` runs on `domutils` 4, so neither an update nor an `overrides` entry clears them ([cheeriojs/cheerio#5852](https://github.com/cheeriojs/cheerio/issues/5852)).
