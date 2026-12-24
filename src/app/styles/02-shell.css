@@ -409,14 +409,19 @@
     background: var(--canvas);
   }
   .topbar__in {
+    /* The page's own gutter and width (.wrap, 01-foundation.css): the
+       content is 1240 at most and the gutters are outside it, so the search
+       starts where the page's text starts and the last icon ends where it
+       ends, at every width. */
+    --gutter: clamp(16px, 4vw, 40px);
     position: relative;
     display: flex;
     align-items: center;
     gap: 16px;
     height: 64px;
-    max-width: var(--maxw);
+    max-width: calc(var(--maxw) + 2 * var(--gutter));
     margin: 0 auto;
-    padding: 0 clamp(16px, 4vw, 40px);
+    padding: 0 var(--gutter);
   }
   /* Signed out, the top bar is the public header: a rounded bar of its own
      colour floating over the page's top, the page's width plus a little,
