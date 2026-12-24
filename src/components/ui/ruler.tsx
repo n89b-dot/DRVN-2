@@ -1,10 +1,10 @@
 "use client";
 
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { animate, type AnimationPlaybackControls } from "motion/react";
 
 import { cx } from "@/lib/format";
-import { springs } from "@/lib/motion";
+import { durations } from "@/lib/motion";
+import { createMovement, type Movement } from "@/lib/motion/movement";
 
 /**
  * Ruler — DESIGN.md, "Signature pieces": a row of ticks with the red needle,
@@ -24,6 +24,8 @@ import { springs } from "@/lib/motion";
  * when it is wider than the row, and the needle always in view. Only the row
  * scrolls, never the page. On the first draw it is placed without movement;
  * on a change it slides with the shared spring, a cut with reduce motion on.
+ * It is scrolled there at once and drawn sliding in, as the needle is, so the
+ * page being busy (a wall changing under it) cannot make either stutter.
  * The row has room on every side for a choice's focus ring.
  *
  * `pace="swell"`: both move at a growing photo's pace instead of the spring
@@ -146,9 +148,8 @@ export function Ruler({
     const row = box?.parentElement;
     if (!box || !row) return;
     let frame = 0;
-    let slide: AnimationPlaybackControls | null = null;
+    let slide: Movement | null = null;
     let shown: Element | null = null;
-    const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // Which ends have more to scroll to: the row fades out there.
     const edges = () => {
@@ -185,11 +186,16 @@ export function Ruler({
       };
     };
     const bringIntoView = (chosen: HTMLElement, live: boolean) => {
-      const to = rulerScrollFor(measure(chosen));
-      if (to === row.scrollLeft) return;
+      // Where the row is seen now, part way through the last slide or not.
+      const seen = row.scrollLeft - (Number.parseFloat(getComputedStyle(box).translate) || 0);
       slide?.stop();
-      if (!live || still()) row.scrollLeft = to; // the first draw, or reduce motion: no movement
-      else slide = animate(row.scrollLeft, to, { ...springs[pace], onUpdate: (x) => (row.scrollLeft = x) });
+      row.scrollLeft = rulerScrollFor(measure(chosen));
+      const by = row.scrollLeft - seen;
+      if (!live || !by) return; // the first draw: no movement
+      const swell = pace === "swell";
+      const easing = getComputedStyle(document.documentElement).getPropertyValue(swell ? "--ease-swell" : "--ease-spring").trim() || "ease-out";
+      slide = createMovement(); // reduce motion: a cut
+      slide.play(box, [{ translate: `${by}px 0` }, { translate: "0 0" }], { duration: (swell ? durations.swell : durations.slide) * 1000, easing }, edges);
     };
     place();
     const watch = new MutationObserver(place);

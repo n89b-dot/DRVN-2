@@ -2468,6 +2468,7 @@
      for a choice's focus ring (2px drawn 3px out), and takes the same back
      with its margin so it sits where it would without it. */
   .ruler {
+    display: grid;
     --fade-start: 0px;
     --fade-end: 0px;
     overflow-x: auto;
@@ -2484,19 +2485,34 @@
   .ruler[data-more-end] {
     --fade-end: 32px;
   }
+  /* Keeps the row's length while its content is drawn sliding, so it is never
+     scrolled short. */
+  .ruler::before {
+    content: "";
+    grid-area: 1 / 1;
+  }
   .ruler::-webkit-scrollbar {
     display: none;
   }
   .ruler__in {
+    grid-area: 1 / 1;
     position: relative;
     width: max-content;
     min-width: 100%;
     padding-bottom: 32px;
   }
-  .ruler__in[data-live] {
+  /* The needle moves as a transform, so a busy page cannot make it stutter;
+     the taller ticks follow it. */
+  .ruler__in[data-live] .ruler__needle {
+    transition: transform var(--t-slide) var(--ease-spring);
+  }
+  .ruler__in[data-live] .ruler__ticks::after {
     transition: --nx var(--t-slide) var(--ease-spring);
   }
-  .ruler--swell .ruler__in[data-live] {
+  .ruler--swell .ruler__in[data-live] .ruler__needle {
+    transition: transform var(--t-swell) var(--ease-swell);
+  }
+  .ruler--swell .ruler__in[data-live] .ruler__ticks::after {
     transition: --nx var(--t-swell) var(--ease-swell);
   }
   .ruler__ticks {

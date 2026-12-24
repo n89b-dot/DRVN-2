@@ -82,7 +82,7 @@ describe("CarBand", () => {
 
   it("moves the needle and the row at the photo's pace, so every choice feels the same (Neil, 24 Dec 2026)", () => {
     expect(draw([giulia])).toContain('class="ruler ruler--swell carband"');
-    expect(styles).toMatch(/\.ruler--swell \.ruler__in\[data-live\] \{\n    transition: --nx var\(--t-swell\) var\(--ease-swell\);/);
+    expect(styles).toMatch(/\.ruler--swell \.ruler__in\[data-live\] \.ruler__needle \{\n    transition: transform var\(--t-swell\) var\(--ease-swell\);/);
   });
 
   it("keeps the larger photo's height in the band, so nothing under it moves when a car is chosen", () => {

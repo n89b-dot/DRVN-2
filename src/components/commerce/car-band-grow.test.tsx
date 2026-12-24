@@ -105,7 +105,7 @@ describe("the chosen car's photo grows", () => {
     });
     // It holds the size it was seen at until it starts, and nobody waits on it.
     expect(played.filter(({ options }) => options.delay).every(({ options }) => options.fill === "backwards")).toBe(true);
-    expect(swell[0] + swell[1]).toBeLessThanOrEqual(700);
+    expect(swell[0] + swell[1]).toBeLessThanOrEqual(500);
   });
 
   it("the next tap ends the last movement and starts from where things are", () => {

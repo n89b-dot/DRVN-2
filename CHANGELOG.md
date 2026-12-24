@@ -6,7 +6,7 @@ Neil's ruling of 24 December, chosen from drawings of the real page (`design-moc
 - **The photo** is 72 by 48 on a phone and 96 by 64 from 768px, up from 48 by 32 and 60 by 40, still the 3:2 "Frame the cover" shows. The chosen car's is 96 by 64, and 120 by 80. Its corners are a new size, 8 (`--radius-thumb`): at 12 a photo this small read as a pill.
 - **The name** is two lines, the year and make over the model, both smaller than before, so it no longer competes with the sentence above. Every word is still there. "All parts" and "Following" keep their size. A car not chosen keeps each line to one; the chosen one is never cut.
 - **The movement.** The row and the needle move and the last photo shrinks back, and just after them the chosen one swells into colour, all at one pace. So going from one car to the next shows the growth, not only going from "All parts" to the first. The row keeps the larger photo's height, so the parts below never move. It can be interrupted part way, and is a plain cut with reduce motion on.
-- **The Ruler** now aims at where the chosen one will rest, not where it is part way through a movement.
+- **The Ruler** now aims at where the chosen one will rest, not where it is part way through a movement. Its row and its needle are drawn sliding by the browser's compositor, so a page busy changing its parts cannot make them stutter. This is every Ruler, not only Home's.
 - The first part starts 16px lower than before on a phone and 32px lower on a wide screen. A member with no car sees no change in height.
 
 ## 2026-12-24 — Home on a phone has its search as a full-width field, its sentence keeps two lines, and it opens "Shop all parts for sale"

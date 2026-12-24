@@ -292,8 +292,8 @@
   --t-send: 360ms; /* Send: a new message of mine joins the thread */
   --t-develop: 900ms; /* Develop: the large photo at a page's head comes up as it lands */
   --develop-scale: 1.03; /* ... from 3% larger */
-  --t-swell: 560ms; /* Swing, the band: the chosen car's photo grows and comes into colour */
-  --t-swell-start: 80ms; /* ... as it nears the needle, after the last one has started back */
+  --t-swell: 400ms; /* Swing, the band: the chosen car's photo grows and comes into colour */
+  --t-swell-start: 60ms; /* ... as it nears the needle, after the last one has started back */
   --t-turn-to: 420ms; /* Turn to: the chosen tab's panel rises */
   /* How far things travel, on the 4 pixel grid. */
   --rise-s: 8px; /* Say, Send, Arrive, Turn to */
