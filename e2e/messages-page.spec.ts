@@ -215,6 +215,65 @@ test.describe("Messages (6.4c)", () => {
       for (const id of fixture.users.reverse()) await cleanupFixtureUser(id);
     }
   });
+
+  // The list of conversations keeps the phone's bottom bar (PRD N-7). The
+  // newest conversation is in the page for a wide screen, composer and all,
+  // and a phone never draws it: that hidden composer once took the bar away.
+  test("on a phone the list keeps the bottom bar, and the top bar has no search button", async ({ page }) => {
+    test.setTimeout(120_000);
+    const fixture = await seed();
+    try {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await signIn(page, fixture.sellerEmail, fixture.password);
+      const bar = page.getByRole("navigation", { name: "Main", exact: true });
+      const topbar = page.getByRole("banner");
+      // The top bar is the same on every page: the wordmark, notifications,
+      // saved, the cart and the menu, and nothing that opens a search (N-2).
+      const topControls = async () => {
+        const names: string[] = [];
+        const shown = topbar.getByRole("link").or(topbar.getByRole("button")).filter({ visible: true });
+        // A count on the bell or the cart is part of its name: left off here.
+        for (const control of await shown.all()) names.push(((await control.getAttribute("aria-label")) ?? "").replace(/ \(\d+\+?\)$/, ""));
+        return names;
+      };
+      // Polled: the bar arrives in the page's stream, so for a moment there
+      // can be two copies of it, or none.
+      const same = ["DRVN home", "Notifications", "Saved", "Cart", "Open the menu"];
+      await expect.poll(topControls, "the top bar on Home").toEqual(same);
+      await expect(topbar.getByRole("combobox")).toHaveCount(0);
+
+      await page.goto("/messages");
+      const rows = page.getByRole("navigation", { name: "Conversations" });
+      await expect(rows.getByRole("link").filter({ hasText: "Sam Buyer" })).toBeVisible();
+      // The wide screen's conversation is in the page, and not drawn here.
+      const composer = page.getByRole("main").getByTestId("chat-composer");
+      await expect(composer).toHaveCount(1);
+      await expect(composer).toBeHidden();
+      await expect(bar).toBeVisible();
+      await expect(bar.getByRole("link", { name: /^Messages/ })).toHaveAttribute("aria-current", "page");
+      await expect.poll(topControls, "the top bar on Messages").toEqual(same);
+
+      // Opened, the conversation's composer takes the bottom edge, so the
+      // bar stands down; back on the list it is there again.
+      await rows.getByRole("link").filter({ hasText: "Sam Buyer" }).click();
+      await page.waitForURL(/\/messages\/[^/?]+/);
+      await expect(composer).toBeVisible();
+      await expect(bar).toBeHidden();
+      await expect.poll(topControls, "the top bar on a conversation").toEqual(same);
+      await page.getByRole("link", { name: "← All conversations" }).click();
+      await page.waitForURL(/\/messages(\?.*)?$/);
+      await expect(rows.getByRole("link").filter({ hasText: "Sam Buyer" })).toBeVisible();
+      await expect(bar).toBeVisible();
+
+      for (const path of ["/garage", "/selling"]) {
+        await page.goto(path);
+        await expect(bar).toBeVisible();
+        await expect.poll(topControls, `the top bar on ${path}`).toEqual(same);
+      }
+    } finally {
+      for (const id of fixture.users.reverse()) await cleanupFixtureUser(id);
+    }
+  });
 });
 
 // The browser's half of review finding 2: the page is opened without a peek

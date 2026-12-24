@@ -182,6 +182,7 @@ The moon icon is the only theme control for members: in the top bar on a wide sc
 - Cards sit 20px apart sideways and 24px down on a wide screen, 8px apart on a phone. Home's wall is 12px apart on a phone, as its drawing has it.
 - The phone is judged first, at 390px. Then 1440px, as its own arrangement and not a stretched phone.
 - Rows may scroll sideways on a phone where that suits what is in them. Show part of the next item so it is plain there is more.
+- The phone's top bar is the same on every page: the wordmark, then notifications, saved, the cart and the menu button. Signed out it is the wordmark, the cart and the menu button. No page adds an icon to it or takes one away.
 - The phone's bottom bar is icons only, with a dot under the current one.
 - Do not build a layout around how many parts exist. It has to look right with one and with a thousand.
 

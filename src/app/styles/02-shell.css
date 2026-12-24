@@ -529,13 +529,9 @@
   .topbar__join {
     margin-left: 4px;
   }
-  /* Phone-only controls. */
-  .topbar__searchbtn,
-  .topbar__menubtn,
-  .topbar__searchclose {
-    display: none;
-  }
+  /* Phone only. */
   .topbar__menubtn {
+    display: none;
     background: var(--canvas-2);
     color: var(--ink);
   }
@@ -860,8 +856,12 @@
     .topbar[data-signed-in="false"] .topbar__in {
       padding: 0 8px 0 16px;
     }
-    /* Signed out: cart, search and the menu. Join DRVN is on the bar at
-       the bottom and in the menu, so it leaves the header here. */
+    /* The same bar on every page: the wordmark, then notifications, saved,
+       the cart and the menu (signed out: the cart and the menu). No search
+       here: Home and the Marketplace draw the field themselves, and the bar
+       at the bottom reaches the Marketplace from the rest (N-2). Join DRVN
+       is on the bar at the bottom and in the menu, so it leaves the header
+       too. */
     .topbar__search,
     .topbar__links,
     .topbar__theme,
@@ -869,34 +869,8 @@
     .topbar .topbar__join {
       display: none;
     }
-    .topbar__searchbtn,
     .topbar__menubtn {
       display: inline-grid;
-    }
-    /* A page with its own search (the Marketplace, Home) has no search
-       button: one search to a page. */
-    body:has(main form[data-parts-search]) .topbar__searchbtn {
-      display: none;
-    }
-    /* The search opened from its button: the field over the bar, and a way
-       to close it. */
-    .topbar.is-searching .topbar__search {
-      position: absolute;
-      top: 8px;
-      left: 16px;
-      right: 64px;
-      display: block;
-      max-width: none;
-    }
-    .topbar.is-searching .topbar__searchclose {
-      position: absolute;
-      top: 8px;
-      right: 16px;
-      display: inline-grid;
-    }
-    .topbar.is-searching .topbar__brand,
-    .topbar.is-searching .topbar__acts {
-      visibility: hidden;
     }
     .bnav {
       position: fixed;
@@ -921,12 +895,15 @@
       transform: translateY(calc(56px + 1px + env(safe-area-inset-bottom, 0px)));
     }
     /* The agent's own chat keeps the bar (A3 design 02): its composer sits
-       just above it instead of taking the edge. The desktop side panel's
-       chatbox never counts: the panel keeps its thread mounted while closed
-       and is not drawn here. */
+       just above it instead of taking the edge. Only a composer that is
+       drawn counts. The desktop side panel's never does: the panel keeps its
+       thread mounted while closed and is not drawn here. Nor does the one in
+       a split view's pane while the route shows the list (Messages' newest
+       conversation, open beside the list from 860px of room): the pane is
+       in the page but not drawn at these widths, so the list keeps the bar. */
     .bnav[hidden],
     body:has(.buybar) .bnav,
-    body:has(.chatbox:not(.sidepanel *)):not(:has(#main .agentchat)) .bnav {
+    body:has(.chatbox:not(.sidepanel *, .splitinbox--list > .splitinbox__pane *)):not(:has(#main .agentchat)) .bnav {
       display: none;
     }
     /* R-audit-composer: pinned to the screen, just above the bar (56px of
@@ -950,7 +927,7 @@
       bottom: 0;
       padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     }
-    body:not(:has(.buybar, .chatbox:not(.sidepanel *))) .shell:has(.bnav:not([hidden])) .shell__body {
+    body:not(:has(.buybar, .chatbox:not(.sidepanel *, .splitinbox--list > .splitinbox__pane *))) .shell:has(.bnav:not([hidden])) .shell__body {
       padding-bottom: calc(var(--bottom-surface-h, 80px) + env(safe-area-inset-bottom, 0px));
     }
     /* A page outside the app shell that still carries the phone's bar (the
@@ -963,12 +940,12 @@
     body:has(#main .agentchat) .shell:has(.bnav:not([hidden])) .shell__body {
       padding-bottom: calc(56px + 1px + var(--agent-composer-h, var(--bottom-surface-h, 80px)) + 16px + env(safe-area-inset-bottom, 0px));
     }
-    body:not(:has(.buybar, .chatbox:not(.sidepanel *))):has(.bnav:not([hidden])) .toast {
+    body:not(:has(.buybar, .chatbox:not(.sidepanel *, .splitinbox--list > .splitinbox__pane *))):has(.bnav:not([hidden])) .toast {
       bottom: calc(var(--bottom-surface-h, 80px) + 8px + env(safe-area-inset-bottom, 0px));
     }
     /* A toast keeps its place by the edge when the bar has slid away (its
        own movement is the toast's, so it moves by its bottom, not a slide). */
-    body:not(:has(.buybar, .chatbox:not(.sidepanel *))):has(.bnav[data-away]:not([hidden])) .toast {
+    body:not(:has(.buybar, .chatbox:not(.sidepanel *, .splitinbox--list > .splitinbox__pane *))):has(.bnav[data-away]:not([hidden])) .toast {
       bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     }
     /* The phone menu pushes the page aside by its width (glasshouse.js),

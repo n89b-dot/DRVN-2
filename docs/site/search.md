@@ -121,14 +121,15 @@ The client holds the same order (parts, sellers, cars) whatever arrives,
 shows two per group below 640px, and always ends on a pinned "Search for …"
 option that submits the form. Suggestions orient; the results page answers.
 
-The field is in the top bar on every page, labelled "Search parts", and in
-the phone's index menu with the same suggestions. Both open `/marketplace`
-on the words typed. On the Marketplace the bar's field is that page's
-search: it shows the current words, a new search keeps the category, the car
-and the filters already chosen, and the page's own field is not drawn at the
-widths where the bar's is (901px and up). On a phone the bar has a search
-button that opens the same field, left out where the page draws its own. The two "page not found" screens
-carry the same field.
+From 901px the field is in the top bar on every page, labelled "Search
+parts", and opens `/marketplace` on the words typed. On the Marketplace the
+bar's field is that page's search: it shows the current words, a new search
+keeps the category, the car and the filters already chosen, and the page's
+own field is not drawn at the widths where the bar's is. On a phone (900px
+and down) the top bar has no search, so it is the same on every page: Home,
+the Marketplace and the front door draw the field themselves, and the bottom
+bar reaches the Marketplace from every other page. The two "page not found"
+screens carry the same field.
 
 ## Providers
 
