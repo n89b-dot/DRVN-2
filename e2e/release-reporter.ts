@@ -3,6 +3,8 @@ import path from "node:path";
 
 import type { FullResult, Reporter, Suite, TestCase } from "@playwright/test/reporter";
 
+import { laneOf } from "./parts";
+
 const importerExclusions = new Set([
   "forum URL import reads the first post",
   "a refused page falls forward to paste on the same import",
@@ -34,6 +36,16 @@ function isNamedImporterExclusion(test: TestCase): boolean {
  */
 function runningOnePart(): boolean {
   return Boolean(process.env.E2E_PART?.trim());
+}
+
+/**
+ * A pull request tries a failed test once more (e2e/parts.json,
+ * "pullRequest"), so there a test that passed on its second try does not
+ * fail the run. It is still counted and named, and the release lane, which
+ * every commit on main goes through, allows no second try.
+ */
+function allowsSecondTry(): boolean {
+  return laneOf() === "pull-request";
 }
 
 function candidateId(): string {
@@ -73,6 +85,8 @@ function writeCandidateSummary(
     ...(runningOnePart()
       ? { part: process.env.E2E_PART!.trim(), exclusionsRequired: importerExclusions.size }
       : {}),
+    // A release summary keeps the shape it has always had; only a pull request's says which lane it is.
+    ...(allowsSecondTry() ? { lane: "pull-request" } : {}),
   };
 
   const outputDir = process.env.RELEASE_SUMMARY_DIR;
@@ -111,9 +125,11 @@ export default class ReleaseReporter implements Reporter {
     const counts = releaseCounts(tests);
     const hasExactExclusionInventory =
       runningOnePart() || counts.excluded === importerExclusions.size;
+    const secondTry = allowsSecondTry();
+    const retried = tests.filter((test) => test.outcome() === "flaky");
     const violations = tests.filter(
-      (test) => test.outcome() === "flaky" ||
-        (test.outcome() !== "expected" && !isNamedImporterExclusion(test))
+      (test) => (test.outcome() === "flaky" && !secondTry) ||
+        (test.outcome() !== "expected" && test.outcome() !== "flaky" && !isNamedImporterExclusion(test))
     );
     const releaseStatus: FullResult["status"] =
       result.status === "passed" &&
@@ -131,6 +147,13 @@ export default class ReleaseReporter implements Reporter {
       console.error(
         `[release coverage] Required test ${test.outcome()}: ${test.titlePath().join(" > ")}`
       );
+    }
+    // Never passed over in silence: each one is an annotation on the run.
+    if (secondTry) {
+      for (const test of retried) {
+        const where = `${path.basename(test.location.file)}:${test.location.line}`;
+        console.log(`::warning title=Passed on the second try::${test.titlePath().filter(Boolean).join(" > ")} (${where}). The run on main allows no second try.`);
+      }
     }
     if (!tests.length) console.error("[release coverage] No browser tests executed.");
     if (!hasExactExclusionInventory) {

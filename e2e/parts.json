@@ -1,15 +1,32 @@
 {
-  "description": "Which part of the split browser suite runs which spec file (plan 2 item A0b). CI runs the four parts side by side, each on its own database and its own build; together they run every test of the unsplit suite exactly once, which tests/ci/e2e-parts.test.ts proves by listing both. A new spec file must be added to exactly one part: put it in the lightest. The split is by measured time, not by file count: the seconds below are each part's tests by the times of CI run 51656346351 (24 December 2026). A part's fixed costs are counted on top of them when the parts are compared (scripts/ci-e2e-parts.mjs, FIXED_SECONDS): 31 seconds for the recovery drills and 27 for each browser besides chromium, so parts 1 and 3 hold slightly fewer seconds of tests. Before this split part 4 had grown to 1,484 seconds of tests against 263 to 474 in the others, and every pull request waited on it. `npm run e2e:parts -- balance <playwright.xml>\u2026` evens the split out from a later run's results, moving as few spec files as it can (give it each part's playwright.xml, or the merged one; `--write --run=<id>` writes this file). The two cross-browser projects each stay whole, so one part installs Firefox (part 1) and one installs WebKit (part 3). The recovery drills (npm run test:operations) run once, in the part named by operationsPart.",
+  "description": "Which part of the split browser suite runs which spec file (plan 2 item A0b). CI runs the six parts side by side, each on its own database and its own build; together they run every test of the unsplit suite exactly once, which tests/ci/e2e-parts.test.ts proves by listing both. A new spec file must be added to exactly one part: put it in the lightest. There are two lanes. A pull request runs the pull-request lane: `pullRequest` says what it leaves out (the browsers in withoutProjects, and every test whose spec file name or titles match withoutTitles, read without regard to case: the tests that take pictures for review and compare nothing) and how many times a failed test is tried again (retries). Everything else (a push to main, a manual run) is the release lane: the whole suite, first attempt only, so what a pull request leaves out is still proven on main before a deploy. A test that takes pictures for review says \"pictures\" in its title or its file's name; a test that checks behaviour must not. The split is by measured time, not by file count, and it is evened out for the pull-request lane first, because that is the wait people sit through: `measured.seconds` are each part's tests on a pull request by the times of CI run 51668463588 (24 December 2026), and `measured.release` the whole suite's. A part's fixed costs are counted on top of them when the parts are compared (scripts/ci-e2e-parts.mjs, FIXED_SECONDS): 31 seconds for the recovery drills and 27 for each browser besides chromium. What a pull request does not run at all (the Firefox project, a spec file of nothing but picture tests) is then placed to even out the release lane without disturbing the first; one part stays heavier there (profile-page.spec.ts holds a 209-second picture test beside tests a pull request runs). `npm run e2e:parts -- balance <playwright.xml>\u2026` evens the split out from a later run's results, moving as few spec files as it can (give it each part's playwright.xml from a release-lane run, or the merged one; `--write --run=<id>` writes this file). A browser's files that a part holds move together: Firefox is installed by one part, and WebKit by two (home-sentence.spec.ts is over half of its time, so it sits apart from the other five). The recovery drills (npm run test:operations) run once, in the part named by operationsPart.",
   "measured": {
-    "run": 51656346351,
+    "run": 51668463588,
     "seconds": {
-      "1": 628,
-      "2": 685,
-      "3": 642,
-      "4": 670
+      "1": 206,
+      "2": 243,
+      "3": 245,
+      "4": 220,
+      "5": 188,
+      "6": 194
+    },
+    "release": {
+      "1": 352,
+      "2": 574,
+      "3": 388,
+      "4": 380,
+      "5": 381,
+      "6": 354
     }
   },
   "operationsPart": "1",
+  "pullRequest": {
+    "retries": 1,
+    "withoutProjects": [
+      "firefox"
+    ],
+    "withoutTitles": "\\bpictures\\b"
+  },
   "parts": {
     "1": {
       "chromium": [
@@ -22,6 +39,7 @@
         "console-pictures.spec.ts",
         "copyright-takedown.spec.ts",
         "direction-journeys.spec.ts",
+        "edit-pictures.spec.ts",
         "feature-regression.spec.ts",
         "feedback-settings-recovery.spec.ts",
         "golden-path.spec.ts",
@@ -36,14 +54,6 @@
         "private-photos.spec.ts",
         "report-recovery.spec.ts",
         "social-notification-recovery.spec.ts"
-      ],
-      "firefox": [
-        "golden-path.spec.ts",
-        "home-sentence.spec.ts",
-        "movement.spec.ts",
-        "page-fade.spec.ts",
-        "phone-menu.spec.ts",
-        "remediation-security.spec.ts"
       ]
     },
     "2": {
@@ -58,7 +68,6 @@
         "marketplace-shopping.spec.ts",
         "offer-action-recovery.spec.ts",
         "offer-submission-recovery.spec.ts",
-        "order-pictures.spec.ts",
         "phone-menu.spec.ts",
         "profile-page.spec.ts",
         "remediation-security.spec.ts",
@@ -68,7 +77,6 @@
     },
     "3": {
       "chromium": [
-        "a11y.spec.ts",
         "accepted-offer-recovery.spec.ts",
         "admin-product-identity.spec.ts",
         "agent-build.spec.ts",
@@ -80,22 +88,14 @@
         "listing-import.spec.ts",
         "listing-recovery.spec.ts",
         "marketplace-browsing.spec.ts",
-        "marketplace-family.spec.ts",
         "mobile-layout.spec.ts",
         "offer-pickup-pictures.spec.ts",
+        "order-pictures.spec.ts",
         "prd-p0-behaviour.spec.ts",
         "realtime-delivery.spec.ts",
         "seller-store-link.spec.ts",
-        "theme-turn-pictures.spec.ts",
+        "sign-in-pictures.spec.ts",
         "what-came-off.spec.ts"
-      ],
-      "webkit": [
-        "golden-path.spec.ts",
-        "home-sentence.spec.ts",
-        "movement.spec.ts",
-        "page-fade.spec.ts",
-        "phone-menu.spec.ts",
-        "remediation-security.spec.ts"
       ]
     },
     "4": {
@@ -106,7 +106,6 @@
         "agent-jobs.spec.ts",
         "composers-phone.spec.ts",
         "dispute-recovery-matrix.spec.ts",
-        "edit-pictures.spec.ts",
         "email-pictures.spec.ts",
         "gallery-upload-response-loss.spec.ts",
         "garage-pictures.spec.ts",
@@ -119,14 +118,42 @@
         "page-fade.spec.ts",
         "responsive.spec.ts",
         "saved-pictures.spec.ts",
-        "sell-pictures.spec.ts",
         "seller-agent.spec.ts",
         "selling-money-pictures.spec.ts",
         "selling-pictures.spec.ts",
         "settings-pictures.spec.ts",
-        "sign-in-pictures.spec.ts",
-        "states-pictures.spec.ts",
         "thread-reading.spec.ts"
+      ]
+    },
+    "5": {
+      "chromium": [
+        "a11y.spec.ts"
+      ],
+      "firefox": [
+        "golden-path.spec.ts",
+        "home-sentence.spec.ts",
+        "movement.spec.ts",
+        "page-fade.spec.ts",
+        "phone-menu.spec.ts",
+        "remediation-security.spec.ts"
+      ],
+      "webkit": [
+        "golden-path.spec.ts",
+        "movement.spec.ts",
+        "page-fade.spec.ts",
+        "phone-menu.spec.ts",
+        "remediation-security.spec.ts"
+      ]
+    },
+    "6": {
+      "chromium": [
+        "marketplace-family.spec.ts",
+        "sell-pictures.spec.ts",
+        "states-pictures.spec.ts",
+        "theme-turn-pictures.spec.ts"
+      ],
+      "webkit": [
+        "home-sentence.spec.ts"
       ]
     }
   }
