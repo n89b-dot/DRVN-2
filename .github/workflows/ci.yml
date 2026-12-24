@@ -511,10 +511,11 @@ jobs:
       - name: Stop test search engine
         if: always() && steps.plan.outputs.operations == 'true'
         run: docker stop drvn-typesense
-      # With a time limit and two more tries (scripts/ci-install-browsers.sh):
-      # a stalled install used to run to the job's 35 minutes.
+      # With a five-minute limit and two more tries, each after the stopped
+      # package install has been ended (scripts/ci-install-browsers.sh): a
+      # stalled install used to run to the job's 35 minutes.
       - name: Install this part's browsers
-        timeout-minutes: 15
+        timeout-minutes: 18
         env:
           BROWSERS: ${{ steps.plan.outputs.browsers }}
         run: scripts/ci-install-browsers.sh $BROWSERS
@@ -805,7 +806,7 @@ jobs:
       # database enforces payout readiness, as it will in production.
       - run: node scripts/prepare-ci-supabase.mjs
       - name: Install the browser
-        timeout-minutes: 15
+        timeout-minutes: 18
         run: scripts/ci-install-browsers.sh chromium
 
       - name: Launch-configuration browser lane
