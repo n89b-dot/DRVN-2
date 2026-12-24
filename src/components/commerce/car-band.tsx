@@ -164,7 +164,7 @@ export function CarBand({
       aria-current={chosen === value ? "true" : undefined}
       onClick={inPlace(() => onChoose(value))}
     >
-      {car && <Media src={car.cover_image_url ?? undefined} alt="" sizes="(min-width: 768px) 108px, 84px" fallback="car" focal={car.cover_focal} className="carband__img" />}
+      {car && <Media src={car.cover_image_url ?? undefined} alt="" sizes="(min-width: 768px) 120px, 96px" fallback="car" focal={car.cover_focal} className="carband__img" />}
       <span className="carband__name">
         {car && over(car) && <span className="carband__make">{over(car)} </span>}
         <span className={car ? "carband__model" : "carband__word"}>{words}</span>

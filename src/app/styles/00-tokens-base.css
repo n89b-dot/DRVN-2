@@ -157,7 +157,7 @@
   --radius-block: 24px; /* blocks, cards, the panel */
   --radius-photo: 16px; /* a photo inside a block */
   --radius-field: 12px; /* fields, thumbnails */
-  --radius-thumb: 8px; /* a photo 40 to 72 tall, beside words: at 12 it reads as a pill */
+  --radius-thumb: 8px; /* a photo 48 to 80 tall, beside words: at 12 it reads as a pill */
 
   /* Movement curves (DESIGN.md, "Movement"), mirrored in src/lib/motion.
      Large things settle: no overshoot. Small things spring: 4% past and

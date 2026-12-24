@@ -2576,7 +2576,7 @@
     gap: 24px;
   }
   .carband__in:has(.carband__img) {
-    min-height: 56px;
+    min-height: 64px;
   }
   .carband__who {
     flex: none;
@@ -2637,8 +2637,8 @@
   }
   .carband__img {
     flex: none;
-    width: 60px;
-    height: 40px;
+    width: 72px;
+    height: 48px;
     border-radius: var(--radius-thumb);
     background: var(--canvas-3);
     transform-origin: 0 50%;
@@ -2647,8 +2647,8 @@
     transition: none;
   }
   .carband__who[aria-current="true"] .carband__img {
-    width: 84px;
-    height: 56px;
+    width: 96px;
+    height: 64px;
   }
   .carband__img img {
     filter: grayscale(1);
@@ -2670,7 +2670,7 @@
       gap: 32px;
     }
     .carband__in:has(.carband__img) {
-      min-height: 72px;
+      min-height: 80px;
     }
     .carband__who {
       gap: 16px;
@@ -2685,12 +2685,12 @@
       line-height: var(--text-section--line-height);
     }
     .carband__img {
-      width: 84px;
-      height: 56px;
+      width: 96px;
+      height: 64px;
     }
     .carband__who[aria-current="true"] .carband__img {
-      width: 108px;
-      height: 72px;
+      width: 120px;
+      height: 80px;
     }
   }
 

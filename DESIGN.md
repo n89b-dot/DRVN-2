@@ -73,7 +73,7 @@ rounded:
   block: "24px"   # blocks, cards, the panel
   photo: "16px"   # a photo inside a block: 24 less the block's 8 of padding, so the corners run parallel
   field: "12px"   # fields, thumbnails
-  thumb: "8px"    # a photo 40 to 72 tall beside words (the band): at 12 it reads as a pill
+  thumb: "8px"    # a photo 48 to 80 tall beside words (the band): at 12 it reads as a pill
 
 motion:
   press:  "80ms down, 180ms back, spring"

@@ -86,7 +86,7 @@ describe("CarBand", () => {
   });
 
   it("keeps the larger photo's height in the band, so nothing under it moves when a car is chosen", () => {
-    expect(rule(".carband__in:has(.carband__img)")).toMatch(/min-height: 56px/);
-    expect(rule('.carband__who[aria-current="true"] .carband__img')).toMatch(/width: 84px;\s*height: 56px/);
+    expect(rule(".carband__in:has(.carband__img)")).toMatch(/min-height: 64px/);
+    expect(rule('.carband__who[aria-current="true"] .carband__img')).toMatch(/width: 96px;\s*height: 64px/);
   });
 });
