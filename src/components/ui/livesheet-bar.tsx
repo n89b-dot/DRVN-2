@@ -20,6 +20,7 @@ import { Icon, type IconName } from "./icons";
 import {
   BAR_ROUTES,
   FAMILY_HREFS,
+  MARKETPLACE_NAV_LABEL,
   matchesFamily,
   PRIMARY_NAV,
   SELL_HREF,
@@ -497,7 +498,7 @@ export function LivesheetBar({
             {(signedIn
               ? PRIMARY_NAV.flatMap((entry) => (entry.kind === "route" ? [entry] : []))
               : [
-                  { kind: "route" as const, href: "/marketplace", label: "Marketplace", note: "", icon: "search" as const },
+                  { kind: "route" as const, href: "/marketplace", label: MARKETPLACE_NAV_LABEL, note: "", icon: "search" as const },
                   { kind: "route" as const, href: "/cart", label: "Cart", note: "", icon: "cart" as const },
                   { kind: "route" as const, href: "/login", label: "Sign in", note: "", icon: "user" as const },
                 ]

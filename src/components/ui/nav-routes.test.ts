@@ -10,6 +10,7 @@ import {
   SELLING_FAMILY,
   isMarketplaceFamily,
   isSellingFamily,
+  MARKETPLACE_NAV_LABEL,
   matchesFamily,
   PRIMARY_NAV,
   PUBLIC_ROUTES,
@@ -92,14 +93,14 @@ describe("the register", () => {
    * is a workspace. Settings is account plumbing and stays last. No Explore
    * row and no Agent row.
    */
-  it("orders the top level Home · Marketplace · Garage · Selling · Messages · Profile · Settings", () => {
+  it("orders the top level Home · Search · Garage · Selling · Messages · Profile · Settings (N-1)", () => {
     const sellingChildren = new Set(SELLING_FAMILY.map((r) => r.href));
     const topLevel = PRIMARY_NAV.filter(
       (e) => e.kind === "group" || !sellingChildren.has(e.href)
     ).map((e) => (e.kind === "group" ? e.label : e.label));
     expect(topLevel).toEqual([
       "Home",
-      "Marketplace",
+      "Search",
       "Garage",
       "Selling",
       "Messages",
@@ -157,12 +158,13 @@ describe("the register", () => {
 
 /** PRD 2026-12 N-7: the bottom bar at 900px and down. */
 describe("the bottom bar", () => {
-  it("is Home · Marketplace · List a part · Garage · Messages when signed in", () => {
-    expect(BOTTOM_NAV.map((r) => r.label)).toEqual(["Home", "Marketplace", "List a part", "Garage", "Messages"]);
+  it("is Home · Search · List a part · Garage · Messages when signed in (N-7)", () => {
+    expect(BOTTOM_NAV.map((r) => r.label)).toEqual(["Home", "Search", "List a part", "Garage", "Messages"]);
+    expect(BOTTOM_NAV.map((r) => r.href)).toEqual(["/home", "/marketplace", "/sell", "/garage", "/messages"]);
     expect(BOTTOM_NAV.map((r) => r.href)).toEqual(["/home", "/marketplace", "/sell", "/garage", "/messages"]);
   });
 
-  it("draws the Marketplace as the magnifier in every menu, still named Marketplace (N-7)", () => {
+  it("draws the Marketplace as the magnifier in every menu (N-1, N-7)", () => {
     const everywhere = [
       ...BOTTOM_NAV,
       ...BOTTOM_NAV_PUBLIC,
@@ -170,9 +172,14 @@ describe("the bottom bar", () => {
       ...PRIMARY_NAV.flatMap((entry) => (entry.kind === "route" ? [entry] : [])),
     ].filter((route) => route.href === "/marketplace");
     expect(everywhere).toHaveLength(4);
-    for (const route of everywhere) {
-      expect(route.icon).toBe("search");
-      expect(route.label).toBe("Marketplace");
+    for (const route of everywhere) expect(route.icon).toBe("search");
+  });
+
+  it("names it Search in the side menu, the phone's bar and the phone's menu, at the same address (N-1, N-7)", () => {
+    expect(MARKETPLACE_NAV_LABEL).toBe("Search");
+    for (const menu of [BOTTOM_NAV, BOTTOM_NAV_PUBLIC, PRIMARY_NAV.flatMap((entry) => (entry.kind === "route" ? [entry] : []))]) {
+      expect(menu.find((route) => route.href === "/marketplace")?.label).toBe("Search");
+      expect(menu.some((route) => route.label === "Marketplace")).toBe(false);
     }
   });
 
@@ -182,8 +189,8 @@ describe("the bottom bar", () => {
     expect(BOTTOM_NAV.indexOf(filled[0])).toBe((BOTTOM_NAV.length - 1) / 2);
   });
 
-  it("is Marketplace · Sell · Join when signed out", () => {
-    expect(BOTTOM_NAV_PUBLIC.map((r) => r.label)).toEqual(["Marketplace", "Sell", "Join"]);
+  it("is Search · Sell · Join when signed out (N-7)", () => {
+    expect(BOTTOM_NAV_PUBLIC.map((r) => r.label)).toEqual(["Search", "Sell", "Join"]);
     expect(BOTTOM_NAV_PUBLIC.filter((r) => r.primary).map((r) => r.label)).toEqual(["Sell"]);
   });
 

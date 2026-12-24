@@ -7,7 +7,6 @@ import {
   Deck,
   Foot,
   PageFrame,
-  PageSub,
   SkeletonCardGrid,
   Statement,
 } from "@/components/ui";
@@ -191,10 +190,6 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
           ) : (
             <h1 className="sr-only">Marketplace</h1>
           )}
-          {/* Signed out, the loudest thing in the header is "Join DRVN": say
-              plainly that shopping doesn't need it. Guest checkout is open
-              (OS-W31), capped at two live holds per device and network. */}
-          {!user && <PageSub keep className={cx("max-[639px]:hidden", category ? "mt-2" : "max-[1023px]:mt-4 min-[1024px]:mb-6")}>No account needed to buy · Payment held until it arrives</PageSub>}
         </header>
         <div className="contents min-[1024px]:col-start-1 min-[1024px]:row-span-2 min-[1024px]:row-start-1 min-[1024px]:block min-[1024px]:pt-8">
           <div className="grid gap-6 max-[1023px]:contents">
@@ -203,9 +198,8 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
               action={basePath}
               filters={filters}
               // With no title over it, the search sits where Home's does:
-              // 4px under the top bar. Signed out from 640px a line is
-              // over it.
-              searchClassName={category ? "mt-4" : user ? "mt-1" : "mt-1 min-[640px]:mt-4"}
+              // 4px under the top bar, signed in or out.
+              searchClassName={category ? "mt-4" : "mt-1"}
               showFitToggle={Boolean(user)}
               brands={brands}
               conditions={conditions}

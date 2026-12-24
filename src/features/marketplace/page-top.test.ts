@@ -23,7 +23,13 @@ describe("the Marketplace's top (M-1)", () => {
   });
 
   it("puts the phone's search first, where Home's is, and under a category's title otherwise", () => {
-    expect(src).toMatch(/searchClassName=\{category \? "mt-4" : user \? "mt-1" : "mt-1 min-\[640px\]:mt-4"\}/);
+    expect(src).toContain('searchClassName={category ? "mt-4" : "mt-1"}');
+  });
+
+  it("draws no line of copy signed out either: no \"No account needed to buy\" over the parts", () => {
+    expect(src).not.toMatch(/No account needed to buy/);
+    expect(src).not.toMatch(/Payment held until it arrives/);
+    expect(src).not.toContain("PageSub");
   });
 
   it("is a 256px column of categories and filters with the parts beside it, cards down to 192px (M-15)", () => {
