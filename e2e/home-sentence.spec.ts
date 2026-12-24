@@ -677,7 +677,12 @@ for (const width of [390, 1440]) {
       // Two quick taps: the rise that is seen is the last one's, whole.
       await recordRise(page);
       await kinds(page).getByRole("link", { name: kindName(KINDS[0]) }).click();
-      await kinds(page).getByRole("link", { name: kindName(KINDS[1]) }).click();
+      // The second is the link's own click, sent at once. Playwright's click
+      // waits for the row to stop sliding after the first, and after three
+      // waits it scrolls the page and the row itself to put the link at the
+      // top left; in WebKit its tap then missed, and no second choice was
+      // ever asked for (24 December 2026, twice in a row on one pull request).
+      await kinds(page).getByRole("link", { name: kindName(KINDS[1]) }).dispatchEvent("click");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Engine parts for sale/);
       // The last words' rise starts 8px low and unseen, and runs its whole
       // 360ms: the old words, gone at 200ms, do not end it.
