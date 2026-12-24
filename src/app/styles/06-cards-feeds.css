@@ -1408,8 +1408,13 @@ a.cartbtn:hover {
      top bar, and gone with the page as it scrolls (the category bar is what
      stays). Wider than 900 the bar draws the search: one to a page. */
   .wallsearch {
+    position: relative;
     display: block;
     margin: var(--space-1) 0 var(--space-2);
+  }
+  /* In use, its suggestions open over the category bar under it (40). */
+  .wallsearch:focus-within {
+    z-index: 41;
   }
   @media (min-width: 901px) {
     .wallsearch {
