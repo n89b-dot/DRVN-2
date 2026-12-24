@@ -1427,9 +1427,9 @@ a.cartbtn:hover {
        its own row, never the page. */
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
-    /* On a phone: clear of the search above (its 8 and these 20), and 8
-       above the category bar's own 8. Wide: 24 and 8, as Tuner's Home has
-       it. */
+    /* A little room above the category bar (Tuner's Home: 8 on a phone and
+       wide). Above, on a phone, 20 and the search row's own 8 clear the
+       search field; wide, 24 under the top bar. */
     padding: var(--space-5) 0 var(--space-2);
   }
   @media (min-width: 901px) {
@@ -1450,10 +1450,9 @@ a.cartbtn:hover {
      enough to need more takes another line, and what is below slides, once
      (useSlideBelow). Clear keeps its room whether it shows or not, so its
      coming and going never re-wraps the words. */
-  /* On a phone the sentence takes the room its words need, and what is
-     under it glides when that changes; wide, it keeps two lines' height. */
   .wallhead__said {
     position: relative;
+    min-height: 3lh;
   }
   /* Home's sentence at its drawing's own size on a phone (30, where a
      statement is 32): "9 parts for your 2022 BMW M4 Competition" is then
@@ -1464,10 +1463,12 @@ a.cartbtn:hover {
     line-height: var(--text-statement-s-30--line-height);
     letter-spacing: var(--text-statement-s-30--letter-spacing);
   }
-  /* How far the band's words stand under the sentence: 8 and the head's 16
-     on a phone, counted from the sentence's last line; 24 and the 16 wide,
-     counted from its two lines' room. Through the head, so the statement's
-     own margin of none gives way. */
+  /* How far the band's words stand under the sentence's room, as the
+     drawing has it (measured there: 22 under three lines on a phone, 40
+     under two wide): 8 and the head's 16 between on a phone, 24 and the 16
+     wide. Counted from the room, which already holds the empty line, never
+     from the last line of words. Through the head, so the statement's own
+     margin of none gives way. */
   .wallhead > .wallhead__said {
     margin-bottom: var(--space-2);
   }
