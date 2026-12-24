@@ -162,6 +162,20 @@ describe("the bottom bar", () => {
     expect(BOTTOM_NAV.map((r) => r.href)).toEqual(["/home", "/marketplace", "/sell", "/garage", "/messages"]);
   });
 
+  it("draws the Marketplace as the magnifier in every menu, still named Marketplace (N-7)", () => {
+    const everywhere = [
+      ...BOTTOM_NAV,
+      ...BOTTOM_NAV_PUBLIC,
+      ...PUBLIC_ROUTES,
+      ...PRIMARY_NAV.flatMap((entry) => (entry.kind === "route" ? [entry] : [])),
+    ].filter((route) => route.href === "/marketplace");
+    expect(everywhere).toHaveLength(4);
+    for (const route of everywhere) {
+      expect(route.icon).toBe("search");
+      expect(route.label).toBe("Marketplace");
+    }
+  });
+
   it("fills one item, List a part, and it is the centre", () => {
     const filled = BOTTOM_NAV.filter((r) => r.primary);
     expect(filled.map((r) => r.label)).toEqual(["List a part"]);

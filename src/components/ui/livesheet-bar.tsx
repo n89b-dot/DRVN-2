@@ -497,7 +497,7 @@ export function LivesheetBar({
             {(signedIn
               ? PRIMARY_NAV.flatMap((entry) => (entry.kind === "route" ? [entry] : []))
               : [
-                  { kind: "route" as const, href: "/marketplace", label: "Marketplace", note: "", icon: "market" as const },
+                  { kind: "route" as const, href: "/marketplace", label: "Marketplace", note: "", icon: "search" as const },
                   { kind: "route" as const, href: "/cart", label: "Cart", note: "", icon: "cart" as const },
                   { kind: "route" as const, href: "/login", label: "Sign in", note: "", icon: "user" as const },
                 ]

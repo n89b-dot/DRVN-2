@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 — The Marketplace's icon is a magnifier, the page starts with its search, and a wide screen shows four parts across
+
+Neil's rulings of 24 December.
+- **Icon.** The Marketplace is drawn as the magnifier in the phone's bottom bar, the side menu and the phone's menu, signed in and out. Its name for a screen reader is still "Marketplace". The bag stays in the icon set for "nothing for sale" on a car's page. PRD N-1 and N-7 say so.
+- **The top of the page.** With nothing chosen the Marketplace draws no title and no line about buyer protection, at any width. A phone starts with the search field, where Home's is; a wide screen starts with the vehicle row, the search being in the top bar. "Marketplace" stays as the page's one level-one heading, for screen readers. A category's page keeps its title and the way back, without the protection line under it. Buyer protection is still said on the front door, on every part's page and on the order pages. Signed out, from 640px, the line "No account needed to buy · Payment held until it arrives" stays. PRD M-1 says so.
+- **Four across.** From 1024px the column of categories and filters is 256px (it was 304) with 24px beside it (it was 40), and a part card there may be as narrow as 192px (224 elsewhere): PartGrid `dense`. With the side menu open the parts are three across at 1280 (two before) and four from 1420, so at 1440, 1512 and 1728 (three before). Below 1024px nothing changes. PRD M-15 and `DESIGN.md` say so.
+
 ## 2026-12-24 — Home on a phone has its search as a full-width field, its sentence keeps two lines, and it opens "All parts for sale"
 
 Neil's rulings of 24 December, after trying both on a phone. Nothing changes wider than 900px except the order of the top bar's icons.

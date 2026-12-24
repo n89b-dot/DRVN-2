@@ -107,7 +107,7 @@ export type NavEntry =
  */
 export const PRIMARY_NAV: NavEntry[] = [
   { kind: "route", href: "/home", label: "Home", note: "Parts for your cars and from sellers you follow", icon: "home" },
-  { kind: "route", href: "/marketplace", label: "Marketplace", note: "Used parts off modified cars", icon: "market" },
+  { kind: "route", href: "/marketplace", label: "Marketplace", note: "Used parts off modified cars", icon: "search" },
   { kind: "route", href: "/garage", label: "Garage", note: "Your cars and their builds", icon: "garage" },
   {
     kind: "group",
@@ -134,7 +134,7 @@ export const BAR_ROUTES: NavRoute[] = PRIMARY_NAV.filter(
  * advertised here.
  */
 export const PUBLIC_ROUTES: NavRoute[] = [
-  { href: "/marketplace", label: "Marketplace", note: "Parts for modified cars", icon: "market" },
+  { href: "/marketplace", label: "Marketplace", note: "Parts for modified cars", icon: "search" },
 ];
 
 /** Where "List a part" goes: the sell form. */
@@ -163,7 +163,7 @@ export type BottomNavRoute = NavRoute & { primary?: boolean; match?: string };
  */
 export const BOTTOM_NAV: BottomNavRoute[] = [
   { href: "/home", label: "Home", note: "Parts for your cars and from sellers you follow", icon: "home" },
-  { href: "/marketplace", label: "Marketplace", note: "Used parts off modified cars", icon: "market" },
+  { href: "/marketplace", label: "Marketplace", note: "Used parts off modified cars", icon: "search" },
   { href: SELL_HREF, label: "List a part", note: "Put a part up for sale", icon: "plus", primary: true },
   { href: "/garage", label: "Garage", note: "Your cars and their builds", icon: "garage" },
   { href: "/messages", label: "Messages", note: "Every order and offer thread, in one list", icon: "comment" },
@@ -174,7 +174,7 @@ export const BOTTOM_NAV: BottomNavRoute[] = [
  * back to the sell form; it is the filled item here too.
  */
 export const BOTTOM_NAV_PUBLIC: BottomNavRoute[] = [
-  { href: "/marketplace", label: "Marketplace", note: "Used parts off modified cars", icon: "market" },
+  { href: "/marketplace", label: "Marketplace", note: "Used parts off modified cars", icon: "search" },
   { href: SELL_SIGNUP_HREF, label: "Sell", note: "Join, then list a part", icon: "plus", primary: true, match: SELL_HREF },
   { href: "/signup", label: "Join", note: "Create an account", icon: "user" },
 ];

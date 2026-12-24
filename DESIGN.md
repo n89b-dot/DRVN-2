@@ -182,7 +182,9 @@ The moon icon is the only theme control for members: in the top bar on a wide sc
 - Cards sit 20px apart sideways and 24px down on a wide screen, 8px apart on a phone. Home's wall is 12px apart on a phone, as its drawing has it.
 - The phone is judged first, at 390px. Then 1440px, as its own arrangement and not a stretched phone.
 - Rows may scroll sideways on a phone where that suits what is in them. Show part of the next item so it is plain there is more.
-- The phone's bottom bar is icons only, with a dot under the current one.
+- The phone's bottom bar is icons only, with a dot under the current one. The Marketplace's icon is the magnifier, there and in the side menu.
+- The Marketplace with nothing chosen draws no title: a phone starts with the search field, 16px under the top bar as Home's is, and a wide screen with the vehicle row. A category's page keeps its title.
+- The Marketplace's column of categories and filters is 256px, from 1024px, with 24px between it and the parts. Its category tiles are three across, and 256 is the least that holds the longest name. Beside it a part card may be as narrow as 192px (224px everywhere else), so four fit at 1440 with the side menu open.
 - Do not build a layout around how many parts exist. It has to look right with one and with a thousand.
 
 ## Shape
