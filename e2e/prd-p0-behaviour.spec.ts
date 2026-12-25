@@ -174,6 +174,9 @@ test("M-15 — the Marketplace grid: four across at 1440 beside the filters, two
         await column.evaluate((nav) => [...nav.querySelectorAll("a")].filter((a) => a.scrollWidth > a.clientWidth + 1).length),
         `category names cut off at ${width}px`
       ).toBe(0);
+      // In a column this narrow the filters' Apply button keeps one line.
+      const apply = await page.getByRole("button", { name: "Apply filters", exact: true }).first().boundingBox();
+      expect(Math.round(apply!.height), `"Apply filters" on one line at ${width}px`).toBeLessThanOrEqual(48);
     }
   }
 });

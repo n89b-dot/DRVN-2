@@ -182,9 +182,9 @@ describe("front door (Tuner 6.5)", () => {
     expect(html).not.toMatch(/\b\d[\d,]* parts\b/i);
   });
 
-  it("carries the signed-out phone bar: Marketplace, Sell, Join (PRD N-7)", async () => {
+  it("carries the signed-out phone bar: Search, Sell, Join (PRD N-7)", async () => {
     const html = await render();
-    expect(html).toMatch(/<nav aria-label="Main"><a href="\/marketplace">Marketplace<\/a><a href="[^"]*">Sell<\/a><a href="\/signup">Join<\/a><\/nav>/);
+    expect(html).toMatch(/<nav aria-label="Main"><a href="\/marketplace">Search<\/a><a href="[^"]*">Sell<\/a><a href="\/signup">Join<\/a><\/nav>/);
   });
 
   it("links only to pages that exist, and never to a removed one", async () => {
