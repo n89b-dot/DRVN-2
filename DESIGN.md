@@ -73,7 +73,6 @@ rounded:
   block: "24px"   # blocks, cards, the panel
   photo: "16px"   # a photo inside a block: 24 less the block's 8 of padding, so the corners run parallel
   field: "12px"   # fields, thumbnails
-  thumb: "8px"    # a photo 48 to 80 tall beside words (the band): at 12 it reads as a pill
 
 motion:
   press:  "80ms down, 180ms back, spring"
@@ -183,7 +182,10 @@ The moon icon is the only theme control for members: in the top bar on a wide sc
 - Cards sit 20px apart sideways and 24px down on a wide screen, 8px apart on a phone. Home's wall is 12px apart on a phone, as its drawing has it.
 - The phone is judged first, at 390px. Then 1440px, as its own arrangement and not a stretched phone.
 - Rows may scroll sideways on a phone where that suits what is in them. Show part of the next item so it is plain there is more.
-- The phone's bottom bar is icons only, with a dot under the current one.
+- The phone's top bar is the same on every page: the wordmark, then notifications, saved, the cart and the menu button. Signed out it is the wordmark, the cart and the menu button. No page adds an icon to it or takes one away.
+- The phone's bottom bar is icons only, with a dot under the current one. The Marketplace's icon is the magnifier and its name in every menu is Search: this bar, the phone's menu and the side menu.
+- The Marketplace with nothing chosen draws no title and no line of copy, signed in or out: a phone starts with the search field, 16px under the top bar as Home's is, and a wide screen with the vehicle row. A category's page keeps its title.
+- The Marketplace's column of categories and filters is 256px, from 1024px, with 24px between it and the parts. Its category tiles are three across, and 256 is the least that holds the longest name. Beside it a part card may be as narrow as 192px (224px everywhere else), so four fit at 1440 with the side menu open.
 - Do not build a layout around how many parts exist. It has to look right with one and with a thousand.
 
 ## Shape
@@ -225,16 +227,16 @@ DRVN should feel good to use, so things move when you touch them. Movement answe
 
 ### The patterns, with their times
 
-Each movement above is one of these, so the same thing moves the same way on every page. They come from Tuner's Home drawing. The last column says what the app has today, not what is planned. The times are named values (`--t-say`, `--t-deal` and the rest, in the tokens), so a page that uses a pattern takes its time from there. `spring`, `settle` and `swell` are the shared curves (`--ease-spring`, `--ease-settle`, `--ease-swell`), `fade` is `--ease-fade`.
+Each movement above is one of these, so the same thing moves the same way on every page. They come from Tuner's Home drawing. The last column says what the app has today, not what is planned. The times are named values (`--t-say`, `--t-deal` and the rest, in the tokens), so a page that uses a pattern takes its time from there. `spring` and `settle` are the shared curves (`--ease-spring`, `--ease-settle`), `fade` is `--ease-fade`.
 
 | Pattern | What moves | Time | In the app |
 |---|---|---|---|
 | **Give** | A pressed control shrinks: a pill to 96%, a round icon button to 88%, a photo to 97.5%, a row to 98.5%. A mark turned on (Save, Like) springs in from 70% | 80ms down, back on spring; mark 320ms spring | Pills, round icons, photos, every row that is one link (ObjectRow, offers, messages, cars), a switch's knob, Save and Like |
-| **Choose** | The black piece slides to the chosen pill. A category's shape answers its own way: <ul><li>the cross turns a quarter;</li><li>the nut turns 135°;</li><li>the square springs from half its size;</li><li>the flat-topped round flips;</li><li>the bars grow from 30% of their height;</li><li>the disc slides in and grows.</li></ul>A × grows in after the word | piece 520ms spring; shape 420ms spring; × 320ms settle | Yes: any chosen pill with a shape turns it (CategoryShape); the × on Home; in the car picker, the make or model slides into the field from where it was pressed |
+| **Choose** | The black piece slides to the chosen pill. A category's shape answers its own way: <ul><li>the cross turns a quarter;</li><li>the nut turns 135°;</li><li>the square springs from half its size;</li><li>the flat-topped round flips;</li><li>the bars grow from 30% of their height;</li><li>the disc slides in and grows.</li></ul>A × grows in after the word | piece 520ms spring; shape 420ms spring; × 320ms settle | Yes: any chosen pill with a shape turns it (CategoryShape); the × on Home, on a chosen category and a chosen part type; the band's tabs; in the car picker, the make or model slides into the field from where it was pressed |
 | **Unfold** | A chosen pill's own row opens below it. Its pills are dealt out from the chosen one: from its place, 12px up and at 86%, one after another. A turn arrow draws itself before them. What a Disclosure opens comes down from 8px under its words | row 420ms settle; pills 480ms spring, 28ms apart from 50ms; arrow 300ms after 40ms | FilterGroup and ChoiceGroup `deal`: Home, the Marketplace's part types, Sell's part types; every Disclosure; the car picker's list, which comes down from under its field |
 | **Appear beside** | A small control that comes with a choice (Clear) springs in from 70%, after what it belongs to | 420ms spring, 140ms after | Yes, Home |
 | **Say** | Words change once, when the answer is in: the new words fade up from 8px below as the old fade | new 360ms settle; old 200ms fade | Home's statement; `Said` for status words and changing lines: StatusChip, DealChip, the Marketplace's results line, Offers' and Orders' waiting counts |
-| **Swing** | The needle swings to the chosen word. In the band everything keeps one pace: the row and the needle move and the last car's photo shrinks back, and just after them the chosen one swells into colour | needle 520ms spring, on arrival 640ms settle; the band 400ms `swell`, its chosen photo after 60ms (`--t-swell`, `--t-swell-start`) | Yes |
+| **Swing** | The needle swings to the chosen word, and a row wider than the screen slides with it. Where the ruler can be slid (the band), the needle comes to the finger and follows it, the ticks rise in a wave round it, wider the faster it goes, and the choice it passes is lit; let go, it swings to that choice | 520ms spring; on arrival 640ms settle; the wave up and down 420ms spring | Yes; slid on Home |
 | **Narrow** | <ul><li>While the new list loads, the old one dims to 40% (Home's wall, 50%).</li><li>Parts that go shrink to 94% and fade, first.</li><li>Parts that stay glide to their places, in a wave down the screen.</li><li>New parts rise after them, one after another: 24px for cards, 12px for rows, at most six steps.</li><li>Home's wall moves as the drawing: the wave follows how far down the screen each part stands, the new parts in view rise top row first then left to right, at most twelve steps, and the wall's height eases, so its end slides up.</li></ul> | leave 180ms; glide 580ms settle, waved up to 70ms; rise from 90ms, 30ms apart. Home's wall: glide and height `--t-wall` 460ms settle (`--t-wall-wide` 560ms from 901px); rise 24px from 90ms, 30ms apart, fading in over `--t-rise-fade` 300ms | The Marketplace (PartGrid `narrows`) and `Narrowing` around every list a row of filters narrows: Saved, My listings, Offers, Orders, Notifications, the staff queues; Home's wall (ColumnWall `glide`). A new page of the list, a Back or a refresh is still. Only Home's height is eased. Home's wall narrows in place at the tap where it has the parts, and dims only where it has none (`docs/plans/2026-12-home-narrows-in-place.md`). The drawing rises 26px; the app rises 24, on the grid |
 | **Roll** | A figure's digits roll to the new figure, units first. A price, a total or an offer rolls only when it changes, and is drawn still as its page opens. Home's count rolls up from 0 as Home opens (as the drawing does; never after a Back), from the old count when the sentence had one (its words then change with no fade), and up from 0 as its words fade up when it had none | 2.2's roll, digits apart by `--t-roll-step` | Readout: the cart and checkout totals, the offer. RollingFigure: the count in Home's sentence |
 | **Tick** | Something done says so where it was pressed: a tick draws itself along its stroke before the words. A step done while watched draws its tick over its numeral | 300ms settle | Button `done`, ActionFooter's done status, the worded Save and Follow, the cart square, Save search, Stepper |
@@ -263,7 +265,7 @@ The curves and times live in `src/lib/motion` and the CSS values, and are shared
 | **Panel** | Black, with fine vertical lines. White in dark | At most one to a page: what the page leads with or ends on |
 | **Ruler** | A row of ticks with the red needle | Under a row of choices, marking the chosen one |
 | **Readout** | A very large figure whose digits roll | A price, an offer, "2 days". Never a number of parts: a count is a word in a sentence (RollingFigure) |
-| **Band** | Your cars in a line, each its photo and its full name: the year and make, small, over the model. All parts and Following are one line, larger. The chosen one's photo grows | Home |
+| **Band** | Your cars in a line of grey tabs on a Ruler, each its full name in words, no photo: the year and make, small, over the model. All parts and Following are one line, larger. The chosen one is black, and the ruler can be slid from one to the next | Home |
 | **Part card** | Photo first, then price and title | Anywhere a part is for sale |
 
 ## Checking a page

@@ -122,7 +122,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 
 ### LivesheetBar
 
-- **Job:** The top bar (64px; 56 on a phone). One search to a page, labelled “Search parts”: a field from 901px (on the Marketplace it is that page's search, and the page's own field is not drawn), and on a phone a button that opens the field over the bar, not drawn where the page has its own search. Cart for everyone, bell and saved for members, counts in black, the theme switch. Signed out it is the public header, a rounded bar of its own colour floating over the page's top: wordmark, search, then Marketplace, Sell, the icons, Sign in and a grey Join DRVN on the right. On a phone the round menu button opens the phone menu, a drawer from the left that pushes the page aside and dims it, and closes with a press on the page, Escape, a sideways drag to the left or a new page (a cut with reduced motion): the member on one line (or the DRVN mark, then Join DRVN and Sell my parts) and Close, every section in two tones in a list that scrolls, and a foot that never scrolls: Sign out (a form POST to /logout) when signed in, on one line with the moon, the members' only theme control besides the bar's.
+- **Job:** The top bar (64px; 56 on a phone). One search to a page, labelled “Search parts”: a field from 901px (on the Marketplace it is that page's search, and the page's own field is not drawn), and none on a phone, where the bar is the same on every page: the wordmark, then notifications, saved, the cart and the menu button (signed out, the cart and the menu button); Home and the Marketplace draw the field themselves, and the bottom bar reaches the Marketplace from the rest. Cart for everyone, bell and saved for members, counts in black, the theme switch. Signed out it is the public header, a rounded bar of its own colour floating over the page's top: wordmark, search, then Marketplace, Sell, the icons, Sign in and a grey Join DRVN on the right. On a phone the round menu button opens the phone menu, a drawer from the left that pushes the page aside and dims it, and closes with a press on the page, Escape, a sideways drag to the left or a new page (a cut with reduced motion): the member on one line (or the DRVN mark, then Join DRVN and Sell my parts) and Close, every section in two tones in a list that scrolls, and a foot that never scrolls: Sign out (a form POST to /logout) when signed in, on one line with the moon, the members' only theme control besides the bar's.
 - **Use it for:** Via AppShell / group layouts only.
 - **Built from:** [Avatar](#avatar), [ButtonLink](#buttonlink), [Icon](#icon), [Wordmark](#wordmark)
 - **Used by:** components [AppShell](#appshell); pages `/`
@@ -161,7 +161,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** The outermost box of a page's content, inside the app frame.
 - **Not for:** A form that is the whole page — FormPage. Two columns side by side — SplitView inside a PageFrame.
 - **Built from:** no other shared component
-- **Used by:** pages `(admin) frame`, `(legal) frame`, `/`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding frame`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/profile`, `/saved`, `/sell`, `/selling`, `/settings`, `/u/[username]`; also `src/features/marketplace/page-content.tsx`
+- **Used by:** pages `(admin) frame`, `(legal) frame`, `/`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/marketplace`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding frame`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/payouts`, `/profile`, `/saved`, `/sell`, `/selling`, `/settings`, `/u/[username]`; also `src/features/marketplace/page-content.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### PageHead
@@ -178,7 +178,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Use it for:** A sub line inside PageHead's children when the head is not eyebrow, title and sub in order.
 - **Not for:** A plain head — pass PageHead's `sub` (and `keepSub`).
 - **Built from:** no other shared component
-- **Used by:** components [AgentHeader](#agentheader), [PageHead](#pagehead), [PageProblem](#pageproblem); pages `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cars`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/docs`, `/fees`, `/garage`, `/listings/[id]/edit`, `/offers`, `/order-placed`, `/orders`, `/protection`, `/sell`, `/sell/import`, `/selling`; also `src/features/marketplace/page-content.tsx`
+- **Used by:** components [AgentHeader](#agentheader), [PageHead](#pagehead), [PageProblem](#pageproblem); pages `/admin`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cars`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/docs`, `/fees`, `/garage`, `/listings/[id]/edit`, `/offers`, `/order-placed`, `/orders`, `/protection`, `/sell`, `/sell/import`, `/selling`
 - **Import:** `@/components/ui` (Page frame)
 
 ### Prose
@@ -259,7 +259,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### BottomNav
 
-- **Job:** The phone's bar of icons (N-7), fixed to the bottom edge at 900px and down, clear of the safe area. Icons only, each named for a screen reader; a dot under the one you are on. One item may be `primary`: the one black pill (List a part, with a plus; Sell when signed out). An item can carry the red unread dot (Messages). Stands down while the keyboard is up and wherever another bottom surface (buybar, savebar, chatbox) owns the edge; `hidden` takes it off focused screens.
+- **Job:** The phone's bar of icons (N-7), fixed to the bottom edge at 900px and down, clear of the safe area. Icons only, each named for a screen reader (the Marketplace's is the magnifier, named Search); a dot under the one you are on. One item may be `primary`: the one black pill (List a part, with a plus; Sell when signed out). An item can carry the red unread dot (Messages). Stands down while the keyboard is up and wherever another bottom surface (buybar, savebar, chatbox) owns the edge; `hidden` takes it off focused screens.
 - **Use it for:** Via AppShell only, fed from BOTTOM_NAV / BOTTOM_NAV_PUBLIC in nav-routes.ts.
 - **Not for:** Page-level actions (MobileActionBar) and in-page section switching (SheetTabs).
 - **Built from:** [Icon](#icon)
@@ -277,10 +277,10 @@ Menus, tabs, filters, steps and pages of results.
 
 ### CarBand
 
-- **Job:** Your cars in a line, each its photo and its full name, on a Ruler (DESIGN.md, "Band"): All parts, each car, then Following. A name is two lines, the year and make over the model; All parts and Following are one larger line. The chosen one is ink with its photo in colour, and its photo grows; the rest are grey. A car with no photo has the grey block with the garage mark.
+- **Job:** Your cars as a row of grey tabs on a Ruler (DESIGN.md, "Band"): All parts, each car by its full name, then Following. A name is two lines, the year and make over the model, with no photo; All parts and Following are one larger line. The black piece slides to the chosen one (ChosenPiece), and the ruler can be slid: the tab it passes is lit, the one it is let go on is chosen.
 - **Use it for:** Home's first step, whose parts the wall shows (PRD H-15). Each choice is a link: the caller gives its address (`hrefFor`) and answers a plain press in place (`onChoose`), keeps the choice (`all`, `car:<slug>`, `following`) and reads the wall.
 - **Not for:** Filters or categories (FilterGroup), tabs between pages, or anywhere but Home. Never a count of parts.
-- **Built from:** [Media](#media), [Ruler](#ruler)
+- **Built from:** [ChosenPiece](#chosenpiece), [Ruler](#ruler)
 - **Used by:** pages `/home`
 - **Import:** `@/components/commerce` (Moving around)
 
@@ -301,7 +301,7 @@ Menus, tabs, filters, steps and pages of results.
 - **Use it for:** Drawn by FilterGroup, SheetTabs and SellingNav as the first child of their row. `remember` names a row each page draws afresh, so the piece slides on from the page before.
 - **Not for:** Placing it on a page, or in a row of toggles where several can be chosen at once (it stands down there anyway).
 - **Built from:** no other shared component
-- **Used by:** components [AppShell](#appshell), [ChoiceGroup](#choicegroup), [FilterGroup](#filtergroup), [Finder](#finder), [SellingNav](#sellingnav), [SheetTabs](#sheettabs); pages `/admin`
+- **Used by:** components [AppShell](#appshell), [CarBand](#carband), [ChoiceGroup](#choicegroup), [FilterGroup](#filtergroup), [Finder](#finder), [SellingNav](#sellingnav), [SheetTabs](#sheettabs); pages `/admin`
 - **Import:** `@/components/ui` (Moving around)
 
 ### CurrentFilter
@@ -391,8 +391,8 @@ Menus, tabs, filters, steps and pages of results.
 
 ### Ruler
 
-- **Job:** A row of ticks with the red needle, under a row of choices, marking the chosen one. The needle swings to a new choice on the shared spring, or with `pace="swell"` keeps a growing photo's pace (CarBand); the ticks beside it stand taller.
-- **Use it for:** Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars). With `at`, a gauge between two ends (an offer's counter).
+- **Job:** A row of ticks with the red needle, under a row of choices, marking the chosen one. The needle swings to a new choice on the shared spring; the ticks beside it stand taller.
+- **Use it for:** Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars). With `at`, a gauge between two ends (an offer's counter). With `slide`, the ticks are a slider too: for a short row that says what is on the page (your cars on Home), answered when it is let go.
 - **Not for:** More than one needle in view, a row with no chosen state, or a progress bar or a count. Red is a mark, never a surface: nothing else on the row is red.
 - **Built from:** no other shared component
 - **Used by:** components [CarBand](#carband), [FormSectionNav](#formsectionnav), [Gallery](#gallery), [ImportFlow](#importflow), [OfferDecision](#offerdecision); pages `/`
@@ -520,7 +520,7 @@ Things a person presses.
 - **Use it for:** View all, Edit, Retry, an outside link, a link in a sentence, a row of sort or filter links.
 - **Not for:** Typing `.jumplink` on a page, or a link styled by hand. A call to action is `Button` / `ButtonLink`.
 - **Built from:** no other shared component
-- **Used by:** components [ActionDialog](#actiondialog), [CheckoutSteps](#checkoutsteps), [GarageCarCard](#garagecarcard), [ImportFlow](#importflow), [ProfileBody](#profilebody), [ReportButton](#reportbutton), [SellForm](#sellform), [SplitView](#splitview), [StatementBlock](#statementblock), [ThreadView](#threadview), [UnconfirmedOutcome](#unconfirmedoutcome), [ValidationSummary](#validationsummary), [WebsitePill](#websitepill); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/users/[id]`, `/agent`, `/cars/[slug]`, `/checkout`, `/email-change`, `/fees`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/login/reset`, `/marketplace`, `/messages`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/orders/[id]/pickup`, `/payouts`, `/protection`, `/saved`, `/sell`, `/sell/import`, `/selling`, `/settings`, `/signup`; also `src/features/agent/agent-panel.tsx`, `src/features/commerce/add-to-car.tsx`, `src/features/garage/car-identity-fields.tsx`, `src/features/marketplace/page-content.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/social/block-button.tsx`
+- **Used by:** components [ActionDialog](#actiondialog), [CheckoutSteps](#checkoutsteps), [GarageCarCard](#garagecarcard), [ImportFlow](#importflow), [ProfileBody](#profilebody), [ReportButton](#reportbutton), [SellForm](#sellform), [SplitView](#splitview), [StatementBlock](#statementblock), [ThreadView](#threadview), [UnconfirmedOutcome](#unconfirmedoutcome), [ValidationSummary](#validationsummary), [WebsitePill](#websitepill); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/users/[id]`, `/agent`, `/cars/[slug]`, `/checkout`, `/email-change`, `/fees`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/login/reset`, `/marketplace`, `/messages`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/orders/[id]/pickup`, `/payouts`, `/protection`, `/saved`, `/sell`, `/sell/import`, `/selling`, `/settings`, `/signup`; also `src/features/agent/agent-panel.tsx`, `src/features/commerce/add-to-car.tsx`, `src/features/garage/car-identity-fields.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/social/block-button.tsx`
 - **Import:** `@/components/ui` (Actions)
 
 ## Forms
@@ -829,8 +829,8 @@ A part, a car or an order shown as a card or a row.
 ### PartGrid
 
 - **Job:** Part cards in rows (PRD M-15): two across on a phone; on a wider screen as many as fit, 20px apart and 24px down, each keeping its width so one card alone stays a card. A list, named for what it holds. With `narrows` (the Marketplace's results) a search or filter asked for on the page dims the list while the new one loads, and the parts that stay glide to their new places while new ones rise.
-- **Use it for:** Around PartCards anywhere they are shown together. `twoRows` draws two full rows at every width (four to ten parts), for a page with more under the parts and a link to the rest.
-- **Not for:** Cars or members (Mosaic, VehicleCard), or a row that scrolls sideways.
+- **Use it for:** Around PartCards anywhere they are shown together. `twoRows` draws two full rows at every width (four to ten parts), for a page with more under the parts and a link to the rest. `dense` is for a grid with a column beside it (the Marketplace's filters): from 1024px a card may be as narrow as 192px, where it is 224px otherwise, so four fit at 1440.
+- **Not for:** Cars or members (Mosaic, VehicleCard), or a row that scrolls sideways. `dense` on a grid that has the page's whole width.
 - **Built from:** no other shared component
 - **Used by:** pages `/`, `/cars/[slug]`, `/garage`, `/listings/[id]`, `/saved`; also `src/features/marketplace/results.tsx`, `src/features/store/store-panel.tsx`
 - **Import:** `@/components/commerce` (Cards and rows)
@@ -1090,7 +1090,7 @@ What a person is told after an action, when there is nothing to show, and while 
 
 ### SkeletonCardGrid
 
-- **Job:** The part cards' placeholder in PartGrid's arrangement (two across on a phone, as many as fit wider): raised blocks with a 4:3 photo and three lines. `head` adds the page's title lines and wrapper.
+- **Job:** The part cards' placeholder in PartGrid's arrangement (two across on a phone, as many as fit wider): raised blocks with a 4:3 photo and three lines. `head` adds the page's title lines and wrapper. `dense` is PartGrid's `dense`, so the placeholder has the columns the Marketplace's parts will.
 - **Use it for:** A Suspense around a page's part cards; with `head`, a card-grid route's loading.tsx.
 - **Built from:** no other shared component
 - **Used by:** pages `/home`, `/marketplace`, `/profile`, `/saved`, `/u/[username]`; also `src/features/marketplace/page-content.tsx`
@@ -1297,7 +1297,7 @@ Member photos, galleries and uploads.
 - **Use it for:** Every product image. Pick a `role` (hero/card/row/thumb/avatar…).
 - **Not for:** Raw <img> tags anywhere.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [Avatar](#avatar), [CarBand](#carband), [CarHead](#carhead), [CarPill](#carpill), [ChoiceGroup](#choicegroup), [DealCard](#dealcard), [GarageCarCard](#garagecarcard), [ListingRow](#listingrow), [ObjectRow](#objectrow), [OfferRow](#offerrow), [PartCard](#partcard), [ProfileHeader](#profileheader), [SellForm](#sellform), [VehicleCard](#vehiclecard); pages `/garage`, `/garage/[id]/edit`, `/home`, `/orders/[id]`
+- **Used by:** components [Avatar](#avatar), [CarHead](#carhead), [CarPill](#carpill), [ChoiceGroup](#choicegroup), [DealCard](#dealcard), [GarageCarCard](#garagecarcard), [ListingRow](#listingrow), [ObjectRow](#objectrow), [OfferRow](#offerrow), [PartCard](#partcard), [ProfileHeader](#profileheader), [SellForm](#sellform), [VehicleCard](#vehiclecard); pages `/garage`, `/garage/[id]/edit`, `/home`, `/orders/[id]`
 - **Import:** `@/components/ui` (Photos)
 
 ### PhotoGrid

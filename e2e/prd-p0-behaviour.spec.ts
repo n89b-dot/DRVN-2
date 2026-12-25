@@ -131,16 +131,21 @@ async function givePublicListing(sellerId: string, title: string, carId?: string
   return data.id as string;
 }
 
-test("M-15 — the Marketplace grid: three across at 1440 beside the filters, two on a phone, as many as fit between", async ({ page }) => {
+test("M-15 — the Marketplace grid: four across at 1440 beside the filters, two on a phone, as many as fit between", async ({ page }) => {
   test.setTimeout(120_000);
   const { id } = await newMember(page, "grid");
   await givePublicListing(id, "Grid fixture part");
   // The columns follow the grid's own width (a container query): two below
-  // 640px of grid, and from there as many 224px cards as fit with 20px
-  // between. 1440 is fixed at three (the drawing, beside the filters) and
-  // phones at two; 1024 and 768 take what their grid's width gives.
+  // 640px of grid, and from there as many cards as fit with 20px between:
+  // 192px cards from 1024px, where the 256px column of filters is beside
+  // them (PartGrid `dense`), 224px below. 1440 and wider are fixed at four,
+  // with the side menu open, and phones at two; 1280, 1024 and 768 take
+  // what their grid's width gives.
   for (const [width, columns] of [
-    [1440, 3],
+    [1728, 4],
+    [1512, 4],
+    [1440, 4],
+    [1280, null],
     [1024, null],
     [768, null],
     [390, 2],
@@ -156,9 +161,47 @@ test("M-15 — the Marketplace grid: three across at 1440 beside the filters, tw
       across: getComputedStyle(el).gridTemplateColumns.split(" ").length,
       gridWidth: el.getBoundingClientRect().width,
     }));
-    const fits = gridWidth < 640 ? 2 : Math.max(1, Math.floor((gridWidth + 20) / (224 + 20)));
+    // Below 1024px there is no column beside the parts and a card keeps 224px.
+    const card = width >= 1024 ? 192 : 224;
+    const fits = gridWidth < 640 ? 2 : Math.max(1, Math.floor((gridWidth + 20) / (card + 20)));
     expect(across, `cards across at ${width}px (grid ${Math.round(gridWidth)}px)`).toBe(columns ?? fits);
+    if (width >= 1024) {
+      // The column of categories and filters, and nothing in it cut off.
+      const column = page.getByRole("navigation", { name: "Browse by category" }).first();
+      const box = await column.boundingBox();
+      expect(Math.round(box!.width), `the filter column at ${width}px`).toBe(256);
+      expect(
+        await column.evaluate((nav) => [...nav.querySelectorAll("a")].filter((a) => a.scrollWidth > a.clientWidth + 1).length),
+        `category names cut off at ${width}px`
+      ).toBe(0);
+      // In a column this narrow the filters' Apply button keeps one line.
+      const apply = await page.getByRole("button", { name: "Apply filters", exact: true }).first().boundingBox();
+      expect(Math.round(apply!.height), `"Apply filters" on one line at ${width}px`).toBeLessThanOrEqual(48);
+    }
   }
+});
+
+test("M-1 — the Marketplace draws no title: it starts with its search, and its name is there for a screen reader", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { id } = await newMember(page, "top");
+  await givePublicListing(id, "Top fixture part");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/marketplace");
+  // One level-one heading, the page's name, taking no room on the page.
+  const name = page.getByRole("heading", { level: 1 });
+  await expect(name).toHaveCount(1);
+  await expect(name).toHaveText("Marketplace");
+  expect((await name.boundingBox())!.width, "the name is not drawn").toBeLessThanOrEqual(1);
+  await expect(page.getByRole("main").getByText(/buyer protection/i)).toHaveCount(0);
+  // The first thing under the top bar (56px) is the search field.
+  const search = page.getByRole("main").getByRole("search").getByLabel(/search parts/i);
+  await expect(search).toBeVisible();
+  const top = (await search.boundingBox())!.y;
+  expect(top, "the search field sits just under the top bar").toBeGreaterThanOrEqual(56);
+  expect(top, "the search field sits just under the top bar").toBeLessThan(56 + 32);
+  // A category's page keeps its title, as the one level-one heading.
+  await page.goto("/marketplace/performance");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Performance");
 });
 
 test("P-2, P-3 and P-11 — a visitor gets Follow and Share beside the main car's photo, and the profile's tabs; the owner also sees Saved", async ({

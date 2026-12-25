@@ -17,9 +17,9 @@ const render = (args: Parameters<typeof bottomNavItems>[0]) => {
 const label = (link: HTMLAnchorElement) => link.querySelector(".bnav__label")?.textContent;
 
 describe("the bottom bar, signed in", () => {
-  it("draws Home · Marketplace · List a part · Garage · Messages", () => {
+  it("draws Home · Search · List a part · Garage · Messages (N-7)", () => {
     const links = render({ signedIn: true, pathname: "/home" });
-    expect(links.map(label)).toEqual(["Home", "Marketplace", "List a part", "Garage", "Messages"]);
+    expect(links.map(label)).toEqual(["Home", "Search", "List a part", "Garage", "Messages"]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["/home", "/marketplace", "/sell", "/garage", "/messages"]);
   });
 
@@ -65,11 +65,12 @@ describe("the bottom bar, signed in", () => {
 });
 
 describe("the bottom bar, signed out", () => {
-  it("draws Marketplace · Sell · Join, with Sell filled", () => {
+  it("draws Search · Sell · Join, with Sell filled (N-7)", () => {
     const links = render({ signedIn: false, pathname: "/marketplace" });
-    expect(links.map(label)).toEqual(["Marketplace", "Sell", "Join"]);
+    expect(links.map(label)).toEqual(["Search", "Sell", "Join"]);
     expect(links.filter((link) => link.classList.contains("bnav__item--primary")).map(label)).toEqual(["Sell"]);
-    expect(links.filter((link) => link.getAttribute("aria-current") === "page").map(label)).toEqual(["Marketplace"]);
+    // Search is the Marketplace: it is lit there.
+    expect(links.filter((link) => link.getAttribute("aria-current") === "page").map(label)).toEqual(["Search"]);
   });
 
   it("sends Sell to sign-up, coming back to the sell form", () => {

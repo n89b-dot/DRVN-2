@@ -18,6 +18,7 @@ import {
   TextField,
   TileHead,
 } from "@/components/ui";
+import { cx } from "@/lib/format";
 import { refinementCount } from "@/lib/marketplace/state";
 
 import { SortSelect } from "./sort-select";
@@ -30,6 +31,7 @@ import { SortSelect } from "./sort-select";
  *
  *   Search  — the page's own field, on a phone (900px and down); wider, the
  *             top bar has it. Hidden or not, it carries the words in use.
+ *             With no category chosen it is the first thing on the page.
  *   Row     — Filters · Categories · sort, held under the top bar as the
  *             parts scroll (FilterGroup `sticky`), below 1024px.
  *   Left    — from 1024px the categories (`sidebar`) and the filters sit in
@@ -47,6 +49,7 @@ export function FilterBar({
   filters,
   showFitToggle,
   fitCarLabel,
+  searchClassName = "mt-4",
   browse,
   sidebar,
   brands = [],
@@ -55,6 +58,9 @@ export function FilterBar({
   action: string;
   filters: Record<string, string | undefined>;
   showFitToggle: boolean;
+  /** The room over the phone's search field: less when it is the page's
+   *  first thing than under a category's title. */
+  searchClassName?: string;
   /** Names the garage car the fit filter refers to, when there's just one. */
   fitCarLabel?: string | null;
   /** The "Categories" button and its sheet, in the row below 1024px. */
@@ -98,7 +104,7 @@ export function FilterBar({
         placeholder="Search parts"
         endpoint="/api/search/suggest"
         clear={filters.q ? "search" : "text"}
-        className="mt-4 min-[901px]:hidden"
+        className={cx(searchClassName, "min-[901px]:hidden")}
       />
       <FilterGroup sticky ariaLabel="Shop" className="filters--tools !mb-2 !mt-2 min-[1024px]:!hidden">
         <FilterButton

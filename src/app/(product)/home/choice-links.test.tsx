@@ -116,10 +116,27 @@ describe("Home's choices as links", () => {
     const current = choices().filter((a) => a.getAttribute("aria-current") === "true");
     expect(current.map((a) => a.getAttribute("href"))).toEqual([
       "/home?whose=car%3Agolf&cat=engine&sub=internals",
-      // A kind chosen lets go of itself.
+      // A kind chosen lets go of itself, and so does a part type.
       "/home?whose=car%3Agolf",
-      "/home?whose=car%3Agolf&cat=engine&sub=internals",
+      "/home?whose=car%3Agolf&cat=engine",
     ]);
+  });
+});
+
+describe("a chosen part type is let go as a category is (Neil, 24 December 2026)", () => {
+  const types = () => [...host.querySelector('[aria-label="Which Engine part"]')!.querySelectorAll<HTMLAnchorElement>("a")];
+
+  it("only the chosen one has a ×, and pressing it goes back to the whole category", async () => {
+    await draw();
+    const crossed = types().filter((a) => a.querySelector(".wallbar__x"));
+    expect(crossed.map((a) => a.getAttribute("aria-current"))).toEqual(["true"]);
+    press(crossed[0]);
+    expect(navigation.calls.map((call) => call.href)).toEqual(["/home?whose=car%3Agolf&cat=engine"]);
+    // "All Engine" is lit and has none: there is nothing left to let go there.
+    const lit = types().filter((a) => a.getAttribute("aria-current") === "true");
+    expect(lit).toEqual([types()[0]]);
+    expect(lit[0].querySelector(".wallbar__x")).toBeNull();
+    await act(async () => navigation.finish());
   });
 });
 

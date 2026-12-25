@@ -24,3 +24,14 @@ export const One: Example = {
     </PartGrid>
   ),
 };
+
+export const Dense: Example = {
+  name: "Dense: beside a column of filters a card may be 192px, so one more fits across",
+  render: () => (
+    <PartGrid label="Parts for sale" dense>
+      {[LISTINGS.exhaust, LISTINGS.wheels, LISTINGS.intake, LISTINGS.seats].map((part) => (
+        <PartCard key={part.id} part={part} isLoggedIn viewerId="me" />
+      ))}
+    </PartGrid>
+  ),
+};

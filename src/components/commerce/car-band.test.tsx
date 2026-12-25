@@ -49,16 +49,18 @@ describe("CarBand", () => {
     ]);
   });
 
-  it("gives a car with no photo the grey block with the garage mark, and a photo no name of its own", () => {
+  it("shows a car by its name alone, with or without a photo of it (Neil, 24 Dec 2026)", () => {
     const html = draw([golf, giulia]);
-    expect(html.match(/data-testid="no-photo"/g)).toHaveLength(1);
-    expect(html).toContain('alt=""');
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("no-photo");
   });
 
   it("is a labelled group on a Ruler", () => {
     const html = draw([golf]);
     expect(html).toContain('role="group" aria-label="Whose parts to show"');
     expect(html).toContain("ruler__needle");
+    // It can be slid, for the eye and the finger only: the links are the way in for everyone else.
+    expect(html).toContain('<span class="ruler__grip" aria-hidden="true">');
   });
 
   it("never cuts the chosen car's long name; the others keep to two lines (round 9, 21)", () => {
@@ -72,21 +74,11 @@ describe("CarBand", () => {
 
   it("sets the year and make over the model, and still reads as one name", () => {
     expect(draw([giulia])).toContain('<span class="carband__make">2019 Alfa Romeo </span><span class="carband__model">Giulia Quadrifoglio</span>');
-    // All parts and Following are one line, at the title size.
+    // All parts and Following are one line, at the section size.
     for (const word of ["All parts", "Following"]) expect(draw([giulia])).toContain(`<span class="carband__name"><span class="carband__word">${word}</span></span>`);
-    expect(styles).toMatch(/\}\n  \.carband__word \{\n    font-size: var\(--text-title\);/);
+    expect(styles).toMatch(/\}\n  \.carband__word \{\n    font-size: var\(--text-section\);/);
     // With no model there is one line, whatever is known.
     const bare: VehicleSummary = { id: "c4", slug: "bare", year: 1994, make: "Toyota", model: "", cover_image_url: null };
     expect(draw([bare])).toContain('<span class="carband__name"><span class="carband__model">1994 Toyota</span></span>');
-  });
-
-  it("moves the needle and the row at the photo's pace, so every choice feels the same (Neil, 24 Dec 2026)", () => {
-    expect(draw([giulia])).toContain('class="ruler ruler--swell carband"');
-    expect(styles).toMatch(/\.ruler--swell \.ruler__in\[data-live\] \.ruler__needle \{\n    transition: transform var\(--t-swell\) var\(--ease-swell\);/);
-  });
-
-  it("keeps the larger photo's height in the band, so nothing under it moves when a car is chosen", () => {
-    expect(rule(".carband__in:has(.carband__img)")).toMatch(/min-height: 64px/);
-    expect(rule('.carband__who[aria-current="true"] .carband__img')).toMatch(/width: 96px;\s*height: 64px/);
   });
 });

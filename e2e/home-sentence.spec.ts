@@ -619,6 +619,42 @@ test("several quick taps end in one change, to the last (round 9)", async ({ bro
   }
 });
 
+/**
+ * The ticks under the band are a slider (Neil, 24 December 2026). One stroke
+ * across the screen passes every choice, lit as it goes; the parts change
+ * once, when it is let go.
+ */
+test("the ruler is slid from All parts to Following: each choice lights as it passes, and one is asked for", async ({ browser }, testInfo) => {
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const { context, page } = await signedIn(browser, baseURL, 390);
+  try {
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Shop all parts for sale");
+    await settled(page);
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname === "/home" && request.headers()["rsc"]) asked.push(url.searchParams.get("whose") ?? "all");
+    });
+    const chosen = band(page).locator('[aria-current="true"]');
+    const grip = (await page.locator(".carband .ruler__grip").boundingBox())!;
+    const y = grip.y + grip.height / 2;
+    await page.mouse.move(60, y);
+    await page.mouse.down();
+    await page.mouse.move(200, y, { steps: 10 });
+    await expect(chosen, "a car on the way is lit").toHaveText(/\d{4} /);
+    await page.mouse.move(385, y, { steps: 10 });
+    await expect(chosen).toHaveText("Following");
+    expect(asked, "nothing is asked for while it is held").toEqual([]);
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/home\?whose=following$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("You follow no one yet");
+    await expect(chosen).toHaveText("Following");
+    expect([...new Set(asked)]).toEqual(["following"]);
+  } finally {
+    await context.close();
+  }
+});
+
 /** Every rise of the heading from now, by its own animation: the words, how
  *  far below and how faint it starts, how long it is, and whether it ran to
  *  its end. Not by frames: a slow machine can draw none of the first 140ms. */
@@ -677,7 +713,29 @@ for (const width of [390, 1440]) {
       // Two quick taps: the rise that is seen is the last one's, whole.
       await recordRise(page);
       await kinds(page).getByRole("link", { name: kindName(KINDS[0]) }).click();
-      await kinds(page).getByRole("link", { name: kindName(KINDS[1]) }).click();
+      // The second tap waits, in the page, for its pill to stop sliding (the
+      // first tap's pill grows), then is an ordinary click. Left to wait for
+      // that itself, Playwright's click tries three times and then scrolls
+      // the page and the row to put the pill at the top left; in WebKit its
+      // tap then missed and no second choice was ever asked for (24 December
+      // 2026, twice in a row on one pull request).
+      const second = kinds(page).getByRole("link", { name: kindName(KINDS[1]) });
+      await second.evaluate(
+        (pill) =>
+          new Promise<void>((done) => {
+            let last = pill.getBoundingClientRect().left;
+            let still = 0;
+            const look = () => {
+              const left = pill.getBoundingClientRect().left;
+              still = left === last ? still + 1 : 0;
+              last = left;
+              if (still >= 6) done();
+              else requestAnimationFrame(look);
+            };
+            requestAnimationFrame(look);
+          }),
+      );
+      await second.click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Engine parts for sale/);
       // The last words' rise starts 8px low and unseen, and runs its whole
       // 360ms: the old words, gone at 200ms, do not end it.
