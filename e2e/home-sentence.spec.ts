@@ -619,6 +619,43 @@ test("several quick taps end in one change, to the last (round 9)", async ({ bro
   }
 });
 
+/**
+ * The ticks under the band are a slider (Neil, 24 December 2026). One stroke
+ * across the screen passes every choice, lit as it goes; the parts change
+ * once, when it is let go.
+ */
+test("the ruler is slid from All parts to Following: each choice lights as it passes, and one is asked for", async ({ browser }, testInfo) => {
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const { context, page } = await signedIn(browser, baseURL, 390);
+  try {
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Shop all parts for sale");
+    await settled(page);
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname === "/home" && request.headers()["rsc"]) asked.push(url.searchParams.get("whose") ?? "all");
+    });
+    const chosen = band(page).locator('[aria-current="true"]');
+    // The ticks are the 32px under the band.
+    const row = (await band(page).boundingBox())!;
+    const y = row.y + row.height + 20;
+    await page.mouse.move(60, y);
+    await page.mouse.down();
+    await page.mouse.move(200, y, { steps: 10 });
+    await expect(chosen, "a car on the way is lit").toHaveText(/\d{4} /);
+    await page.mouse.move(385, y, { steps: 10 });
+    await expect(chosen).toHaveText("Following");
+    expect(asked, "nothing is asked for while it is held").toEqual([]);
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/home\?whose=following$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("You follow no one yet");
+    await expect(chosen).toHaveText("Following");
+    expect([...new Set(asked)]).toEqual(["following"]);
+  } finally {
+    await context.close();
+  }
+});
+
 /** Every rise of the heading from now, by its own animation: the words, how
  *  far below and how faint it starts, how long it is, and whether it ran to
  *  its end. Not by frames: a slow machine can draw none of the first 140ms. */

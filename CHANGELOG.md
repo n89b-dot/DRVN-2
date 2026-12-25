@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-24 — Home's cars are names with no photo, the ruler under them slides, and a chosen part type can be let go
+
+Neil's rulings of 24 December, settled on a running preview after trying larger, round and growing photos.
+- **The cars.** Each choice in Home's row is a grey tab with a car's full name on two lines, the year and make over the model; All parts and Following are one line. No photo: at this size it said less than the name and made the row look like three different things. The chosen one is black, and the black slides to it as it does in the categories below. Its name is never cut, however long. A car's photo is unchanged everywhere else.
+- **The ruler slides.** Press anywhere on the ticks and drag: the red needle follows the finger, the ticks rise in a wave round it, and one stroke across the screen passes every car. The tab being passed lights up, and the parts change once, when it is let go. Dragging up or down still scrolls the page. It is an extra way in: every tab is still a link, and the keyboard is unchanged.
+- **Part types.** The chosen one in the second row has a × and is let go by pressing it again, as a chosen category already was.
+- **Every Ruler.** The needle and the row are drawn sliding by the browser's compositor, so a page busy changing its parts cannot make them stutter, and they set off for where the chosen one will rest.
+- **"Frame the cover"** no longer previews a "Home" shape, since Home draws no car photo.
+
 ## 2026-12-24 — The menus call the Marketplace Search, with a magnifier; the page starts with its search; a wide screen shows four parts across
 
 Neil's rulings of 24 December.
