@@ -379,6 +379,26 @@ function output(values) {
  * existed, so the same file sits at a different depth when a part failed
  * before writing the others.
  */
+/**
+ * The folder of a part's results from its newest attempt. A part that is run
+ * again ("Re-run failed jobs") uploads under its name with `-attempt-<n>`
+ * after it, so both attempts are fetched and the judge reads the later one.
+ * Under one name the fetch gave whichever copy it pleased: on 24 December
+ * 2026 a part passed on its second attempt and was judged by its first
+ * ("the suite did not run").
+ */
+export function newestAttemptDir(partsDir, part, sha) {
+  const base = `e2e-part-${part}-${sha}`;
+  let best = { attempt: 1, dir: path.join(partsDir, base) };
+  if (!fs.existsSync(partsDir)) return best.dir;
+  for (const entry of fs.readdirSync(partsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !entry.name.startsWith(`${base}-attempt-`)) continue;
+    const attempt = Number(entry.name.slice(`${base}-attempt-`.length));
+    if (Number.isInteger(attempt) && attempt > best.attempt) best = { attempt, dir: path.join(partsDir, entry.name) };
+  }
+  return best.dir;
+}
+
 export function findUnder(dir, name, wantDirectory = false) {
   if (!fs.existsSync(dir)) return null;
   const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((x, y) => x.name.localeCompare(y.name));
@@ -442,7 +462,7 @@ function main() {
 
   if (command === "merge" && a && b) {
     const expected = Object.keys(manifest.parts);
-    const dirOf = (part) => path.join(a, `e2e-part-${part}-${sha}`);
+    const dirOf = (part) => newestAttemptDir(a, part, sha);
     const results = Object.fromEntries(expected.map((part) => {
       const text = readUnder(dirOf(part), "part.json");
       return [part, text ? JSON.parse(text) : null];
