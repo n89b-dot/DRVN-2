@@ -132,11 +132,14 @@ describe("a chosen part type is let go as a category is (Neil, 24 December 2026)
     expect(crossed.map((a) => a.getAttribute("aria-current"))).toEqual(["true"]);
     press(crossed[0]);
     expect(navigation.calls.map((call) => call.href)).toEqual(["/home?whose=car%3Agolf&cat=engine"]);
-    // "All Engine" is lit and has none: there is nothing left to let go there.
-    const lit = types().filter((a) => a.getAttribute("aria-current") === "true");
-    expect(lit).toEqual([types()[0]]);
-    expect(lit[0].querySelector(".wallbar__x")).toBeNull();
     await act(async () => navigation.finish());
+  });
+
+  it("with none chosen \"All Engine\" is lit and has no ×: there is nothing left to let go", async () => {
+    await draw({ ...CHOSEN, sub: null });
+    expect(types().map((a) => a.getAttribute("aria-current")).filter(Boolean)).toEqual(["true"]);
+    expect(types()[0].getAttribute("aria-current")).toBe("true");
+    expect(types().some((a) => a.querySelector(".wallbar__x"))).toBe(false);
   });
 });
 

@@ -636,8 +636,9 @@ test("the ruler is slid from All parts to Following: each choice lights as it pa
       if (url.pathname === "/home" && request.headers()["rsc"]) asked.push(url.searchParams.get("whose") ?? "all");
     });
     const chosen = band(page).locator('[aria-current="true"]');
-    const grip = (await page.locator(".carband .ruler__grip").boundingBox())!;
-    const y = grip.y + grip.height / 2;
+    // The ticks are the 32px under the band.
+    const row = (await band(page).boundingBox())!;
+    const y = row.y + row.height + 20;
     await page.mouse.move(60, y);
     await page.mouse.down();
     await page.mouse.move(200, y, { steps: 10 });
