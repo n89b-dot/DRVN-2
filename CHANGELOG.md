@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-24 — The phone's bottom bar hides on checkout and the sell form only
+
+Neil's ruling of 24 December: the product definition (PRD N-7) is right and the app was wrong.
+- **Where it shows now.** A part page, a cart with parts in it and an open conversation keep the bottom bar. It still hides on checkout, on the sell form and on editing a listing (the sell form on a part that exists), and while the keyboard is up. The sign-in pages have never had it.
+- **What sits above it.** The part page's buy bar and the cart's checkout bar float 12px above the bar. A conversation's reply box is pinned to the top of the bar. When the bar slides away on a scroll down, each comes down to the edge with it, and comes back up with it. While typing, the bar is gone and the reply box takes the edge, as before.
+- **How much of the screen.** At 390 by 844 the bar and the buy bar together take 143px (17%); the bar and the cart's checkout bar 128px (15%). The buy bar still shows only once the page's own Buy now has scrolled away.
+- **Only the reader's own scrolling slides the bar away.** A conversation opens on its newest message by scrolling itself, which used to count as a scroll down, so the bar would have been away each time one opened. The bar now waits for a touch, the wheel or a key on the page before it answers to scrolling. Going back to a page that restores where you were keeps the bar for the same reason.
+- **Where.** The rules are in `src/app/styles/02-shell.css` (the phone block): the stylesheet takes the bar away for the component's `hidden` and nothing else. `bottomNavHiddenOn` in `nav-routes.ts` no longer lists an open conversation. `BottomNav` gained the reader's-own-scroll rule. No new component.
+- **Tests.** `bottom-nav-stand-down.test.tsx` reads the rules from the stylesheet and holds them against the pages' markup; `bottom-nav-slide-away.test.tsx` holds the scrolling rule; the Messages browser test now expects the bar on an open conversation with the reply box above it.
+
 ## 2026-12-24 — The menus call the Marketplace Search, with a magnifier; the page starts with its search; a wide screen shows four parts across
 
 Neil's rulings of 24 December.

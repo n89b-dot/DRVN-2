@@ -253,12 +253,22 @@ test.describe("Messages (6.4c)", () => {
       await expect(bar.getByRole("link", { name: /^Messages/ })).toHaveAttribute("aria-current", "page");
       await expect.poll(topControls, "the top bar on Messages").toEqual(same);
 
-      // Opened, the conversation's composer takes the bottom edge, so the
-      // bar stands down; back on the list it is there again.
+      // Opened, the conversation keeps the bar (it hides on checkout and
+      // the sell form only), and the reply box sits whole above it. The
+      // page lands on its newest message by itself, which is not the
+      // reader scrolling, so the bar has not slid away.
       await rows.getByRole("link").filter({ hasText: "Sam Buyer" }).click();
       await page.waitForURL(/\/messages\/[^/?]+/);
       await expect(composer).toBeVisible();
-      await expect(bar).toBeHidden();
+      await expect(bar).toBeVisible();
+      await expect(bar).not.toHaveAttribute("data-away");
+      await expect
+        .poll(async () => {
+          const box = await composer.boundingBox();
+          const nav = await bar.boundingBox();
+          return box && nav ? Math.round(nav.y - (box.y + box.height)) : null;
+        }, "the reply box ends at the top of the bar, or above it")
+        .toBeGreaterThanOrEqual(0);
       await expect.poll(topControls, "the top bar on a conversation").toEqual(same);
       await page.getByRole("link", { name: "← All conversations" }).click();
       await page.waitForURL(/\/messages(\?.*)?$/);
