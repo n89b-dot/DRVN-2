@@ -100,24 +100,31 @@ describe("the phone menu", () => {
   });
 });
 
-/** A suspected fault, confirmed (round 9): closing the phone search sent
- *  focus to its button while the button was still hidden, so it was lost. */
-describe("the phone search", () => {
-  for (const how of ["Escape", "Close search"] as const) {
-    it(`closed with ${how}, gives focus back to its button once the button is shown again`, () => {
-      act(() => root.render(<LivesheetBar signedIn me={{ name: "Kaito", avatarUrl: null }} />));
-      const header = host.querySelector("header")!;
-      const opener = host.querySelector<HTMLButtonElement>('header button[aria-label="Search parts"]')!;
-      // Whether the bar still had the search open when focus came back.
-      let openAtFocus: boolean | null = null;
-      opener.addEventListener("focus", () => (openAtFocus = header.classList.contains("is-searching")));
-      act(() => opener.click());
-      expect(header.classList.contains("is-searching")).toBe(true);
-      if (how === "Escape") act(() => void document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
-      else act(() => host.querySelector<HTMLButtonElement>('button[aria-label="Close search"]')!.click());
-      expect(header.classList.contains("is-searching")).toBe(false);
-      expect(document.activeElement).toBe(opener);
-      expect(openAtFocus).toBe(false);
-    });
-  }
+/** The phone's top bar is the same on every page (N-2): the wordmark, the
+ *  icons and the menu button. It has no search button and nothing that opens
+ *  a field over the bar; the one field in it is the wide screen's, which the
+ *  stylesheet hides at 900px and down. */
+describe("the bar's controls", () => {
+  const controls = () =>
+    [...host.querySelectorAll<HTMLElement>("header .topbar__acts > :is(a, button)")].map((el) => el.getAttribute("aria-label") ?? el.textContent);
+
+  it("signed in: notifications, saved, the cart, the theme and the menu button, and no search button", () => {
+    act(() => root.render(<LivesheetBar signedIn me={{ name: "Kaito", avatarUrl: null }} />));
+    expect(controls()).toEqual(["Notifications", "Saved", "Cart", "Switch to dark theme", "Open the menu"]);
+  });
+
+  it("signed out: the cart, the theme, Sign in, Join DRVN and the menu button, and no search button", () => {
+    act(() => root.render(<LivesheetBar signedIn={false} />));
+    expect(controls()).toEqual(["Cart", "Switch to dark theme", "Sign in", "Join DRVN", "Open the menu"]);
+  });
+
+  it("has one search field, the wide screen's, and no button for it", () => {
+    act(() => root.render(<LivesheetBar signedIn me={{ name: "Kaito", avatarUrl: null }} />));
+    const header = host.querySelector("header")!;
+    expect(header.querySelectorAll('form[role="search"].topbar__search')).toHaveLength(1);
+    // Nothing outside the field opens, closes or names a search.
+    const outside = [...header.querySelectorAll<HTMLElement>("button, a")].filter((el) => !el.closest("form"));
+    expect(outside.filter((el) => /search/i.test(el.getAttribute("aria-label") ?? el.textContent ?? ""))).toEqual([]);
+    expect(header.querySelector("[aria-expanded]:not([aria-controls='phone-menu']):not(form *)")).toBeNull();
+  });
 });

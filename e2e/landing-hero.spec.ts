@@ -130,12 +130,13 @@ for (const viewport of WIDTHS) {
         else await expect(pageSearch).toBeHidden();
         await onFirstScreenUncovered(page, "the search field", visibleSearchFields(page).first());
 
-        // On a phone the signed-out bar is there (PRD N-7): Marketplace,
-        // Sell, Join.
+        // On a phone the signed-out bar is there (PRD N-7): Search (the
+        // Marketplace), Sell, Join.
         const bar = page.getByRole("navigation", { name: "Main", exact: true });
         if (viewport.width <= 900) {
           await expect(bar).toBeVisible();
-          for (const name of ["Marketplace", "Sell", "Join"]) await expect(bar.getByRole("link", { name, exact: true })).toBeVisible();
+          for (const name of ["Search", "Sell", "Join"]) await expect(bar.getByRole("link", { name, exact: true })).toBeVisible();
+          await expect(bar.getByRole("link", { name: "Search", exact: true })).toHaveAttribute("href", "/marketplace");
         } else {
           await expect(bar).toBeHidden();
         }

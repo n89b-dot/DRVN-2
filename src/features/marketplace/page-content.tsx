@@ -7,10 +7,8 @@ import {
   Deck,
   Foot,
   PageFrame,
-  PageSub,
   SkeletonCardGrid,
   Statement,
-  TextLink,
 } from "@/components/ui";
 import { fetchListings } from "@/lib/marketplace/query";
 import { CATEGORY_REDIRECTS, categoryHref, hasMarketplaceSearch, marketplaceHref, marketplacePath, normalizeMarketplaceState, type RawMarketplaceParams } from "@/lib/marketplace/state";
@@ -31,6 +29,7 @@ import { resolveAiConfig } from "@/lib/ai/config";
 import { orderCars } from "@/lib/cars/order";
 import { createPublicClient } from "@/lib/supabase/public";
 import { carTitle } from "@/lib/vehicles/label";
+import { cx } from "@/lib/format";
 
 /** Every marketplace route composes the same controls and result states. */
 export async function MarketplacePageContent({ raw, categorySlug, subcategorySlug }: {
@@ -150,11 +149,20 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
       {/* The second row takes the height the left column needs beyond the
           header's, so a short result (nothing found) never opens a gap
           under the header. */}
-      <div className="grid grid-cols-1 min-[1024px]:grid-cols-[304px_minmax(0,1fr)] min-[1024px]:grid-rows-[auto_1fr] min-[1024px]:gap-x-10">
-        <header className="pt-4 min-[1024px]:col-start-2 min-[1024px]:pb-6 min-[1024px]:pt-8">
-          {/* The statement: "Marketplace", and on a category page the grey
-              "Marketplace" (and the category, on a part type) are the way
-              back, with where you are in black. */}
+      {/* The left column is 256px: its category tiles are three across, and
+          the longest name ("Performance") needs a third of that. With 24px
+          between the columns, four parts fit beside it from 1420px with
+          the side menu open (PartGrid `dense`; M-15). */}
+      <div className="grid grid-cols-1 min-[1024px]:grid-cols-[256px_minmax(0,1fr)] min-[1024px]:grid-rows-[auto_1fr] min-[1024px]:gap-x-6">
+        {/* With nothing chosen the page draws no title and no line of copy
+            (Neil, 24 Dec 2026): it starts with its search on a phone, and
+            wider with the vehicle row, the search being in the top bar. Its
+            name stays as the page's one level-one heading, for a screen
+            reader. A category page keeps its title: it says where you are. */}
+        <header className={cx("min-[1024px]:col-start-2 min-[1024px]:pt-8", category && "pt-4 min-[1024px]:pb-6")}>
+          {/* On a category page the grey "Marketplace" (and the category,
+              on a part type) are the way back, with where you are in
+              black. */}
           {/* On a phone the whole trail at 40px took four lines on a part
               type: there only where you are is large, at the phone's page
               size, with the way back above it as a small grey link. */}
@@ -180,24 +188,8 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
               </Statement>
             </>
           ) : (
-            <Statement size="page">Marketplace</Statement>
+            <h1 className="sr-only">Marketplace</h1>
           )}
-          {/* Below 640px the title goes straight to the search, so the parts
-              start high on a phone; one short line still says that every
-              order is covered, signed in or out (M-1). */}
-          {!category && (
-            <PageSub keep className="mt-3 max-w-[640px] max-[639px]:hidden">
-              Used parts for modified cars, from the people who ran them. Every order is covered by{" "}
-              <TextLink href="/protection">buyer protection</TextLink>.
-            </PageSub>
-          )}
-          {/* Signed out, the loudest thing in the header is "Join DRVN": say
-              plainly that shopping doesn't need it. Guest checkout is open
-              (OS-W31), capped at two live holds per device and network. */}
-          {!user && <PageSub keep className="mt-2 max-[639px]:hidden">No account needed to buy · Payment held until it arrives</PageSub>}
-          <PageSub keep className="mt-2 min-[640px]:hidden">
-            Every order is covered by <TextLink href="/protection">buyer protection</TextLink>
-          </PageSub>
         </header>
         <div className="contents min-[1024px]:col-start-1 min-[1024px]:row-span-2 min-[1024px]:row-start-1 min-[1024px]:block min-[1024px]:pt-8">
           <div className="grid gap-6 max-[1023px]:contents">
@@ -205,6 +197,9 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
               key={`filters:${marketplaceHref(filters)}`}
               action={basePath}
               filters={filters}
+              // With no title over it, the search sits where Home's does:
+              // 4px under the top bar, signed in or out.
+              searchClassName={category ? "mt-4" : "mt-1"}
               showFitToggle={Boolean(user)}
               brands={brands}
               conditions={conditions}
@@ -235,7 +230,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
           {/* A4: a search that reads like a sentence can become filters (signed in, model on). */}
           {user && sentenceSearch && <SentenceFilters sentence={filters.q!} />}
           <Deck as="section" aria-label="Marketplace results">
-            <Suspense key={marketplaceHref(filters)} fallback={<SkeletonCardGrid label="Loading parts" cards={8} />}>
+            <Suspense key={marketplaceHref(filters)} fallback={<SkeletonCardGrid label="Loading parts" cards={8} dense />}>
               {pagePromise.then(page => (
                 <MarketplaceResults
                   page={page}

@@ -57,8 +57,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           as the root layout has it: hidden from the DOM once it has run. */}
       <script nonce={(await headers()).get("x-nonce") ?? undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: EARLY_TAP_SCRIPT }} />
       {/* On a phone Home has the search as a field of its own, the page's
-          full width, under the top bar (N-2): the bar's search button stands
-          down where a page draws its own. Wider, the bar's field is it. */}
+          full width, under the top bar (N-2): a phone's top bar has no
+          search. Wider, the bar's field is it. */}
       <form action="/marketplace" role="search" data-parts-search className="wallsearch">
         <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
       </form>

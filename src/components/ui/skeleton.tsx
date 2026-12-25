@@ -1,3 +1,5 @@
+import { cx } from "@/lib/format";
+
 import { Block } from "./block";
 import { SharedPhoto } from "./shared-photo";
 /**
@@ -41,13 +43,13 @@ function SkeletonCard() {
  *  `head` adds the page's title lines and wrapper, for a route's whole-page
  *  `loading.tsx`; inside a page (a Suspense around the results) it is the
  *  grid alone. */
-export function SkeletonCardGrid({ label = "Loading", cards = 6, head = false }: { label?: string; cards?: number; head?: boolean }) {
+export function SkeletonCardGrid({ label = "Loading", cards = 6, head = false, dense = false }: { label?: string; cards?: number; head?: boolean; /** As PartGrid `dense`: the Marketplace's results. */ dense?: boolean }) {
   const grid = (
     <>
       <p role="status" aria-live="polite" className="sr-only">
         {label}…
       </p>
-      <div className="partgrid is-loading" aria-hidden="true">
+      <div className={cx("partgrid is-loading", dense && "partgrid--dense")} aria-hidden="true">
         <span className="partgrid__list">
           {Array.from({ length: cards }, (_, i) => (
             <SkeletonCard key={i} />

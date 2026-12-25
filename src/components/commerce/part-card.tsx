@@ -242,11 +242,15 @@ function Seller({ seller }: { seller: NonNullable<ListingCardData["seller"]> }) 
 /**
  * Part cards in rows (PRD M-15): two across on a phone; on a wider screen as
  * many as fit, each keeping its width, so one card alone stays a card.
+ * `dense` lets a card go down to 192px (224 otherwise) from 1024px, for a
+ * grid with a column beside it: the Marketplace's results are four across
+ * at 1440.
  */
 export function PartGrid({
   label,
   children,
   twoRows = false,
+  dense = false,
   narrows,
 }: {
   label: string;
@@ -260,11 +264,15 @@ export function PartGrid({
    *  (the front door), whose "All parts" link has the rest. Give it at
    *  least ten; with fewer, the last row runs short. */
   twoRows?: boolean;
+  /** From 1024px cards may be as narrow as 192px, so one more fits across
+   *  where the grid shares the page with a column (the Marketplace's
+   *  filters). Not with `twoRows`, whose counts follow the 224px card. */
+  dense?: boolean;
 }) {
   const items = Array.isArray(children) ? children : [children];
   if (narrows) {
     return (
-      <div className="partgrid">
+      <div className={cx("partgrid", dense && "partgrid--dense")}>
         <NarrowingGrid
           {...narrows}
           className="partgrid__list"
@@ -275,7 +283,7 @@ export function PartGrid({
     );
   }
   return (
-    <div className={twoRows ? "partgrid partgrid--rows2" : "partgrid"}>
+    <div className={cx("partgrid", twoRows && "partgrid--rows2", dense && !twoRows && "partgrid--dense")}>
       <ul className="partgrid__list" aria-label={label}>
         {items.filter(Boolean).map((child, i) => (
           <li key={(child as { key?: string | null })?.key ?? i} className="partgrid__item">

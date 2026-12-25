@@ -19,6 +19,13 @@ import type { IconName } from "./icons";
 
 export type NavRoute = { href: string; label: string; note: string; icon: IconName };
 
+/** The Marketplace's name in the navigation (Neil, 24 Dec 2026): the side
+ *  menu, the phone's bar of icons and the phone's menu call it "Search",
+ *  under a magnifier, because searching is what you go there to do. The
+ *  page, its address, the browser tab and the links back to it are still
+ *  the Marketplace. */
+export const MARKETPLACE_NAV_LABEL = "Search";
+
 /** The Selling family, in operating order. Index 0 is the family's home. */
 export const SELLING_FAMILY: NavRoute[] = [
   { href: "/selling", label: "Selling", note: "Your shop at a glance — what needs you first", icon: "sell" },
@@ -96,7 +103,7 @@ export type NavEntry =
 
 /**
  * Signed-in register, in rail/index order (PRD 2026-12 N-1): Home,
- * Marketplace, Garage, then Selling, Messages, Profile — then Settings, which
+ * Search (the Marketplace), Garage, then Selling, Messages, Profile — then Settings, which
  * is account plumbing rather than a place you go. There is no Explore and no
  * Agent row: the agent is opened from Selling (AG-8).
  *
@@ -107,7 +114,7 @@ export type NavEntry =
  */
 export const PRIMARY_NAV: NavEntry[] = [
   { kind: "route", href: "/home", label: "Home", note: "Parts for your cars and from sellers you follow", icon: "home" },
-  { kind: "route", href: "/marketplace", label: "Marketplace", note: "Used parts off modified cars", icon: "market" },
+  { kind: "route", href: "/marketplace", label: MARKETPLACE_NAV_LABEL, note: "Used parts off modified cars", icon: "search" },
   { kind: "route", href: "/garage", label: "Garage", note: "Your cars and their builds", icon: "garage" },
   {
     kind: "group",
@@ -134,7 +141,7 @@ export const BAR_ROUTES: NavRoute[] = PRIMARY_NAV.filter(
  * advertised here.
  */
 export const PUBLIC_ROUTES: NavRoute[] = [
-  { href: "/marketplace", label: "Marketplace", note: "Parts for modified cars", icon: "market" },
+  { href: "/marketplace", label: "Marketplace", note: "Parts for modified cars", icon: "search" },
 ];
 
 /** Where "List a part" goes: the sell form. */
@@ -155,7 +162,7 @@ export type BottomNavRoute = NavRoute & { primary?: boolean; match?: string };
 
 /**
  * The phone tab bar (BottomNav, 900px and down; PRD 2026-12 N-7): Home ·
- * Marketplace · List a part · Garage · Messages. "List a part" sits in the
+ * Search (the Marketplace) · List a part · Garage · Messages. "List a part" sits in the
  * centre and is the one filled item; Messages carries a dot when something is
  * unread. Profile, notifications and the cart stay in the top bar; the rest of
  * the register stays in the index menu. There is no Agent tab: the agent is
@@ -163,18 +170,18 @@ export type BottomNavRoute = NavRoute & { primary?: boolean; match?: string };
  */
 export const BOTTOM_NAV: BottomNavRoute[] = [
   { href: "/home", label: "Home", note: "Parts for your cars and from sellers you follow", icon: "home" },
-  { href: "/marketplace", label: "Marketplace", note: "Used parts off modified cars", icon: "market" },
+  { href: "/marketplace", label: MARKETPLACE_NAV_LABEL, note: "Used parts off modified cars", icon: "search" },
   { href: SELL_HREF, label: "List a part", note: "Put a part up for sale", icon: "plus", primary: true },
   { href: "/garage", label: "Garage", note: "Your cars and their builds", icon: "garage" },
   { href: "/messages", label: "Messages", note: "Every order and offer thread, in one list", icon: "comment" },
 ];
 
 /**
- * Signed out (N-4): Marketplace · Sell · Join. Sell opens sign-up and comes
+ * Signed out (N-4): Search (the Marketplace) · Sell · Join. Sell opens sign-up and comes
  * back to the sell form; it is the filled item here too.
  */
 export const BOTTOM_NAV_PUBLIC: BottomNavRoute[] = [
-  { href: "/marketplace", label: "Marketplace", note: "Used parts off modified cars", icon: "market" },
+  { href: "/marketplace", label: MARKETPLACE_NAV_LABEL, note: "Used parts off modified cars", icon: "search" },
   { href: SELL_SIGNUP_HREF, label: "Sell", note: "Join, then list a part", icon: "plus", primary: true, match: SELL_HREF },
   { href: "/signup", label: "Join", note: "Create an account", icon: "user" },
 ];

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-24 — The menus call the Marketplace Search, with a magnifier; the page starts with its search; a wide screen shows four parts across
+
+Neil's rulings of 24 December.
+- **Icon.** The Marketplace is drawn as the magnifier in the phone's bottom bar, the side menu and the phone's menu, signed in and out. The bag stays in the icon set for "nothing for sale" on a car's page. PRD N-1 and N-7 say so.
+- **Name.** In the menus it is named "Search": the side menu's row, the phone's bottom bar (its name for a screen reader; the bar is icons only) and the row in the phone's menu, signed in and out. The signed-out top bar's link, the browser tab, the way back from a category or a part, and links such as "Open the Marketplace" still say Marketplace, and the address is still `/marketplace`. PRD "Words", N-1 and N-7 say so.
+- **The top of the page.** With nothing chosen the Marketplace draws no title and no line about buyer protection, at any width. A phone starts with the search field, where Home's is; a wide screen starts with the vehicle row, the search being in the top bar. "Marketplace" stays as the page's one level-one heading, for screen readers. A category's page keeps its title and the way back, without the protection line under it. Buyer protection is still said on the front door, on every part's page and on the order pages. Signed out, the line "No account needed to buy · Payment held until it arrives" is gone as well, so the page is the same signed in or out. PRD M-1 says so.
+- **Four across.** From 1024px the column of categories and filters is 256px (it was 304) with 24px beside it (it was 40), and a part card there may be as narrow as 192px (224 elsewhere): PartGrid `dense`. With the side menu open the parts are three across at 1280 (two before) and four from 1420, so at 1440, 1512 and 1728 (three before). Below 1024px nothing changes. In that column the filters' "Apply filters" button has 12px at its sides (it was 20) and never wraps: at 20 it went onto two lines in some browsers. PRD M-15 and `DESIGN.md` say so. The stored pictures of `/marketplace` in `e2e/responsive.spec.ts-snapshots` are replaced with CI's own renders of the new page.
+
+## 2026-12-24 — The phone's top bar is the same on every page, and Messages keeps its bottom bar
+
+Two things Neil saw on his phone on 24 December. Nothing changes wider than 900px.
+- **The top bar.** On a phone it had a search button on Garage, Messages, Selling and most other pages, and none on Home and the Marketplace, which draw the search themselves. The button is gone, with the field it opened over the bar: the bar is now the wordmark, notifications, saved, the cart and the menu button on every page (signed out: the wordmark, the cart and the menu button). Search is the field on Home and on the Marketplace, and one tap away in the bottom bar everywhere else. PRD N-2 and `DESIGN.md` ("Layout") say so.
+- **Where the bottom bar hides**, search is two taps: the menu, then Search (the Marketplace's row, as the entry above names it). That is the part page and a cart with parts in it (their purchase bar has the bottom edge), checkout, the sell form, an open conversation and the sign-in pages. The two "page not found" screens have their own field.
+- **Messages.** The list of conversations had no bottom bar on a phone once it had loaded. The page also holds the newest conversation, which a wide screen shows open beside the list; a phone never draws it, but its reply box was still counted as "a reply box has the bottom edge", the rule that hides the bar inside an open conversation. A reply box in that pane no longer counts, so the list keeps the bar, clears it at its foot, and a notice sits above it. An open conversation still gives the edge to its reply box, as before.
+- **Tests.** `bottom-nav-stand-down.test.tsx` reads the rule from the stylesheet and holds it against the pages' markup; `e2e/messages-page.spec.ts` checks the bar on the list on a phone, and that the top bar's controls are the same on Home, Messages, Garage and Selling.
+
 ## 2026-12-24 — A pull request's browser tests take about nine minutes, not eighteen
 
 Neil's ruling of 24 December: a 25-minute wait on every failure is not acceptable, and Firefox need not hold a pull request up. The suite had grown to 489 tests and 40 minutes of test time.
