@@ -148,7 +148,9 @@ export function MarketplaceResults({
       {summary}
       {page.searchTruncated && <RowMeta role="status" className="mb-4">More matches may be available. Add a make, model or part number to narrow your search.</RowMeta>}
       {page.corrections?.length ? <RowMeta className="mb-4">Including results for {page.corrections.map(c => `“${c.correction}”`).join(", ")}.</RowMeta> : null}
-      <PartGrid label="Parts for sale" narrows={{ keep: narrowedAt, within: narrowedAt }}>
+      {/* Beside the Marketplace's filter column a card may be narrower, so
+          four fit at 1440 (M-15); a shop's page has no such column. */}
+      <PartGrid label="Parts for sale" dense={!store} narrows={{ keep: narrowedAt, within: narrowedAt }}>
           {results.map((listing, index) => (
             <PartCard
               key={listing.id}

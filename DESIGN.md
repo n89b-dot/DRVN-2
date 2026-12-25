@@ -183,7 +183,9 @@ The moon icon is the only theme control for members: in the top bar on a wide sc
 - The phone is judged first, at 390px. Then 1440px, as its own arrangement and not a stretched phone.
 - Rows may scroll sideways on a phone where that suits what is in them. Show part of the next item so it is plain there is more.
 - The phone's top bar is the same on every page: the wordmark, then notifications, saved, the cart and the menu button. Signed out it is the wordmark, the cart and the menu button. No page adds an icon to it or takes one away.
-- The phone's bottom bar is icons only, with a dot under the current one.
+- The phone's bottom bar is icons only, with a dot under the current one. The Marketplace's icon is the magnifier and its name in every menu is Search: this bar, the phone's menu and the side menu.
+- The Marketplace with nothing chosen draws no title and no line of copy, signed in or out: a phone starts with the search field, 16px under the top bar as Home's is, and a wide screen with the vehicle row. A category's page keeps its title.
+- The Marketplace's column of categories and filters is 256px, from 1024px, with 24px between it and the parts. Its category tiles are three across, and 256 is the least that holds the longest name. Beside it a part card may be as narrow as 192px (224px everywhere else), so four fit at 1440 with the side menu open.
 - Do not build a layout around how many parts exist. It has to look right with one and with a thousand.
 
 ## Shape

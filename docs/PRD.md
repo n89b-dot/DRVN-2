@@ -33,7 +33,7 @@ The community is the long-term goal. It is added later, as its own design, on a 
 
 ### Words
 
-Home, Marketplace, Garage, Profile, Selling, Messages. A car is its year, make and model; cars have no names. Never "Explore", "post", "update" or "feed" on a screen.
+Home, Marketplace, Garage, Profile, Selling, Messages. In the menus (the side menu, the phone's bottom bar and the phone's menu) the Marketplace is named **Search**; the page, its address, the browser tab and the links back to it say Marketplace. A car is its year, make and model; cars have no names. Never "Explore", "post", "update" or "feed" on a screen.
 
 ## 2. Goals and limits
 
@@ -82,12 +82,12 @@ Three things about design are product requirements, because they decide what peo
 
 | ID | Requirement | P |
 |---|---|---|
-| N-1 | Side menu order: Home, Marketplace, Garage, then Selling, Messages, Profile, Settings. The agent has no row while it is off | P0 |
-| N-2 | **One search, and it finds parts.** It says what it searches. Suggestions list parts first, then sellers, then cars. Enter opens the Marketplace on those words. On a wide screen it is a field in the top bar on every page. On a phone the top bar has no search, so it is the same on every page: Home has the field under the top bar, the page's full width, the Marketplace has its own, and from every other page the bottom bar opens the Marketplace in one tap. Where the bottom bar hides, the Marketplace is in the menu | P0 |
+| N-1 | Side menu order: Home, Search, Garage, then Selling, Messages, Profile, Settings. Search is the Marketplace: a magnifier and the word Search, here, in the phone's menu and in its bottom bar, because searching is what you go there to do. The agent has no row while it is off | P0 |
+| N-2 | **One search, and it finds parts.** It says what it searches. Suggestions list parts first, then sellers, then cars. Enter opens the Marketplace on those words. On a wide screen it is a field in the top bar on every page. On a phone the top bar has no search, so it is the same on every page: Home has the field under the top bar, the page's full width, the Marketplace has its own, and from every other page the bottom bar opens the Marketplace in one tap. Where the bottom bar hides, the Marketplace is in the menu, as Search | P0 |
 | N-3 | **List a part** is the one filled action in the menus | P0 |
 | N-5 | Messages shows when something is unread | P1 |
 | N-6 | `/explore` redirects to the Marketplace and carries the search words across | P0 |
-| N-7 | On a phone a bottom bar holds Home, Marketplace, List a part, Garage and Messages, as icons. List a part is the centre one and the only filled one. Each icon has its name for screen readers. Signed out it holds Marketplace, Sell and Join. The bar hides on checkout and on the sell form. Notifications, saved, the cart and the full menu are in the top bar, in that order, so the cart is beside the menu | P0 |
+| N-7 | On a phone a bottom bar holds Home, Search, List a part, Garage and Messages, as icons. Search is the Marketplace: a magnifier that opens it, named Search for screen readers, as the menus name it (N-1). List a part is the centre one and the only filled one. Each icon has its name for screen readers. Signed out it holds Search, Sell and Join. The bar hides on checkout and on the sell form. Notifications, saved, the cart and the full menu are in the top bar, in that order, so the cart is beside the menu | P0 |
 
 ### Front door
 
@@ -117,11 +117,11 @@ Three things about design are product requirements, because they decide what peo
 
 | ID | Requirement | P |
 |---|---|---|
-| M-1 | The page says what it is and that orders are protected. The vehicle control sits with the results. The main car is offered as the first choice and is never applied for the visitor. Any other car is chosen with the **car picker**: one field that shows the popular makes, then that make's popular models, with the rest behind "Show every make" and "Show every Volkswagen model". Typing finds any make or model in the list, and a make alone is enough. The list is the cars people in the US have: those sold there, and the ones brought in and owned there ([decision](decisions/one-car-picker.md)) | P1 |
+| M-1 | With nothing chosen the page draws no title and no line of copy. On a phone it starts with its search field; wider, where the search is in the top bar, with the vehicle row. Its name, Marketplace, is the page's heading for screen readers. A category's page keeps its title and the way back. That orders are protected is said on the front door, on every part's page and on the order pages. Signed out it is the same page: no line about buying without an account. The vehicle control sits with the results. The main car is offered as the first choice and is never applied for the visitor. Any other car is chosen with the **car picker**: one field that shows the popular makes, then that make's popular models, with the rest behind "Show every make" and "Show every Volkswagen model". Typing finds any make or model in the list, and a make alone is enough. The list is the cars people in the US have: those sold there, and the ones brought in and owned there ([decision](decisions/one-car-picker.md)) | P1 |
 | M-13 | Categories are the six category shapes with their names. No counts | P0 |
 | M-3 | Filters: category, brand, condition, price, ships from, fits my garage. Beside the results on a wide screen, in a sheet below that | P0 |
 | M-14 | **The part card.** Photo, save, add to cart, like. The car it came off, as a link. Title, price, condition and shipping cost or pickup. The fit line when there is one. The seller's photo and name. No rating, no small photo of the car, no description, no count of the seller's parts, no Buy now. Home's card is the same component, shorter: photo, save, price, like, title, and why it is there | P0 |
-| M-15 | Two cards across on a phone. On a wide screen as many as fit beside the filters, in the layout Tuner draws | P0 |
+| M-15 | Two cards across on a phone. From 1024px the categories and filters are a column 256px wide and the cards beside it are as many as fit, none narrower than 192px: with the side menu open, three across at 1280 and four from 1420 (1440, 1512, 1728). The page stops growing at 1240px, so it is never five | P0 |
 | M-6 | Brand is filled in from the mod or the importer, can be edited, and can be filtered and searched | P1 |
 | M-7 | A used part can say how many miles are on it | P1 |
 | M-8 | The part page, cart, guest checkout and public questions work as built. Offers follow O-1 to O-6 | P0 |

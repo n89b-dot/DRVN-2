@@ -202,9 +202,10 @@ function AppRail({
 }
 
 /**
- * The bottom bar's items for a viewer (PRD 2026-12 N-4). Signed in: Home ·
- * Marketplace · List a part · Garage · Messages, with the unread count on
- * Messages. Signed out: Marketplace · Sell · Join. Exported for its test.
+ * The bottom bar's items for a viewer (PRD 2026-12 N-7). Signed in: Home ·
+ * Search (the Marketplace) · List a part · Garage · Messages, with the
+ * unread count on Messages. Signed out: Search · Sell · Join. Exported for
+ * its test.
  */
 export function bottomNavItems({
   signedIn,

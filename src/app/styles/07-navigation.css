@@ -378,9 +378,15 @@
     width: 100%;
     margin-top: 4px;
   }
+  /* Apply stretches, so its own side padding only matters where the row is
+     tight: the Marketplace's 256px column leaves it 126px, and "Apply
+     filters" at the button's 20px wrapped onto two lines there in some
+     browsers. 12px, and one line always. */
   .finder__actions > .btn:last-child {
     flex: 1 1 auto;
     max-width: 240px;
+    padding-inline: 12px;
+    white-space: nowrap;
   }
   /* Chip rows ride inside the plate without their canvas margins. */
   .finder .filters {
