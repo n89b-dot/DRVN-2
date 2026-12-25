@@ -2509,12 +2509,6 @@
   .ruler__in[data-live] .ruler__ticks::after {
     transition: --nx var(--t-slide) var(--ease-spring);
   }
-  .ruler--swell .ruler__in[data-live] .ruler__needle {
-    transition: transform var(--t-swell) var(--ease-swell);
-  }
-  .ruler--swell .ruler__in[data-live] .ruler__ticks::after {
-    transition: --nx var(--t-swell) var(--ease-swell);
-  }
   .ruler__ticks {
     --tick: color-mix(in srgb, var(--ink) 30%, transparent);
     position: absolute;
@@ -2555,6 +2549,56 @@
     background: var(--signal);
     transform: translateX(var(--nx));
   }
+  /* slide: the ticks are a slider. The grip is a finger tall; the ticks rise
+     in a wave round the needle while it is held, wider the faster it goes. */
+  .ruler__grip {
+    position: absolute;
+    inset: auto -8px -8px;
+    height: var(--touch);
+    touch-action: pan-y;
+    cursor: grab;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .ruler__in[data-held] .ruler__grip {
+    cursor: grabbing;
+  }
+  .ruler__wave {
+    --reach: calc((64px + 56px * var(--rush, 0)) * var(--wave));
+    --wave: 0;
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 32px;
+    background: linear-gradient(90deg, var(--ink) 0 1px, transparent 1px) repeat-x 0 100% / 6px 100%;
+    -webkit-mask-image: radial-gradient(ellipse var(--reach) calc(30px * var(--wave)) at var(--nx) 100%, black 96%, transparent);
+    mask-image: radial-gradient(ellipse var(--reach) calc(30px * var(--wave)) at var(--nx) 100%, black 96%, transparent);
+    transition:
+      --wave var(--t-choose) var(--ease-spring),
+      --nx var(--t-slide) var(--ease-spring);
+  }
+  .ruler__in[data-held] .ruler__wave {
+    --wave: 1;
+    transition: --wave var(--t-choose) var(--ease-spring);
+  }
+  .ruler__in[data-held] .ruler__ticks::after {
+    transition: none;
+  }
+  .ruler__in[data-live] .ruler__wave + .ruler__needle {
+    transition:
+      transform var(--t-slide) var(--ease-spring),
+      height var(--t-choose) var(--ease-spring),
+      box-shadow var(--t-fade) var(--ease-fade);
+  }
+  .ruler__in[data-held] .ruler__wave + .ruler__needle {
+    height: 32px;
+    box-shadow: 0 0 0 1px var(--signal);
+    transition:
+      height var(--t-choose) var(--ease-spring),
+      box-shadow var(--t-fade) var(--ease-fade);
+  }
   .ruler__in:not([data-at]) .ruler__needle,
   .ruler__in:not([data-at]) .ruler__ticks::after {
     display: none;
@@ -2579,43 +2623,50 @@
     padding-bottom: 24px;
   }
 
-  /* CarBand: your cars in a line, on a Ruler (DESIGN.md, "Band"). A name is
-     two lines, the year and make over the model; All parts and Following are
-     one line at the title size. Grey until chosen; the
-     chosen one is ink, its photo in colour and larger. The band keeps the
-     larger photo's height, so nothing under it moves. The photos are 3:2 at
-     every size, as "Frame the cover" previews them (round 9, 19); how the
-     chosen one grows is in the component. */
+  /* CarBand: your cars as a row of soft tabs, on a Ruler (DESIGN.md, "Band").
+     A car is its full name on two lines, the year and make over the model.
+     Grey until chosen; the black piece (`.chosen-piece`) slides under the
+     chosen one, as in the filters below it. */
   .carband__in {
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
-    gap: 24px;
-  }
-  .carband__in:has(.carband__img) {
-    min-height: 64px;
+    gap: 8px;
   }
   .carband__who {
+    position: relative;
+    z-index: 1;
     flex: none;
     display: inline-flex;
     align-items: center;
-    gap: 12px;
-    min-height: 48px;
+    min-height: 56px;
     max-width: 288px;
-    border-radius: var(--radius-field);
-    color: var(--ink-3);
+    padding: 4px 20px;
+    border-radius: calc(var(--radius-field) + 8px);
+    background: var(--canvas-2);
+    color: var(--ink);
     text-align: start;
     transition:
-      color var(--t-fade) var(--ease-fade),
-      scale var(--t-press) var(--ease-fade);
+      transform var(--t-press-back) var(--ease-spring),
+      background var(--t-fade-out) var(--ease-fade),
+      color var(--t-fade-out) var(--ease-fade);
   }
   .carband__who:hover {
-    color: var(--ink-2);
+    background: var(--canvas-3);
   }
   .carband__who:active {
-    scale: 0.97;
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
   }
   .carband__who[aria-current="true"] {
-    color: var(--ink);
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  /* The piece draws the black; the chosen one's words sit on it. */
+  .has-piece > .carband__who[aria-current="true"] {
+    z-index: 3;
+    background: transparent;
   }
   .carband__name {
     min-width: 0;
@@ -2632,6 +2683,11 @@
     font-size: var(--text-small);
     line-height: var(--text-small--line-height);
     font-weight: 500;
+    color: var(--ink-2);
+  }
+  .carband__who[aria-current="true"] .carband__make {
+    color: inherit;
+    opacity: 0.72;
   }
   .carband__model {
     font-size: var(--text-price);
@@ -2640,10 +2696,10 @@
     font-weight: var(--text-price--font-weight);
   }
   .carband__word {
-    font-size: var(--text-title);
-    line-height: var(--text-title--line-height);
-    letter-spacing: var(--text-title--letter-spacing);
-    font-weight: var(--text-title--font-weight);
+    font-size: var(--text-section);
+    line-height: var(--text-section--line-height);
+    letter-spacing: var(--text-section--letter-spacing);
+    font-weight: var(--text-section--font-weight);
   }
   .carband__who[aria-current="true"] .carband__make,
   .carband__who[aria-current="true"] .carband__model {
@@ -2651,45 +2707,9 @@
     overflow-wrap: anywhere;
     white-space: normal;
   }
-  .carband__img {
-    flex: none;
-    width: 72px;
-    height: 48px;
-    border-radius: var(--radius-thumb);
-    background: var(--canvas-3);
-    transform-origin: 0 50%;
-    /* Its size is never a transition, not even reduce motion's instant one:
-       the Ruler measures it the moment the choice changes. */
-    transition: none;
-  }
-  .carband__who[aria-current="true"] .carband__img {
-    width: 96px;
-    height: 64px;
-  }
-  .carband__img img {
-    filter: grayscale(1);
-    opacity: 0.75;
-    transition:
-      filter var(--t-swell) var(--ease-swell),
-      opacity var(--t-swell) var(--ease-swell);
-  }
-  .carband__who[aria-current="true"] .carband__img img {
-    filter: none;
-    opacity: 1;
-    /* It comes into colour as it grows. */
-    transition:
-      filter var(--t-swell) var(--ease-swell) var(--t-swell-start),
-      opacity var(--t-swell) var(--ease-swell) var(--t-swell-start);
-  }
   @media (min-width: 768px) {
-    .carband__in {
-      gap: 32px;
-    }
-    .carband__in:has(.carband__img) {
-      min-height: 80px;
-    }
     .carband__who {
-      gap: 16px;
+      min-height: 64px;
       max-width: 320px;
     }
     .carband__make {
@@ -2700,13 +2720,9 @@
       font-size: var(--text-section);
       line-height: var(--text-section--line-height);
     }
-    .carband__img {
-      width: 96px;
-      height: 64px;
-    }
-    .carband__who[aria-current="true"] .carband__img {
-      width: 120px;
-      height: 80px;
+    .carband__word {
+      font-size: var(--text-title);
+      line-height: var(--text-title--line-height);
     }
   }
 

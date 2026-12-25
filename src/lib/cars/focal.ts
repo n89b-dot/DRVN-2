@@ -2,7 +2,7 @@
  * A car cover's framing (§S3, 0043): the 0..1 point its owner chose in
  * "Frame the cover", kept in frame by every crop of that photo. One framing,
  * used wherever the cover is drawn: the car page, the profile lead, the
- * Garage, Home's band, a car row. Null parts mean centred.
+ * Garage, a car row. Null parts mean centred.
  */
 export type CarFocal = { x: number | null; y: number | null };
 
@@ -18,5 +18,4 @@ export const COVER_FRAMES = [
   { label: "Car page", ratio: "aspect-[4/3]" },
   { label: "Profile", ratio: "aspect-video" },
   { label: "Garage", ratio: "aspect-square" },
-  { label: "Home", ratio: "aspect-[3/2]" },
 ] as const;
