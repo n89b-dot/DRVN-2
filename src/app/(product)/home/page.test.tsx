@@ -84,6 +84,8 @@ function wall(over: Partial<WallData> = {}): WallData {
 }
 
 const render = async () => renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve(state.params) }));
+/** The page with its spans taken out: the band sets a car's name on two lines, a span each. */
+const unspanned = (html: string) => html.replace(/<\/?span[^>]*>/g, "");
 const text = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");
 
 describe("Home, as a member sees it (H-15 to H-21)", () => {
@@ -149,7 +151,7 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
   it("every choice is a link the server draws with its own address, so a tap before the script is ready still lands", async () => {
     state.params = { whose: "car:m3", cat: "engine" };
     state.wall = wall({ plan: { car: m3, unmatched: false }, count: 7 });
-    const html = (await render()).replace(/&amp;/g, "&");
+    const html = unspanned(await render()).replace(/&amp;/g, "&");
     const address = (name: string) => new RegExp(`<a[^>]*href="([^"]+)"[^>]*>(?:(?!</a>).)*${name}`).exec(html)?.[1];
     expect(address("All parts")).toBe("/home?cat=engine");
     expect(address("2003 BMW M3")).toBe("/home?whose=car%3Am3&cat=engine");
@@ -184,7 +186,7 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     state.wall = wall({ plan: { car: m3, unmatched: false }, count: 7 });
     const html = await render();
     expect(text(html)).toContain("7 parts for your 2003 BMW M3");
-    expect(html).toMatch(/aria-current="true"[^>]*>(?:(?!<\/a>).)*2003 BMW M3/);
+    expect(unspanned(html)).toMatch(/aria-current="true"[^>]*>(?:(?!<\/a>).)*2003 BMW M3/);
   });
 
   it("at the end it says that is everything and offers to widen, never while more is coming (H-20)", async () => {

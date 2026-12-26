@@ -366,7 +366,7 @@ function FramingDialog({
         <p id={`${framingCarId}-framing-at`} className="sr-only" aria-live="polite">
           {framingWords(point)}
         </p>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Framing previews">
+        <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Framing previews">
           {COVER_FRAMES.map(({ ratio, label }) => (
             <figure key={label} className="m-0">
               <span className={`block overflow-hidden rounded-field ${ratio}`}>

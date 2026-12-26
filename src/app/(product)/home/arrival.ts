@@ -22,14 +22,18 @@ export function arriveHome(scope: ParentNode = document): void {
     const nx = Number.parseFloat(getComputedStyle(gauge).getPropertyValue("--nx")) || 0;
     playLoose(needle, [{ translate: `${-40 - nx}px 0` }, { translate: "0 0" }], { duration: 640, easing: settle, fill: "backwards" });
   }
-  scope.querySelectorAll<HTMLElement>(".wallhead .carband__who").forEach((who, i) => {
-    playLoose(who, [{ opacity: 0, translate: "16px 0" }, { opacity: 1, translate: "0 0" }], {
+  const slideIn = (el: HTMLElement, i: number) =>
+    playLoose(el, [{ opacity: 0, translate: "16px 0" }, { opacity: 1, translate: "0 0" }], {
       duration: 560,
       delay: 40 + 50 * Math.min(i, 8),
       easing: settle,
       fill: "backwards",
     });
-  });
+  const whos = [...scope.querySelectorAll<HTMLElement>(".wallhead .carband__who")];
+  whos.forEach(slideIn);
+  // The black under the chosen one comes in with it.
+  const piece = scope.querySelector<HTMLElement>(".wallhead .has-piece > .chosen-piece");
+  if (piece) slideIn(piece, whos.findIndex((who) => who.getAttribute("aria-current") === "true"));
   // The first row of the bar: the categories.
   const categories = scope.querySelector<HTMLElement>(".wallbar__rows > *");
   categories?.querySelectorAll<HTMLElement>(".fbtn").forEach((chip, i) => {

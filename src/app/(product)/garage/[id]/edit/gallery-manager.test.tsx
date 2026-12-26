@@ -85,7 +85,7 @@ describe("Frame the cover (round 9, 19)", () => {
     expect([...host.querySelectorAll("button")].find((b) => b.textContent === "Frame the cover")!.className).toContain("jumplink--press");
     act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === "Frame the cover")!.click());
     const previews = document.querySelector('[aria-label="Framing previews"]');
-    expect([...(previews?.querySelectorAll("figcaption") ?? [])].map((c) => c.textContent)).toEqual(["Car page", "Profile", "Garage", "Home"]);
+    expect([...(previews?.querySelectorAll("figcaption") ?? [])].map((c) => c.textContent)).toEqual(["Car page", "Profile", "Garage"]);
   });
 });
 

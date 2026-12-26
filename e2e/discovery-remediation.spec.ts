@@ -854,7 +854,7 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
       await context.close();
     }
 
-    // bandPhotos, cardPhotos: how many photos must have loaded in the band and on the cards.
+    // cardPhotos: how many photos must have loaded on the cards.
     type Shot = {
       name: string;
       who: string;
@@ -863,7 +863,6 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
       scrolled?: boolean;
       menu?: boolean;
       end?: boolean;
-      bandPhotos?: number;
       cardPhotos?: number;
     };
     const picture = async (shot: Shot) => {
@@ -985,12 +984,6 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
               }
               window.scrollTo(0, 0);
             });
-            if (shot.bandPhotos)
-              await loaded(
-                page.getByRole("group", { name: "Whose parts to show" }),
-                shot.bandPhotos,
-                "the band's car",
-              );
             if (shot.cardPhotos)
               await loaded(
                 page.getByRole("list", { name: "Parts for sale" }),
@@ -1097,7 +1090,6 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
         who: one.id,
         path: "/home",
         check: /Shop all parts for sale/,
-        bandPhotos: 1,
         cardPhotos: 4,
       },
       {
@@ -1105,7 +1097,6 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
         who: three.id,
         path: "/home",
         check: /Shop all parts for sale/,
-        bandPhotos: 2,
         cardPhotos: 4,
       },
       {
@@ -1113,7 +1104,6 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
         who: three.id,
         path: `/home?whose=car:${slugs.supra}`,
         check: /for your 2019 Toyota Supra/,
-        bandPhotos: 2,
         cardPhotos: 1,
       },
       {
@@ -1127,7 +1117,6 @@ test("home wall pictures: every state, at 390 and 1440, light and dark (5.2b)", 
         who: three.id,
         path: `/home?whose=car:${slugs.bmw}`,
         check: /for your 2018 BMW 330i/,
-        bandPhotos: 2,
         cardPhotos: 2,
       },
       {

@@ -16,12 +16,12 @@ function Band({ cars, start }: { cars: VehicleSummary[]; start: CarBandChoice })
 }
 
 export const Default: Example = {
-  name: "Two cars, one chosen: ink and in colour, the rest grey",
+  name: "Two cars, one chosen: black, the rest grey. Slide along the ticks to go through them",
   render: () => <Band cars={[CARS.golfR, CARS.mr2]} start={`car:${CARS.golfR.slug}`} />,
 };
 
-export const LongNameNoPhoto: Example = {
-  name: "A long name with no photo: two lines at most, the garage mark, and the band scrolls",
+export const LongName: Example = {
+  name: "A long name chosen: it is never cut, and the band scrolls",
   render: () => <Band cars={[CARS.golfR, CARS.giulia, CARS.mr2]} start={`car:${CARS.giulia.slug}`} />,
 };
 

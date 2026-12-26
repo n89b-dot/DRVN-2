@@ -59,6 +59,11 @@
 /* ---------- the Ruler's needle (09-states-content.css, .ruler) ----------
    Registered so the needle's place can be animated: the needle and the tall
    ticks beside it both read it, so they swing together. */
+@property --wave {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
 @property --nx {
   syntax: "<length>";
   inherits: true;

@@ -694,6 +694,13 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
   const category = state.cat ? getCategory(state.cat) : null;
   // The kind that opened the row below, for its pills to be dealt from.
   const rows = useRef<HTMLDivElement>(null);
+  // A part type let go: the row goes back to its start, where "All" is lit.
+  const sub = state.sub;
+  useEffect(() => {
+    if (sub) return;
+    const row = rows.current?.querySelector<HTMLElement>(".wallbar__fold .filters");
+    if (row?.scrollLeft) row.scrollTo({ left: 0, behavior: lessMovement() ? "instant" : "smooth" });
+  }, [sub]);
   const dealFrom = () => {
     const kind = rows.current?.querySelector<HTMLElement>(':scope > .filters:first-child > .fbtn[aria-current="true"]');
     if (!kind) return null;
@@ -736,18 +743,23 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
                   <FilterLink {...link({ ...state, sub: null })} selected={!state.sub}>
                     All {KIND_SHORT[category.slug] ?? category.label}
                   </FilterLink>
-                  {category.subcategories.map((s) => (
-                    <FilterLink
-                      key={s.slug}
-                      {...link({ ...state, sub: s.slug })}
-                      selected={state.sub === s.slug}
-                      unavailable={!kindLit(present, state.sub === s.slug, category.slug, s.slug)}
-                    >
-                      {/* One word on a phone, as the kinds are ("Turbos"). */}
-                      <span className="wallbar__short">{s.short ?? s.label}</span>
-                      <span className="wallbar__full">{s.label}</span>
-                    </FilterLink>
-                  ))}
+                  {category.subcategories.map((s) => {
+                    // A chosen part type lets go as a kind does: its ×, or pressing it again.
+                    const chosen = state.sub === s.slug;
+                    return (
+                      <FilterLink
+                        key={s.slug}
+                        {...link({ ...state, sub: chosen ? null : s.slug })}
+                        selected={chosen}
+                        unavailable={!kindLit(present, chosen, category.slug, s.slug)}
+                      >
+                        {/* One word on a phone, as the kinds are ("Turbos"). */}
+                        <span className="wallbar__short">{s.short ?? s.label}</span>
+                        <span className="wallbar__full">{s.label}</span>
+                        {chosen && <Icon name="close" className="wallbar__x" />}
+                      </FilterLink>
+                    );
+                  })}
                 </FilterGroup>
               </div>
             </div>
