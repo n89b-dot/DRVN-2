@@ -209,13 +209,12 @@ describe("the bottom bar", () => {
     }
   });
 
-  it("hides on the listing editor and inside a conversation, where the page is the task", () => {
+  it("hides on the listing editor, which is the sell form on a part that exists", () => {
     expect(bottomNavHiddenOn("/listings/abc/edit")).toBe(true);
-    expect(bottomNavHiddenOn("/messages/abc")).toBe(true);
   });
 
-  it("shows on every place it lists, and on the pages around them", () => {
-    for (const path of ["/home", "/marketplace", "/marketplace/suspension", "/garage", "/garage/abc/edit", "/messages", "/listings/abc", "/orders/abc", "/cart", "/selling", "/profile"]) {
+  it("shows on every place it lists, and on the pages around them: a part page, the cart and an open conversation too (N-7)", () => {
+    for (const path of ["/home", "/marketplace", "/marketplace/suspension", "/garage", "/garage/abc/edit", "/messages", "/messages/abc", "/listings/abc", "/orders/abc", "/cart", "/selling", "/profile"]) {
       expect(bottomNavHiddenOn(path), path).toBe(false);
     }
   });

@@ -259,7 +259,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### BottomNav
 
-- **Job:** The phone's bar of icons (N-7), fixed to the bottom edge at 900px and down, clear of the safe area. Icons only, each named for a screen reader (the Marketplace's is the magnifier, named Search); a dot under the one you are on. One item may be `primary`: the one black pill (List a part, with a plus; Sell when signed out). An item can carry the red unread dot (Messages). Stands down while the keyboard is up and wherever another bottom surface (buybar, savebar, chatbox) owns the edge; `hidden` takes it off focused screens.
+- **Job:** The phone's bar of icons (N-7), fixed to the bottom edge at 900px and down, clear of the safe area. Icons only, each named for a screen reader (the Marketplace's is the magnifier, named Search); a dot under the one you are on. One item may be `primary`: the one black pill (List a part, with a plus; Sell when signed out). An item can carry the red unread dot (Messages). Stands down while the keyboard is up; `hidden` takes it off checkout and the sell form, the only screens without it. Everywhere else it holds the edge, and a page's own bottom surface (buybar, chatbox) sits just above it and follows it down when it slides away. Only the reader's own scrolling slides it away.
 - **Use it for:** Via AppShell only, fed from BOTTOM_NAV / BOTTOM_NAV_PUBLIC in nav-routes.ts.
 - **Not for:** Page-level actions (MobileActionBar) and in-page section switching (SheetTabs).
 - **Built from:** [Icon](#icon)
