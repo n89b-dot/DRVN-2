@@ -160,6 +160,7 @@ One typeface, **Inter Tight**. Nothing in capitals, no second typeface.
 - **A lead** is the few sentences a page leads with after its statement, such as the owner's words about their car: a size above body, 18px on a phone and 20 from 768px, never more (Neil, 18 December 2026). Its first sentence is black and the rest dark grey.
 - A label is a short grey line above what it names, in sentence case.
 - Figures that line up or change use equal-width digits.
+- **Typed money is read the way a person writes it.** "$1,250", "1250" and "1,250.50" mean the same in every field, and "12,50" is refused with the reason. A form has one large amount at most, its main one (an asking price, an offer, a counter-offer); a smaller amount beside it uses the small field (`docs/decisions/interaction-consistency.md`).
 
 ## Colour
 

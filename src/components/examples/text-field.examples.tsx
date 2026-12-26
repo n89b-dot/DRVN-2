@@ -55,5 +55,19 @@ export const Disabled: Example = {
 
 export const Money: Example = {
   name: "Money: the asking price",
-  render: () => <TextField id="ex-textfield-money" name="price" label="Asking price" money inputMode="decimal" defaultValue="1450" />,
+  render: () => <TextField id="ex-textfield-money" name="price" label="Asking price" money defaultValue="1450" />,
+};
+
+export const MoneyAsWritten: Example = {
+  name: "Money: typed as it is written, with its range under it",
+  render: () => (
+    <TextField
+      id="ex-textfield-money-written"
+      name="amount"
+      label="Your offer"
+      money
+      defaultValue="1,100"
+      hint="Offers accepted from $900, up to the asking price of $1,250."
+    />
+  ),
 };

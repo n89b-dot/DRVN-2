@@ -141,3 +141,30 @@ it("a part still in someone's checkout takes no offer, and nothing is released",
   expect((await makeOffer({}, form())).error).toBe("Listing is not available.");
   expect(mocks.releaseLapsed).not.toHaveBeenCalled();
 });
+
+it("reads an offer the way it is written: a dollar sign, a comma and spaces", async () => {
+  mocks.listing.mockResolvedValue({ data: { seller_id: "seller-1", status: "active", price_cents: 200000, shipping_mode: "seller" }, error: null });
+  for (const [typed, cents] of [["$1,250", 125000], ["1250", 125000], ["1,250.50", 125050], [" 1 250 ", 125000]] as const) {
+    mocks.rpc.mockClear();
+    const data = form();
+    data.set("amount", typed);
+    await expect(makeOffer({}, data), typed).resolves.toHaveProperty("ok");
+    expect(mocks.rpc, typed).toHaveBeenCalledWith("offer_open", expect.objectContaining({ p_amount: cents }));
+  }
+});
+
+it("refuses text that isn't an amount with the reason, and never reads 12,50 as 1,250", async () => {
+  const refused = async (typed: string) => {
+    const data = form();
+    data.set("amount", typed);
+    return (await makeOffer({}, data)).error;
+  };
+  expect(await refused("12,50")).toBe("A comma only marks thousands, as in 1,250. For cents, use a point, as in 12.50.");
+  expect(await refused("1,2,3")).toBe("A comma only marks thousands, as in 1,250. For cents, use a point, as in 12.50.");
+  expect(await refused("-90")).toBe("An amount can't be less than zero.");
+  expect(await refused("90.005")).toBe("Cents are two figures, as in 12.50.");
+  expect(await refused("ninety")).toBe("Write the amount like 1,250 or 1250.50.");
+  expect(await refused("")).toBe("Enter a valid offer amount.");
+  expect(await refused("0")).toBe("Enter a valid offer amount.");
+  expect(mocks.rpc).not.toHaveBeenCalled();
+});

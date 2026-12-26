@@ -6,6 +6,7 @@ import { formatPrice } from "@/lib/payments/fee";
 import { refundOrder } from "@/lib/payments/refunds";
 import { unsettledRefundKeys } from "@/lib/payments/unsettled-refunds";
 import { reportError } from "@/lib/monitoring";
+import { readCents, unreadMoney } from "@/lib/money";
 import { RATE_LIMITS, allowAction, rateLimitMessage } from "@/lib/rate-limit";
 import { isOwnedDisputeEvidenceRef } from "@/lib/media-url";
 import { sendAdminAlert } from "@/lib/admin/alerts";
@@ -94,10 +95,12 @@ export async function offerRefund(
   const amountRaw = String(formData.get("amount") ?? "").trim();
   let amount = remainingCents;
   if (amountRaw) {
-    amount = Math.round(Number(amountRaw) * 100);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      return { error: "Enter a valid refund amount." };
+    // Read as every typed amount is ("$1,250"): src/lib/money.ts.
+    const typed = readCents(amountRaw);
+    if (typed === null || typed <= 0) {
+      return { error: unreadMoney("Enter a valid refund amount.", amountRaw) };
     }
+    amount = typed;
     if (amount > remainingCents) {
       return {
         error: `That's more than the ${formatPrice(remainingCents)} still refundable on this order.`,

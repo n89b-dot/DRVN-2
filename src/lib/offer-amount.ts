@@ -17,3 +17,6 @@ export function againstAsking(cents: number, askingCents: number | null | undefi
   if (gap === 0) return null;
   return gap > 0 ? `+${gap}%` : `−${Math.abs(gap)}%`;
 }
+
+/** An offer above the asking price. The part page says it before anything is sent; the server says the same. */
+export const OFFER_ABOVE_ASKING = "That's above the asking price — buy it now instead.";

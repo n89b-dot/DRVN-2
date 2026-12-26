@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { redactForModel } from "@/lib/ai/redact";
 import { marketplaceHref, normalizeMarketplaceState } from "@/lib/marketplace/state";
+import { readCents } from "@/lib/money";
 
 import { CapabilityError, defineCapability } from "./types";
 
@@ -214,8 +215,8 @@ export const browseMarketplace = defineCapability({
       p_subcategory: state.subcategory,
       p_condition: state.condition,
       p_brand: state.brand,
-      p_min_cents: state.min ? Math.round(Number(state.min) * 100) : undefined,
-      p_max_cents: state.max ? Math.round(Number(state.max) * 100) : undefined,
+      p_min_cents: readCents(state.min) ?? undefined,
+      p_max_cents: readCents(state.max) ?? undefined,
       p_cap: COUNT_CAP,
     });
     if (error) throw new CapabilityError("failed", "Search is unavailable", error);
