@@ -3,6 +3,7 @@
 import { revalidatePath } from "@/lib/revalidate";
 
 import { getAdminContext } from "@/lib/admin/guard";
+import { readCents, unreadMoney } from "@/lib/money";
 import { reportError } from "@/lib/monitoring";
 import { createClient } from "@/lib/supabase/server";
 
@@ -82,15 +83,23 @@ export async function setAgentSpendLimits(_previous: AgentControlState, formData
   const context = await getAdminContext();
   if (!context) return { error: "Not found." };
   if (context.role !== "admin") return { error: "Read-only access." };
-  const member = Number(formData.get("member_usd"));
-  const global = Number(formData.get("global_usd"));
-  const monthly = Number(formData.get("monthly_usd"));
+  // Dollars, read as every typed amount is ("1,250"): src/lib/money.ts.
+  const typed = (name: string) => String(formData.get(name) ?? "");
+  const dollars = (name: string) => {
+    const cents = readCents(typed(name));
+    return cents === null ? null : cents / 100;
+  };
+  const member = dollars("member_usd");
+  const global = dollars("global_usd");
+  const monthly = dollars("monthly_usd");
   const reason = String(formData.get("reason") ?? "").trim();
-  if (!Number.isFinite(member) || !Number.isFinite(global) || member < 0 || global < 0 || member > global) {
-    return { error: "Both daily caps are dollar amounts, and the member cap is no more than the everyone cap." };
+  if (member === null || global === null || member > global) {
+    // Text that isn't an amount is also told why ("12,50").
+    const unread = member === null ? typed("member_usd") : global === null ? typed("global_usd") : "";
+    return { error: unreadMoney("Both daily caps are dollar amounts, and the member cap is no more than the everyone cap.", unread) };
   }
-  if (String(formData.get("monthly_usd") ?? "").trim() === "" || !Number.isFinite(monthly) || monthly < 0) {
-    return { error: "The monthly cap is a dollar amount, zero or more." };
+  if (monthly === null) {
+    return { error: unreadMoney("The monthly cap is a dollar amount, zero or more.", typed("monthly_usd")) };
   }
   if (!reason || reason.length > 1000) return { error: "Say why — it goes in the audit log." };
   const session = await createClient();

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui";
 import { startBuyerAgent } from "@/features/agent/actions";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
+import { readCents, whyNotMoney } from "@/lib/money";
 
 type Style = "firm" | "balanced" | "flexible";
 
@@ -43,13 +44,16 @@ export function NegotiateForMe({
   const id = useId();
   const [basis, setBasis] = useState<"item" | "total">("item");
   const [max, setMax] = useState("");
+  // Text that isn't an amount is told why once the field is left, not while it is being typed.
+  const [maxLeft, setMaxLeft] = useState(false);
   const [style, setStyle] = useState<Style>("balanced");
   const [ack, setAck] = useState(false);
   const [state, setState] = useState<{ error?: string; ok?: string }>({});
   const [pending, startTransition] = useTransition();
 
-  const maxCents = Math.round(Number(max) * 100);
-  const validMax = Number.isFinite(maxCents) && maxCents > 0;
+  // Read as every typed amount is ("$1,250"): src/lib/money.ts.
+  const maxCents = readCents(max) ?? 0;
+  const validMax = maxCents > 0;
   const itemMax = validMax ? Math.min(priceCents, maxCents - (basis === "total" ? shippingCents : 0)) : null;
   const opening = itemMax != null && itemMax > 0 ? Math.floor((Math.min(priceCents * OPENING_SHARE[style], itemMax)) / 500) * 500 : null;
 
@@ -92,7 +96,12 @@ export function NegotiateForMe({
         inputMode="decimal"
         required
         value={max}
-        onChange={(event) => setMax(event.target.value)}
+        onChange={(event) => {
+          setMax(event.target.value);
+          setMaxLeft(false);
+        }}
+        onBlur={() => setMaxLeft(true)}
+        error={maxLeft ? (whyNotMoney(max) ?? undefined) : undefined}
         hint={
           validMax
             ? `${basis === "total" ? "Item + shipping" : "Item price"} up to ${formatPrice(maxCents)}. The seller never sees it.`

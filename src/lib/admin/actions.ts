@@ -19,6 +19,7 @@ import { completeReturn } from "@/features/commerce/returns";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
+import { readCents, unreadMoney } from "@/lib/money";
 import { reportError } from "@/lib/monitoring";
 import { scheduleMediaCleanup } from "@/lib/media-lifecycle";
 import { takedownTargets } from "@/lib/copyright/notice";
@@ -204,8 +205,9 @@ export async function adminForceRefund(
   // Amount arrives in major units from the form; blank means full refund.
   let amountCents: number | undefined;
   if (amountRaw) {
-    const parsed = Math.round(Number(amountRaw) * 100);
-    if (!Number.isFinite(parsed) || parsed <= 0) return { error: "Enter a valid amount." };
+    // Read as every typed amount is ("$1,250"): src/lib/money.ts.
+    const parsed = readCents(amountRaw);
+    if (parsed === null || parsed <= 0) return { error: unreadMoney("Enter a valid amount.", amountRaw) };
     amountCents = parsed;
   }
   // The dialog's id for this command, with the amount it was issued for. A
@@ -397,9 +399,9 @@ export async function adminSettleReturn(
   const amountRaw = field(formData, "amount");
   if (!orderId || !returnId) return { error: "Missing return." };
   if (!reason) return { error: "A reason is required — it goes in the audit log." };
-  const amountCents = Math.round(Number(amountRaw) * 100);
-  if (!amountRaw || !Number.isFinite(amountCents) || amountCents <= 0) {
-    return { error: "Enter the amount the buyer is owed." };
+  const amountCents = readCents(amountRaw);
+  if (amountCents === null || amountCents <= 0) {
+    return { error: unreadMoney("Enter the amount the buyer is owed.", amountRaw) };
   }
 
   try {

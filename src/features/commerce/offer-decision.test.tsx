@@ -31,7 +31,7 @@ vi.mock("next/navigation", () => ({
   unstable_rethrow: () => {},
 }));
 
-const { OfferDecision, offerWaitsOnReader, parseCents } = await import("./offer-decision");
+const { OfferDecision, offerWaitsOnReader } = await import("./offer-decision");
 
 let root: Root | null = null;
 let host: HTMLDivElement;
@@ -360,19 +360,5 @@ describe("writing a counter", () => {
     expect(black()).toEqual(["Send counter $92.50"]);
     send();
     expect((respond.mock.calls[0][1] as FormData).get("counter_amount")).toBe("92.50");
-  });
-});
-
-describe("parseCents (round 9, finding 9)", () => {
-  it("reads a comma only as a thousands mark", () => {
-    expect(parseCents("1,250")).toBe(125000);
-    expect(parseCents("12,500")).toBe(1250000);
-    expect(parseCents("$12,500.50")).toBe(1250050);
-    expect(parseCents("1,250,000")).toBe(125000000);
-    expect(parseCents("1250.5")).toBe(125050);
-  });
-
-  it("refuses a comma anywhere else, never reading 12,50 as 1,250", () => {
-    for (const typed of ["12,50", "1,25", "1,2500", ",250", "1,250,00", "12,5", "1,250.505"]) expect(parseCents(typed), typed).toBeNull();
   });
 });

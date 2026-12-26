@@ -9,6 +9,7 @@ import {
   type OrderExportRow,
 } from "@/lib/admin/queries";
 import { personLabel } from "@/lib/format";
+import { readCents } from "@/lib/money";
 import { reportError } from "@/lib/monitoring";
 import type { AdminAuditSubjectType, DisputeCategory, OrderStatus } from "@/lib/database.types";
 
@@ -107,10 +108,8 @@ function recordedFilters(view: ExportView, params: URLSearchParams): Record<stri
 
 async function buildExport(view: ExportView, params: URLSearchParams, stamp: string): Promise<BuiltExport> {
   if (view === "orders") {
-    const cents = (v: string | null) => {
-      const n = Number(v);
-      return v && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : undefined;
-    };
+    // The same reading as the orders page these filters come from.
+    const cents = (v: string | null) => readCents(v) ?? undefined;
     const rows = await exportOrderRows("orders", {
       query: params.get("q") ?? undefined,
       status: (params.get("status") as OrderStatus) || undefined,
