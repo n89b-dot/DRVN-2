@@ -170,7 +170,7 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     state.params = { cat: "brakes-suspension" };
     const html = await render();
     const heading = html.slice(html.indexOf("<h1"), html.indexOf("</h1>") + 5);
-    expect(text(heading)).toBe("Brake &amp; Suspension parts for sale");
+    expect(text(heading)).toBe("Brake parts for sale");
   });
 
   it("a kind chosen shows which exactly, and says it in the sentence", async () => {

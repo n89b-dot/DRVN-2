@@ -181,13 +181,13 @@ const settled = (page: Page) =>
 const kinds = (page: Page) => page.getByRole("group", { name: "What kind of part" });
 
 /** The six kinds: their full names, the one word a narrow bar uses, and
- *  how the sentence says it ("Wheel parts"). */
+ *  how the sentence says it ("Brake parts"). */
 const KINDS = [
   { slug: "performance", label: "Performance", short: "Performance", word: "Performance" },
   { slug: "engine", label: "Engine", short: "Engine", word: "Engine" },
   { slug: "exterior-body", label: "Exterior & Body", short: "Exterior", word: "Exterior" },
   { slug: "interior-lighting", label: "Interior & Lighting", short: "Interior", word: "Interior" },
-  { slug: "brakes-suspension", label: "Brakes & Suspension", short: "Brakes & Suspension", word: "Brake & Suspension" },
+  { slug: "brakes-suspension", label: "Brakes & Suspension", short: "Brakes", word: "Brake" },
   { slug: "wheels-tires", label: "Wheels & Tires", short: "Wheels", word: "Wheel" },
 ];
 

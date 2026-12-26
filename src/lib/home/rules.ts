@@ -487,24 +487,22 @@ function capital(pieces: SaidPiece[], opens: boolean): SaidPiece[] {
   return [{ ...first, text: first.text.charAt(0).toUpperCase() + first.text.slice(1) }, ...rest];
 }
 
-/** A kind's name where room is short, as its button has it in the bar, and
- *  Home's sentence says it the same way: one word, but "Brakes & Suspension",
- *  whose suspension parts nobody would look for under "Brakes" (Neil, 26
- *  December 2026). */
+/** A kind's name where room is short: the one word its button has in the
+ *  bar ("Brakes"), and Home's sentence says it the same way. */
 export const KIND_SHORT: Record<string, string> = {
   performance: "Performance",
   engine: "Engine",
   "exterior-body": "Exterior",
   "interior-lighting": "Interior",
-  "brakes-suspension": "Brakes & Suspension",
+  "brakes-suspension": "Brakes",
   "wheels-tires": "Wheels",
 };
 
 /** A kind as the sentence says it before "parts": the bar's word, read
- *  naturally ("Wheel parts", not "Wheels parts"). Short, as the bar's word
+ *  naturally ("Brake parts", not "Brakes parts"). Short, as the bar's word
  *  is (round 9). */
 export function kindWord(slug: string, label: string): string {
-  if (slug === "brakes-suspension") return "Brake & Suspension";
+  if (slug === "brakes-suspension") return "Brake";
   if (slug === "wheels-tires") return "Wheel";
   return KIND_SHORT[slug] ?? label;
 }

@@ -135,11 +135,11 @@ the bar, and it finds parts, then sellers, then cars.
 
 ### Home — two experiences by auth state
 Logged-out is **imagery-forward marketing** at `/`: the parts marketplace for modified cars,
-with the car as context. Logged-in, Home is **a page of parts**: parts for the member's own
-cars first, then new parts from sellers they follow, then everything newly listed, with the
-Marketplace always one tap away. "See all" appears only where the Marketplace has a filter
-for the section (for your cars, newly listed). Home never claims more fit than a listing's
-own fitment shows.
+with the car as context. Logged-in, Home is **one wall of parts**: parts for the member's own
+cars first, then parts off the same model and from sellers they follow, then everything else,
+newest first. Three tabs narrow it to All parts, My cars or Following; the member's cars open
+in a row under My cars. The six categories narrow it further. The Marketplace is always one
+tap away. Home never claims more fit than a listing's own fitment shows.
 
 ### Marketplace — focused, intent-driven
 The goal is "I have a Golf R, find an exhaust" made effortless: a prominent search + filter
