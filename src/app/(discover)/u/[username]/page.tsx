@@ -73,7 +73,8 @@ export default async function PublicProfilePage({
   searchParams,
 }: {
   params: Promise<{ username: string }>;
-  searchParams: Promise<{ view?: string; tab?: string; listingsPage?: string; reviewsPage?: string; status?: string }>;
+  /** `action`: what a visitor signed in to finish here (follow, report). */
+  searchParams: Promise<{ view?: string; tab?: string; listingsPage?: string; reviewsPage?: string; status?: string; action?: string }>;
 }) {
   const { username } = await params;
   const {
@@ -82,6 +83,7 @@ export default async function PublicProfilePage({
     listingsPage: listingsPageParam,
     reviewsPage: reviewsPageParam,
     status: storeTab,
+    action,
   } = await searchParams;
   // N38 (OS-W34): handles are lowercase, and old mixed-case ones were
   // lowercased, so a link written as /u/Neil lands on /u/neil.
@@ -194,6 +196,7 @@ export default async function PublicProfilePage({
                 path={path}
                 initialFollowing={isFollowing}
                 isLoggedIn={Boolean(user)}
+                resumeFollow={action === "follow"}
               />
               <ShareButton url={path} title={name} variant="default" />
             </>
@@ -249,6 +252,8 @@ export default async function PublicProfilePage({
               subjectLabel={`@${profile.username}`}
               triggerLabel="Report this member"
               isLoggedIn={Boolean(user)}
+              path={path}
+              resume={action === "report"}
             />
             {/* N54: private; they aren't told. */}
             {user && <BlockButton memberId={profile.id} memberName={`@${profile.username}`} />}

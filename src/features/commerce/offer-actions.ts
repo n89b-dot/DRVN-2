@@ -8,6 +8,7 @@ import { capture } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/server";
 import { reportError } from "@/lib/monitoring";
 import { STILL_HELD, holdLapsed, statusNow } from "@/lib/checkout-hold";
+import { FINISH_CHECKOUT, finishCheckoutHref } from "@/lib/finish-checkout";
 import { releaseLapsedHolds } from "@/lib/payments/reservation-expiry";
 import { offerMoveCore, type OfferMoveKind } from "@/lib/capabilities/negotiation";
 import type { CommerceState } from "./action-types";
@@ -255,7 +256,7 @@ export async function respondToOffer(
   if (!result.order_id) {
     return { error: "We couldn't confirm the accepted offer's order. Contact support before retrying." };
   }
-  const notified = result.replayed ? true : await notifyOfferAccepted(createAdminClient(), result.order_id);
+  const notified = result.replayed ? true : await notifyOfferAccepted(createAdminClient(), result.order_id, offerId);
   return {
     ok: notified
       ? "Offer accepted — the buyer has 24 hours to complete checkout."
@@ -266,7 +267,8 @@ export async function respondToOffer(
 /** False when the buyer's notice could not be written (already reported). */
 async function notifyOfferAccepted(
   admin: ReturnType<typeof createAdminClient>,
-  orderId: string
+  orderId: string,
+  offerId: string
 ): Promise<boolean> {
   const { data: order, error: orderError } = await admin
     .from("orders")
@@ -283,8 +285,8 @@ async function notifyOfferAccepted(
     kind: "offer_accepted",
     section: "marketplace",
     title: "Your offer was accepted",
-    body: "Complete checkout within 24 hours to secure the part.",
-    href: `/orders/${orderId}/checkout`,
+    body: `${FINISH_CHECKOUT} within 24 hours to secure the part.`,
+    href: finishCheckoutHref({ id: orderId, origin_offer_id: offerId }),
     actor_id: order.seller_id,
   });
   if (error) {
@@ -349,5 +351,5 @@ export async function acceptCounter(
   if (!result.order_id) return { error: "That part was claimed by someone else first." };
   // As with accepting an offer: reserve now, charge at checkout, where the
   // buyer supplies a delivery address and confirms the amount.
-  redirect(`/orders/${result.order_id}/checkout`);
+  redirect(finishCheckoutHref({ id: result.order_id, origin_offer_id: offerId }));
 }
