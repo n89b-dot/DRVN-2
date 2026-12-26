@@ -44,8 +44,8 @@ export function MobileActionBar({
    *  the page has no side column, and gone from 901px. The part page. */
   phone?: boolean;
   /** Slid away below the screen and out of reach (`inert`) while the page's
-   *  own controls are in view: the part page's buy bar shows only once its
-   *  buttons have scrolled away, so the same button is never on screen twice. */
+   *  own controls are whole on screen: the part page's buy bar shows only
+   *  while its Buy now is not, so the same button is never on screen twice. */
   tucked?: boolean;
   /** The bar's test id ("buy-bar" on the part page). */
   testId?: string;
