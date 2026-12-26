@@ -31,6 +31,7 @@ import {
   chargeWithinBounds,
 } from "@/lib/payments/charge-bounds";
 import { PAYOUTS_NOT_READY_CODE } from "@/lib/payments/payout-readiness";
+import { readCents, unreadMoney } from "@/lib/money";
 
 import { MAX_SHIPPING_CENTS, PAYOUTS_REQUIRED, PHOTO_REQUIRED, listingWriteRefusal } from "./listing-refusal";
 import { saveListingAgentForRequest, type ListingAgentOutcome } from "@/features/agent/actions";
@@ -88,7 +89,7 @@ function readListingAgent(formData: FormData, floor: number | null, price: numbe
   if (formData.get("agent_present") !== "1") return null;
   const on = formData.get("agent_on") === "on";
   const targetRaw = String(formData.get("agent_target") ?? "").trim();
-  const targetCents = targetRaw ? Math.round(Number(targetRaw) * 100) : null;
+  const targetCents = targetRaw ? readCents(targetRaw) : null;
   const styleRaw = String(formData.get("agent_style") ?? "balanced");
   const style = styleRaw === "firm" || styleRaw === "flexible" ? styleRaw : "balanced";
   const acknowledgeBinding = formData.get("agent_ack") === "on";
@@ -96,7 +97,8 @@ function readListingAgent(formData: FormData, floor: number | null, price: numbe
   if (!AGENT_STAMP.test(expectedStamp)) return { error: "Reload the listing form and try again." };
   if (!on) return { on, targetCents: null, style, acknowledgeBinding, expectedStamp };
   if (floor === null) return { error: "Set a minimum: your agent never goes below it." };
-  if (targetCents !== null && (!Number.isFinite(targetCents) || targetCents < floor || targetCents > price)) {
+  if (targetRaw && targetCents === null) return { error: unreadMoney("Enter a valid target.", targetRaw) };
+  if (targetCents !== null && (targetCents < floor || targetCents > price)) {
     return { error: "Set the target between your minimum and your asking price." };
   }
   if (!acknowledgeBinding) return { error: "Confirm that your agent's counters are binding offers to sell." };
@@ -152,26 +154,28 @@ async function readListingFields(formData: FormData, userId: string) {
   const title = String(formData.get("title") ?? "").trim();
   const category = String(formData.get("category") ?? "");
   const priceRaw = String(formData.get("price") ?? "").trim();
-  const price = Math.round(Number(priceRaw) * 100);
+  // Every amount is read as it is written ("$1,250", "1,250.50"): src/lib/money.ts.
+  const price = readCents(priceRaw);
   const shippingRaw = String(formData.get("shipping") ?? "").trim();
-  const shipping = shippingRaw ? Math.round(Number(shippingRaw) * 100) : 0;
+  const shipping = shippingRaw ? readCents(shippingRaw) : 0;
   const floorRaw = String(formData.get("offer_floor") ?? "").trim();
-  const floor = floorRaw ? Math.round(Number(floorRaw) * 100) : null;
+  const floor = floorRaw ? readCents(floorRaw) : null;
 
   if (!title) return { error: "Title is required." };
   if (title.length > 140) return { error: "Keep the title under 140 characters." };
   if (!getCategory(category)) return { error: "Pick a category." };
-  if (!priceRaw || !Number.isFinite(price) || price < 0) return { error: "Enter a valid price." };
+  if (price === null) return { error: unreadMoney("Enter a valid price.", priceRaw) };
   // Drafts may hold any price up to the ceiling; publishing needs at least
   // MIN_CHARGE_CENTS (checked by the callers, which know whether this is a
   // draft — and by the database for every write).
   if (price > MAX_CHARGE_CENTS) return { error: LISTING_PRICE_OUT_OF_BOUNDS_MESSAGE };
-  if (!Number.isFinite(shipping) || shipping < 0) return { error: "Enter a valid shipping cost." };
+  if (shipping === null) return { error: unreadMoney("Enter a valid shipping cost.", shippingRaw) };
   // The database's own bounds (listings_shipping_bounds, listings_text_bounds),
   // checked here so a save is never refused by the database for something the
   // form can say first (N72).
   if (shipping > MAX_SHIPPING_CENTS) return { error: "Shipping can't be more than $100,000." };
-  if (floor !== null && (!Number.isFinite(floor) || floor <= 0 || floor > price)) {
+  if (floorRaw && floor === null) return { error: unreadMoney("Enter a valid lowest offer.", floorRaw) };
+  if (floor !== null && (floor <= 0 || floor > price)) {
     return { error: "The offer floor must be above zero and no more than your asking price." };
   }
 

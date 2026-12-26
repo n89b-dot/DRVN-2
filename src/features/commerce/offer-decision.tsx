@@ -8,6 +8,7 @@ import { OfferCard } from "@/components/commerce";
 import { Button, ResultNote, Ruler, TextField } from "@/components/ui";
 import { timeLeftSaid } from "@/lib/format";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
+import { readCents, whyNotMoney } from "@/lib/money";
 import { expand } from "@/lib/motion";
 
 import { acceptCounter, counterOffer, respondToOffer, withdrawOffer, type CommerceState } from "./actions";
@@ -165,12 +166,13 @@ export function OfferDecision({
   const range = sellerCounter
     ? { low: amountCents, high: askingCents ?? null, lowSaid: "Their offer", highSaid: "Your asking price", highIncluded: true }
     : { low: amountCents, high: counterAmountCents, lowSaid: "Your offer", highSaid: "Their counter", highIncluded: false };
-  const typedCents = parseCents(typed);
+  // Read as every typed amount is (src/lib/money.ts); nothing is not a counter.
+  const typedCents = readCents(typed) || null;
   const at =
     typedCents == null || range.high == null || range.high <= range.low ? null : (typedCents - range.low) / (range.high - range.low);
 
   function check(cents: number | null): string | null {
-    if (cents == null) return typed.includes(",") && /\d/.test(typed) ? COMMA_SAID : "Enter an amount.";
+    if (cents == null) return whyNotMoney(typed) ?? "Enter an amount.";
     if (cents <= range.low) return `A counter goes above ${range.lowSaid.toLowerCase()} of ${formatPrice(range.low)}.`;
     if (range.high != null && (range.highIncluded ? cents > range.high : cents >= range.high)) {
       return sellerCounter
@@ -319,23 +321,6 @@ export function OfferDecision({
       <ResultNote error={counterState.error} ok={counterState.ok} />
     </OfferCard>
   );
-}
-
-/** What a comma that isn't a thousands mark is told. */
-const COMMA_SAID = "A comma only marks thousands, as in 1,250. For cents, use a point, as in 12.50.";
-
-/**
- * An amount typed in dollars ("1,250", "$12,500.50", "1250.5") as cents, or
- * null. A comma counts only as a thousands mark, between groups of three
- * digits: "12,50" or "1,25" is refused, never read as 1,250 or 125.
- */
-export function parseCents(typed: string): number | null {
-  const bare = typed.replace(/[$\s]/g, "");
-  if (bare.includes(",") && !/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(bare)) return null;
-  const clean = bare.replace(/,/g, "");
-  if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
-  const cents = Math.round(Number(clean) * 100);
-  return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
 }
 
 /** "in 20 hours", in the words timeLeftSaid uses everywhere; null once passed. */

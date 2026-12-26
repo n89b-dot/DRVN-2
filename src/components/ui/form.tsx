@@ -192,11 +192,17 @@ export function TextField({
 }: SharedFieldProps & {
   /** Joined mono prefix ("PN", "$") rendered inside the control plate. */
   prefix?: string;
-  /** The one large amount on a form (an asking price): "$" in the second
-   *  tone and the figures at a statement's size. One to a form. */
+  /** The one large amount on a form (an asking price, an offer): "$" in the
+   *  second tone and the figures at a statement's size. One to a form; a
+   *  smaller amount beside it is `prefix="$"`. Either way the field holds
+   *  text, so an amount is typed as it is written ("1,250"): read it with
+   *  `readCents` (src/lib/money.ts). */
   money?: boolean;
 } & Omit<ComponentPropsWithoutRef<"input">, "id" | "prefix">) {
   const mark = money ? "$" : prefix;
+  // A money field is never a number input, which cannot hold a comma; it
+  // asks a phone for the keypad with a point unless the caller says otherwise.
+  const typedMoney = mark === "$" ? ({ inputMode: "decimal", ...rest, type: "text" } as const) : rest;
   const input = (
     <input
       id={id}
@@ -204,7 +210,7 @@ export function TextField({
       aria-invalid={error ? true : undefined}
       aria-describedby={describedBy(id, { hint, error, ok, status })}
       required={required}
-      {...rest}
+      {...typedMoney}
     />
   );
 

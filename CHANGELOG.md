@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-26 — Money is read the way it is written, in one money field
+
+Neil's rulings of 26 December on doing one job one way (`docs/decisions/interaction-consistency.md`). This is the first part: typing money.
+- **Before.** A first offer, an asking price, a shipping cost, a lowest offer or a refund offer typed as "1,250" or "$1,250" was refused as not a valid amount. Only the counter-offer read it. The Marketplace's price filter and the staff amounts were number boxes, which cannot hold a comma at all.
+- **Now.** Every amount is read the same way, in the browser and on the server. "$1,250", "1250", "1,250.50" and "1 250" all read. "12,50" is refused, and the refusal says why: "A comma only marks thousands, as in 1,250. For cents, use a point, as in 12.50." More than two figures of cents and an amount below zero are refused with their own reason. Anything else is told "Write the amount like 1,250 or 1250.50."
+- **One money field.** The first offer on a part page is now typed into the large money field the asking price and the counter-offer already used, at the same size. Under it the page says the range it knows: "Up to the asking price of $1,200", with "Offers accepted from $900" first when the seller shows a minimum. Its button names the amount once one is typed: "Send offer of $1,100". An offer above the asking price is told so before it is sent.
+- **Smaller amounts keep their look.** Shipping, the lowest offer, an agent's target, a refund offer, the price filter and the staff amounts are the size they were. They read what is typed the same way. No field changed size.
+- **Unchanged.** Who is paid, when, the limits and the fees. A lowest offer the seller keeps private is still checked only when the offer is sent.
+- **Where.** `readCents` in `src/lib/money.ts` is the one reader; `src/lib/money.test.ts` holds it, and fails if any other code reads typed money or a money field becomes a number box again. `TextField` keeps a `$` field as text. `DESIGN.md` (Type) has the rule.
+
 ## 2026-12-26 — Home starts with three tabs, your cars open under one of them, and categories say their full names
 
 Neil's rulings of 26 December, settled on a running preview.

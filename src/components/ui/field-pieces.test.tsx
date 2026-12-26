@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { buttonClass } from "./button";
 import { FieldError, FieldHint, FieldSuccess, FormStatus } from "./field-message";
 import { FilterButton, FilterCount, FilterGroup, FilterLink } from "./filters";
-import { Checkbox, FieldGroup, FieldRow } from "./form";
+import { Checkbox, FieldGroup, FieldRow, TextField } from "./form";
 import { PhotoAction, photoActionClass } from "./photo-actions";
 import { PhotoGrid, PhotoTag, PhotoTile, photoGridClass, photoTileClass } from "./photo-grid";
 import { PlainInput, PlainSelect, PlainTextArea, controlLook } from "./plain-controls";
@@ -28,6 +28,31 @@ describe("plain controls draw the field look themselves", () => {
     expect(html(<PlainSelect>{null}</PlainSelect>)).toContain('class="ctl"');
     expect(html(<PlainSelect unstyled className="x">{null}</PlainSelect>)).toContain('class="x"');
     expect(html(<PlainTextArea />)).toContain('class="ctl"');
+  });
+});
+
+describe("a money field holds text, so an amount is typed as it is written", () => {
+  it("the large field and the small one are text with the decimal keypad", () => {
+    const large = html(<TextField id="a" label="Your offer" money />);
+    expect(large).toContain('class="ctl__prefix ctl__prefix--money"');
+    expect(large).toContain('type="text"');
+    expect(large).toContain('inputMode="decimal"');
+    const small = html(<TextField id="b" label="Shipping" prefix="$" />);
+    expect(small).toContain('class="ctl__prefix"');
+    expect(small).toContain('type="text"');
+    expect(small).toContain('inputMode="decimal"');
+  });
+
+  it("is never a number input, which cannot hold a comma, whatever the page passes", () => {
+    expect(html(<TextField id="a" label="Price" money type="number" />)).not.toContain('type="number"');
+    expect(html(<TextField id="b" label="Price" prefix="$" type="number" />)).not.toContain('type="number"');
+  });
+
+  it("leaves every other field as the page asked", () => {
+    const days = html(<TextField id="c" label="Days" type="number" />);
+    expect(days).toContain('type="number"');
+    expect(days).not.toContain("inputMode");
+    expect(html(<TextField id="d" label="Part number" prefix="PN" />)).not.toContain("inputMode");
   });
 });
 

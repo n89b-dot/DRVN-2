@@ -19,6 +19,8 @@ import {
   OFFER_OUT_OF_BOUNDS_MESSAGE,
 } from "@/lib/payments/charge-bounds";
 import { PAYOUTS_NOT_READY_CODE } from "@/lib/payments/payout-readiness";
+import { readCents, whyNotMoney } from "@/lib/money";
+import { OFFER_ABOVE_ASKING } from "@/lib/offer-amount";
 
 /** A below-minimum offer is refused without saying what the minimum is. */
 const OFFER_BELOW_MINIMUM_MESSAGE = "That's lower than the seller will accept. Try a higher offer.";
@@ -36,14 +38,16 @@ export async function makeOffer(_prev: CommerceState, formData: FormData): Promi
   const { supabase, user } = await requireUser();
   const offerId = String(formData.get("offer_id") ?? "");
   const listingId = String(formData.get("listing_id") ?? "");
-  const amount = Math.round(Number(String(formData.get("amount") ?? "")) * 100);
+  const amountTyped = String(formData.get("amount") ?? "");
+  const amount = readCents(amountTyped);
   const message = String(formData.get("message") ?? "").trim();
 
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(offerId)) {
     return { error: "Refresh this listing before sending your offer." };
   }
-  if (!listingId || !Number.isFinite(amount) || amount <= 0) {
-    return { error: "Enter a valid offer amount." };
+  if (!listingId || amount === null || amount <= 0) {
+    // Text that isn't an amount is told why ("12,50"); nothing typed, or zero, is asked for one.
+    return { error: whyNotMoney(amountTyped) ?? "Enter a valid offer amount." };
   }
   // An accepted offer becomes one card charge, so it has the charge's bounds
   // (shipping only adds to it; offer_accept_begin re-checks the total).
@@ -85,7 +89,7 @@ export async function makeOffer(_prev: CommerceState, formData: FormData): Promi
       };
     }
     if (amount > listing.price_cents) {
-      return { error: "That's above the asking price — buy it now instead." };
+      return { error: OFFER_ABOVE_ASKING };
     }
     // The seller's minimum is private (20261017130000); the database checks it
     // on submit and the refusal below never names it.
@@ -201,9 +205,11 @@ function readRound(formData: FormData): number | null {
   return Number.isInteger(round) && round >= 0 ? round : null;
 }
 
-function readAmount(formData: FormData, field: string): number | null {
-  const cents = Math.round(Number(String(formData.get(field) ?? "")) * 100);
-  return Number.isFinite(cents) && cents > 0 ? cents : null;
+/** A counter's amount, in cents, or the words that refuse it (`empty` when there is nothing more exact to say). */
+function readAmount(formData: FormData, field: string, empty: string): { cents: number; error?: undefined } | { cents?: undefined; error: string } {
+  const typed = String(formData.get(field) ?? "");
+  const cents = readCents(typed);
+  return cents !== null && cents > 0 ? { cents } : { error: whyNotMoney(typed) ?? empty };
 }
 
 function revalidateOffer(offerId: string, listingId?: string) {
@@ -238,8 +244,9 @@ export async function respondToOffer(
   if (!offerId || !["accepted", "declined", "countered"].includes(decision) || round === null) {
     return { error: "Pick accept, counter or decline." };
   }
-  const counter = decision === "countered" ? readAmount(formData, "counter_amount") : undefined;
-  if (decision === "countered" && !counter) return { error: "Enter the amount you'd accept." };
+  const countered = decision === "countered" ? readAmount(formData, "counter_amount", "Enter the amount you'd accept.") : undefined;
+  if (countered?.error) return { error: countered.error };
+  const counter = countered?.cents;
 
   const kind: OfferMoveKind = decision === "accepted" ? "accept" : decision === "declined" ? "decline" : "counter";
   const { result, error } = await moveOffer(supabase, { offerId, kind, round, amountCents: counter ?? undefined });
@@ -318,9 +325,10 @@ export async function counterOffer(
   const { supabase, user } = await requireUser();
   const offerId = String(formData.get("offer_id") ?? "");
   const round = readRound(formData);
-  const amount = readAmount(formData, "counter_amount");
+  const typed = readAmount(formData, "counter_amount", "Enter your counter-offer.");
   if (!offerId || round === null) return { error: "Missing offer." };
-  if (!amount) return { error: "Enter your counter-offer." };
+  if (typed.error !== undefined) return { error: typed.error };
+  const amount = typed.cents;
 
   const { result, error } = await moveOffer(supabase, { offerId, kind: "counter", round, amountCents: amount });
   if (error || !result) return moveFailure(supabase, user.id, offerId, error);

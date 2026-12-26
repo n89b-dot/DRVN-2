@@ -17,6 +17,12 @@ describe("marketplace shopping state", () => {
     expect(refinementCount(selected)).toBe(2);
   });
 
+  it("reads a price filter the way it is typed, and keeps it as plain dollars", () => {
+    expect(normalizeMarketplaceState({ min: "$1,250", max: "2,500.50" })).toEqual({ min: "1250", max: "2500.5" });
+    expect(normalizeMarketplaceState({ min: " 1 250 ", max: "12,50" })).toEqual({ min: "1250" });
+    expect(normalizeMarketplaceState({ min: "100.999", max: "1e3" })).toEqual({});
+  });
+
   it("maps legacy slugs and removes invalid or repeated URL input deterministically", () => {
     expect(normalizeMarketplaceState({ q: ["  seats  ", "ignored"], category: "interior", subcategory: "seats", condition: "perfect", min: "NaN", max: "-2", sort: "random", page: "1.5", vehicle: "javascript:alert(1)" })).toEqual({ q: "seats", category: "interior-lighting", subcategory: "seats" });
     expect(marketplaceHref({ category: "interior", subcategory: "seats", q: "Recaro" })).toBe("/marketplace/interior-lighting/seats?q=Recaro");

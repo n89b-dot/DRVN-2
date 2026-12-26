@@ -33,6 +33,8 @@ import type { AuthIntent } from "@/lib/auth-intent";
 import { cx } from "@/lib/format";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
+import { readCents, whyNotMoney } from "@/lib/money";
+import { OFFER_ABOVE_ASKING } from "@/lib/offer-amount";
 
 import { NegotiateForMe } from "./negotiate-for-me";
 
@@ -92,6 +94,9 @@ export function PurchaseActions({
   const [offerState, setOfferState] = useState<CommerceState>({});
   const [offerPending, startOfferTransition] = useTransition();
   const [offerAmount, setOfferAmount] = useState("");
+  // Read as every typed amount is ("$1,100", "1,100.50": src/lib/money.ts).
+  // Nothing, and zero, are not an offer.
+  const offerCents = readCents(offerAmount) || null;
   const [offerMessage, setOfferMessage] = useState("");
   const [offerMode, setOfferMode] = useState<"offer" | "agent">("offer");
   const offerIdentity = useRef<string | null>(null);
@@ -178,6 +183,13 @@ export function PurchaseActions({
   function submitOffer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (offerPending) return;
+    // Said before anything is sent, as a counter-offer's is: text that isn't
+    // an amount is told why, and so is an offer above the asking price.
+    const problem = offerCents == null ? whyNotMoney(offerAmount) : offerCents > priceCents ? OFFER_ABOVE_ASKING : null;
+    if (problem) {
+      setOfferState({ error: problem });
+      return;
+    }
     offerIdentity.current ??= crypto.randomUUID();
     const data = new FormData();
     data.set("offer_id", offerIdentity.current);
@@ -318,20 +330,29 @@ export function PurchaseActions({
             </div>
           ) : (
           <form onSubmit={submitOffer} className="mt-4 flex flex-col gap-3">
-            {/* TextField wires the field-state classes so a rejected amount
-                paints the control itself (tinted border), not just the error
-                line — and `.field.is-ok .field__ok` shows the success line
-                without the old inline display override. */}
+            {/* The form's one amount, so the large money field, as the
+                asking price and a counter-offer are (DESIGN.md). TextField
+                wires the field-state classes so a rejected amount paints the
+                control itself (tinted border), not just the error line. The
+                hint says the range the page knows: the seller's minimum only
+                when they chose to show it, and the asking price. */}
             <TextField
               id={`${idBase}-amount`}
               label="Your offer"
-              prefix="$"
+              money
               name="amount"
               required
-              inputMode="decimal"
+              autoComplete="off"
               value={offerAmount}
-              onChange={(event) => setOfferAmount(event.target.value)}
-              hint={`Asking ${formatPrice(priceCents)}${offerFloorCents != null ? ` · offers from ${formatPrice(offerFloorCents)}` : ""}. You get 3 offers on this part, counter-offers included. Each turn lasts 72 hours.`}
+              onChange={(event) => {
+                setOfferAmount(event.target.value);
+                if (offerState.error) setOfferState({});
+              }}
+              hint={`${
+                offerFloorCents != null
+                  ? `Offers accepted from ${formatPrice(offerFloorCents)}, up to the asking price of ${formatPrice(priceCents)}.`
+                  : `Up to the asking price of ${formatPrice(priceCents)}.`
+              } You get 3 offers on this part, counter-offers included. Each turn lasts 72 hours.`}
               error={offerState.error}
               ok={offerState.ok}
             />
@@ -349,7 +370,8 @@ export function PurchaseActions({
               {/* The dialog's own corner Close dismisses it; a second Close
                   beside Send read as a duplicate. */}
               <Button type="submit" variant="live" disabled={offerPending} className="flex-1">
-                {offerPending ? "Sending…" : "Send offer"}
+                {/* Says the amount it will send, once one is typed. */}
+                {offerPending ? "Sending…" : offerCents != null ? `Send offer of ${formatPrice(offerCents)}` : "Send offer"}
               </Button>
             </DialogActions>
           </form>

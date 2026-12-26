@@ -1,3 +1,5 @@
+import { readCents } from "@/lib/money";
+
 import { CONDITIONS, getCategory } from "./taxonomy";
 
 export type ListingSort = "newest" | "price_asc" | "price_desc";
@@ -48,10 +50,10 @@ export function normalizeMarketplaceState(raw: RawMarketplaceParams): ListingFil
   }
   if (CONDITIONS.some(c => c.value === value("condition"))) state.condition = value("condition");
   for (const key of ["min", "max"] as const) {
-    const price = value(key);
-    if (/^\d+(?:\.\d{1,2})?$/.test(price) && Number.isSafeInteger(Math.round(Number(price) * 100)) && Number(price) * 100 <= 2147483647) {
-      state[key] = String(Number(price));
-    }
+    // Typed in the filter, so read as every typed amount is ("1,250",
+    // "$500"), and kept as plain dollars ("1250").
+    const cents = readCents(value(key));
+    if (cents !== null && cents <= 2147483647) state[key] = String(cents / 100);
   }
   if (state.min && state.max && Number(state.min) > Number(state.max)) {
     delete state.min;

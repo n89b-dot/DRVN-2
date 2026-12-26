@@ -736,8 +736,8 @@ Fields, choices, and the save row under a form.
 
 ### TextField
 
-- **Job:** Text input in the field contract; mono prefix support ($, PN). `money`: the one large amount on a form, "$" in the second tone and the figures at a statement's size.
-- **Use it for:** Every text input. `money` for an asking price, once to a form.
+- **Job:** Text input in the field contract; mono prefix support ($, PN). `money`: the one large amount on a form, "$" in the second tone and the figures at a statement's size. A `$` field (either kind) always holds text and asks for the decimal keypad, so an amount is typed as it is written ("1,250").
+- **Use it for:** Every text input. `money` for a form's main amount (an asking price, an offer, a counter-offer), once to a form; `prefix="$"` for a smaller amount beside it. Read what is typed with `readCents` from `@/lib/money`, in the browser and on the server.
 - **Built from:** [FormField](#formfield)
 - **Used by:** components [ActionDialog](#actiondialog), [CarPicker](#carpicker), [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [OfferDecision](#offerdecision), [SellForm](#sellform); pages `/admin-verify`, `/admin/agent`, `/copyright`, `/garage/[id]/edit`, `/listings/[id]`, `/login`, `/login/forgot`, `/marketplace`, `/onboarding`, `/orders/[id]`, `/profile`, `/sell`, `/settings`, `/signup`; also `src/features/commerce/cancel-order.tsx`
 - **Import:** `@/components/ui` (Forms)

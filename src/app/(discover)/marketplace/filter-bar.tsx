@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import { cx } from "@/lib/format";
 import { refinementCount } from "@/lib/marketplace/state";
+import { readCents, whyNotMoney } from "@/lib/money";
 
 import { SortSelect } from "./sort-select";
 
@@ -85,14 +86,25 @@ export function FilterBar({
       const form = event.currentTarget;
       const min = form.elements.namedItem("min") as HTMLInputElement;
       const max = form.elements.namedItem("max") as HTMLInputElement;
-      if (min.value && max.value && Number(min.value) > Number(max.value)) {
+      // Prices are read as every typed amount is ("1,250", "$500"): a price
+      // that isn't an amount is told why, on its own field.
+      for (const field of [min, max]) {
+        const why = whyNotMoney(field.value);
+        if (!why) continue;
+        event.preventDefault();
+        field.setCustomValidity(why);
+        field.reportValidity();
+        return;
+      }
+      const low = readCents(min.value);
+      const high = readCents(max.value);
+      if (low !== null && high !== null && low > high) {
         event.preventDefault();
         max.setCustomValidity("Maximum price must be at least the minimum price.");
         max.reportValidity();
       }
     }} onInput={() => {
-      const max = formRef.current?.elements.namedItem("max") as HTMLInputElement | null;
-      max?.setCustomValidity("");
+      for (const name of ["min", "max"]) (formRef.current?.elements.namedItem(name) as HTMLInputElement | null)?.setCustomValidity("");
     }}>
       {["vehicle", "vyear", "ymin", "ymax"].map(key => filters[key] ? <HiddenField key={key} name={key} value={filters[key]} /> : null)}
       {/* The same suggesting field as the bar's (parts, sellers, cars; N-2):
@@ -137,14 +149,14 @@ export function FilterBar({
                 if (field instanceof HTMLInputElement && field.type === "checkbox") field.checked = false;
                 else if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = "";
               }
-              (form?.elements.namedItem("max") as HTMLInputElement | null)?.setCustomValidity("");
+              for (const name of ["min", "max"]) (form?.elements.namedItem(name) as HTMLInputElement | null)?.setCustomValidity("");
             }}>Reset</Button>
             <Button type="submit" variant="live">Apply filters</Button>
           </>
         }
         onDismiss={() => {
           formRef.current?.reset();
-          (formRef.current?.elements.namedItem("max") as HTMLInputElement | null)?.setCustomValidity("");
+          for (const name of ["min", "max"]) (formRef.current?.elements.namedItem(name) as HTMLInputElement | null)?.setCustomValidity("");
         }}
       >
         <TileHead label="Filters" className="!mb-0" />
@@ -192,8 +204,8 @@ export function FilterBar({
               unrelated fields. */}
           <FormField id="mkt-min" label="Price" className="!mb-0">
             <span className="flex w-full gap-2">
-              <PlainInput id="mkt-min" name="min" type="number" min="0" step="0.01" defaultValue={filters.min ?? ""} placeholder="Min $" inputMode="decimal" className="min-w-0 max-w-none flex-1" aria-label="Minimum price" />
-              <PlainInput name="max" type="number" min="0" step="0.01" defaultValue={filters.max ?? ""} placeholder="Max $" inputMode="decimal" className="min-w-0 max-w-none flex-1" aria-label="Maximum price" />
+              <PlainInput id="mkt-min" name="min" type="text" defaultValue={filters.min ?? ""} placeholder="Min $" inputMode="decimal" autoComplete="off" className="min-w-0 max-w-none flex-1" aria-label="Minimum price" />
+              <PlainInput name="max" type="text" defaultValue={filters.max ?? ""} placeholder="Max $" inputMode="decimal" autoComplete="off" className="min-w-0 max-w-none flex-1" aria-label="Maximum price" />
             </span>
           </FormField>
           {showFitToggle && (

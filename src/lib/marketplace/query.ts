@@ -10,6 +10,7 @@ import {
   type GarageCar,
   type PartFit,
 } from "@/lib/marketplace/fitment";
+import { readCents } from "@/lib/money";
 import { reportError } from "@/lib/monitoring";
 import { statusNow } from "@/lib/checkout-hold";
 import { searchListingPage } from "@/lib/marketplace/search/typesense";
@@ -282,8 +283,10 @@ export function listingRowsQuery(supabase: SupabaseClient<Database>, raw: Listin
   // ignores case.
   if (filters.brand) query = query.ilike("brand", filters.brand.replace(/[\\%_]/g, (c) => `\\${c}`));
   if (filters.location) query = query.ilike("location", `%${filters.location.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`);
-  if (filters.min) query = query.gte("price_cents", Math.round(Number(filters.min) * 100));
-  if (filters.max) query = query.lte("price_cents", Math.round(Number(filters.max) * 100));
+  const minCents = readCents(filters.min);
+  const maxCents = readCents(filters.max);
+  if (minCents !== null) query = query.gte("price_cents", minCents);
+  if (maxCents !== null) query = query.lte("price_cents", maxCents);
   return query;
 }
 
@@ -331,6 +334,8 @@ export function decodePosition(token: string | undefined, sort: ListingSort): { 
 
 /** The shopper's choices as marketplace_page / marketplace_count arguments. */
 function marketplaceArgs(filters: ListingFilters) {
+  const minCents = readCents(filters.min);
+  const maxCents = readCents(filters.max);
   return {
     p_query: filters.q ?? "",
     p_category: filters.category ?? "",
@@ -338,8 +343,8 @@ function marketplaceArgs(filters: ListingFilters) {
     p_condition: filters.condition ?? "",
     p_brand: filters.brand ?? "",
     p_location: filters.location ?? "",
-    ...(filters.min ? { p_min_cents: Math.round(Number(filters.min) * 100) } : {}),
-    ...(filters.max ? { p_max_cents: Math.round(Number(filters.max) * 100) } : {}),
+    ...(minCents !== null ? { p_min_cents: minCents } : {}),
+    ...(maxCents !== null ? { p_max_cents: maxCents } : {}),
     p_vehicle: filters.vehicle ?? "",
     p_vyear: Number(filters.vyear ?? 0),
     p_ymin: Number(filters.ymin ?? 0),
