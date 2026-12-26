@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import { buttonClass, ConfirmDialog, FieldRow, TextField } from "@/components/ui";
+import { buttonClass, ConfirmDialog, FieldRow, TextField, useFieldErrors } from "@/components/ui";
 import {
   markReceived,
   markShipped,
@@ -27,6 +27,10 @@ export function DispatchForm({
   const uid = useId();
   const [carrier, setCarrier] = useState("");
   const [tracking, setTracking] = useState("");
+  // Each said under its own field, in the words a return's tracking uses.
+  const fields = useFieldErrors({
+    words: { carrier: "Enter the carrier.", tracking_number: "Enter the tracking number." },
+  });
   const label = isCollection ? "Mark ready for collection" : "Mark dispatched";
 
   return (
@@ -46,6 +50,7 @@ export function DispatchForm({
         pending={pending}
         error={state.error}
         triggerClassName={buttonClass(quiet ? "default" : "live")}
+        validation={fields.form}
         fields={
           !isCollection && (
             <FieldRow className="mt-3">
@@ -57,6 +62,7 @@ export function DispatchForm({
                 onChange={(event) => setCarrier(event.target.value)}
                 disabled={pending}
                 required
+                error={fields.errors.carrier}
                 className="!max-w-none"
                 placeholder="USPS, UPS, FedEx…"
               />
@@ -68,6 +74,7 @@ export function DispatchForm({
                 onChange={(event) => setTracking(event.target.value)}
                 disabled={pending}
                 required
+                error={fields.errors.tracking_number}
                 className="!max-w-none"
               />
             </FieldRow>

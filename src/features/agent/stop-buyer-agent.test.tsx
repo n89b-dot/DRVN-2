@@ -62,7 +62,8 @@ function stop() {
   });
 }
 
-const alerts = () => [...host.querySelectorAll('[role="alert"]')].map((n) => n.textContent);
+/** What the action said: "it worked" is a status, an error an alert. */
+const alerts = () => [...host.querySelectorAll('[role="alert"], [role="status"]')].map((n) => n.textContent);
 const stopped = "Stopped. Your agent makes no more moves on this part; any offer it already sent stands until it expires.";
 
 beforeEach(() => {

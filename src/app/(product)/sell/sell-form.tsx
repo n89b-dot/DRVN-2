@@ -52,7 +52,7 @@ import { useHydrated } from "@/lib/hooks/useHydrated";
 import { PHOTO_LIMITS, photoLimitReached, photoLimitsLine } from "@/lib/photo-limits";
 import { useUploadQueue } from "@/lib/use-upload-queue";
 import { photoSize } from "@/lib/photo-shape";
-import { SortableGrid, SortableItem } from "@/components/ui";
+import { SortableGrid, SortableItem, useFieldErrors } from "@/components/ui";
 import { deleteStagedIfUnconsumed } from "@/lib/media-staging";
 import { isLowConfidence } from "@/lib/mods/parse";
 
@@ -445,7 +445,6 @@ function SellFormFields({
   // The fitment notes stay uncontrolled; this copy only tells the band
   // whether Fitment is filled in.
   const [notesText, setNotesText] = useState(listing?.compatibility_notes ?? prefill?.compatibilityNotes ?? "");
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const usedNeedsGrade = condition !== "new";
   // M-5/W-2: the photo is the unit of the product — a public listing needs
@@ -561,11 +560,18 @@ function SellFormFields({
     width_in: "sell-width",
     height_in: "sell-height",
   };
+  // The shared way a form says a field is missing or wrong (DESIGN.md,
+  // "Validation"). This form's rules are all in `validate`, and it lists
+  // them by name at its top as well as under each field.
+  const fields = useFieldErrors({ check: validate, anchors: fieldAnchors, readsFields: false });
+  const fieldErrors = fields.errors;
 
   /** A photo the member added, moved, described or removed. Measuring one
    *  (below) changes nothing they did, so it doesn't come through here. */
   function changeImages(change: (current: GalleryImage[]) => GalleryImage[]) {
     edited();
+    // The photos are not a field: their line goes when they change.
+    fields.clear("photos");
     setImages(change);
   }
 
@@ -650,7 +656,7 @@ function SellFormFields({
     changeImages((current) => current.map((img, i) => (i === index ? { ...img, alt } : img)));
   }
 
-  const errorEntries = Object.entries(fieldErrors);
+  const errorEntries = Object.entries(fieldErrors).filter((entry): entry is [string, string] => Boolean(entry[1]));
 
   // "0.00" is the blank default, not a decision — only a real price (or a
   // non-flat mode) counts as shipping decided, matching the "$0 shipping"
@@ -697,13 +703,7 @@ function SellFormFields({
   ];
 
   const publishBlocked = !isEdit && !canPublish;
-  const commitLabel = pending && !draftPending
-    ? isEdit && !editingDraft
-      ? "Saving…"
-      : "Publishing…"
-    : isEdit && !editingDraft
-      ? "Save changes"
-      : "Publish";
+  const commitLabel = isEdit && !editingDraft ? "Save changes" : "Publish";
   /** The one submit, in the floating bar at every width. */
   const commitButton = (
     // Gated publish stays focusable (a `disabled` button vanishes from the
@@ -714,6 +714,10 @@ function SellFormFields({
       variant="live"
       name={editingDraft ? "publish" : undefined}
       value={editingDraft ? "1" : undefined}
+      // Its own save in flight: it keeps its fill and says so. The other
+      // button's save, or photos still going up, switch it off.
+      loading={pending && !draftPending}
+      pendingLabel={isEdit && !editingDraft ? "Saving…" : "Publishing…"}
       disabled={pending || uploading}
       aria-disabled={publishBlocked ? true : undefined}
       aria-describedby={publishBlocked ? "publish-blocked-note publish-checklist" : undefined}
@@ -811,8 +815,9 @@ function SellFormFields({
   return (
     <Deck
       as="form"
-      noValidate
+      {...fields.form}
       onChange={(event) => {
+        fields.form.onChange(event);
         edited();
         noteWork(event.currentTarget);
       }}
@@ -822,22 +827,9 @@ function SellFormFields({
         // Reload is the only way on while the listing has changed under this work.
         if (submitting.current || onReload) return;
         const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
-        const errors = validate(formData);
-        if (Object.keys(errors).length) {
-          setFieldErrors(errors);
-          // Submitting from the pinned bar leaves the summary off-screen —
-          // take the reader to the first field that needs them.
-          const first = Object.keys(fieldAnchors).find((key) => errors[key]);
-          if (first) {
-            requestAnimationFrame(() => {
-              const target = document.getElementById(fieldAnchors[first]);
-              target?.scrollIntoView({ block: "center" });
-              target?.focus({ preventScroll: true });
-            });
-          }
-          return;
-        }
-        setFieldErrors({});
+        // Every problem is said under its field and the page moves to the
+        // first: submitting from the pinned bar leaves the summary off-screen.
+        if (fields.refuses(event)) return;
         // Publishing a draft is the save and then, in the same request, the
         // listing made live at the version that save wrote (round 9, finding
         // 10). The edit's identity is Save draft's, so the button's own field
@@ -1374,6 +1366,7 @@ function SellFormFields({
                   }
                 : null;
             })()}
+            onEdit={edited}
             onCountChange={(count) => {
               // Told once as it draws, with the count it was given.
               if (count !== fitmentCount) edited();
@@ -1751,9 +1744,11 @@ function SellFormFields({
               // the server to keep it a draft.
               name={isEdit ? undefined : "save_draft"}
               value={isEdit ? undefined : "1"}
+              loading={pending && draftPending}
+              pendingLabel="Saving…"
               disabled={pending || uploading}
             >
-              {pending && draftPending ? "Saving…" : "Save draft"}
+              Save draft
             </Button>
           )}
           {!onReload && commitButton}

@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 
-import { AuthHead, Button, ButtonLink, FieldError, HiddenField } from "@/components/ui";
+import { AuthHead, Button, ButtonLink, FieldError, HiddenField, useFieldErrors } from "@/components/ui";
 import { CarIdentityFields } from "@/features/garage/car-identity-fields";
 
 import { createCar, type ActionState } from "@/app/(product)/garage/actions";
@@ -15,6 +15,8 @@ import { createCar, type ActionState } from "@/app/(product)/garage/actions";
 export function OnboardingCar({ next }: { next?: string }) {
   const [ready, setReady] = useState(false);
   const [state, action, pending] = useActionState<ActionState, FormData>(createCar, {});
+  // A year the picker refuses is said on its own line, not in a bubble.
+  const { form } = useFieldErrors();
 
   return (
     <>
@@ -23,7 +25,7 @@ export function OnboardingCar({ next }: { next?: string }) {
         title={<><strong>What do</strong> you drive?</>}
         lede="DRVN shows you the parts listed for it. Photos and what's on it can come later."
       />
-      <form action={action} className="grid gap-4">
+      <form action={action} {...form} className="grid gap-4">
         {next && <HiddenField name="next" value={next} />}
         <CarIdentityFields startOpen onReady={setReady} />
         {state.error && <FieldError aria-live="polite">{state.error}</FieldError>}

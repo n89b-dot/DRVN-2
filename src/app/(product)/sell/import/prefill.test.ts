@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { opensPaste, prefillUrl } from "./prefill";
+import { opensPaste, prefillUrl, refusedUrl } from "./prefill";
 
 describe("Import's ?url= only fills the field, with an address the import would accept (Tuner 6.3b)", () => {
   it("takes an http or https address", () => {
@@ -8,6 +8,14 @@ describe("Import's ?url= only fills the field, with an address the import would 
       "https://www.facebook.com/marketplace/item/123456789/",
     );
     expect(prefillUrl("  http://forum.example.com/t/apr-intake  ")).toBe("http://forum.example.com/t/apr-intake");
+  });
+
+  it("knows when what was typed was not a link, so the page can say so", () => {
+    expect(refusedUrl("not a URL")).toBe(true);
+    expect(refusedUrl("example.com/part")).toBe(true);
+    expect(refusedUrl("https://www.facebook.com/marketplace/item/123456789/")).toBe(false);
+    expect(refusedUrl("   ")).toBe(false);
+    expect(refusedUrl(undefined)).toBe(false);
   });
 
   it("leaves the field empty for anything else", () => {

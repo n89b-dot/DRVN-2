@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 
-import { Button, FieldError, FieldSuccess, HiddenField, Message, MessageThread, RowMeta, TextField } from "@/components/ui";
+import { Button, FieldError, HiddenField, Message, MessageThread, ResultNote, RowMeta, TextField } from "@/components/ui";
 
 import { ActionDialog } from "../_components/action-dialog";
 import { openAgentChat, setAgentBetaStep, type AgentChatState, type AgentControlState } from "./actions";
@@ -70,7 +70,7 @@ export function AgentActionForm({
           {submitLabel}
         </Button>
         {state?.error && <FieldError as="span">{state.error}</FieldError>}
-        {state?.ok && <FieldSuccess as="span" className="!block" role="status">{state.ok}</FieldSuccess>}
+        <ResultNote ok={state?.ok} />
       </div>
     </form>
   );

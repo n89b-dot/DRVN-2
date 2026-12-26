@@ -458,7 +458,7 @@ test("an ended session sends a member's action to sign in, back to the same page
     await page.goto("/profile");
     await page.getByRole("button", { name: /Edit profile/ }).click();
     const details = page.getByRole("dialog", { name: "Profile details" });
-    // Display name is required; this fixture has none, and the browser would
+    // Display name is required; this fixture has none, and the form would
     // refuse the submit before any request went out.
     await details.getByLabel("Display name").fill("Ended session");
     await page.context().clearCookies({ name: /^sb-/ });

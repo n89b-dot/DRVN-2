@@ -615,12 +615,16 @@ function Years({ id, label, year, row }: { id: string; label: string; year: CarP
 }
 
 function YearField({ id, label, said, optional, name, value, onChange }: { id: string; label: string; said?: string; optional?: boolean; name?: string; value: number | null; onChange: (year: number | null) => void }) {
-  // A form that posts itself says what is wrong with a year in DRVN's words.
+  // A year the catalogue cannot hold stops the form, in DRVN's words. The
+  // form asks every field when it is sent (`useFieldErrors`); this one
+  // answers `invalid` and says so on its own line, until the year is changed.
   const last = new Date().getFullYear() + 1;
+  const wrong = value !== null && (value < FIRST_YEAR || value > last) ? `Enter a year from ${FIRST_YEAR} to ${last}.` : "";
+  const [asked, setAsked] = useState(false);
   useEffect(() => {
     const field = document.getElementById(id);
-    if (field instanceof HTMLInputElement) field.setCustomValidity(value !== null && (value < FIRST_YEAR || value > last) ? `Enter a year from ${FIRST_YEAR} to ${last}.` : "");
-  }, [id, value, last]);
+    if (field instanceof HTMLInputElement) field.setCustomValidity(wrong);
+  }, [id, wrong]);
   return (
     <TextField
       id={id}
@@ -635,7 +639,12 @@ function YearField({ id, label, said, optional, name, value, onChange }: { id: s
       maxLength={4}
       fieldClassName="!mb-0"
       className="w-full max-w-none"
-      onChange={(event) => onChange(digits(event.target.value))}
+      error={asked && wrong ? wrong : undefined}
+      onInvalid={() => setAsked(true)}
+      onChange={(event) => {
+        setAsked(false);
+        onChange(digits(event.target.value));
+      }}
     />
   );
 }

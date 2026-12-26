@@ -213,6 +213,24 @@ The six categories each have one solid shape, and they are the only solid icons;
 - **Every sheet has its name and a round × at the top. A dialog has one Close, in its corner.** Nothing under a form only closes it. A question's two answers ("Keep it" beside "Delete") are not a second Close. The ×, the scrim and Escape close a sheet the same way, and what was not applied is dropped.
 - **An action asks first when money moves or the step cannot be taken back, and only then.** Accepting an offer, accepting a refund, refunding a buyer on a return and closing a dispute ask, as marking an order dispatched does. The question says what will happen, with the amount and the other person's name. Its button repeats the verb and the amount, and the other button leaves things as they are. Passing, withdrawing and countering are one tap (`docs/decisions/interaction-consistency.md`).
 
+## Validation
+
+- **A missing or wrong field says so on DRVN's own line, under the field, in red words.** The field takes a thin red ring. The browser's own bubble is never used: it looks different in Chrome, Safari and Firefox.
+- **It shows when the form is sent, and not before.** Every problem shows at once, each under its own field. The page moves to the first one and puts the cursor in it. Nothing is sent.
+- **A field's line goes when that field is changed.** The others stay until they are changed or the form is sent again.
+- **One sentence per problem, in plain words that say what to do**: "Enter your email address.", "ZIP code is required.". Where the server already has a sentence for the same problem, the field says the same one. When the server refuses and names a field, its reason shows on that field's line; otherwise it shows by the button.
+- **A field keeps what it is.** `required`, `type`, `inputMode` and `autoComplete` stay on the field, so a screen reader hears "required", a phone shows the right keyboard and autofill works. The form is `noValidate` and `useFieldErrors` (`src/components/ui/use-field-errors.ts`) reads the same rules. Every form uses it; `src/app/browser-bubble.test.ts` refuses a form that is left to the browser.
+- **A refused save keeps what was typed.**
+
+## Saying it worked
+
+"It worked" has two looks, and one rule chooses between them: where you are when it is said.
+
+- **You stay on the page: a tick beside the button.** A green chip with a tick that draws itself, and the words ("Profile saved", "Counter sent"). `ActionFooter` shows it in a save row; `ResultNote` shows it beside any other button. It stops being shown when what it says is no longer true: a form that is changed again loses its "Saved".
+- **You land on another page: one line at the top of that page.** `Alert` with `tone="ok"` and a ✓, above the page's content: "Listing deleted", "Car deleted", "Draft saved", "Order placed". The action sends a flag in the address (`?deleted=1`) and the page it lands on draws the line. A sentence under it is for what happens next, and only when the person needs it.
+- **No third look.** No toast, no green words without a tick, no plain grey line. A switch that saves as you change it is the one exception: it has no button to stand beside, so it says "Saved" in the line under its group. Not yet moved: the staff console's dialogs still say it in a toast.
+- **A busy button keeps its fill.** While its work is in flight a button says what it is doing ("Saving…") in its own colour: black stays black, grey stays grey. `Button` does this with `loading` and `pendingLabel`. Only a button that cannot be pressed is grey or faded, so never switch a button off to show that it is working.
+
 ## Movement
 
 DRVN should feel good to use, so things move when you touch them. Movement answers the person: it shows what changed and where it went.

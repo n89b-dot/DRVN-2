@@ -12,20 +12,20 @@ import {
 } from "@/features/commerce/actions";
 import { DISPUTE_CATEGORIES } from "@/features/commerce/disputes";
 import {
-  Badge,
   Button,
   ConfirmDialog,
   DropZone,
-  FieldError,
   HiddenField,
   PhotoAction,
   PhotoTile,
   PlainInput,
   QueuedPhotoFailures,
   QueuedPhotoTile,
+  ResultNote,
   Select,
   TextArea,
   TextField,
+  useFieldErrors,
 } from "@/components/ui";
 import { cx } from "@/lib/format";
 import { formatPrice } from "@/lib/payments/fee";
@@ -33,19 +33,9 @@ import { PHOTO_LIMITS, photoLimitsLine } from "@/lib/photo-limits";
 import { useUploadQueue } from "@/lib/use-upload-queue";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 
+/** How the action went, beside its button (DESIGN.md, "Saying it worked"). */
 function Result({ state }: { state: CommerceState }) {
-  if (!state.error && !state.ok) return null;
-  return (
-    state.error ? (
-      <FieldError aria-live="polite">
-        {state.error}
-      </FieldError>
-    ) : (
-      <Badge as="p" tone="ok" role="alert" aria-live="polite">
-        {state.ok}
-      </Badge>
-    )
-  );
+  return <ResultNote error={state.error} ok={state.ok} />;
 }
 
 /** Buyer-only. Rendered once dispatch has happened, or — for "item never
@@ -73,6 +63,8 @@ export function ReportProblemForm({
   const submitting = useRef(false);
   const [open, setOpen] = useState(false);
   const uid = useId();
+  // The server's own sentence, under the field before the round trip.
+  const fields = useFieldErrors({ words: { category: "Pick what went wrong." } });
 
   if (!open) {
     return (
@@ -83,8 +75,9 @@ export function ReportProblemForm({
   }
 
   return (
-    <form className={cx("grid gap-3", className)} onSubmit={async event => {
+    <form className={cx("grid gap-3", className)} {...fields.form} onSubmit={async event => {
       event.preventDefault();
+      if (fields.refuses(event)) return;
       if (submitting.current) return;
       submitting.current = true; setPending(true); setState({});
       const form = new FormData(event.currentTarget);
@@ -108,6 +101,7 @@ export function ReportProblemForm({
         label="What went wrong"
         name="category"
         required
+        error={fields.errors.category}
         defaultValue={categories.length === 1 ? categories[0].value : ""}
         className="!max-w-none"
       >
@@ -130,9 +124,7 @@ export function ReportProblemForm({
         placeholder="Anything that helps the seller understand what happened…"
       />
       <div className="flex gap-2">
-        <Button variant="live" type="submit" disabled={pending}>
-          {pending ? "Opening…" : "Open dispute"}
-        </Button>
+        <Button variant="live" type="submit" loading={pending} pendingLabel="Opening…">Open dispute</Button>
         <Button variant="ghost" type="button" onClick={() => setOpen(false)}>
           Cancel
         </Button>
@@ -169,9 +161,7 @@ export function RefundOfferForm({
         fieldClassName="!mb-0"
         hint={`Leave empty for the full ${formatPrice(totalCents)}. A partial refund settles the dispute and the buyer keeps the item — useful when return postage makes no sense.`}
       />
-      <Button variant="live" type="submit" disabled={pending}>
-        {pending ? "Sending…" : "Offer this refund"}
-      </Button>
+      <Button variant="live" type="submit" loading={pending} pendingLabel="Sending…">Offer this refund</Button>
       <Result state={state} />
     </form>
   );
@@ -208,8 +198,8 @@ export function AcceptRefundButton({
       <HiddenField name="order_id" value={orderId} />
       <HiddenField name="refund_offered_at" value={offeredAt} />
       <HiddenField name="refund_offer_cents" value={String(offerCents)} />
-      <Button variant={variant} disabled={pending} onClick={() => setAsking(true)}>
-        {pending ? "Confirming…" : `Accept ${amount} refund`}
+      <Button variant={variant} loading={pending} pendingLabel="Confirming…" onClick={() => setAsking(true)}>
+        {`Accept ${amount} refund`}
       </Button>
       <Result state={state} />
       {/* The yes closes the question and sends the form, as the button did. */}
@@ -242,9 +232,7 @@ export function EscalateDisputeButton({ orderId }: { orderId: string }) {
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
-      <Button type="submit" disabled={pending}>
-        {pending ? "Escalating…" : "Ask DRVN to step in"}
-      </Button>
+      <Button type="submit" loading={pending} pendingLabel="Escalating…">Ask DRVN to step in</Button>
       <Result state={state} />
     </form>
   );
@@ -305,9 +293,7 @@ export function DisputeEvidenceForm({ orderId, userId }: { orderId: string; user
             </PhotoAction>
           </PhotoTile>
           <PlainInput name="note" maxLength={500} placeholder="What does this photo show? — optional" className="max-w-none" aria-label="Evidence note" />
-          <Button variant="live" type="submit" disabled={pending} className="justify-self-start">
-            {pending ? "Attaching…" : "Attach to the dispute"}
-          </Button>
+          <Button variant="live" type="submit" loading={pending} pendingLabel="Attaching…" className="justify-self-start">Attach to the dispute</Button>
         </>
       ) : photo ? (
         <>
@@ -338,8 +324,8 @@ export function CloseDisputeButton({ orderId }: { orderId: string }) {
   return (
     <form ref={form} onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
-      <Button variant="ghost" disabled={pending} onClick={() => setAsking(true)}>
-        {pending ? "Closing…" : "Resolved — no action needed"}
+      <Button variant="ghost" loading={pending} pendingLabel="Closing…" onClick={() => setAsking(true)}>
+        Resolved — no action needed
       </Button>
       <Result state={state} />
       {/* The yes closes the question and sends the form, as the button did. */}

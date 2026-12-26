@@ -48,8 +48,9 @@ export function ShareButton({
   }
 
   return (
-    <Button {...(variant !== "quiet" && variant !== "quiet-destructive" ? { variant, size } : { variant })} onClick={share} className={className}>
-      {/* The label changes, so the change itself is what gets announced. */}
+    <Button {...(variant !== "quiet" && variant !== "quiet-destructive" ? { variant, size } : { variant })} onClick={share} className={className} done={copied}>
+      {/* The label changes, so the change itself is what gets announced.
+          The tick is the one every "it worked" has (DESIGN.md). */}
       <span aria-live="polite">{copied ? "Link copied" : label}</span>
     </Button>
   );

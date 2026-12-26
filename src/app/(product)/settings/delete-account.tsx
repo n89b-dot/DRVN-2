@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Button, ButtonLink, FieldError, TextField, UnconfirmedOutcome } from "@/components/ui";
+import { Alert, Button, ButtonLink, FieldError, TextField, UnconfirmedOutcome, useFieldErrors } from "@/components/ui";
 import { deletionStatusNotice, type DeletionStatus } from "@/lib/account-deletion-status";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 
@@ -34,11 +34,16 @@ export function DeleteAccount({
   const [state, action, pending] = useRecoverableAction<ActionState>(deleteAccount, UNCONFIRMED);
   // N35: where an earlier request stands, in the member's own words.
   const notice = deletionStatusNotice(status);
+  // The server's own sentence for the word, under its field before the round trip.
+  const { errors, form } = useFieldErrors({
+    words: { confirm: "Type DELETE to confirm.", current_password: "Enter your password." },
+    check: (data) => (String(data.get("confirm") ?? "").trim() && data.get("confirm") !== "DELETE" ? { confirm: "Type DELETE to confirm." } : {}),
+  });
 
   if (state.error === UNCONFIRMED) return <UnconfirmedOutcome>{UNCONFIRMED}</UnconfirmedOutcome>;
 
   return (
-    <form action={action} className="grid gap-3">
+    <form action={action} {...form} className="grid gap-3">
       {notice && <Alert title={notice.title}>{notice.body}</Alert>}
       {statusUnknown && (
         <Alert title="We couldn't check for an earlier request">
@@ -57,6 +62,7 @@ export function DeleteAccount({
         autoComplete="off"
         placeholder="DELETE"
         className="!max-w-none"
+        error={errors.confirm}
       />
       <ReconfirmIdentity
         id="delete-account-password"
@@ -64,6 +70,7 @@ export function DeleteAccount({
         returnTo="/settings/delete"
         disabled={pending}
         needsGoogle={state.reauth === "oauth"}
+        error={errors.current_password}
       />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="live" loading={pending} pendingLabel="Deleting…">

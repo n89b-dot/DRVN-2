@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useTransition } from "react";
 
-import { AddressFields } from "@/components/commerce";
-import { ActionFooter, Badge, Button, FieldError, FieldHint, FieldRow, TextField } from "@/components/ui";
+import { AddressFields, addressWords, type AddressFieldNames } from "@/components/commerce";
+import { ActionFooter, Badge, Button, FieldError, FieldHint, FieldRow, TextField, useFieldErrors } from "@/components/ui";
 import {
   saveFulfillmentProfile,
   type FulfillmentState,
@@ -40,6 +40,9 @@ export function ShippingSection({
     saveFulfillmentProfile,
     {}
   );
+  const [, startSave] = useTransition();
+  // A missing or wrong field says so on its own line, in the server's words.
+  const fields = useFieldErrors({ words: SHIP_FROM_WORDS });
 
   return (
     <div className="grid gap-4">
@@ -51,21 +54,26 @@ export function ShippingSection({
         rates and labels are calculated from
         {integratedShipping ? "" : " once DRVN Shipping is available"}.
       </FieldHint>
-      <form action={action} className="grid gap-3">
+      <form
+        action={action}
+        {...fields.form}
+        onSubmit={(event) => {
+          // Sent from here, not as the form's own action: React empties a
+          // form after its action runs, which lost everything typed when a
+          // save was refused. Sent this way, what was typed stays.
+          event.preventDefault();
+          if (fields.refuses(event)) return;
+          const data = new FormData(event.currentTarget);
+          startSave(() => action(data));
+        }}
+        className="grid gap-3"
+      >
         {/* The one address form, as at checkout. Its names are the ones
             `readFulfillmentFields` reads. */}
         <AddressFields
           idPrefix="ship-from"
-          names={{
-            name: "ship_from_name",
-            company: "company",
-            line1: "street1",
-            line2: "street2",
-            city: "city",
-            state: "state",
-            postalCode: "postal_code",
-            country: "country",
-          }}
+          names={SHIP_FROM_NAMES}
+          errors={fields.errors}
           values={{
             name: initial?.ship_from_name,
             company: initial?.company,
@@ -100,6 +108,7 @@ export function ShippingSection({
             required
             className="!max-w-none"
             fieldClassName="!mb-0"
+            error={fields.errors.default_handling_days}
             hint="How long you need to get a sold part boxed and to the carrier."
           />
         </FieldRow>
@@ -119,3 +128,23 @@ export function ShippingSection({
     </div>
   );
 }
+
+/** The names `readFulfillmentFields` reads an address from. */
+const SHIP_FROM_NAMES: AddressFieldNames = {
+  name: "ship_from_name",
+  company: "company",
+  line1: "street1",
+  line2: "street2",
+  city: "city",
+  state: "state",
+  postalCode: "postal_code",
+  country: "country",
+};
+
+const HANDLING_RULE = "Handling time must be between 1 and 10 days.";
+
+/** The server's own sentences (`readFulfillmentFields`), by field name. */
+const SHIP_FROM_WORDS = {
+  ...addressWords(SHIP_FROM_NAMES),
+  default_handling_days: { missing: HANDLING_RULE, wrong: HANDLING_RULE, low: HANDLING_RULE, high: HANDLING_RULE },
+};

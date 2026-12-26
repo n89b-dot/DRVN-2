@@ -81,7 +81,8 @@ function stop() {
   });
 }
 
-const alerts = () => [...host.querySelectorAll('[role="alert"]')].map((n) => n.textContent);
+/** What the action said: "it worked" is a status, an error an alert. */
+const alerts = () => [...host.querySelectorAll('[role="alert"], [role="status"]')].map((n) => n.textContent);
 const stopped = "Stopped. Your agent makes no more moves on this part; any offer it already sent stands until it expires.";
 
 beforeEach(() => {
@@ -132,7 +133,7 @@ describe("/agent keeps Stopped. after a stop", () => {
     stop();
     await flush(() => stops[0].resolve({ ok: stopped }));
     expect(alerts()).toEqual([stopped]);
-    expect(host.firstElementChild?.getAttribute("role")).toBe("alert");
+    expect(host.firstElementChild?.getAttribute("role")).toBe("status");
   });
 
   it("leaves a refusal on the control and nothing in the slot", async () => {

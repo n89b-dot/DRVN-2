@@ -445,6 +445,13 @@
     flex: 1 1 auto;
     min-width: 0;
   }
+  /* The pill inside it fills it. A search field is 560px at most on its
+     own (.search, 07-navigation.css), which left the bar's stopping a
+     little past half way on a wide screen while the form around it ran
+     the whole length. */
+  .topbar__search .search {
+    width: 100%;
+  }
   /* The one search, and the parts fields on Home and the Marketplace: a
      pill. Its colours, and its ring while you type, are the fields' own
      (08-forms.css). */

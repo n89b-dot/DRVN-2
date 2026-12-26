@@ -112,7 +112,10 @@ export function MessageSellerButton({
       <Dialog open={open} onClose={() => setOpen(false)} label={`Message ${sellerName}`}>
         <DialogPanel className="text-left">
           <DialogTitle>Message {sellerName}</DialogTitle>
+          {/* Send stays off until something is written, so there is nothing
+              for the browser to refuse: its bubble is switched off. */}
           <form
+            noValidate
             className="mt-3 flex flex-col gap-3"
             onSubmit={(event) => {
               event.preventDefault();

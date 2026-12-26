@@ -31,9 +31,12 @@ type FieldMessages = {
   status?: ReactNode;
 };
 
-function describedBy(id: string, { hint, error, ok, status }: FieldMessages) {
+/** The ids of a field's own lines, then any the caller names (`also`): a
+ *  caller's `aria-describedby` joins the field's, it never replaces it, so
+ *  an error line is always read with its control. */
+function describedBy(id: string, { hint, error, ok, status }: FieldMessages, also?: string) {
   return (
-    [error && `${id}-err`, ok && `${id}-ok`, hint && `${id}-hint`, status !== undefined && `${id}-status`]
+    [error && `${id}-err`, ok && `${id}-ok`, hint && `${id}-hint`, status !== undefined && `${id}-status`, also]
       .filter(Boolean)
       .join(" ") || undefined
   );
@@ -208,9 +211,9 @@ export function TextField({
       id={id}
       className={cx("ctl", className)}
       aria-invalid={error ? true : undefined}
-      aria-describedby={describedBy(id, { hint, error, ok, status })}
       required={required}
       {...typedMoney}
+      aria-describedby={describedBy(id, { hint, error, ok, status }, rest["aria-describedby"])}
     />
   );
 
@@ -271,9 +274,9 @@ export function TextArea({
         rows={rows}
         className={cx("ctl", className)}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, { hint, error, ok })}
         required={required}
         {...rest}
+        aria-describedby={describedBy(id, { hint, error, ok }, rest["aria-describedby"])}
       />
     </FormField>
   );
@@ -314,9 +317,9 @@ export function Select({
         id={id}
         className={cx("ctl", className)}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, { hint, error, ok })}
         required={required}
         {...rest}
+        aria-describedby={describedBy(id, { hint, error, ok }, rest["aria-describedby"])}
       >
         {children}
       </select>
@@ -343,12 +346,14 @@ export function Checkbox(props: {
   hint?: ReactNode;
   error?: ReactNode;
   className?: string;
+  /** With `error`: layout classes for the field block it then sits in (its margin). */
+  fieldClassName?: string;
   /** `pill`: a grey pill row that turns black when on, with a ring at its
    *  right that fills (a filter among pills, the Marketplace's fit). Still
    *  a real checkbox, so its form posts it. */
   look?: "box" | "pill";
 } & ComponentPropsWithoutRef<"input">) {
-  const { label, hint, error, className, look = "box", ...rest } = props;
+  const { label, hint, error, className, fieldClassName, look = "box", ...rest } = props;
   const errorId = rest.id ? `${rest.id}-err` : undefined;
   if (look === "pill") {
     return (
@@ -376,7 +381,7 @@ export function Checkbox(props: {
   );
   if (!("error" in props)) return box;
   return (
-    <div className={cx("field", error ? "is-invalid" : undefined)}>
+    <div className={cx("field", error ? "is-invalid" : undefined, fieldClassName)}>
       {box}
       {error && <FieldError id={errorId}>{error}</FieldError>}
     </div>

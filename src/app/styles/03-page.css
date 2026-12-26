@@ -457,6 +457,18 @@
   .chip--ok {
     color: var(--ok);
   }
+  /* A result said beside a button (ResultNote). A few words are the pill
+     they always were (its one line is shorter than twice this radius); a
+     whole sentence wraps inside its block instead of running off a phone's
+     edge, and is then a box with round corners. */
+  .chip--said {
+    max-width: 100%;
+    white-space: normal;
+    border-radius: var(--radius-photo);
+  }
+  .chip--said .tick {
+    flex: none;
+  }
   .chip--ink {
     background: var(--ink);
     color: var(--on-ink);

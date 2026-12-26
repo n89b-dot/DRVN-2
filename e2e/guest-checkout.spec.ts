@@ -217,11 +217,9 @@ test.describe.serial("guest checkout", () => {
     await page.getByRole("button", { name: /buy now/i }).first().click();
     await page.getByRole("link", { name: /proceed to checkout/i }).first().click();
 
-    // Bypass the browser's own type=email validation to reach the server check.
-    await page.locator('input[name="email"]').evaluate((el: HTMLInputElement) => {
-      el.type = "text";
-      el.value = "no@domain";
-    });
+    // An address with no dot after the @ is one some browsers pass. DRVN
+    // reads it the same everywhere and says so under the field, unsent.
+    await page.locator('input[name="email"]').fill("no@domain");
     await page.getByLabel(/18 or over/i).check();
     await page.locator('input[name="ship_name"]').fill("Guest Buyer");
     await page.locator('input[name="ship_line1"]').fill("1 Test Street");
