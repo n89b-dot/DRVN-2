@@ -78,6 +78,11 @@ test.describe.serial("mobile layout @ 375x812", () => {
     await expect(buyNow).toBeVisible();
     const buyBox = await buyNow.boundingBox();
     expect(buyBox!.height).toBeGreaterThanOrEqual(40);
+    // While the bar is up it is the page's only Buy now: the page's own is
+    // not drawn, so no slice of it shows beside the bar.
+    const ownBuyNow = page.locator("[data-buy-now]");
+    await expect(ownBuyNow).toBeHidden();
+    await expect(page.getByRole("button", { name: /buy now/i })).toHaveCount(1);
 
     // The bar must not obscure the page's last content: with the page fully
     // scrolled, the Foot clears the buybar (body padding accounts for it).
@@ -87,6 +92,13 @@ test.describe.serial("mobile layout @ 375x812", () => {
       return { footBottom: foot.bottom, barTop: bar.top };
     });
     expect(footBottom, "Foot must clear the sticky buybar").toBeLessThanOrEqual(barTop + 1);
+
+    // Back at the page's own buttons, whole on screen: the bar tucks and the
+    // page's Buy now is the one drawn.
+    await ownBuyNow.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await expect(buybar).toHaveAttribute("data-hidden", "true");
+    await expect(ownBuyNow).toBeVisible();
+    await expect(page.getByRole("button", { name: /buy now/i })).toHaveCount(1);
   });
 
   test("home: whose parts is three tabs, and the cars under them, all big enough targets, and nothing scrolls the page sideways", async ({ page }) => {

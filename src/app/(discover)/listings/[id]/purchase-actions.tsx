@@ -115,7 +115,10 @@ export function PurchaseActions({
   // its room whether or not it has slid away. Starts hidden. Read on every
   // scroll, not by an IntersectionObserver: a jump from below the screen to
   // above it (the End key, a long fling) never crosses the screen, so an
-  // observer never hears it.
+  // observer never hears it. While the bar is up the page's own Buy now is
+  // not drawn on a phone (`data-stood-down`), so a slice of it never shows
+  // beside the bar: between the bar and the bottom bar, or over the bar's
+  // top edge.
   const actionsRef = useRef<HTMLDivElement>(null);
   const [actionsInView, setActionsInView] = useState(true);
 
@@ -220,8 +223,17 @@ export function PurchaseActions({
   return (
     <div ref={actionsRef} className="mt-5 flex flex-col gap-2">
       {/* Buy now is the page's one black button; Add to cart and the offer
-          sit side by side under it in grey. */}
-      <Button variant="live" size="l" disabled={pending} onClick={runBuyNow} className="w-full" data-buy-now="">
+          sit side by side under it in grey. It stands down while the phone's
+          buy bar is up: the bar's Buy now is the one to press then. */}
+      <Button
+        variant="live"
+        size="l"
+        disabled={pending}
+        onClick={runBuyNow}
+        className="w-full"
+        data-buy-now=""
+        data-stood-down={buybarHidden ? undefined : "true"}
+      >
         {pending ? "Processing…" : "Buy now"}
       </Button>
       <div className={cx("grid gap-2", (myOffer || offerable) && "grid-cols-2")}>

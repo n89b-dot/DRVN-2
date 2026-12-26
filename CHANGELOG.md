@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26 — On a phone the part page draws one Buy now at a time
+
+- **Before.** While the phone's buy bar was up, the page's own Buy now was still drawn under it. At 390 by 844 the page opened with a 10px slice of that button showing between the buy bar and the bottom bar, which read as a cut-off button. Once the bottom bar had slid away, the top of the button could also show over the buy bar's top edge.
+- **Now.** While the buy bar is up, the page's own Buy now is not drawn. It keeps its room, so nothing on the page moves. When it is whole on screen the buy bar tucks and the page's button is drawn, as before. So there is one Buy now to see, to press and for a screen reader to find, never one and a slice of another.
+- **Unchanged.** When the buy bar shows and when it tucks. Add to cart and Make an offer are always drawn. From 901px there is no buy bar and the page's Buy now is always drawn. With the offer form open the buy bar is tucked and the page's Buy now is drawn.
+- **Still so.** On a phone whose first screen ends above the page's buttons, the buy bar opens over the price block and covers its shipping line and chips until the first scroll.
+- **Where.** `PurchaseActions` marks its Buy now `data-stood-down` while the bar is up; the rule is beside `.buybar` in `src/app/styles/05-sheets-detail.css`, up to 900px only.
+
 ## 2026-12-26 — Photos upload and open the same way everywhere, and a brand is suggested and matched loosely
 
 Neil's rulings of 26 December on doing one job one way (`docs/decisions/interaction-consistency.md`): adding photos, enlarging a photo, and naming a brand.

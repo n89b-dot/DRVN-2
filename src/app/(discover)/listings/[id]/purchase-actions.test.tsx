@@ -347,6 +347,35 @@ describe("the phone bar is tucked only while the page's own Buy now is whole on 
     expect(tucked()).toBe(true);
   });
 
+  it("while the bar is up the page's own Buy now stands down, so a slice of it never shows beside the bar", () => {
+    withBottomBar();
+    const own = () => host.querySelector<HTMLButtonElement>("[data-buy-now]")!;
+    // Buy now from 778 to 834; the bottom bar starts at 788 and cuts it.
+    bottom = 898;
+    render(null);
+    expect(tucked()).toBe(false);
+    expect(own().getAttribute("data-stood-down")).toBe("true");
+    // Scrolled whole into view: the bar goes and the page's button is back.
+    scrollTo(852);
+    expect(tucked()).toBe(true);
+    expect(own().hasAttribute("data-stood-down")).toBe(false);
+    // Past the top: the bar is up again, and the page's button stands down.
+    scrollTo(-2400);
+    expect(tucked()).toBe(false);
+    expect(own().getAttribute("data-stood-down")).toBe("true");
+  });
+
+  it("with the offer form open the bar is tucked, and the page's own Buy now is drawn", () => {
+    bottom = 1400;
+    render(null);
+    const own = () => host.querySelector<HTMLButtonElement>("[data-buy-now]")!;
+    expect(own().getAttribute("data-stood-down")).toBe("true");
+    const offer = [...buybar().querySelectorAll("button")].find((b) => b.textContent === "Offer");
+    act(() => offer!.click());
+    expect(tucked()).toBe(true);
+    expect(own().hasAttribute("data-stood-down")).toBe(false);
+  });
+
   it("Buy now is the large pill", () => {
     render(null);
     const buy = [...host.querySelectorAll("button")].find((b) => b.textContent === "Buy now");
