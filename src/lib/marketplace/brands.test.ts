@@ -11,6 +11,8 @@ describe("one brand, however it is typed", () => {
     expect(foldBrand("Rays   Engineering")).toBe(foldBrand("rays engineering"));
     // Another name is another brand.
     expect(foldBrand("Ohlins Racing")).not.toBe(foldBrand("Öhlins"));
+    // Only accents are folded: a raised 2 is not a 2, so "R²" stays its own brand.
+    expect(foldBrand("R²")).not.toBe(foldBrand("R2"));
     expect(foldBrand("KW")).not.toBe(foldBrand("KWS"));
   });
 

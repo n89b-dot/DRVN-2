@@ -120,6 +120,9 @@ export function GalleryManager({
   const queue = useUploadQueue({
     bucket: "car-images",
     pathPrefix: `${userId}/${carId}`,
+    // One at a time: photos join the gallery in the order they were chosen,
+    // so the first one chosen for an empty gallery is the cover.
+    inOrder: true,
     onUploaded: async ({ url }) => {
       try {
         const saved = await addCarImage(carId, url);

@@ -9,7 +9,7 @@
  */
 export function foldBrand(brand: string): string {
   return brand
-    .normalize("NFKD")
+    .normalize("NFD")
     .replace(/\p{M}+/gu, "")
     .replace(/\s+/g, " ")
     .trim()

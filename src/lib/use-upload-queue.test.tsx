@@ -33,13 +33,13 @@ vi.mock("@/lib/media-staging", () => ({ deleteStagedIfUnconsumed: vi.fn(async ()
 const { useUploadQueue } = await import("./use-upload-queue");
 
 type Queue = ReturnType<typeof useUploadQueue>;
-type Props = { pathPrefix?: string; target?: string; onUploaded?: Parameters<typeof useUploadQueue>[0]["onUploaded"] };
+type Props = { pathPrefix?: string; target?: string; inOrder?: boolean; onUploaded?: Parameters<typeof useUploadQueue>[0]["onUploaded"] };
 
 let root: Root | null = null;
 let latest: Queue;
 
-function Harness({ pathPrefix = "user-1", target, onUploaded, report }: Props & { report: (queue: Queue) => void }) {
-  const queue = useUploadQueue({ bucket: "listing-images", pathPrefix, target, onUploaded });
+function Harness({ pathPrefix = "user-1", target, inOrder, onUploaded, report }: Props & { report: (queue: Queue) => void }) {
+  const queue = useUploadQueue({ bucket: "listing-images", pathPrefix, target, inOrder, onUploaded });
   // Committed state only — act() flushes this after every render.
   useEffect(() => {
     report(queue);
@@ -319,6 +319,23 @@ describe("a consumer that saves each photo as it lands (a car's gallery)", () =>
     expect(latest.items[0]).toMatchObject({ status: "failed", error: "a.png failed to upload." });
     act(() => latest.retry(latest.items[0].id));
     expect(calls).toHaveLength(2);
+  });
+
+  it("in order, photos are sent one at a time and handed over in the order chosen", async () => {
+    const landed: string[] = [];
+    const onUploaded = vi.fn(async ({ url }: { url: string }) => {
+      landed.push(url);
+    });
+    render({ onUploaded, inOrder: true });
+    act(() => latest.addFiles(["a", "b", "c"].map((n) => file(`${n}.png`))));
+    // All three show at once; only the first is being sent.
+    expect(statuses()).toEqual(["a.png:uploading", "b.png:queued", "c.png:queued"]);
+    expect(calls).toHaveLength(1);
+    await settle(() => calls[0].resolve(ok(calls[0])));
+    expect(calls).toHaveLength(2);
+    await settle(() => calls[1].resolve(ok(calls[1])));
+    await settle(() => calls[2].resolve(ok(calls[2])));
+    expect(landed).toEqual(["https://cdn.test/a.png", "https://cdn.test/b.png", "https://cdn.test/c.png"]);
   });
 
   it("gives the slot back only once the photo is saved", async () => {

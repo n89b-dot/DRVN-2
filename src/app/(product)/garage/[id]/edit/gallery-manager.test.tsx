@@ -171,12 +171,17 @@ describe("adding photos to a car, as on the sell form", () => {
     expect([...host.querySelectorAll(".thumb img")].map((img) => img.getAttribute("src"))).toEqual(["blob:preview-1", "blob:preview-2"]);
     expect(added()).toBe(0);
 
-    await settle(() => up(sent[1]));
-    // b is in the gallery; a is still on its way.
+    // One is sent at a time, so they join the gallery in the order chosen
+    // and the first chosen is the cover of an empty gallery.
+    expect(sent.map((call) => call.file.name)).toEqual(["a.jpg"]);
+    await settle(() => up(sent[0]));
+    // a is in the gallery; b is on its way.
     expect(added()).toBe(1);
     expect(tags()).toEqual(["Uploading…"]);
-    await settle(() => up(sent[0]));
+    expect(sent.map((call) => call.file.name)).toEqual(["a.jpg", "b.jpg"]);
+    await settle(() => up(sent[1]));
     expect(added()).toBe(2);
+    expect(vi.mocked(addCarImage).mock.calls.map((call) => call[1])).toEqual(["https://img.test/a.jpg", "https://img.test/b.jpg"]);
     expect(tags()).toEqual([]);
     expect(alerts()).toEqual([]);
   });

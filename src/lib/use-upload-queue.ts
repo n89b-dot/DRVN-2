@@ -61,6 +61,7 @@ export function useUploadQueue({
   maxBytes,
   normalize = true,
   target,
+  inOrder = false,
   onUploaded,
 }: {
   bucket: string;
@@ -72,6 +73,11 @@ export function useUploadQueue({
    *  don't already say. Changing it discards the queue and ignores any
    *  upload still in flight for the old one. */
   target?: string;
+  /** Send one photo at a time, so `onUploaded` fires in the order the
+   *  photos were chosen. For a caller that saves each photo as it lands and
+   *  whose order means something (a car's gallery: the first is the cover).
+   *  Slower for a large batch; every photo still shows at once. */
+  inOrder?: boolean;
   /** Fires once per file the moment its public URL exists. Throwing fails
    *  that item (retryable); it never stops the queue. A promise keeps the
    *  photo "uploading" until it settles, and answering with an error fails
@@ -142,7 +148,7 @@ export function useUploadQueue({
 
   const pump = useCallback(() => {
     const startIds: string[] = [];
-    let slots = CONCURRENCY - active.current;
+    let slots = (inOrder ? 1 : CONCURRENCY) - active.current;
     update((current) =>
       current.map((item) => {
         if (slots > 0 && item.status === "queued") {
@@ -193,7 +199,7 @@ export function useUploadQueue({
       const item = queueRef.current.find((entry) => entry.id === id)!;
       void run(id, item.file, item.held, generation.current);
     }
-  }, [bucket, pathPrefix, maxBytes, normalize, update, settle]);
+  }, [bucket, pathPrefix, maxBytes, normalize, inOrder, update, settle]);
   useEffect(() => {
     pumpRef.current = pump;
   }, [pump]);
