@@ -66,6 +66,15 @@ describe("what a part fits", () => {
     expect(edit).toHaveBeenCalled();
   });
 
+  it("does not call a row with only its make an edit: nothing posted has changed", async () => {
+    const edit = vi.fn();
+    await draw({ initial: [FOCUS], onEdit: edit });
+    await press("+ Add a car it fits");
+    await press("Ford");
+    expect(posts()).toEqual([FOCUS]);
+    expect(edit).not.toHaveBeenCalled();
+  });
+
   it("offers the car the part came off once, with its year, and takes a row away", async () => {
     await draw({ initial: [], suggestion: { make: "Ford", model: "Focus", year: 2014, label: "2014 Ford Focus", catalog_make_id: 1, catalog_model_id: 10 } });
     await press("+ Add the 2014 Ford Focus");

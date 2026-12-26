@@ -534,6 +534,7 @@ export function CheckoutSteps({
                 type="email"
                 className="!max-w-none"
                 required
+                maxLength={254}
                 autoComplete="email"
                 placeholder="you@somewhere"
                 defaultValue={email}

@@ -41,7 +41,8 @@ export function ForgotForm() {
           not the address exists, so this never becomes a way to test which
           emails have accounts. They are said beside the button, with a tick
           (DESIGN.md, "Saying it worked"). */}
-      <FormStatus id={statusId} tone="error">
+      {/* The refusal is the alert; the one status on the page is the tick. */}
+      <FormStatus id={statusId} tone="error" role="alert">
         {state.error}
       </FormStatus>
       <ResultNote ok={state.error ? null : state.ok} />

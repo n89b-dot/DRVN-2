@@ -47,7 +47,7 @@ Neil's rulings of 26 December on doing one job one way (`docs/decisions/interact
 - **A link typed on List a part that is not a link** was dropped without a word on the import page. The import page now says "That doesn't look like a link. Start it with https://" under its field.
 - **The copyright notice's two tick boxes** showed their problem in grey. They now show it in red, as every field does.
 - **The price filter with two different problems** said only the first. It now says both: "Minimum: … Maximum: …".
-- **The reset-link form** said it was sent in a grey line. It now says it with the tick, beside the button, in the same words as before.
+- **The reset-link form** said it was sent in a grey line. It now says it with the tick, beside the button, in the same words as before. A refusal there is read out as an alert.
 - **A long "it worked" sentence** was held on one line and could run off a phone's edge. It now wraps; a short one looks as it did.
 - **A card saved while another was being removed** could show "Card removed" for the save. The newest of the two is now the one said.
 - **The test that keeps the browser's bubble out** checked a file as a whole, so one checked form could cover for a second one beside it. It now checks each form.

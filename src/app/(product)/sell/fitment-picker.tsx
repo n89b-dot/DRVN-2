@@ -75,9 +75,10 @@ export function FitmentPicker({
   }, [count]);
 
   const change = (key: number, next: Partial<Row>) => {
-    const row = rows.find((each) => each.key === key);
-    const differs = row && (Object.keys(next) as (keyof Row)[]).some((part) => JSON.stringify(row[part]) !== JSON.stringify(next[part]));
-    if (differs) onEdit?.();
+    // An edit is a change to what is posted: a row with no model yet posts
+    // nothing, so choosing its make is not one.
+    const after = rows.map((each) => (each.key === key ? { ...each, ...next } : each));
+    if (JSON.stringify(posted(after)) !== JSON.stringify(posted(rows))) onEdit?.();
     setRows((all) => all.map((each) => (each.key === key ? { ...each, ...next } : each)));
   };
   function add(row: Omit<Row, "key">) {
