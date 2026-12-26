@@ -160,7 +160,7 @@ export function FilterBar({
         }}
       >
         {/* Below 1024px the sheet's own head says "Filters", beside its ×. */}
-        <TileHead label="Filters" className="!mb-0 max-lg:hidden" />
+        <TileHead label="Filters" className="!mb-0 max-[1023.98px]:hidden" />
       {/* Labelled fields: a placeholder that is the only label vanishes
               the moment you type, and "Seller location (te…" truncated. */}
           <Select id="mkt-condition" label="Condition" name="condition" defaultValue={filters.condition ?? ""} className="w-full max-w-none" fieldClassName="!mb-0">

@@ -103,8 +103,10 @@ export function OfferDecision({
   const [counterState, takeCounter, takingCounter] = useRecoverableAction<CommerceState>(refreshing(acceptCounter), failure);
   const [backState, counterBack, counteringBack] = useRecoverableAction<CommerceState>(refreshing(counterOffer), failure);
   const [showCounter, setShowCounter] = useState(false);
-  // Accept's question is open.
-  const [asking, setAsking] = useState(false);
+  // Accept's question is open, and the amount it was opened on. If the
+  // amount on the card changes while it is open (a new counter arrives),
+  // the question closes: a yes only ever answers the amount it named.
+  const [askedCents, setAskedCents] = useState<number | null>(null);
   const [typed, setTyped] = useState("");
   const [tooFar, setTooFar] = useState<string | null>(null);
   const counterId = useId();
@@ -287,7 +289,7 @@ export function OfferDecision({
           <div className="offercard__choices">
             {sellerCounter && (
               <>
-                <Button size={size} variant="live" loading={responding} pendingLabel="Accepting…" onClick={() => setAsking(true)}>
+                <Button size={size} variant="live" loading={responding} pendingLabel="Accepting…" onClick={() => setAskedCents(live)}>
                   Accept {formatPrice(amountCents)}
                 </Button>
                 <Button size={size} aria-expanded={false} data-opens-counter onClick={() => setShowCounter(true)}>
@@ -302,7 +304,7 @@ export function OfferDecision({
             )}
             {!incoming && countered && (
               <>
-                <Button size={size} variant="live" loading={takingCounter} pendingLabel="Confirming…" onClick={() => setAsking(true)}>
+                <Button size={size} variant="live" loading={takingCounter} pendingLabel="Confirming…" onClick={() => setAskedCents(live)}>
                   Accept {formatPrice(counterAmountCents!)}
                 </Button>
                 {canCounter && (
@@ -327,8 +329,8 @@ export function OfferDecision({
           working and the result is said under the choices. */}
       {(sellerCounter || (!incoming && countered)) && (
         <ConfirmDialog
-          open={asking}
-          onOpenChange={setAsking}
+          open={askedCents === live}
+          onOpenChange={(open) => setAskedCents(open ? live : null)}
           title={
             sellerCounter
               ? `Accept ${formatPrice(live)} from ${counterpartyName}?`
@@ -348,7 +350,7 @@ export function OfferDecision({
           confirmLabel={`Accept ${formatPrice(live)}`}
           cancelLabel="Not now"
           onConfirm={() => {
-            setAsking(false);
+            setAskedCents(null);
             if (sellerCounter) post(respond, { decision: "accepted" });
             else post(takeCounter, {});
           }}

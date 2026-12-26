@@ -146,12 +146,19 @@ describe("refunding the buyer on a return asks first", () => {
     expect(sent(mocks.confirmReturnReceived)).toEqual({ return_id: "return-1" });
   });
 
-  it("with no amount agreed, it says the agreed refund and names no figure", () => {
+  it("with no refund to send, it says none is sent and offers no Refund button", () => {
     draw(<ReturnInspectionPanel returnId="return-1" buyerName="Kaito Mori" refundCents={null} />);
     press(/refund the buyer$/);
-    expect(title()).toBe("Refund Kaito Mori?");
-    expect(question()!.textContent).toContain("Sends the agreed refund back to Kaito Mori, and can't be undone");
-    expect(answers()).toEqual(["Not now", "Refund the buyer"]);
+    expect(title()).toBe("Confirm the part is back?");
+    expect(question()!.textContent).toContain("Closes the return with no refund sent, and can't be undone");
+    expect(answers()).toEqual(["Not now", "Confirm it's back"]);
+  });
+
+  it("a refund that return postage used up is no refund either", () => {
+    draw(<ReturnInspectionPanel returnId="return-1" buyerName="Kaito Mori" refundCents={0} />);
+    press(/refund the buyer$/);
+    expect(title()).toBe("Confirm the part is back?");
+    expect(answers()).toEqual(["Not now", "Confirm it's back"]);
   });
 
   it("flagging a problem with what came back stays one step", () => {

@@ -169,7 +169,9 @@ export function ReturnInspectionPanel({
   /** Who the refund goes to, for the question. */
   buyerName: string;
   /** What confirming refunds: the agreed refund less any return postage
-   *  taken from it. Null or nothing when no amount was agreed. */
+   *  taken from it. Null or nothing when there is no refund to send:
+   *  completing the return then sends none (returns.ts), and the question
+   *  says so. */
   refundCents: number | null;
 }) {
   const [confirmState, confirmAction, confirmPending] = useRecoverableAction<ReturnState>(confirmReturnReceived);
@@ -190,14 +192,14 @@ export function ReturnInspectionPanel({
         <ConfirmDialog
           open={asking}
           onOpenChange={setAsking}
-          title={amount ? `Refund ${buyerName} ${amount}?` : `Refund ${buyerName}?`}
+          title={amount ? `Refund ${buyerName} ${amount}?` : "Confirm the part is back?"}
           consequences={[
             "Says the part is back with you and as expected",
             amount
               ? `Sends ${amount} back to ${buyerName}, and can't be undone`
-              : `Sends the agreed refund back to ${buyerName}, and can't be undone`,
+              : "Closes the return with no refund sent, and can't be undone",
           ]}
-          confirmLabel={amount ? `Refund ${amount}` : "Refund the buyer"}
+          confirmLabel={amount ? `Refund ${amount}` : "Confirm it's back"}
           cancelLabel="Not now"
           onConfirm={() => {
             setAsking(false);

@@ -405,6 +405,21 @@ describe("accepting an offer asks first", () => {
   }
   const press = (words: RegExp) => act(() => [...host.querySelectorAll("button")].find((b) => words.test(b.textContent ?? ""))!.click());
 
+  it("the question closes if the amount changes while it is open, so a yes never answers a different amount", async () => {
+    const { respondToOffer } = await actions();
+    respondToOffer.mockClear();
+    draw();
+    askToAccept();
+    expect(question()!.querySelector("h2")!.textContent).toBe("Accept $80 from Lena Park?");
+    // The buyer sends a new offer while the question is open.
+    draw({ amountCents: 8500, round: 3 });
+    expect(question()).toBeNull();
+    expect(respondToOffer).not.toHaveBeenCalled();
+    // Asking again names the new amount.
+    askToAccept(/accept \$85/i);
+    expect(question()!.querySelector("h2")!.textContent).toBe("Accept $85 from Lena Park?");
+  });
+
   it("a seller's Accept sends nothing until the question is answered, and says what accepting does", async () => {
     const { respondToOffer } = await actions();
     respondToOffer.mockClear();
