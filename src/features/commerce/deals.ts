@@ -1,3 +1,4 @@
+import { FINISH_CHECKOUT, finishCheckoutHref } from "@/lib/finish-checkout";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 
 /**
@@ -19,6 +20,9 @@ export type OrderDealRow = {
   status: string;
   buyer_id: string | null;
   seller_id: string | null;
+  /** The accepted offer it came from; null for an order from the cart. An
+   *  unpaid order is paid on a different page for each. */
+  origin_offer_id: string | null;
   total_cents: number;
   is_collection: boolean;
   pickup_ready_at: string | null;
@@ -123,9 +127,11 @@ export function orderDeal(order: OrderDealRow, me: string): Deal {
   switch (order.status) {
     case "pending":
     case "requires_action":
-      label = buying ? "Pay now" : "Awaiting payment";
+      label = buying ? FINISH_CHECKOUT : "Awaiting payment";
       tone = buying ? "move" : "quiet";
-      if (buying) action = { label: "Pay now", href: `/orders/${order.id}/checkout` };
+      // The same link and words as Orders: an accepted offer's own checkout,
+      // or the cart's checkout resumed (the offer page refuses a cart order).
+      if (buying) action = { label: FINISH_CHECKOUT, href: finishCheckoutHref(order) };
       break;
     case "payment_failed":
       label = "Not paid";

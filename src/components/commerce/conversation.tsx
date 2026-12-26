@@ -157,7 +157,7 @@ export function DealCard({
   amount: ReactNode;
   image?: string | null;
   tone?: DealTone;
-  /** A ButtonLink — "Mark shipped", "Pay now". */
+  /** A ButtonLink — "Mark shipped", "Finish checkout". */
   action?: ReactNode;
 }) {
   return (

@@ -8,10 +8,16 @@
  *
  * What's left here genuinely needs an account to mean anything: an offer that
  * has to stay attached to a person across counters, notifications and expiry;
- * saves and follows, which *are* account state; and listing a part, which
- * needs somewhere to pay out to. Rather than bouncing those clicks straight to
- * /login, the surface explains why and carries the intent through the whole
- * auth lifecycle.
+ * saves and follows, which *are* account state; listing a part, which needs
+ * somewhere to pay out to; and words sent to someone (a message to a seller,
+ * a public question, a report), which have to come from somebody. Rather than
+ * bouncing those clicks straight to /login, the surface explains why and
+ * carries the intent through the whole auth lifecycle.
+ *
+ * How each one finishes after signing in. Save, like and follow are done for
+ * the visitor, once (see takeAuthIntent). An offer, a message, a question
+ * and a report send words or money, so they are never sent for anyone: their
+ * dialog or box opens, ready, and the visitor sends it.
  */
 export const AUTH_INTENTS = [
   "offer",
@@ -20,6 +26,9 @@ export const AUTH_INTENTS = [
   "follow",
   "sell",
   "like",
+  "message",
+  "ask",
+  "report",
 ] as const;
 
 export type AuthIntent = (typeof AUTH_INTENTS)[number];
@@ -106,6 +115,36 @@ export const AUTH_INTENT_COPY: Record<AuthIntent, AuthIntentCopy> = {
     signIn: "Sign in",
     returnNote: "You'll come back to this part, liked, when you're in.",
   },
+  message: {
+    title: "Sign in to message the seller",
+    lead: "A message starts a private conversation with a real seller, so it has to belong to an account.",
+    reasons: [
+      "The seller's reply comes back to you, in Messages",
+      "The conversation is kept on your account, not just this browser",
+    ],
+    signIn: "Sign in",
+    returnNote: "You'll come back to this part, with your message ready to write, when you're in.",
+  },
+  ask: {
+    title: "Sign in to ask a question",
+    lead: "A question is public and shows who asked it, so it comes from an account.",
+    reasons: [
+      "The seller is told, and answers on the part's page",
+      "The answer is there for you and for the next buyer",
+    ],
+    signIn: "Sign in",
+    returnNote: "You'll come back to this part, with the question box ready, when you're in.",
+  },
+  report: {
+    title: "Sign in to report this",
+    lead: "A report comes from an account, so DRVN can follow it up.",
+    reasons: [
+      "It goes straight to DRVN's review queue",
+      "Whoever you report isn't told who reported",
+    ],
+    signIn: "Sign in",
+    returnNote: "You'll come back to this page, with the report open, when you're in.",
+  },
 };
 
 /** What a signed-out save or like is about — the dialog names it rather
@@ -125,6 +164,9 @@ export const AUTH_SIGN_IN_HEAD: Record<AuthIntent, { to: string; back: string }>
   follow: { to: "to follow them.", back: "You'll be back where you were straight after." },
   sell: { to: "to list a part.", back: "You'll go straight on to listing it." },
   like: { to: "to like it.", back: "You'll be back where you were straight after." },
+  message: { to: "to message the seller.", back: "You'll be back on the part straight after." },
+  ask: { to: "to ask a question.", back: "You'll be back on the part straight after." },
+  report: { to: "to report it.", back: "You'll be back where you were straight after." },
 };
 
 /**

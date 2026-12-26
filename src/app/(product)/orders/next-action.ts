@@ -1,4 +1,5 @@
 import type { OrderStatus } from "@/lib/database.types";
+import { FINISH_CHECKOUT } from "@/lib/finish-checkout";
 import { formatPrice } from "@/lib/payments/fee";
 
 /**
@@ -89,7 +90,7 @@ export function disputeTurn(order: NextActionInput, nowMs: number): DisputeTurn 
 export function nextAction(order: NextActionInput, isSale: boolean, nowMs: number): string | null {
   switch (order.status) {
     case "pending":
-      return isSale ? "Waiting on the buyer to pay" : "Finish checkout";
+      return isSale ? "Waiting on the buyer to pay" : FINISH_CHECKOUT;
     case "requires_action":
       return isSale ? "Buyer's payment needs confirming" : "Your payment needs confirming";
     case "paid":
@@ -168,21 +169,4 @@ export function isLate(
   if (!by) return false;
   const at = new Date(by).getTime();
   return Number.isFinite(at) && at < nowMs;
-}
-
-/**
- * OS-W17 (N87): where a pending order's "Finish checkout" goes. An accepted
- * offer is paid on its own page; a cart order resumes the cart checkout. The
- * button used to send both to the offer page, which refuses a cart order
- * ("This checkout link is no longer valid").
- *
- * A cart order carries its id: on another device /checkout has neither the
- * checkout's key cookie nor its cart, so it resumes the attempt that
- * reserved this order (after checking it is the buyer's) instead of
- * refusing because the buyer's own checkout already holds these parts.
- */
-export function finishCheckoutHref(order: { id: string; origin_offer_id: string | null }): string {
-  return order.origin_offer_id
-    ? `/orders/${order.id}/checkout`
-    : `/checkout?order=${encodeURIComponent(order.id)}`;
 }

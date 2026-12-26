@@ -28,6 +28,7 @@ import { StatusChip, type StatusTone } from "@/components/commerce";
 import { getCartIds } from "@/lib/cart";
 import { loadOwnCheckoutHolds, type CheckoutHold } from "@/lib/checkout-data";
 import { reservationHoldEndsAt, statusNow } from "@/lib/checkout-hold";
+import { FINISH_CHECKOUT } from "@/lib/finish-checkout";
 import { dayTimeIn } from "@/lib/format";
 import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
@@ -319,7 +320,7 @@ export default async function CartPage({
                   </ButtonLink>
                 ) : finishCartHref ? (
                   <ButtonLink href={finishCartHref} variant="live" className="mt-4">
-                    Finish checkout
+                    {FINISH_CHECKOUT}
                   </ButtonLink>
                 ) : (
                   <FieldHint className="mt-4">Remove the unavailable lines above to check out.</FieldHint>
@@ -369,7 +370,7 @@ export default async function CartPage({
                         </RowMeta>
                       )}
                       <span className="cartline__remove">
-                        <ButtonLink href={line.hold.href}>Finish checkout</ButtonLink>
+                        <ButtonLink href={line.hold.href}>{FINISH_CHECKOUT}</ButtonLink>
                         {line.hold.kind === "offer" ? (
                           // Takes it out of this cart only: the accepted
                           // offer and its hold stay as they are.

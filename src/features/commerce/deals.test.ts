@@ -12,6 +12,7 @@ function order(patch: Partial<OrderDealRow> = {}): OrderDealRow {
     status: "paid",
     buyer_id: THEM,
     seller_id: ME,
+    origin_offer_id: null,
     total_cents: 113000,
     is_collection: false,
     pickup_ready_at: null,
@@ -56,9 +57,20 @@ describe("orderDeal", () => {
     expect(orderDeal(order({ buyer_id: ME, seller_id: THEM }), ME)).toMatchObject({ side: "buying", label: "Paid", tone: "ok" });
   });
 
-  it("sends a buyer with an unpaid order to checkout", () => {
+  it("sends a buyer with an unpaid order from the cart to the cart's checkout, in the words Orders uses", () => {
     const deal = orderDeal(order({ status: "pending", buyer_id: ME, seller_id: THEM }), ME);
-    expect(deal).toMatchObject({ label: "Pay now", tone: "move", action: { href: "/orders/o1/checkout" } });
+    expect(deal).toMatchObject({ label: "Finish checkout", tone: "move", action: { label: "Finish checkout", href: "/checkout?order=o1" } });
+    // The offer's checkout refuses a cart order, so it is never linked.
+    expect(deal.action?.href).not.toContain("/orders/");
+  });
+
+  it("sends a buyer with an unpaid accepted offer to that offer's own checkout", () => {
+    const deal = orderDeal(order({ status: "pending", buyer_id: ME, seller_id: THEM, origin_offer_id: "f1" }), ME);
+    expect(deal.action).toEqual({ label: "Finish checkout", href: "/orders/o1/checkout" });
+  });
+
+  it("gives the seller of an unpaid order nothing to pay", () => {
+    expect(orderDeal(order({ status: "pending" }), ME)).toMatchObject({ label: "Awaiting payment", action: { label: "View order", href: "/orders/o1" } });
   });
 
   it("handles collection: seller readies it, then the buyer collects", () => {

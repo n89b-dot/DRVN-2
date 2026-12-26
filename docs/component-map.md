@@ -466,7 +466,7 @@ Things a person presses.
 - **Job:** The action contract as a real link. The same variants and sizes as Button: `size="s"` for the pills only.
 - **Use it for:** CTAs that navigate — keeps middle-click/new-tab semantics.
 - **Built from:** no other shared component
-- **Used by:** components [AppShell](#appshell), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [GarageCarCard](#garagecarcard), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileBody](#profilebody); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login/reset`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding/car`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/profile`, `/saved`, `/selling`, `/settings`, `/signup`, `/u/[username]`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/agent-panel.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`
+- **Used by:** components [AppShell](#appshell), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [GarageCarCard](#garagecarcard), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileBody](#profilebody); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login/reset`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding/car`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/profile`, `/saved`, `/selling`, `/settings`, `/signup`, `/u/[username]`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/agent-panel.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`, `src/features/marketplace/results.tsx`
 - **Import:** `@/components/ui` (Actions)
 
 ### Disclosure
@@ -1161,10 +1161,10 @@ Things that open over the page.
 
 ### AuthIntentDialog
 
-- **Job:** Signed-out interception — explains the action in its own words (save, like, follow, offer, sell; `subject` says whether it is about a part or a build) and routes to sign in or join with the intent carried through.
-- **Use it for:** Any engagement control a guest can press.
+- **Job:** Signed-out interception — explains the action in its own words (save, like, follow, offer, sell, message, ask, report; `subject` says whether it is about a part or a build) and routes to sign in or join with the intent carried through. Back and signed in, a save, like or follow is done; an offer, message, question or report opens ready and is never sent for the visitor.
+- **Use it for:** Any control a guest can press that needs an account. Never a bare link to /login.
 - **Built from:** [ButtonLink](#buttonlink), [Dialog](#dialog), [DialogActions](#dialogactions), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [Note](#note), [SectionLabel](#sectionlabel)
-- **Used by:** components [FollowButton](#followbutton), [SaveButton](#savebutton); pages `/listings/[id]`; also `src/features/marketplace/save-search-button.tsx`
+- **Used by:** components [FollowButton](#followbutton), [ReportButton](#reportbutton), [SaveButton](#savebutton); pages `/listings/[id]`; also `src/features/commerce/message-seller.tsx`, `src/features/marketplace/save-search-button.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
 ### BottomSheet
@@ -1637,7 +1637,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 ### FollowButton
 
-- **Job:** Follow toggle with configurable labels. `primary`: the page's one black button, black until followed and grey after (a profile's head); without it, grey until followed (a row).
+- **Job:** Follow toggle with configurable labels. `primary`: the page's one black button, black until followed and grey after (a profile's head); without it, grey until followed (a row). Signed out it opens AuthIntentDialog, and the follow is made once the visitor is back and signed in (`resumeFollow`).
 - **Use it for:** A member's profile (`primary`) and rows that suggest a member to follow. Only a member can be followed, not a car.
 - **Built from:** [AuthIntentDialog](#authintentdialog), [FieldError](#fielderror), [Icon](#icon), [Pressable](#pressable)
 - **Used by:** pages `/home`, `/u/[username]`
@@ -1687,9 +1687,9 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 ### ReportButton
 
-- **Job:** A quiet "Report …" link that opens the report dialog (reason + detail) and files to the admin review queue. Subjects: listing, user, car — the wording follows the subject ("Report this listing", "Report this build"). Guests get the sign-in explanation instead.
+- **Job:** A quiet "Report …" link that opens the report dialog (reason + detail) and files to the admin review queue. Subjects: listing, user, car — the wording follows the subject ("Report this listing", "Report this build"). Guests get the sign-in explanation (AuthIntentDialog) instead; back and signed in (`resume`), the report dialog is open, never sent for them.
 - **Use it for:** Listing pages, profiles, build pages and a conversation header. Never on the viewer's own content.
-- **Built from:** [Badge](#badge), [Button](#button), [Dialog](#dialog), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FieldError](#fielderror), [FieldHint](#fieldhint), [HiddenField](#hiddenfield), [Select](#select), [TextArea](#textarea), [TextLink](#textlink)
+- **Built from:** [AuthIntentDialog](#authintentdialog), [Badge](#badge), [Button](#button), [Dialog](#dialog), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FieldError](#fielderror), [FieldHint](#fieldhint), [HiddenField](#hiddenfield), [Select](#select), [TextArea](#textarea), [TextLink](#textlink)
 - **Used by:** pages `/cars/[slug]`, `/listings/[id]`, `/messages/[id]`, `/u/[username]`
 - **Import:** `@/features/moderation/report-button` (Members)
 

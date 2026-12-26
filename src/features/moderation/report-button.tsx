@@ -1,9 +1,10 @@
 "use client";
 
-import { unstable_rethrow, useRouter } from "next/navigation";
-import { useId, useRef, useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import {
+  AuthIntentDialog,
   Badge,
   Button,
   Dialog,
@@ -16,6 +17,7 @@ import {
   TextArea,
   TextLink,
 } from "@/components/ui";
+import { clearActionFromAddress } from "@/lib/auth-intent";
 
 import { fileReport, type ReportState } from "./actions";
 
@@ -42,7 +44,12 @@ const REASON_OPTIONS = [
 /**
  * The report button (Rev E item 13). Quiet by design — a jumplink, not a
  * signal-red control — opening the shared Dialog with a labelled reason
- * select. Signed-out users are sent to login by the server action.
+ * select.
+ *
+ * Signed out, the trigger opens the shared auth-intent dialog, which says
+ * why an account is needed and brings the visitor back to `path` with
+ * `?action=report`. Back and signed in, the report dialog is open and ready
+ * to fill in. A report is never sent for them.
  *
  * Given `open` and `onOpenChange` it draws no trigger: something else opens
  * the dialog (a "Report" row in a Menu), and focus goes back to whatever had
@@ -55,6 +62,8 @@ export function ReportButton({
   isLoggedIn,
   triggerLabel,
   context,
+  path,
+  resume = false,
   open: openAsked,
   onOpenChange,
 }: {
@@ -67,13 +76,21 @@ export function ReportButton({
   /** Where the report was filed from, prefixed to the detail for the review
    *  queue — e.g. "From conversation <id>", so a reviewer can open the thread. */
   context?: string;
+  /** The page it is on: where signing in returns to. Without it, the
+   *  address the visitor is at when they press it. */
+  path?: string;
+  /** The page was opened with `action=report`. */
+  resume?: boolean;
   /** Opened from elsewhere: no trigger is drawn. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  const router = useRouter();
-  const [openOwn, setOpenOwn] = useState(false);
   const controlled = openAsked !== undefined;
+  // Back from signing in, the dialog is open on first render (state from
+  // props, as Make an offer does it), and only for a signed-in member.
+  const [openOwn, setOpenOwn] = useState(() => resume && isLoggedIn && !controlled);
+  // Signed out: where the shared dialog returns to, once the trigger is pressed.
+  const [authPath, setAuthPath] = useState<string | null>(null);
   const open = controlled ? openAsked : openOwn;
   const setOpen = (next: boolean) => (controlled ? onOpenChange?.(next) : setOpenOwn(next));
   const reportId = useRef<string | null>(null);
@@ -101,18 +118,31 @@ export function ReportButton({
   }
   const idBase = useId();
 
+  // `?action=report` comes off the address once, so a reload (or a shared
+  // link) doesn't open the dialog again.
+  const cleared = useRef(false);
+  useEffect(() => {
+    if (!resume || !isLoggedIn || !path || cleared.current) return;
+    cleared.current = true;
+    clearActionFromAddress("report", path);
+  }, [resume, isLoggedIn, path]);
+
   return (
     <>
       {controlled ? null : (
         <TextLink tone="fine" press onClick={() => {
             if (!isLoggedIn) {
-              router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+              setAuthPath(path ?? window.location.pathname);
               return;
             }
             setOpen(true);
           }}>
           {triggerLabel ?? SUBJECT_WORDS[subjectType].trigger}
         </TextLink>
+      )}
+
+      {!controlled && !isLoggedIn && (
+        <AuthIntentDialog open={authPath !== null} onClose={() => setAuthPath(null)} intent="report" returnPath={authPath ?? path ?? "/"} />
       )}
 
       <Dialog

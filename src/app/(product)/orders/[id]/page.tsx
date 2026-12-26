@@ -46,6 +46,7 @@ import { pickupHandoffState } from "@/lib/domain/pickup-handoff";
 import { returnUnderWay } from "@/lib/domain/return-policy";
 import { fitmentLabel, readCommercialSnapshot } from "@/features/commerce/snapshot";
 import { signEvidenceUrls } from "@/lib/evidence-urls";
+import { FINISH_CHECKOUT, finishCheckoutHref } from "@/lib/finish-checkout";
 import { dayIn, dayTimeIn } from "@/lib/format";
 import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import { formatPrice } from "@/lib/payments/fee";
@@ -61,7 +62,7 @@ import { markNotificationsReadForPage } from "@/lib/notifications-read";
 
 import { ReviewForm } from "../review-form";
 import { UNPROVEN_BUYER_REVIEW_MESSAGE } from "@/features/commerce/review-refusal";
-import { finishCheckoutHref, isLate } from "../next-action";
+import { isLate } from "../next-action";
 import { OrderNext, StatusChip, orderSteps } from "@/components/commerce";
 import { buttonClass } from "@/components/ui";
 import {
@@ -588,7 +589,7 @@ export default async function OrderDetailPage({
           <>
             {top.action === "finish_checkout" && (
               <ButtonLink href={finishCheckoutHref(order)} variant="live">
-                Finish checkout
+                {FINISH_CHECKOUT}
               </ButtonLink>
             )}
             {top.action === "dispatch" && <DispatchForm orderId={id} isCollection={false} />}

@@ -55,7 +55,7 @@ async function loadPeople(supabase: Supabase, ids: string[]): Promise<Map<string
 }
 
 const ORDER_COLUMNS =
-  "id, status, buyer_id, seller_id, total_cents, is_collection, pickup_ready_at, created_at, shipped_at, delivered_at, completed_at, cancelled_at, refunded_at, updated_at, order_items(id, title, listing_id)";
+  "id, status, buyer_id, seller_id, origin_offer_id, total_cents, is_collection, pickup_ready_at, created_at, shipped_at, delivered_at, completed_at, cancelled_at, refunded_at, updated_at, order_items(id, title, listing_id)";
 const OFFER_COLUMNS =
   "id, status, buyer_id, listing_id, amount_cents, counter_amount_cents, created_at, countered_at, responded_at, updated_at, expires_at, round_count, ended_reason, listings!inner(id, title, seller_id, price_cents)";
 
@@ -179,6 +179,7 @@ export async function loadDealRows(
       status: o.status,
       buyer_id: o.buyer_id,
       seller_id: o.seller_id,
+      origin_offer_id: o.origin_offer_id,
       total_cents: o.total_cents,
       is_collection: o.is_collection,
       pickup_ready_at: o.pickup_ready_at,
