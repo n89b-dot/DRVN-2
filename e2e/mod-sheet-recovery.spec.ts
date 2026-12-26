@@ -152,7 +152,9 @@ test("mod-sheet retry converges after a lost response and keeps adjacent draft e
     await expect(dialog.getByRole("alert")).toContainText(/Couldn.t confirm the deletion/);
     await expect(dialog.getByRole("button", { name: "Delete this car" })).toBeEnabled();
     await dialog.getByRole("button", { name: "Delete this car" }).click();
-    await expect(page).toHaveURL(/\/garage$/);
+    // The Garage says so at its top, as My listings does for a listing.
+    await expect(page).toHaveURL(/\/garage\?deleted=1$/);
+    await expect(page.getByRole("status").filter({ hasText: "Car deleted" })).toBeVisible();
     await expect(page.getByText("Mod recovery fixture", { exact: true })).toHaveCount(0);
     await expect
       .poll(async () => {

@@ -9,16 +9,18 @@ import {
   CountedField,
   HiddenField,
   TextField,
+  useFieldErrors,
 } from "@/components/ui";
 import {
   AGE_CONFIRMATION_FIELD,
   AGE_CONFIRMATION_HINT,
   AGE_CONFIRMATION_LABEL,
+  AGE_CONFIRMATION_REQUIRED,
   AGE_CONFIRMATION_VALUE,
 } from "@/lib/age-confirmation";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import { DISPLAY_NAME_MAX } from "@/lib/limits";
-import { isValidUsername, normalizeUsername } from "@/lib/username";
+import { isValidUsername, normalizeUsername, USERNAME_RULE_MESSAGE } from "@/lib/username";
 
 import { completeOnboarding, type AuthState } from "../actions";
 
@@ -40,6 +42,15 @@ export function OnboardingForm({
   const [availability, setAvailability] = useState<Availability>("idle");
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestIdRef = useRef(0);
+  // The server's own sentences, said under the field before the round trip.
+  const { errors, form } = useFieldErrors({
+    words: {
+      username: { missing: "Choose a handle.", wrong: USERNAME_RULE_MESSAGE },
+      display_name: "Display name is required.",
+      [AGE_CONFIRMATION_FIELD]: AGE_CONFIRMATION_REQUIRED,
+    },
+  });
+  const ageError = errors[AGE_CONFIRMATION_FIELD] ?? (state.field === "age" ? state.error : undefined);
 
   // Synchronous states (idle/invalid/checking) are set in the change handler;
   // the effect only owns the debounced network step, so no setState runs
@@ -81,7 +92,7 @@ export function OnboardingForm({
     <>
       <AuthHead step="1 of 2" title={<><strong>What should we</strong> call you?</>} />
 
-      <form action={action} className="grid gap-4">
+      <form action={action} {...form} className="grid gap-4">
         <fieldset disabled={!ready} className="contents">
         {/* Where this account was headed before it had to pick a handle. */}
         {next && <HiddenField name="next" value={next} />}
@@ -98,7 +109,7 @@ export function OnboardingForm({
           onChange={(e) => handleUsernameChange(e.target.value)}
           className="max-w-none"
           hint="Letters, numbers, underscores. It can't be changed once set."
-          error={state.field === "age" ? undefined : state.error}
+          error={errors.username ?? (state.field === "age" ? undefined : state.error)}
           status={
             availability === "checking"
               ? "Checking availability…"
@@ -120,6 +131,7 @@ export function OnboardingForm({
           placeholder="Dana Rossi"
           autoComplete="name"
           hint="You can change this any time in Settings."
+          error={errors.display_name}
         />
         {askAge && (
           <Checkbox
@@ -129,10 +141,10 @@ export function OnboardingForm({
             required
             label={AGE_CONFIRMATION_LABEL}
             hint={
-              <span id="onb-age-hint">{state.field === "age" ? state.error : AGE_CONFIRMATION_HINT}</span>
+              <span id="onb-age-hint">{ageError || AGE_CONFIRMATION_HINT}</span>
             }
             aria-describedby="onb-age-hint"
-            aria-invalid={state.field === "age" || undefined}
+            aria-invalid={Boolean(ageError) || undefined}
           />
         )}
         {/* Both go on to the car step (7.2), which keeps the destination. */}

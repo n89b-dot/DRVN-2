@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { FieldRow, HiddenField, Select, TextField } from "@/components/ui";
+import { FieldRow, HiddenField, Select, TextField, type FieldErrors, type FieldWords } from "@/components/ui";
 import { ADDRESS_LIMITS, stateRequired } from "@/lib/geo/address";
 import { COUNTRIES, DEFAULT_COUNTRY_CODE } from "@/lib/geo/countries";
 import { useSelectKeepsValue } from "@/lib/hooks/useSelectKeepsValue";
@@ -35,6 +35,22 @@ export type AddressValues = {
 };
 
 /**
+ * What each part of an address says when it is left empty, by the name it is
+ * posted under: hand it to `useFieldErrors` as (part of) its `words`. They
+ * are the sentences the server-side readers say for the same field
+ * (`src/features/commerce/fulfillment.ts`, `src/lib/geo/address.ts`).
+ */
+export function addressWords(names: AddressFieldNames): Partial<Record<string, FieldWords>> {
+  return {
+    ...(names.name ? { [names.name]: "Full name is required." } : {}),
+    [names.line1]: "Address line 1 is required.",
+    [names.city]: "City is required.",
+    [names.state]: "State is required for an address in this country.",
+    [names.postalCode]: "ZIP code is required.",
+  };
+}
+
+/**
  * The one way to type an address, in the order and words of a US address:
  * Full name, Address line 1, Address line 2, City, State, ZIP code, Country.
  * A state is needed where `stateRequired` says so (`src/lib/geo/address.ts`),
@@ -42,13 +58,15 @@ export type AddressValues = {
  *
  * It draws fields only. The form, its other fields (an email, a phone), its
  * button and its errors are the caller's, and `names` are the names the
- * caller's action reads.
+ * caller's action reads. A field that is missing shows the caller's line
+ * for it (`errors`, by posted name, from `useFieldErrors`).
  */
 export function AddressFields({
   idPrefix,
   names,
   values,
   nameOnly = false,
+  errors,
   fieldClassName,
 }: {
   /** Starts every field's id (`checkout-ship` gives `checkout-ship-city`). */
@@ -57,6 +75,8 @@ export function AddressFields({
   values?: AddressValues;
   /** Ask for the name and nothing else: someone collecting in person. */
   nameOnly?: boolean;
+  /** What is missing or wrong, by posted name (`useFieldErrors().errors`). */
+  errors?: FieldErrors;
   /** Layout only: classes for each field's block (its margin). */
   fieldClassName?: string;
 }) {
@@ -77,6 +97,7 @@ export function AddressFields({
       autoComplete="name"
       maxLength={ADDRESS_LIMITS.name}
       defaultValue={values?.name ?? ""}
+      error={errors?.[names.name]}
     />
   ) : null;
 
@@ -111,6 +132,7 @@ export function AddressFields({
             autoComplete="address-line1"
             maxLength={ADDRESS_LIMITS.line}
             defaultValue={values?.line1 ?? ""}
+            error={errors?.[names.line1]}
           />
           <TextField
             {...field}
@@ -132,6 +154,7 @@ export function AddressFields({
               autoComplete="address-level2"
               maxLength={ADDRESS_LIMITS.city}
               defaultValue={values?.city ?? ""}
+              error={errors?.[names.city]}
             />
             <TextField
               {...field}
@@ -143,6 +166,7 @@ export function AddressFields({
               autoComplete="address-level1"
               maxLength={ADDRESS_LIMITS.state}
               defaultValue={values?.state ?? ""}
+              error={errors?.[names.state]}
               hint={needsState ? "Required for an address in this country." : "Add it if your address uses one."}
             />
             <TextField
@@ -156,6 +180,7 @@ export function AddressFields({
               inputMode={country === "US" ? "numeric" : "text"}
               maxLength={ADDRESS_LIMITS.postalCode}
               defaultValue={values?.postalCode ?? ""}
+              error={errors?.[names.postalCode]}
             />
           </FieldRow>
           {/* The country is sent by this hidden field, which holds the

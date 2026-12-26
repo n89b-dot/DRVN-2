@@ -12,36 +12,30 @@ import {
 } from "@/features/commerce/actions";
 import { DISPUTE_CATEGORIES } from "@/features/commerce/disputes";
 import {
-  Badge,
   Button,
   ConfirmDialog,
-  FieldError,
+  DropZone,
   HiddenField,
   PhotoAction,
   PhotoTile,
   PlainInput,
+  QueuedPhotoFailures,
+  QueuedPhotoTile,
+  ResultNote,
   Select,
   TextArea,
   TextField,
+  useFieldErrors,
 } from "@/components/ui";
 import { cx } from "@/lib/format";
 import { formatPrice } from "@/lib/payments/fee";
-import { uploadFailureMessage, uploadImages } from "@/lib/media-upload";
+import { PHOTO_LIMITS, photoLimitsLine } from "@/lib/photo-limits";
+import { useUploadQueue } from "@/lib/use-upload-queue";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 
+/** How the action went, beside its button (DESIGN.md, "Saying it worked"). */
 function Result({ state }: { state: CommerceState }) {
-  if (!state.error && !state.ok) return null;
-  return (
-    state.error ? (
-      <FieldError aria-live="polite">
-        {state.error}
-      </FieldError>
-    ) : (
-      <Badge as="p" tone="ok" role="alert" aria-live="polite">
-        {state.ok}
-      </Badge>
-    )
-  );
+  return <ResultNote error={state.error} ok={state.ok} />;
 }
 
 /** Buyer-only. Rendered once dispatch has happened, or — for "item never
@@ -69,6 +63,8 @@ export function ReportProblemForm({
   const submitting = useRef(false);
   const [open, setOpen] = useState(false);
   const uid = useId();
+  // The server's own sentence, under the field before the round trip.
+  const fields = useFieldErrors({ words: { category: "Pick what went wrong." } });
 
   if (!open) {
     return (
@@ -79,8 +75,9 @@ export function ReportProblemForm({
   }
 
   return (
-    <form className={cx("grid gap-3", className)} onSubmit={async event => {
+    <form className={cx("grid gap-3", className)} {...fields.form} onSubmit={async event => {
       event.preventDefault();
+      if (fields.refuses(event)) return;
       if (submitting.current) return;
       submitting.current = true; setPending(true); setState({});
       const form = new FormData(event.currentTarget);
@@ -104,6 +101,7 @@ export function ReportProblemForm({
         label="What went wrong"
         name="category"
         required
+        error={fields.errors.category}
         defaultValue={categories.length === 1 ? categories[0].value : ""}
         className="!max-w-none"
       >
@@ -126,9 +124,7 @@ export function ReportProblemForm({
         placeholder="Anything that helps the seller understand what happened…"
       />
       <div className="flex gap-2">
-        <Button variant="live" type="submit" disabled={pending}>
-          {pending ? "Opening…" : "Open dispute"}
-        </Button>
+        <Button variant="live" type="submit" loading={pending} pendingLabel="Opening…">Open dispute</Button>
         <Button variant="ghost" type="button" onClick={() => setOpen(false)}>
           Cancel
         </Button>
@@ -165,9 +161,7 @@ export function RefundOfferForm({
         fieldClassName="!mb-0"
         hint={`Leave empty for the full ${formatPrice(totalCents)}. A partial refund settles the dispute and the buyer keeps the item — useful when return postage makes no sense.`}
       />
-      <Button variant="live" type="submit" disabled={pending}>
-        {pending ? "Sending…" : "Offer this refund"}
-      </Button>
+      <Button variant="live" type="submit" loading={pending} pendingLabel="Sending…">Offer this refund</Button>
       <Result state={state} />
     </form>
   );
@@ -204,8 +198,8 @@ export function AcceptRefundButton({
       <HiddenField name="order_id" value={orderId} />
       <HiddenField name="refund_offered_at" value={offeredAt} />
       <HiddenField name="refund_offer_cents" value={String(offerCents)} />
-      <Button variant={variant} disabled={pending} onClick={() => setAsking(true)}>
-        {pending ? "Confirming…" : `Accept ${amount} refund`}
+      <Button variant={variant} loading={pending} pendingLabel="Confirming…" onClick={() => setAsking(true)}>
+        {`Accept ${amount} refund`}
       </Button>
       <Result state={state} />
       {/* The yes closes the question and sends the form, as the button did. */}
@@ -238,34 +232,42 @@ export function EscalateDisputeButton({ orderId }: { orderId: string }) {
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
-      <Button type="submit" disabled={pending}>
-        {pending ? "Escalating…" : "Ask DRVN to step in"}
-      </Button>
+      <Button type="submit" loading={pending} pendingLabel="Escalating…">Ask DRVN to step in</Button>
       <Result state={state} />
     </form>
   );
 }
 
 /** Either party. Uploads a photo into the dispute-evidence bucket, then
- *  records it against the dispute. Mirrors the sell form's upload flow. */
+ *  records it against the dispute. The photo goes up through the upload
+ *  queue, as on the sell form: it shows at once with its own progress, and
+ *  a failure has its own Retry. One photo at a time, each with its note. */
 export function DisputeEvidenceForm({ orderId, userId }: { orderId: string; userId: string }) {
   const [state, action, pending] = useRecoverableAction<CommerceState>(addDisputeEvidence);
   // dispute-evidence is private (0027) — the object has no fetchable public
-  // URL, so `path` (submitted as `url`) is the bare storage path and
-  // `previewUrl` is a local blob: URL for the pre-submit thumbnail only.
+  // URL, so `path` (submitted as `url`) is the bare storage path and the
+  // queue's local preview is the pre-submit thumbnail.
   const [path, setPath] = useState<string | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
   const [clearedFor, setClearedFor] = useState<CommerceState | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  // Evidence keeps its original bytes (no re-encode) and Storage only takes
+  // it at `<uploader>/<order>/<file>` while this order is disputed
+  // (20261107203000). uploadImages ledgers it, so a photo never attached is
+  // reclaimed after 48h.
+  const queue = useUploadQueue({
+    bucket: "dispute-evidence",
+    pathPrefix: `${userId}/${orderId}`,
+    maxBytes: PHOTO_LIMITS.evidence.maxBytes,
+    normalize: false,
+    onUploaded: (photo) => setPath(photo.path),
+  });
+  // The one photo in hand: on its way up, failed, or ready to attach. A
+  // photo already attached stays in the queue's list and is passed over.
+  const [attached, setAttached] = useState<string[]>([]);
+  const photo = queue.items.find((item) => !attached.includes(item.id));
 
   function clearStaged() {
     setPath(null);
-    setPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return null;
-    });
+    if (photo) queue.remove(photo.id);
   }
 
   // A successful attach clears the staged photo so the next one can follow —
@@ -273,61 +275,38 @@ export function DisputeEvidenceForm({ orderId, userId }: { orderId: string; user
   // an effect.
   if (state.ok && state !== clearedFor) {
     setClearedFor(state);
-    clearStaged();
-  }
-
-  async function handleFile(files: FileList | null) {
-    const file = files?.[0];
-    if (!file) return;
-    setUploadError(null);
-    setUploading(true);
-    try {
-      // Evidence keeps its original bytes (no re-encode) and Storage only
-      // takes it at `<uploader>/<order>/<file>` while this order is disputed
-      // (20261107203000). uploadImages ledgers it, so a photo never attached
-      // is reclaimed after 48h.
-      const { uploaded, failed } = await uploadImages({
-        files: [file],
-        bucket: "dispute-evidence",
-        pathPrefix: `${userId}/${orderId}`,
-      });
-      if (failed.length) return setUploadError(uploadFailureMessage(failed));
-      setPath(uploaded[0].path);
-      setPreviewUrl(URL.createObjectURL(file));
-    } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
-    }
+    setPath(null);
+    if (photo) setAttached((ids) => [...ids, photo.id]);
   }
 
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
       <HiddenField name="url" value={path ?? ""} />
-      <PlainInput ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => handleFile(e.target.files)} />
-      {path ? (
+      {photo && path && photo.status === "done" ? (
         <>
           <PhotoTile as="span" className="self-start">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {previewUrl && <img src={previewUrl} alt="Evidence photo, ready to attach" />}
+            <img src={photo.previewUrl} alt="Evidence photo, ready to attach" />
             <PhotoAction onClick={() => clearStaged()} aria-label="Remove photo">
               ✕
             </PhotoAction>
           </PhotoTile>
           <PlainInput name="note" maxLength={500} placeholder="What does this photo show? — optional" className="max-w-none" aria-label="Evidence note" />
-          <Button variant="live" type="submit" disabled={pending} className="justify-self-start">
-            {pending ? "Attaching…" : "Attach to the dispute"}
-          </Button>
+          <Button variant="live" type="submit" loading={pending} pendingLabel="Attaching…" className="justify-self-start">Attach to the dispute</Button>
+        </>
+      ) : photo ? (
+        <>
+          <QueuedPhotoTile photo={photo} as="span" className="self-start" />
+          <QueuedPhotoFailures photos={[photo]} onRetry={queue.retry} onRemove={queue.remove} />
         </>
       ) : (
-        <Button variant="ghost" type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="justify-self-start">
-          {uploading ? "Uploading…" : "+ Add a photo"}
-        </Button>
-      )}
-      {uploadError && (
-        <FieldError aria-live="polite">
-          {uploadError}
-        </FieldError>
+        <DropZone
+          onFiles={(files) => queue.addFiles([files[0]])}
+          multiple={false}
+          title="Add a photo"
+          limits={photoLimitsLine("evidence")}
+        />
       )}
       <Result state={state} />
     </form>
@@ -345,8 +324,8 @@ export function CloseDisputeButton({ orderId }: { orderId: string }) {
   return (
     <form ref={form} onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
-      <Button variant="ghost" disabled={pending} onClick={() => setAsking(true)}>
-        {pending ? "Closing…" : "Resolved — no action needed"}
+      <Button variant="ghost" loading={pending} pendingLabel="Closing…" onClick={() => setAsking(true)}>
+        Resolved — no action needed
       </Button>
       <Result state={state} />
       {/* The yes closes the question and sends the form, as the button did. */}

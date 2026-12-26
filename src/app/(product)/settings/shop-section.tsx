@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { ActionFooter, Badge, Button, FieldError, FieldHint, PlainInput, Select } from "@/components/ui";
+import { ActionFooter, Button, FieldError, FieldHint, PlainInput, ResultNote, Select } from "@/components/ui";
 import {
   becomeShop,
   updateShopReturnPolicy,
@@ -22,17 +22,9 @@ export type ShopSettings = {
   returnWindowDays: number;
 };
 
+/** How the action went, beside its button (DESIGN.md, "Saying it worked"). */
 function Feedback({ state }: { state: ShopState }) {
-  if (!state.error && !state.ok) return null;
-  return state.error ? (
-    <FieldError aria-live="polite">
-      {state.error}
-    </FieldError>
-  ) : (
-    <Badge as="p" tone="ok" role="status" aria-live="polite">
-      {state.ok}
-    </Badge>
-  );
+  return <ResultNote error={state.error} ok={state.ok} />;
 }
 
 export function ShopSection({ shop }: { shop: ShopSettings }) {

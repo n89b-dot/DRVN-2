@@ -393,6 +393,15 @@
       display: none;
     }
   }
+  /* While the part page's bar is up, the page's own Buy now is not drawn
+     (it keeps its room): the bar is up exactly while that button is cut by
+     the screen's foot or off screen, and a slice of it beside the bar reads
+     as a broken button. Only where the bar exists, so up to 900px. */
+  @media (max-width: 900px) {
+    .btn[data-stood-down="true"] {
+      visibility: hidden;
+    }
+  }
   /* Keep the page's last content reachable above the fixed bar. Keyed per
      variant so each stops reserving the space exactly when its bar goes. */
 

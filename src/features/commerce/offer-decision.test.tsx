@@ -79,7 +79,8 @@ const accept = () => {
   askToAccept();
   answer(/^accept \$80$/i);
 };
-const alerts = () => [...host.querySelectorAll('[role="alert"]')].map((n) => n.textContent);
+/** What the action said: "it worked" is a status, an error an alert. */
+const alerts = () => [...host.querySelectorAll('[role="alert"], [role="status"]')].map((n) => n.textContent);
 const accepted = "Offer accepted — the buyer has 24 hours to complete checkout.";
 
 beforeEach(() => {

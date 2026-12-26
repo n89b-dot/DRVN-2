@@ -14,6 +14,7 @@ import { CAR_COLUMNS } from "@/lib/cars/columns";
 import { carTitle } from "@/lib/vehicles/label";
 import type { BuildDraft, BuildList } from "@/features/agent/build-change";
 import type { TurnCard } from "@/lib/ai/run";
+import { liveBrandNames } from "@/lib/marketplace/live-brands";
 
 export const metadata = { title: "Manage car - DRVN" };
 
@@ -128,7 +129,7 @@ export default async function CarEditPage({
         </Block>
         <CarEditor
           details={{ car, isMain, held: Boolean(hold) }}
-          mods={{ carId: car.id, carMake: car.make, initialMods: mods ?? [], initialRevision: modRevision, draft, timeZone }}
+          mods={{ carId: car.id, carMake: car.make, initialMods: mods ?? [], initialRevision: modRevision, draft, timeZone, brands: await liveBrandNames() }}
         />
         <GalleryManager
           carId={car.id}

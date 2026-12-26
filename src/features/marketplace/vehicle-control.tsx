@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BottomSheet, Button, FilterButton, FilterGroup, Select } from "@/components/ui";
+import { BottomSheet, Button, FilterButton, FilterGroup, Select, useFieldErrors } from "@/components/ui";
 import { marketplaceHref, type ListingFilters } from "@/lib/marketplace/state";
 import type { VehicleFilterSelection } from "@/lib/vehicles/catalog";
 import { VehicleFilterField } from "./vehicle-filter-field";
@@ -24,6 +24,7 @@ export function VehicleControl({ filters, selection, garage }: { filters: Listin
   const [open, setOpen] = useState(false);
   const [draftKey, setDraftKey] = useState(0);
   const [pending, startTransition] = useTransition();
+  const fields = useFieldErrors();
   function close() { setOpen(false); setDraftKey(key => key + 1); }
   // First in the list, and the one the shortcut offers. `garage` already
   // arrives main-car-first (lib/cars/order.ts), so this is the same answer
@@ -60,8 +61,10 @@ export function VehicleControl({ filters, selection, garage }: { filters: Listin
       {!selection && <FilterButton onClick={() => setOpen(true)}>{filters.vehicle ? "Change vehicle" : "Choose vehicle"}</FilterButton>}
       {filters.vehicle && <FilterButton onClick={() => choose()}>Clear vehicle</FilterButton>}
       <BottomSheet open={open} onClose={close} label="Choose a vehicle" title="Choose a vehicle" align="center">
-        <form key={draftKey} className="grid gap-4" onSubmit={event => {
+        <form key={draftKey} className="grid gap-4" {...fields.form} onSubmit={event => {
           event.preventDefault();
+          // A year the picker refuses is said on its own line, not in a bubble.
+          if (fields.refuses(event)) return;
           const data = new FormData(event.currentTarget);
           choose(String(data.get("vehicle") ?? ""), String(data.get("vyear") ?? ""));
         }}>

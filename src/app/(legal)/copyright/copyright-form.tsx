@@ -2,14 +2,17 @@
 
 import { useActionState } from "react";
 
-import { Alert, Button, Checkbox, TextArea, TextField } from "@/components/ui";
+import { Alert, Button, Checkbox, TextArea, TextField, useFieldErrors } from "@/components/ui";
 import { submitCopyrightNotice, type CopyrightNoticeState } from "@/features/moderation/copyright-actions";
 import { COPYRIGHT_URL_LIMIT } from "@/lib/copyright/notice";
 
 /** The public copyright notice form (R69-dmca). Works signed in or out. */
 export function CopyrightForm() {
   const [state, action, pending] = useActionState<CopyrightNoticeState, FormData>(submitCopyrightNotice, null);
-  const errors = state?.errors ?? {};
+  // Each field's line, in the server's own words (`src/lib/copyright/notice.ts`):
+  // said here before the round trip, and again by the server if it refuses.
+  const fields = useFieldErrors({ words: NOTICE_WORDS });
+  const errors = { ...(state?.errors ?? {}), ...fields.errors };
 
   if (state?.ok) {
     return (
@@ -20,7 +23,7 @@ export function CopyrightForm() {
   }
 
   return (
-    <form action={action} className="grid gap-1" aria-label="Copyright notice">
+    <form action={action} {...fields.form} className="grid gap-1" aria-label="Copyright notice">
       {state?.error && (
         <Alert tone="live" role="alert" className="mb-4" title="Couldn't send your notice">
           {state.error}
@@ -96,18 +99,20 @@ export function CopyrightForm() {
         error={errors.content_urls}
       />
       <Checkbox
+        id="copyright-good-faith"
         name="good_faith"
         value="yes"
         required
         label="I have a good-faith belief that this use isn't authorised by the copyright owner, its agent or the law."
-        hint={errors.good_faith}
+        error={errors.good_faith}
       />
       <Checkbox
+        id="copyright-accurate"
         name="accurate_and_authorised"
         value="yes"
         required
         label="The information in this notice is accurate and, under penalty of perjury, I am the owner or authorised to act for the owner."
-        hint={errors.accurate_and_authorised}
+        error={errors.accurate_and_authorised}
       />
       <TextField
         id="copyright-signature"
@@ -124,3 +129,15 @@ export function CopyrightForm() {
     </form>
   );
 }
+
+/** The server's own sentences, by field name. */
+const NOTICE_WORDS = {
+  claimant_name: "Enter your full name.",
+  claimant_email: { missing: "Enter an email address we can reply to.", wrong: "Enter an email address we can reply to." },
+  claimant_address: "Enter a postal address.",
+  work_description: "Describe the work in 10 to 4,000 characters.",
+  content_urls: "Add at least one DRVN link where your work appears.",
+  good_faith: "This statement is required.",
+  accurate_and_authorised: "This statement is required.",
+  signature: "Type your full name as your signature.",
+};

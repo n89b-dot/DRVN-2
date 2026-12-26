@@ -88,6 +88,14 @@
     color: var(--ink-3);
     opacity: 1;
   }
+  /* A busy button (Button `loading`) keeps its own fill at full strength
+     while it says what it is doing: black stays black, grey stays grey.
+     Only a button that cannot be pressed fades or goes grey. */
+  .btn[aria-busy="true"],
+  .relbtn[aria-busy="true"] {
+    opacity: 1;
+    cursor: progress;
+  }
   /* Outlined: beside a filled pill, or inside the panel. */
   .btn--ghost {
     background: transparent;

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Button, FieldError, RowMeta, TextField } from "@/components/ui";
+import { Button, FieldError, RowMeta, TextField, useFieldErrors } from "@/components/ui";
 import { dayTimeSaid } from "@/lib/format";
 
 /** What the operator checks with the new member before confirming it (N136). */
@@ -29,6 +29,9 @@ export function AdminVerifyForm({ factorId, next = "/admin", awaitingConfirmatio
   );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const { errors, form } = useFieldErrors({
+    words: { code: { missing: "Enter the 6 digit code from your authenticator.", wrong: "The code is 6 digits. Check it and try again." } },
+  });
   async function enroll() {
     setBusy(true); setError("");
     try {
@@ -62,7 +65,7 @@ export function AdminVerifyForm({ factorId, next = "/admin", awaitingConfirmatio
   if (confirmed) return <AwaitingConfirmation factorId={confirmed.factorId} enrolledAt={confirmed.enrolledAt} />;
   return <>
     {/* The page's one black button: setting up, then Verify (7.2). */}
-    {!factor && <Button variant="live" disabled={busy} onClick={enroll}>Set up authenticator</Button>}
+    {!factor && <Button variant="live" loading={busy} onClick={enroll}>Set up authenticator</Button>}
     {!factor && error && <FieldError id="admin-code-err">{error}</FieldError>}
     {enrollment && <div>
       {/* The auth service returns a data URL, displayed only during enrollment. */}
@@ -71,9 +74,9 @@ export function AdminVerifyForm({ factorId, next = "/admin", awaitingConfirmatio
       <p className="my-2 break-all">Manual setup key: <code>{enrollment.secret}</code></p>
       <RowMeta>Save this key in your password manager for recovery.</RowMeta>
     </div>}
-    {factor && <form action={verify} className="grid gap-4">
-      <TextField id="admin-code" label="Authenticator code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required placeholder="000000" className="!max-w-none" error={error || undefined} />
-      <Button variant="live" type="submit" disabled={busy}>Verify</Button>
+    {factor && <form action={verify} {...form} className="grid gap-4">
+      <TextField id="admin-code" label="Authenticator code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required placeholder="000000" className="!max-w-none" error={errors.code ?? (error || undefined)} />
+      <Button variant="live" type="submit" loading={busy}>Verify</Button>
     </form>}
   </>;
 }

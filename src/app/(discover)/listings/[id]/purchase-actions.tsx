@@ -28,6 +28,7 @@ import {
   PaymentModeNotice,
   TextArea,
   TextField,
+  useFieldErrors,
 } from "@/components/ui";
 import type { AuthIntent } from "@/lib/auth-intent";
 import { cx } from "@/lib/format";
@@ -97,6 +98,17 @@ export function PurchaseActions({
   // Read as every typed amount is ("$1,100", "1,100.50": src/lib/money.ts).
   // Nothing, and zero, are not an offer.
   const offerCents = readCents(offerAmount) || null;
+  // Said under the field before anything is sent, as a counter-offer's is:
+  // nothing typed is asked for an amount (the server's own sentence), text
+  // that isn't an amount is told why, and so is an offer above the asking price.
+  const offerFields = useFieldErrors({
+    words: { amount: "Enter a valid offer amount." },
+    check: () => {
+      // Zero reads as an amount, and is no offer: it is asked for one.
+      const problem = offerCents == null ? (whyNotMoney(offerAmount) ?? "Enter a valid offer amount.") : offerCents > priceCents ? OFFER_ABOVE_ASKING : null;
+      return problem ? { amount: problem } : {};
+    },
+  });
   const [offerMessage, setOfferMessage] = useState("");
   const [offerMode, setOfferMode] = useState<"offer" | "agent">("offer");
   const offerIdentity = useRef<string | null>(null);
@@ -115,7 +127,10 @@ export function PurchaseActions({
   // its room whether or not it has slid away. Starts hidden. Read on every
   // scroll, not by an IntersectionObserver: a jump from below the screen to
   // above it (the End key, a long fling) never crosses the screen, so an
-  // observer never hears it.
+  // observer never hears it. While the bar is up the page's own Buy now is
+  // not drawn on a phone (`data-stood-down`), so a slice of it never shows
+  // beside the bar: between the bar and the bottom bar, or over the bar's
+  // top edge.
   const actionsRef = useRef<HTMLDivElement>(null);
   const [actionsInView, setActionsInView] = useState(true);
 
@@ -183,13 +198,7 @@ export function PurchaseActions({
   function submitOffer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (offerPending) return;
-    // Said before anything is sent, as a counter-offer's is: text that isn't
-    // an amount is told why, and so is an offer above the asking price.
-    const problem = offerCents == null ? whyNotMoney(offerAmount) : offerCents > priceCents ? OFFER_ABOVE_ASKING : null;
-    if (problem) {
-      setOfferState({ error: problem });
-      return;
-    }
+    if (offerFields.refuses(event)) return;
     offerIdentity.current ??= crypto.randomUUID();
     const data = new FormData();
     data.set("offer_id", offerIdentity.current);
@@ -220,9 +229,19 @@ export function PurchaseActions({
   return (
     <div ref={actionsRef} className="mt-5 flex flex-col gap-2">
       {/* Buy now is the page's one black button; Add to cart and the offer
-          sit side by side under it in grey. */}
-      <Button variant="live" size="l" disabled={pending} onClick={runBuyNow} className="w-full" data-buy-now="">
-        {pending ? "Processing…" : "Buy now"}
+          sit side by side under it in grey. It stands down while the phone's
+          buy bar is up: the bar's Buy now is the one to press then. */}
+      <Button
+        variant="live"
+        size="l"
+        loading={pending}
+        pendingLabel="Processing…"
+        onClick={runBuyNow}
+        className="w-full"
+        data-buy-now=""
+        data-stood-down={buybarHidden ? undefined : "true"}
+      >
+        Buy now
       </Button>
       <div className={cx("grid gap-2", (myOffer || offerable) && "grid-cols-2")}>
         {cartState?.ok ? (
@@ -232,7 +251,9 @@ export function PurchaseActions({
         ) : (
           <Button
             className="w-full"
-            disabled={pending || cartPending}
+            loading={cartPending}
+            pendingLabel="Adding…"
+            disabled={pending}
             onClick={() =>
               startCartTransition(async () => {
                 const fd = new FormData();
@@ -248,7 +269,7 @@ export function PurchaseActions({
               })
             }
           >
-            {cartPending ? "Adding…" : "Add to cart"}
+            Add to cart
           </Button>
         )}
         {myOffer ? (
@@ -328,7 +349,7 @@ export function PurchaseActions({
               />
             </div>
           ) : (
-          <form onSubmit={submitOffer} className="mt-4 flex flex-col gap-3">
+          <form {...offerFields.form} onSubmit={submitOffer} className="mt-4 flex flex-col gap-3">
             {/* The form's one amount, so the large money field, as the
                 asking price and a counter-offer are (DESIGN.md). TextField
                 wires the field-state classes so a rejected amount paints the
@@ -352,7 +373,7 @@ export function PurchaseActions({
                   ? `Offers accepted from ${formatPrice(offerFloorCents)}, up to the asking price of ${formatPrice(priceCents)}.`
                   : `Up to the asking price of ${formatPrice(priceCents)}.`
               } You get 3 offers on this part, counter-offers included. Each turn lasts 72 hours.`}
-              error={offerState.error}
+              error={offerFields.errors.amount ?? offerState.error}
               ok={offerState.ok}
             />
             <TextArea
@@ -368,9 +389,9 @@ export function PurchaseActions({
             <DialogActions>
               {/* The dialog's own corner Close dismisses it; a second Close
                   beside Send read as a duplicate. */}
-              <Button type="submit" variant="live" disabled={offerPending} className="flex-1">
+              <Button type="submit" variant="live" loading={offerPending} pendingLabel="Sending…" className="flex-1">
                 {/* Says the amount it will send, once one is typed. */}
-                {offerPending ? "Sending…" : offerCents != null ? `Send offer of ${formatPrice(offerCents)}` : "Send offer"}
+                {offerCents != null ? `Send offer of ${formatPrice(offerCents)}` : "Send offer"}
               </Button>
             </DialogActions>
           </form>
@@ -390,9 +411,7 @@ export function PurchaseActions({
         total={formatPrice(priceCents)}
         ship={deliveryLabel({ shipping_mode: shippingMode, shipping_cents: shippingCents })}
       >
-        <Button variant="live" disabled={pending} onClick={runBuyNow} className="min-w-0 flex-1">
-          {pending ? "Processing…" : "Buy now"}
-        </Button>
+        <Button variant="live" loading={pending} pendingLabel="Processing…" onClick={runBuyNow} className="min-w-0 flex-1">Buy now</Button>
         {/* R-audit-buybar: one live offer per part, here as in the page — a
             buyer who already has one is taken to it, never into a second. */}
         {myOffer ? (

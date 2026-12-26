@@ -5,7 +5,7 @@ import { resolveImportConfig } from "@/lib/listing-import/config";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
 import { ImportFlow } from "./import-flow";
-import { opensPaste, prefillUrl } from "./prefill";
+import { opensPaste, prefillUrl, refusedUrl } from "./prefill";
 
 export const metadata = { title: "Import a listing - DRVN" };
 
@@ -62,6 +62,7 @@ export default async function ImportPage({
           attested={Boolean(profile?.import_attested_at)}
           resumeImportId={resume ?? null}
           initialUrl={prefillUrl(url)}
+          urlRefused={refusedUrl(url)}
           startInPaste={opensPaste(paste)}
         />
       )}

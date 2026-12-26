@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { CarHead } from "@/components/commerce";
 import {
+  Alert,
   ButtonLink,
   EmptyState,
   Foot,
@@ -25,6 +26,7 @@ import { GarageSwitcher } from "./garage-switcher";
 import { GarageCarOverview, GarageCarParts } from "./focused-panels";
 import { GalleryManager } from "./[id]/edit/gallery-manager";
 import { ModsEditor } from "./[id]/edit/mods-editor";
+import { liveBrandNames } from "@/lib/marketplace/live-brands";
 
 export const metadata = { title: "Garage - DRVN" };
 
@@ -38,9 +40,10 @@ export const metadata = { title: "Garage - DRVN" };
 export default async function GaragePage({
   searchParams,
 }: {
-  searchParams: Promise<{ car?: string; view?: string; add?: string }>;
+  /** `deleted` is set by deleting a car, which lands here. */
+  searchParams: Promise<{ car?: string; view?: string; add?: string; deleted?: string }>;
 }) {
-  const { car: carParam, view } = await searchParams;
+  const { car: carParam, view, deleted } = await searchParams;
   const supabase = await createClient();
   const user = await getViewer();
 
@@ -80,6 +83,8 @@ export default async function GaragePage({
             </PageSub>
           )}
         </header>
+
+        {deleted && <Alert tone="ok" ico="✓" title="Car deleted" role="status" className="mb-4" />}
 
         {sheets.length > 0 ? (
           <ul className="garagecards" aria-label="Your cars">
@@ -133,7 +138,7 @@ export default async function GaragePage({
       label: "Mods",
       panel: (
         <div className="mt-6">
-          <ModsEditor carId={focused.id} carMake={focused.make} initialMods={mods ?? []} initialRevision={revision ?? ""} timeZone={timeZone} />
+          <ModsEditor carId={focused.id} carMake={focused.make} initialMods={mods ?? []} initialRevision={revision ?? ""} timeZone={timeZone} brands={await liveBrandNames()} />
         </div>
       ),
     },

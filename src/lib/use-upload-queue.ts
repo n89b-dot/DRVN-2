@@ -21,6 +21,13 @@ import { deleteStagedIfUnconsumed } from "@/lib/media-staging";
  * starts a new generation, and a completion from an older one is ignored —
  * a late file never lands in a different editor. Its staged object is left
  * to the staging ledger's GC sweep; the queue never deletes on its own.
+ *
+ * Every uploader draws from this queue: the sell form, a car's gallery and
+ * dispute evidence. A consumer that saves each photo as it lands (the
+ * gallery) answers from `onUploaded` with a promise: the photo stays
+ * "uploading" until it is saved, and a refusal is that photo's own failure.
+ * A photo that is up but was not taken is held, so Retry hands the same
+ * upload over again instead of sending the bytes twice.
  */
 
 export type QueuedUpload = {
@@ -34,7 +41,17 @@ export type QueuedUpload = {
   error?: string;
   retryable?: boolean;
   file: File;
+  /** Up, but the consumer did not take it: Retry hands this over again. */
+  held?: HeldUpload;
 };
+
+type HeldUpload = { url: string; path: string; width?: number; height?: number };
+
+/** One photo the moment it is up: where it is, and its size when known. */
+export type UploadedPhoto = HeldUpload & { id: string };
+
+/** A consumer's "no" to a photo that is up: said on that photo, with Retry unless told otherwise. */
+export type UploadRefusal = { error: string; retryable?: boolean };
 
 const CONCURRENCY = 3;
 
@@ -44,6 +61,7 @@ export function useUploadQueue({
   maxBytes,
   normalize = true,
   target,
+  inOrder = false,
   onUploaded,
 }: {
   bucket: string;
@@ -55,9 +73,16 @@ export function useUploadQueue({
    *  don't already say. Changing it discards the queue and ignores any
    *  upload still in flight for the old one. */
   target?: string;
+  /** Send one photo at a time, so `onUploaded` fires in the order the
+   *  photos were chosen. For a caller that saves each photo as it lands and
+   *  whose order means something (a car's gallery: the first is the cover).
+   *  Slower for a large batch; every photo still shows at once. */
+  inOrder?: boolean;
   /** Fires once per file the moment its public URL exists. Throwing fails
-   *  that item (retryable); it never stops the queue. */
-  onUploaded?: (item: { id: string; url: string; width?: number; height?: number }) => void;
+   *  that item (retryable); it never stops the queue. A promise keeps the
+   *  photo "uploading" until it settles, and answering with an error fails
+   *  that photo with those words. */
+  onUploaded?: (item: UploadedPhoto) => void | UploadRefusal | Promise<void | UploadRefusal>;
 }) {
   const [items, setItems] = useState<QueuedUpload[]>([]);
   // The queue's source of truth, updated synchronously. Uploads are side
@@ -88,21 +113,30 @@ export function useUploadQueue({
 
   /** One finished upload → its item's final state, and the consumer told. */
   const settle = useCallback(
-    (id: string, { uploaded, failed }: UploadImagesResult) => {
+    async (id: string, { uploaded, failed }: UploadImagesResult, startedIn: number) => {
       // Removed while uploading: nothing to report.
       if (!queueRef.current.some((entry) => entry.id === id)) return;
       let next: Partial<QueuedUpload>;
       if (uploaded[0]) {
-        next = { status: "done", url: uploaded[0].url, error: undefined };
+        const held: HeldUpload = { url: uploaded[0].url, path: uploaded[0].path, width: uploaded[0].width, height: uploaded[0].height };
+        next = { status: "done", url: held.url, held: undefined, error: undefined };
         try {
-          onUploadedRef.current?.({ id, url: uploaded[0].url, width: uploaded[0].width, height: uploaded[0].height });
+          const answer = onUploadedRef.current?.({ id, ...held });
+          // Only a promise is waited for: an editor that takes the photo at
+          // once has it marked done in the same turn.
+          const refusal = answer instanceof Promise ? await answer : answer;
+          if (refusal?.error) {
+            next = { status: "failed", url: undefined, held, error: refusal.error, retryable: refusal.retryable ?? true };
+          }
         } catch (error) {
           // The file is up but the editor didn't take it. Fail the item so
-          // the person sees it and can retry; the unconsumed upload is the
-          // staging ledger's to reclaim.
+          // the person sees it and can retry with the same upload.
           console.error("[upload-queue] onUploaded threw", error);
-          next = { status: "failed", url: undefined, error: "Couldn't add this photo — try again.", retryable: true };
+          next = { status: "failed", url: undefined, held, error: "Couldn't add this photo — try again.", retryable: true };
         }
+        // The target changed, or the page was left, while the consumer was
+        // taking it: the queue this photo belonged to is gone.
+        if (startedIn !== generation.current) return;
       } else {
         const failure = failed[0];
         next = { status: "failed", error: failure?.reason ?? "Upload failed.", retryable: failure?.retryable ?? true };
@@ -114,7 +148,7 @@ export function useUploadQueue({
 
   const pump = useCallback(() => {
     const startIds: string[] = [];
-    let slots = CONCURRENCY - active.current;
+    let slots = (inOrder ? 1 : CONCURRENCY) - active.current;
     update((current) =>
       current.map((item) => {
         if (slots > 0 && item.status === "queued") {
@@ -127,37 +161,45 @@ export function useUploadQueue({
     );
     active.current += startIds.length;
 
-    const run = async (id: string, file: File, startedIn: number) => {
+    const run = async (id: string, file: File, held: HeldUpload | undefined, startedIn: number) => {
       let result: UploadImagesResult;
-      try {
-        result = await uploadImages({ files: [file], bucket, pathPrefix, maxBytes, normalize });
-      } catch (error) {
-        result = {
-          uploaded: [],
-          failed: [{ file, reason: error instanceof Error && error.message ? error.message : "Upload failed.", retryable: true }],
-        };
+      if (held) {
+        // Already up: only the consumer is asked again.
+        result = { uploaded: [{ ...held, file }], failed: [] };
+      } else {
+        try {
+          result = await uploadImages({ files: [file], bucket, pathPrefix, maxBytes, normalize });
+        } catch (error) {
+          result = {
+            uploaded: [],
+            failed: [{ file, reason: error instanceof Error && error.message ? error.message : "Upload failed.", retryable: true }],
+          };
+        }
       }
-      const finish = () => {
+      const finish = async () => {
         // A newer generation already released every slot this one held.
         if (startedIn !== generation.current) return;
         try {
-          settle(id, result);
+          await settle(id, result, startedIn);
         } finally {
-          active.current -= 1;
-          pumpRef.current();
+          // Still this generation: a newer one released the slot itself.
+          if (startedIn === generation.current) {
+            active.current -= 1;
+            pumpRef.current();
+          }
         }
       };
       // Between an effect's clean-up and its next run (see the mount
       // effect below) the answer waits, and is delivered on the next run.
-      if (mounted.current) finish();
-      else parked.current.push(finish);
+      if (mounted.current) void finish();
+      else parked.current.push(() => void finish());
     };
 
     for (const id of startIds) {
       const item = queueRef.current.find((entry) => entry.id === id)!;
-      void run(id, item.file, generation.current);
+      void run(id, item.file, item.held, generation.current);
     }
-  }, [bucket, pathPrefix, maxBytes, normalize, update, settle]);
+  }, [bucket, pathPrefix, maxBytes, normalize, inOrder, update, settle]);
   useEffect(() => {
     pumpRef.current = pump;
   }, [pump]);
@@ -208,7 +250,8 @@ export function useUploadQueue({
       const item = queueRef.current.find((entry) => entry.id === id);
       if (item) {
         URL.revokeObjectURL(item.previewUrl);
-        if (item.url) void deleteStagedIfUnconsumed(item.url).catch(() => {});
+        const staged = item.url ?? item.held?.url;
+        if (staged) void deleteStagedIfUnconsumed(staged).catch(() => {});
       }
       update((current) => current.filter((entry) => entry.id !== id));
     },

@@ -1,6 +1,9 @@
 import type { ChangeEventHandler, ReactNode, Ref } from "react";
 
 import { cx } from "@/lib/format";
+import { FieldError } from "./field-message";
+import { PhotoSet, PhotoSetButton } from "./photo-set";
+import type { FieldValidation } from "./use-field-errors";
 import { SectionLabel } from "./section-label";
 
 /**
@@ -106,6 +109,10 @@ export function Message({
  * The send row (`.composer__row`) — hidden fields, one `.ctl` input, submit.
  * The owning feature supplies the action and pending state (`useActionState`
  * lives with the feature, not here).
+ *
+ * The browser's own "fill this in" bubble is never shown (DESIGN.md,
+ * "Validation"). A row that can be sent empty gets `validation`
+ * (`useFieldErrors().form`) and shows the feature's `error` under the row.
  */
 export function MessageComposer({
   action,
@@ -127,6 +134,8 @@ export function MessageComposer({
   className,
   inputClassName,
   after,
+  validation,
+  error,
 }: {
   action: (formData: FormData) => void;
   formRef?: Ref<HTMLFormElement>;
@@ -153,7 +162,12 @@ export function MessageComposer({
   inputClassName?: string;
   /** Extra controls after the submit — a Cancel jumplink. */
   after?: ReactNode;
+  /** `useFieldErrors().form`: stops an empty send and says why in `error`. */
+  validation?: FieldValidation;
+  /** What is missing, said under the row. */
+  error?: ReactNode;
 }) {
+
   const row = (
     <>
       {hidden &&
@@ -169,10 +183,11 @@ export function MessageComposer({
         maxLength={maxLength}
         autoFocus={autoFocus}
         aria-label={inputLabel}
+        aria-invalid={error ? true : undefined}
         placeholder={placeholder}
         className={cx("ctl max-w-none flex-1", inputClassName)}
       />
-      <button type="submit" disabled={pending || submitDisabled} className={ghost ? "btn btn--ghost" : "btn"}>
+      <button type="submit" disabled={pending || submitDisabled} aria-busy={pending || undefined} className={ghost ? "btn btn--ghost" : "btn"}>
         {pending ? pendingLabel : sendLabel}
       </button>
       {after}
@@ -181,14 +196,16 @@ export function MessageComposer({
 
   if (block) {
     return (
-      <form ref={formRef} action={action} className={cx("composer", className)}>
+      <form ref={formRef} action={action} noValidate {...validation} className={cx("composer", className)}>
         <div className="composer__row">{row}</div>
+        {error && <FieldError>{error}</FieldError>}
       </form>
     );
   }
   return (
-    <form ref={formRef} action={action} className={cx("composer__row", className)}>
+    <form ref={formRef} action={action} noValidate {...validation} className={cx("composer__row", className)}>
       {row}
+      {error && <FieldError className="basis-full">{error}</FieldError>}
     </form>
   );
 }
@@ -251,7 +268,8 @@ export function MessageBubble({
   sent = false,
 }: {
   children?: ReactNode;
-  /** Already-resolved (signed) image URLs; each opens full size. */
+  /** Already-resolved (signed) image URLs; each opens in the viewer, with
+   *  the message's other photos as its set. */
   photos?: string[];
   photoAlt?: string;
   /** Send (DESIGN.md, Movement): the member's own message, sent while they
@@ -263,16 +281,20 @@ export function MessageBubble({
   return (
     <div className={cx("bubble", hasPhotos && "bubble--photos", sent && "is-sent")}>
       {hasPhotos && (
-        <div className="bubble__photos">
-          {photos!.map((src, i) => (
-            <a key={src} href={src} target="_blank" rel="noreferrer" className="bubble__photo">
-              {/* Signed private-bucket URLs expire; next/image would cache
-                  them past their lifetime, so these stay plain <img>. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={`${photoAlt} ${i + 1}`} loading="lazy" />
-            </a>
-          ))}
-        </div>
+        // The photos of this one message are the viewer's set: a photo opens
+        // over the conversation, never in a new tab.
+        <PhotoSet images={photos!.map((src, i) => ({ url: src, alt: `${photoAlt} ${i + 1}` }))} label={photoAlt}>
+          <div className="bubble__photos">
+            {photos!.map((src, i) => (
+              <PhotoSetButton key={src} index={i} className="bubble__photo">
+                {/* Signed private-bucket URLs expire; next/image would cache
+                    them past their lifetime, so these stay plain <img>. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt="" loading="lazy" />
+              </PhotoSetButton>
+            ))}
+          </div>
+        </PhotoSet>
       )}
       {children !== undefined && children !== null && children !== "" &&
         (hasPhotos ? <span className="bubble__text">{children}</span> : children)}

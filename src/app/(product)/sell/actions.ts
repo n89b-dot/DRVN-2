@@ -32,6 +32,8 @@ import {
 } from "@/lib/payments/charge-bounds";
 import { PAYOUTS_NOT_READY_CODE } from "@/lib/payments/payout-readiness";
 import { readCents, unreadMoney } from "@/lib/money";
+import { knownSpellings, snapBrand } from "@/lib/marketplace/brands";
+import { liveBrands } from "@/lib/marketplace/live-brands";
 
 import { MAX_SHIPPING_CENTS, PAYOUTS_REQUIRED, PHOTO_REQUIRED, listingWriteRefusal } from "./listing-refusal";
 import { saveListingAgentForRequest, type ListingAgentOutcome } from "@/features/agent/actions";
@@ -147,6 +149,20 @@ async function applyListingAgent(
   });
   if (result.error) reportError("[sell] listing agent not saved", { listingId, error: result.error });
   return result;
+}
+
+/**
+ * The fields as they are written to the listing: a typed brand in the
+ * spelling DRVN already has for it ("ohlins" is saved as "Öhlins"), and a
+ * brand nobody has listed yet as typed. Only the write is changed. The
+ * request's hash stays over what was typed, so a save sent again answers as
+ * the same save even if the list of brands moved in between. `own` is the
+ * brand the listing being edited carries now, when it is live (see
+ * `knownSpellings`).
+ */
+async function withKnownBrand<T extends { brand: string | null }>(fields: T, own?: string | null): Promise<T> {
+  if (!fields.brand) return fields;
+  return { ...fields, brand: snapBrand(fields.brand, knownSpellings(await liveBrands(), own)) };
 }
 
 /** Shared field parsing for create and update. */
@@ -418,7 +434,7 @@ export async function createListing(_prev: SellState, formData: FormData): Promi
     {
       p_request: requestId,
       p_payload_hash: payloadHash,
-      p_listing: { ...parsed.fields, status: asDraft ? "draft" : "active" },
+      p_listing: { ...(await withKnownBrand(parsed.fields)), status: asDraft ? "draft" : "active" },
       p_images: images,
       p_fitments: parsed.fitments,
       p_alt_numbers: parsed.altNumbers,
@@ -569,6 +585,13 @@ export async function updateListing(_prev: SellState, formData: FormData): Promi
   const freed = await freeLapsedHold(supabase, user.id, id);
   if (freed.error) return { error: freed.error, outcome: "rejected" };
 
+  // The brand is saved in the spelling DRVN already has. The listing's own
+  // brand is read so that correcting its spelling is not undone by itself.
+  const current = parsed.fields.brand
+    ? (await supabase.from("listings").select("brand, status").eq("id", id).maybeSingle()).data
+    : null;
+  const fieldsToSave = await withKnownBrand(parsed.fields, current?.status === "active" ? current.brand : null);
+
   // One transaction: the listing, its photos, fitment and alternate part
   // numbers all change, or none of them do — and the outcome is recorded
   // against the request in the same commit.
@@ -577,7 +600,7 @@ export async function updateListing(_prev: SellState, formData: FormData): Promi
     p_payload_hash: payloadHash,
     p_listing: id,
     p_expected_updated_at: expected,
-    p_fields: parsed.fields,
+    p_fields: fieldsToSave,
     p_images: images,
     p_fitments: parsed.fitments,
     p_alt_numbers: parsed.altNumbers,

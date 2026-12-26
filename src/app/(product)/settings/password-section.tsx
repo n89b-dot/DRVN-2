@@ -4,31 +4,23 @@ import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import {
-  Badge,
   Button,
-  FieldError,
   FieldHint,
   FieldRow,
   PasswordField,
+  ResultNote,
   TextField,
   TextLink,
+  useFieldErrors,
 } from "@/components/ui";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
 import { changeEmail, changePassword, sendPasswordSetupLink, type AccountState } from "./account-actions";
 import { ReconfirmIdentity, type IdentityProof } from "./reconfirm-identity";
 
+/** How the action went, beside its button (DESIGN.md, "Saying it worked"). */
 function Feedback({ state }: { state: AccountState }) {
-  if (!state.error && !state.ok) return null;
-  return state.error ? (
-    <FieldError aria-live="polite">
-      {state.error}
-    </FieldError>
-  ) : (
-    <Badge as="p" tone="ok" role="status" aria-live="polite">
-      {state.ok}
-    </Badge>
-  );
+  return <ResultNote error={state.error} ok={state.ok} />;
 }
 
 /**
@@ -59,9 +51,7 @@ function PasswordLinkButton({ label, variant }: { label: string; variant: "defau
             {pending ? "Sending…" : label}
           </TextLink>
         ) : (
-          <Button variant={variant} disabled={pending} onClick={send}>
-            {pending ? "Sending…" : label}
-          </Button>
+          <Button variant={variant} loading={pending} pendingLabel="Sending…" onClick={send}>{label}</Button>
         )}
       </div>
       <Feedback state={state} />
@@ -83,12 +73,29 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordState, setPasswordState] = useState<AccountState>({});
   const [passwordPending, startPasswordTransition] = useTransition();
+  // The server's own sentences, each under its field before the round trip.
+  const emailFields = useFieldErrors({
+    words: {
+      email: { missing: "Enter a valid email address.", wrong: "Enter a valid email address." },
+      current_password: "Enter your password.",
+    },
+  });
+  const passwordFields = useFieldErrors({
+    words: {
+      current_password: "Enter your current password.",
+      password: { missing: "Choose a new password.", short: "New password must be at least 8 characters." },
+      confirm: "Type the new password again.",
+    },
+    check: (data) => (data.get("confirm") && data.get("password") !== data.get("confirm") ? { confirm: "Those passwords don't match." } : {}),
+  });
 
   return (
     <div className="grid gap-6">
       <form
+        {...emailFields.form}
         onSubmit={(event) => {
           event.preventDefault();
+          if (emailFields.refuses(event)) return;
           const formData = new FormData(event.currentTarget);
           const submitter = (event.nativeEvent as SubmitEvent).submitter;
           if (submitter instanceof HTMLButtonElement && submitter.name) {
@@ -127,6 +134,7 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
           className="!max-w-none"
           fieldClassName="!mb-0"
           hint="We'll email the new address to confirm before anything changes."
+          error={emailFields.errors.email}
         />
         {/* N41: moving the sign-in email moves the account, so it asks
             for fresh proof it's the owner. */}
@@ -142,25 +150,22 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
               setEmailState({});
             }}
             needsGoogle={emailState.reauth === "oauth"}
+            error={emailFields.errors.current_password}
           />
         )}
         <div>
           {/* Each form's submit is its section's one solid button; resend is
               the quiet alternative beside it. */}
-          <Button type="submit" name="intent" value="request" disabled={emailPending}>
-            {emailPending ? "Sending…" : "Update email"}
-          </Button>
+          <Button type="submit" name="intent" value="request" loading={emailPending} pendingLabel="Sending…">Update email</Button>
           {emailState.pendingEmail && (
             <Button
               type="submit"
               name="intent"
               value="resend"
-              disabled={emailPending}
+              loading={emailPending} pendingLabel="Sending…"
               variant="ghost"
               className="ml-2"
-            >
-              {emailPending ? "Sending…" : "Resend confirmation"}
-            </Button>
+            >Resend confirmation</Button>
           )}
         </div>
         <Feedback state={emailState} />
@@ -180,8 +185,10 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
         </div>
       ) : (
       <form
+        {...passwordFields.form}
         onSubmit={(event) => {
           event.preventDefault();
+          if (passwordFields.refuses(event)) return;
           const formData = new FormData(event.currentTarget);
           startPasswordTransition(async () => {
             setPasswordState({});
@@ -218,6 +225,7 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
           disabled={passwordPending}
           className="!max-w-none"
           fieldClassName="!mb-0"
+          error={passwordFields.errors.current_password}
         />
         <FieldRow>
           <PasswordField
@@ -235,13 +243,13 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
             disabled={passwordPending}
             className="!max-w-none"
             fieldClassName="!mb-0"
+          error={passwordFields.errors.password}
           />
           <PasswordField
             id="account-confirm-password"
             label="Confirm new password"
             name="confirm"
             required
-            minLength={8}
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(event) => {
@@ -251,12 +259,11 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
             disabled={passwordPending}
             className="!max-w-none"
             fieldClassName="!mb-0"
+          error={passwordFields.errors.confirm}
           />
         </FieldRow>
         <div>
-          <Button type="submit" disabled={passwordPending}>
-            {passwordPending ? "Saving…" : "Change password"}
-          </Button>
+          <Button type="submit" loading={passwordPending} pendingLabel="Saving…">Change password</Button>
         </div>
         <Feedback state={passwordState} />
         </fieldset>
