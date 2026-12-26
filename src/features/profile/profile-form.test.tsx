@@ -37,7 +37,7 @@ const FIELDS = [
   "Display name",
   "Headline optional",
   "Location optional",
-  "Country",
+  "Country optional",
   "Store note optional",
   "Website optional",
   "Instagram optional",

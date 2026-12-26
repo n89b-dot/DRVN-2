@@ -92,6 +92,8 @@ export function ProfileForm({
   // leaves the stored photo alone.
   const [uploaded, setUploaded] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState<string | null>(null);
+  // Save waits for an upload in flight: sent sooner, it would keep the old
+  // photo and still say "Profile saved".
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarFileRef = useRef<HTMLInputElement>(null);
 
@@ -150,7 +152,7 @@ export function ProfileForm({
       <TextField className={wide} label="Display name" required {...field("display_name")} />
       <TextField className={wide} label="Headline" optional placeholder="e.g. B9 S4 owner, slowly going single-turbo" {...field("headline")} />
       <TextField className={wide} label="Location" optional {...field("location")} />
-      <Select className={wide} label="Country" {...field("country")}>
+      <Select className={wide} label="Country" optional {...field("country")}>
         <option value="">Not saying</option>
         {COUNTRIES.map((c) => (
           <option key={c.code} value={c.code}>
@@ -175,7 +177,7 @@ export function ProfileForm({
           <ResultNote error={state.error} ok={saved ? "Profile saved" : null} />
           {/* The Dialog draws its own Close; a second one here doubled it. */}
           <DialogActions>
-            <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…" className="flex-1">
+            <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…" disabled={uploadingAvatar} className="flex-1">
               Save profile
             </Button>
           </DialogActions>
@@ -188,7 +190,7 @@ export function ProfileForm({
             </FieldError>
           )}
           <ActionFooter status={saved ? { kind: "ok", message: "Profile saved" } : null}>
-            <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…">
+            <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…" disabled={uploadingAvatar}>
               Save profile
             </Button>
           </ActionFooter>
