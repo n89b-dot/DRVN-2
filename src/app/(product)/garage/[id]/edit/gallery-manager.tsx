@@ -4,7 +4,8 @@ import { useRef, useState, useTransition } from "react";
 
 import { COVER_FRAMES } from "@/lib/cars/focal";
 import type { CarImage } from "@/lib/database.types";
-import { uploadFailureMessage, uploadImages } from "@/lib/media-upload";
+import { PHOTO_LIMITS, photoLimitReached, photoLimitsLine } from "@/lib/photo-limits";
+import { useUploadQueue } from "@/lib/use-upload-queue";
 import {
   Block,
   Button,
@@ -26,6 +27,8 @@ import {
   PhotoTile,
   PlainInput,
   Pressable,
+  QueuedPhotoFailures,
+  QueuedPhotoTile,
   SectionLabel,
   SortableGrid,
   SortableItem,
@@ -58,13 +61,12 @@ export function GalleryManager({
 }) {
   const [framing, setFraming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [failedFiles, setFailedFiles] = useState<File[]>([]);
-  const [uploading, setUploading] = useState(false);
+  /** Said when a drop or a choice brought more photos than there is room for. */
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
   const [transitionPending, startTransition] = useTransition();
   const [mutationPending, setMutationPending] = useState(false);
   const pending = transitionPending || mutationPending;
   const mutationBusy = useRef(false);
-  const [pendingUploads, setPendingUploads] = useState<{ url: string; file: File }[]>([]);
   const [editingAlt, setEditingAlt] = useState<string | null>(null);
 
   // Local order for optimistic drag-and-drop; server order wins on refresh
@@ -110,70 +112,39 @@ export function GalleryManager({
     saveOrder(ids);
   }
 
-  async function attachUploads(uploads: { url: string; file: File }[]) {
-    const remaining: typeof uploads = [];
-    for (const upload of uploads) {
+  // The upload queue, as on the sell form: each photo shows at once with
+  // its own progress, and a failure is that photo's own, with its own Retry.
+  // A photo is saved to the gallery the moment it is up. If that save isn't
+  // confirmed, Retry saves the same upload again (the database adopts a
+  // photo it already holds by its address), so nothing is sent twice.
+  const queue = useUploadQueue({
+    bucket: "car-images",
+    pathPrefix: `${userId}/${carId}`,
+    // One at a time: photos join the gallery in the order they were chosen,
+    // so the first one chosen for an empty gallery is the cover.
+    inOrder: true,
+    onUploaded: async ({ url }) => {
       try {
-        const saved = await addCarImage(carId, upload.url);
-        if (saved.error || !saved.image) {
-          setError(saved.error ?? "Couldn't confirm this photo was added. Try again.");
-          remaining.push(upload);
-        } else {
-          const image = saved.image;
-          setOrdered(current => current.some(item => item.id === image.id) ? current : [...current, image]);
-        }
+        const saved = await addCarImage(carId, url);
+        if (saved.error || !saved.image) return { error: saved.error ?? "Couldn't confirm this photo was added. Try again." };
+        const image = saved.image;
+        setOrdered((current) => (current.some((item) => item.id === image.id) ? current : [...current, image]));
       } catch {
-        setError("Your photo uploaded, but the gallery save wasn't confirmed. Retry to finish adding it.");
-        remaining.push(upload);
+        return { error: "Your photo uploaded, but the gallery save wasn't confirmed. Retry to finish adding it." };
       }
-    }
-    setPendingUploads(remaining);
-  }
+    },
+  });
+  const uploading = queue.uploading;
+  const queued = queue.items.filter((item) => item.status !== "done");
 
-  async function handleFiles(files: FileList | null) {
+  /** More than there is room for: the first that fit are taken, and the
+   *  owner is told, as on the sell form. */
+  function handleFiles(files: FileList | null) {
     if (!files?.length) return;
-    setError(null);
-    setFailedFiles([]);
-    setUploading(true);
-    const failed: File[] = [];
-
-    try {
-      const result = await uploadImages({
-        files,
-        bucket: "car-images",
-        pathPrefix: `${userId}/${carId}`,
-        // Public photography (§S4): orientation, resize, EXIF/GPS strip.
-        normalize: true,
-      });
-      // Every photo that didn't make it, by name and reason — not just the
-      // last one (N64).
-      if (result.failed.length) setError(uploadFailureMessage(result.failed));
-      for (const failure of result.failed) {
-        // Only failures a retry could actually fix feed the Retry list —
-        // an oversize or non-image file will fail again identically.
-        if (failure.retryable) failed.push(failure.file);
-      }
-      await attachUploads(result.uploaded);
-    } catch {
-      setError("Couldn't finish uploading. Select the files again or retry.");
-      failed.push(...Array.from(files));
-    } finally {
-      setUploading(false);
-      setFailedFiles(failed);
-    }
-  }
-
-  function retryFailed() {
-    if (uploading || pending) return;
-    startTransition(async () => {
-      setError(null);
-      if (pendingUploads.length) { await attachUploads(pendingUploads); return; }
-      if (failedFiles.length) {
-        const dt = new DataTransfer();
-        failedFiles.forEach(file => dt.items.add(file));
-        await handleFiles(dt.files);
-      }
-    });
+    const room = Math.max(0, PHOTO_LIMITS.car.max - ordered.length - queued.length);
+    const taken = Array.from(files).slice(0, room);
+    setPhotoNote(taken.length < files.length ? photoLimitReached("car") : null);
+    if (taken.length) queue.addFiles(taken);
   }
 
   return (
@@ -205,17 +176,9 @@ export function GalleryManager({
       {error && (
         <FieldError as="div" aria-live="polite" className="mt-3 flex items-center gap-3">
           <span>{error}</span>
-          {(failedFiles.length > 0 || pendingUploads.length > 0) && (
-            <TextLink
-              onClick={retryFailed}
-              className="pointer-coarse:inline-flex pointer-coarse:min-h-10 pointer-coarse:items-center"
-            >
-              Retry
-            </TextLink>
-          )}
         </FieldError>
       )}
-      {ordered.length > 0 ? (
+      {ordered.length > 0 || queued.length > 0 ? (
         <SortableGrid
           ids={ordered.map((image) => image.id)}
           onReorder={saveOrder}
@@ -282,22 +245,28 @@ export function GalleryManager({
               </SortableItem>
             );
           })}
+          {queued.map((item) => (
+            <QueuedPhotoTile key={item.id} photo={item} />
+          ))}
         </SortableGrid>
       ) : null}
+      <div className="mt-3 grid gap-3 empty:hidden">
+        <QueuedPhotoFailures photos={queued} onRetry={queue.retry} onRemove={queue.remove} />
+      </div>
 
       {/* The documented `.drop` pattern is the upload control — it doubles
           as the section's empty-state invitation. */}
-      <DropZone
-        onFiles={(files) => startTransition(async () => { await handleFiles(files); })}
-        busy={uploading || pending || pendingUploads.length > 0}
-        className="mt-4"
-        title={ordered.length ? "Add more photos" : "Add the first photos"}
-        body={
-          ordered.length
-            ? "Drop images here, or click to choose. 4 MB max each; larger photos are shrunk first."
-            : "Drop images here, or click to choose. The first upload becomes the cover."
-        }
-      />
+      {ordered.length + queued.length < PHOTO_LIMITS.car.max && (
+        <DropZone
+          onFiles={handleFiles}
+          busy={uploading || pending}
+          className="mt-4"
+          title={ordered.length ? "Add more photos" : "Add the first photos"}
+          body={ordered.length ? "Drop images here, or click to choose." : "Drop images here, or click to choose. The first upload becomes the cover."}
+          limits={photoLimitsLine("car")}
+        />
+      )}
+      {photoNote && <FieldHint aria-live="polite">{photoNote}</FieldHint>}
     </Block>
   );
 }

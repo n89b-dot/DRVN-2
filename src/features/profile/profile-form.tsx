@@ -140,7 +140,7 @@ export function ProfileForm({
     >
       <HiddenField name="avatar_url" value={uploaded ?? ""} />
       <HiddenField name="profile_revision" value={state.revision ?? profile.revision} />
-      <FormField id={id("avatar")} label="Avatar" error={avatarError}>
+      <FormField id={id("avatar")} label="Avatar" error={avatarError} hint="One photo. A larger photo is made smaller first.">
         <div className="flex items-center gap-4">
           <Avatar size="lg" src={uploaded ?? profile.avatar_url} alt="Your avatar" name={profile.display_name} />
           <Button variant="ghost" onClick={() => avatarFileRef.current?.click()} loading={uploadingAvatar} pendingLabel="Uploading…">

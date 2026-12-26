@@ -15,6 +15,7 @@ import {
   PlainInput,
   Select,
   SuggestingSearchField,
+  SuggestionList,
   TextField,
   TileHead,
 } from "@/components/ui";
@@ -184,13 +185,7 @@ export function FilterBar({
             className="w-full max-w-none"
             fieldClassName="!mb-0"
           />
-          {brands.length > 0 && (
-            <datalist id="marketplace-brands">
-              {brands.map((b) => (
-                <option key={b.brand} value={b.brand} />
-              ))}
-            </datalist>
-          )}
+          <SuggestionList id="marketplace-brands" options={brands.map((b) => b.brand)} />
           <TextField
             id="mkt-location"
             label="Ships from"

@@ -504,6 +504,26 @@
     height: 100%;
     object-fit: cover;
   }
+  /* A photo that opens in the viewer (PhotoSetButton): a clear button over
+     the whole photo, so the photo is drawn exactly as one that does not
+     open. The tile clips the button's own ring, so the ring goes round the
+     tile instead. */
+  .photo-open {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: zoom-in;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .thumb:has(> .photo-open:focus-visible),
+  .bubble__photo:has(> .photo-open:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
   .thumb__x {
     position: absolute;
     top: 4px;
@@ -1114,6 +1134,7 @@
     grid-column: 1 / -1;
   }
   .bubble__photo {
+    position: relative;
     display: block;
     aspect-ratio: 4 / 3;
     width: 100%;

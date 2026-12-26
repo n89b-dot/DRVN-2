@@ -66,11 +66,11 @@ afterEach(() => {
   host.remove();
 });
 
-async function draw(held = false) {
+async function draw(held = false, brands?: string[]) {
   await act(async () => {
     root = createRoot(host);
     root.render(
-      <CarEditor details={{ car: CAR, isMain: false, held }} mods={{ carId: "car-1", carMake: "BMW", initialMods: [], initialRevision: "rev-1", timeZone: "UTC" }} />,
+      <CarEditor details={{ car: CAR, isMain: false, held }} mods={{ carId: "car-1", carMake: "BMW", initialMods: [], initialRevision: "rev-1", timeZone: "UTC", brands }} />,
     );
   });
 }
@@ -218,3 +218,41 @@ describe("Manage's one Save changes (7.2c)", () => {
     expect((updateCar.mock.calls[0][1] as FormData).get("is_public")).toBe("on");
   });
 });
+
+describe("a build line's brand (Neil's rulings of 26 December 2026)", () => {
+  const brandField = () => host.querySelector<HTMLInputElement>('input[placeholder="Brand"]')!;
+
+  it("suggests the brands with parts for sale, from one list for every line", async () => {
+    await draw(false, ["Öhlins", "KW"]);
+    await addLine("Road & Track coilovers");
+    await addLine("V3 coilovers");
+    const fields = [...host.querySelectorAll<HTMLInputElement>('input[placeholder="Brand"]')];
+    expect(fields).toHaveLength(2);
+    const lists = host.querySelectorAll("datalist");
+    expect(lists).toHaveLength(1);
+    expect(fields.map((field) => field.getAttribute("list"))).toEqual([lists[0].id, lists[0].id]);
+    expect([...lists[0].querySelectorAll("option")].map((option) => option.value)).toEqual(["Öhlins", "KW"]);
+  });
+
+  it("saves a typed brand in the spelling DRVN already has", async () => {
+    await draw(false, ["Öhlins", "KW"]);
+    await addLine("Road & Track coilovers");
+    type(`[id="${brandField().id}"]`, " ohlins ");
+    saveModItems.mockResolvedValueOnce({ ok: "Build saved.", revision: "rev-2" });
+    await save();
+    expect(saveModItems.mock.calls[0][1]).toEqual([expect.objectContaining({ brand: "Öhlins", product: "Road & Track coilovers" })]);
+    // The line shows what was saved, and nothing is left to save.
+    expect(brandField().value).toBe("Öhlins");
+    expect(bar().textContent).toContain("Everything is saved");
+  });
+
+  it("saves a brand nobody has listed as typed, trimmed", async () => {
+    await draw(false, ["Öhlins", "KW"]);
+    await addLine("Coilovers");
+    type(`[id="${brandField().id}"]`, " Ohlins Racing ");
+    saveModItems.mockResolvedValueOnce({ ok: "Build saved.", revision: "rev-2" });
+    await save();
+    expect(saveModItems.mock.calls[0][1]).toEqual([expect.objectContaining({ brand: "Ohlins Racing" })]);
+  });
+});
+

@@ -25,6 +25,7 @@ import { GarageSwitcher } from "./garage-switcher";
 import { GarageCarOverview, GarageCarParts } from "./focused-panels";
 import { GalleryManager } from "./[id]/edit/gallery-manager";
 import { ModsEditor } from "./[id]/edit/mods-editor";
+import { liveBrandNames } from "@/lib/marketplace/live-brands";
 
 export const metadata = { title: "Garage - DRVN" };
 
@@ -133,7 +134,7 @@ export default async function GaragePage({
       label: "Mods",
       panel: (
         <div className="mt-6">
-          <ModsEditor carId={focused.id} carMake={focused.make} initialMods={mods ?? []} initialRevision={revision ?? ""} timeZone={timeZone} />
+          <ModsEditor carId={focused.id} carMake={focused.make} initialMods={mods ?? []} initialRevision={revision ?? ""} timeZone={timeZone} brands={await liveBrandNames()} />
         </div>
       ),
     },

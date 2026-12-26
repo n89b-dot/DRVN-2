@@ -31,6 +31,7 @@ import { publishChatPhotos } from "@/lib/agent/chat-photos";
 import { isOwnedStorageUrl } from "@/lib/media-url";
 import { signedPhotoUrls } from "@/lib/supabase/photo-signing";
 import { carTitle } from "@/lib/vehicles/label";
+import { liveBrandNames } from "@/lib/marketplace/live-brands";
 
 /** AG-7: why "Let DRVN handle offers" can't be turned on, when it can't. */
 async function sellerAgentRefusal(userId: string): Promise<string | null> {
@@ -325,6 +326,7 @@ export default async function SellPage({
     initialValues,
     canPublish,
     drvnShipping,
+    brands: await liveBrandNames(),
   };
 
   return (

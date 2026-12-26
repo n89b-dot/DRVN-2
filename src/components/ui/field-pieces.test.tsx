@@ -7,6 +7,7 @@ import { FilterButton, FilterCount, FilterGroup, FilterLink } from "./filters";
 import { Checkbox, FieldGroup, FieldRow, TextField } from "./form";
 import { PhotoAction, photoActionClass } from "./photo-actions";
 import { PhotoGrid, PhotoTag, PhotoTile, photoGridClass, photoTileClass } from "./photo-grid";
+import { PhotoSet } from "./photo-set";
 import { PlainInput, PlainSelect, PlainTextArea, controlLook } from "./plain-controls";
 
 const html = (node: React.ReactElement) => renderToStaticMarkup(node);
@@ -135,7 +136,10 @@ describe("photo grid", () => {
     expect(photoGridClass({ editing: true, coverFirst: true }, "m-0")).toBe("thumbs thumbs--edit thumbs--cover m-0");
     expect(photoTileClass(true)).toBe("thumb group");
     expect(html(<PhotoGrid>x</PhotoGrid>)).toBe('<div class="thumbs">x</div>');
-    expect(html(<PhotoTile href="/p.jpg">x</PhotoTile>)).toBe('<a href="/p.jpg" target="_blank" rel="noreferrer" class="thumb">x</a>');
+    // A photo that opens is the same tile with a clear button over it: the viewer, never a new tab.
+    expect(html(<PhotoSet images={[{ url: "/p.jpg", alt: "Scuff on the lip" }]}><PhotoTile view={0}>x</PhotoTile></PhotoSet>)).toBe(
+      '<div class="thumb">x<button type="button" class="photo-open" aria-label="View full-screen — image 1 of 1, Scuff on the lip"></button></div>',
+    );
     expect(html(<PhotoTile as="span">x</PhotoTile>)).toBe('<span class="thumb">x</span>');
     expect(html(<PhotoTag aria-hidden="true">Cover</PhotoTag>)).toBe('<span aria-hidden="true" class="thumb__tag">Cover</span>');
   });
