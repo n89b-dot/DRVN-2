@@ -79,6 +79,7 @@ export function ImportFlow({
   attested,
   resumeImportId,
   initialUrl = null,
+  urlRefused = false,
   startInPaste = false,
 }: {
   /** Content-rights acknowledgement already on file for this account. */
@@ -87,6 +88,9 @@ export function ImportFlow({
   resumeImportId: string | null;
   /** A link handed over from List a part (`?url=`): it fills the field, and nothing is read until Import listing. */
   initialUrl?: string | null;
+  /** What was typed on List a part was not a link the import takes: said
+   *  under the field until something is typed. */
+  urlRefused?: boolean;
   /** Open on the paste form (`?paste=1`). */
   startInPaste?: boolean;
 }) {
@@ -199,6 +203,7 @@ export function ImportFlow({
     if (progress?.status === "failed" || fatal) errorRef.current?.focus();
   }, [progress?.status, fatal]);
 
+  const [refusedShown, setRefusedShown] = useState(urlRefused);
   // The box must be ticked to go on: left empty, it says so on its own line
   // (DESIGN.md, "Validation"). One form is on screen at a time.
   const attest = useFieldErrors({
@@ -242,7 +247,8 @@ export function ImportFlow({
                 autoComplete="off"
                 className="max-w-none"
                 defaultValue={initialUrl ?? undefined}
-                error={urlState?.error}
+                onInput={() => setRefusedShown(false)}
+                error={urlState?.error ?? (refusedShown ? "That doesn't look like a link. Start it with https://" : undefined)}
               />
               {attestField}
               <div className="flex flex-wrap items-center gap-3">

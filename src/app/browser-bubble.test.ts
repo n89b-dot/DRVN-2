@@ -46,6 +46,28 @@ describe("no form is left to the browser's bubble", () => {
     expect(left, "Use useFieldErrors (src/components/ui/use-field-errors.ts) on these forms").toEqual([]);
   });
 
+  it("each form in a file is checked on its own, not the file as a whole", () => {
+    // One checked form must not cover for a second one beside it. A form
+    // runs from where it opens to where it closes (or, drawn by another
+    // component with as="form", to the next form or the file's end), and
+    // one that holds a rule says noValidate or spreads the hook's props
+    // where it opens.
+    const left = all
+      .filter(({ name }) => !(name in LEFT))
+      .flatMap(({ name, source }) => {
+        const opens = [...source.matchAll(new RegExp(DRAWS_A_FORM.source, "g"))].map((match) => match.index);
+        return opens
+          .map((start, at) => {
+            const rest = source.slice(start, opens[at + 1] ?? source.length);
+            const close = rest.search(/<\/(form|motion\.form|Form)>/);
+            return close < 0 ? rest : rest.slice(0, close);
+          })
+          .filter((form) => BROWSER_CHECKS.test(form) && !/\bnoValidate\b|\{\.\.\.\w*\.?form\}/.test(form.slice(0, 600)))
+          .map(() => name);
+      });
+    expect(left, "A form here holds a rule the browser would check and is not noValidate").toEqual([]);
+  });
+
   it("the list of forms left alone names only files that still need it", () => {
     for (const name of Object.keys(LEFT)) {
       const file = all.find((entry) => entry.name === name);

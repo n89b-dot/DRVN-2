@@ -105,6 +105,30 @@ describe("a missing or wrong field shows DRVN's own line", () => {
     expect(line("days")).toBe("Enter 10 or less.");
   });
 
+  it("takes a password exactly as typed: spaces are characters in it ", () => {
+    const sent = vi.fn();
+    act(() => root.render(<Join onSent={sent} />));
+    type("name", "Ada");
+    type("email", "ada@example.com");
+    type("password", "        ");
+    act(() => field("age").click());
+    send();
+    expect(line("password")).toBe("");
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an email whose domain has an empty part, as the server does", () => {
+    act(() => root.render(<Join onSent={() => {}} />));
+    for (const wrong of ["a@.example.com", "a@example.", "a@example..com"]) {
+      type("email", wrong);
+      send();
+      expect(line("email"), wrong).toBe("That doesn't look like an email address.");
+    }
+    type("email", "a@mail.example.com");
+    send();
+    expect(line("email")).toBe("");
+  });
+
   it("takes a field's line away when that field is changed, and no other", () => {
     act(() => root.render(<Join onSent={() => {}} />));
     send();

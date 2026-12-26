@@ -104,7 +104,8 @@ export function PurchaseActions({
   const offerFields = useFieldErrors({
     words: { amount: "Enter a valid offer amount." },
     check: () => {
-      const problem = offerCents == null ? whyNotMoney(offerAmount) : offerCents > priceCents ? OFFER_ABOVE_ASKING : null;
+      // Zero reads as an amount, and is no offer: it is asked for one.
+      const problem = offerCents == null ? (whyNotMoney(offerAmount) ?? "Enter a valid offer amount.") : offerCents > priceCents ? OFFER_ABOVE_ASKING : null;
       return problem ? { amount: problem } : {};
     },
   });

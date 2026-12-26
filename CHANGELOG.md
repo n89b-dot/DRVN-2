@@ -37,6 +37,21 @@ Neil's rulings of 26 December on doing one job one way (`docs/decisions/interact
 - **Unchanged.** A new listing keeps what you typed and brings it back, so it has no prompt. The short forms in Settings have none.
 - **Where.** `useUnsavedGuard` moved from the car's edit folder to `src/components/ui/use-unsaved-guard.ts`. Edit car, the build editor and `EditListingForm` call it; there is no other copy.
 
+
+**Found in review and fixed in the same change**
+- **Edit listing's leave warning** missed one edit: swapping the model on a car the part already fits. The number of cars stayed the same, so nothing was marked as changed. Any change to a fitment row now counts.
+- **A password made only of spaces** was told "Enter your password." and could not sign in. A password is now read exactly as typed.
+- **An email with an empty part after the at sign** ("a@.example.com") was sent on and refused below the form. It is now refused under the field. Checkout uses the server's own words there: "That email doesn't look right."
+- **An offer of 0** was sent to the server. It now says "Enter a valid offer amount." under the field.
+- **A pickup code** left empty or short was sent to the server. It now says "Enter the buyer's six-digit code." under the field.
+- **A link typed on List a part that is not a link** was dropped without a word on the import page. The import page now says "That doesn't look like a link. Start it with https://" under its field.
+- **The copyright notice's two tick boxes** showed their problem in grey. They now show it in red, as every field does.
+- **The price filter with two different problems** said only the first. It now says both: "Minimum: … Maximum: …".
+- **The reset-link form** said it was sent in a grey line. It now says it with the tick, beside the button, in the same words as before.
+- **A long "it worked" sentence** was held on one line and could run off a phone's edge. It now wraps; a short one looks as it did.
+- **A card saved while another was being removed** could show "Card removed" for the save. The newest of the two is now the one said.
+- **The test that keeps the browser's bubble out** checked a file as a whole, so one checked form could cover for a second one beside it. It now checks each form.
+
 ## 2026-12-26 — On a phone the part page draws one Buy now at a time
 
 - **Before.** While the phone's buy bar was up, the page's own Buy now was still drawn under it. At 390 by 844 the page opened with a 10px slice of that button showing between the buy bar and the bottom bar, which read as a cut-off button. Once the bottom bar had slid away, the top of the button could also show over the buy bar's top edge.

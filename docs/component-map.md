@@ -1104,7 +1104,7 @@ What a person is told after an action, when there is nothing to show, and while 
 - **Use it for:** "It worked" for an action that leaves you on the page (DESIGN.md, "Saying it worked"), and its error.
 - **Not for:** An action that lands on another page: that page says so in an Alert at its top.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [ConversationComposer](#conversationcomposer), [OfferDecision](#offerdecision), [ProfileForm](#profileform), [ReportButton](#reportbutton); pages `/admin/agent`, `/admin/settings`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/orders`, `/orders/[id]`, `/settings`, `/signup`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/stop-buyer-agent.tsx`, `src/features/agent/stop-notice.tsx`, `src/features/commerce/cart-remove-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/sentence-filters.tsx`, `src/features/social/block-button.tsx`
+- **Used by:** components [ConversationComposer](#conversationcomposer), [OfferDecision](#offerdecision), [ProfileForm](#profileform), [ReportButton](#reportbutton); pages `/admin/agent`, `/admin/settings`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/login/forgot`, `/orders`, `/orders/[id]`, `/settings`, `/signup`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/stop-buyer-agent.tsx`, `src/features/agent/stop-notice.tsx`, `src/features/commerce/cart-remove-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/sentence-filters.tsx`, `src/features/social/block-button.tsx`
 - **Import:** `@/components/ui` (Notes and loading)
 
 ### SkeletonCardGrid

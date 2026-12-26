@@ -38,7 +38,7 @@ export function ResultNote({
           key={error ? "error" : "ok"}
           role={error ? "alert" : "status"}
           aria-live="polite"
-          className={cx(error ? "field__err" : "chip chip--ok", className)}
+          className={cx(error ? "field__err" : "chip chip--ok chip--said", className)}
           initial={{ opacity: 0, y: 6 }}
           animate={{
             opacity: 1,

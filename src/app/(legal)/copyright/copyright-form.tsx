@@ -99,18 +99,20 @@ export function CopyrightForm() {
         error={errors.content_urls}
       />
       <Checkbox
+        id="copyright-good-faith"
         name="good_faith"
         value="yes"
         required
         label="I have a good-faith belief that this use isn't authorised by the copyright owner, its agent or the law."
-        hint={errors.good_faith}
+        error={errors.good_faith}
       />
       <Checkbox
+        id="copyright-accurate"
         name="accurate_and_authorised"
         value="yes"
         required
         label="The information in this notice is accurate and, under penalty of perjury, I am the owner or authorised to act for the owner."
-        hint={errors.accurate_and_authorised}
+        error={errors.accurate_and_authorised}
       />
       <TextField
         id="copyright-signature"

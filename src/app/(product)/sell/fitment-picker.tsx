@@ -51,12 +51,16 @@ export function FitmentPicker({
   initial,
   suggestion,
   onCountChange,
+  onEdit,
 }: {
   initial: FitmentRow[];
   /** The car the part came off: offered as one press while no row says it, never added without the press. */
   suggestion?: SuggestedCar | null;
   /** How many rows name a whole car. Told as it draws and whenever that changes. */
   onCountChange?: (count: number) => void;
+  /** Told when a row's car or years are changed to something else: the count
+   *  stays the same then, and the form still has something to save. */
+  onEdit?: () => void;
 }) {
   const id = useId();
   const [rows, setRows] = useState<Row[]>(() => initial.map((row, key) => ({ key, car: choiceOf(row), from: row.year_start, to: row.year_end })));
@@ -70,7 +74,12 @@ export function FitmentPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count]);
 
-  const change = (key: number, next: Partial<Row>) => setRows((all) => all.map((row) => (row.key === key ? { ...row, ...next } : row)));
+  const change = (key: number, next: Partial<Row>) => {
+    const row = rows.find((each) => each.key === key);
+    const differs = row && (Object.keys(next) as (keyof Row)[]).some((part) => JSON.stringify(row[part]) !== JSON.stringify(next[part]));
+    if (differs) onEdit?.();
+    setRows((all) => all.map((each) => (each.key === key ? { ...each, ...next } : each)));
+  };
   function add(row: Omit<Row, "key">) {
     const key = Math.max(-1, ...rows.map((each) => each.key)) + 1;
     setRows((all) => [...all, { ...row, key }]);

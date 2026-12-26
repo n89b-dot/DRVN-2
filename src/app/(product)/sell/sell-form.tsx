@@ -1366,6 +1366,7 @@ function SellFormFields({
                   }
                 : null;
             })()}
+            onEdit={edited}
             onCountChange={(count) => {
               // Told once as it draws, with the count it was given.
               if (count !== fitmentCount) edited();

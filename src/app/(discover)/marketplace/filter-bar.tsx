@@ -99,7 +99,12 @@ export function FilterBar({
       return found;
     },
   });
-  const priceError = fields.errors.min ?? fields.errors.max;
+  // One line under the pair. Two different problems are both said, each
+  // with the field it is about.
+  const priceError =
+    fields.errors.min && fields.errors.max && fields.errors.min !== fields.errors.max
+      ? `Minimum: ${fields.errors.min} Maximum: ${fields.errors.max}`
+      : (fields.errors.min ?? fields.errors.max);
 
   return (
     // next/form: a search or a filter changes the page in place (no reload),

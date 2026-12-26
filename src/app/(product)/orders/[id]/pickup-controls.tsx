@@ -13,6 +13,7 @@ import {
   ResultNote,
   TextField,
   UnconfirmedOutcome,
+  useFieldErrors,
 } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { springs, transitions } from "@/lib/motion";
@@ -82,9 +83,17 @@ export function RedeemPickupForm({
   byCode?: boolean;
 }) {
   const [state, action, pending] = useRecoverableAction<PickupState>(redeemPickup, HANDOFF_UNCONFIRMED);
+  // A typed code is six figures (spaces and dashes are dropped, as the
+  // server drops them): anything else is said under the field, unsent.
+  const fields = useFieldErrors({
+    check: (data) =>
+      initialToken || String(data.get("code") ?? "").replace(/\D/g, "").length === 6
+        ? {}
+        : { code: "Enter the buyer's six-digit code." },
+  });
   if (state.error === HANDOFF_UNCONFIRMED) return <UnconfirmedOutcome>{HANDOFF_UNCONFIRMED}</UnconfirmedOutcome>;
   return (
-    <form action={action} className="grid gap-3">
+    <form action={action} {...fields.form} className="grid gap-3">
       <HiddenField name="order_id" value={orderId} />
       {initialToken ? (
         <>
@@ -105,6 +114,7 @@ export function RedeemPickupForm({
           className="!max-w-none"
           fieldClassName="!mb-0"
           hint="On the buyer's Pickup Pass, under the QR."
+          error={fields.errors.code}
         />
       )}
       <Button type="submit" variant={byCode ? "default" : "live"} loading={pending} pendingLabel="Confirming…">

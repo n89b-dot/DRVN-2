@@ -751,7 +751,9 @@ const SHIP_NAMES: AddressFieldNames = {
 
 /** Checkout's own sentences, by field name. The email's is the server's. */
 const CHECKOUT_WORDS = {
-  email: { missing: "Add an email so we can send your order confirmation." },
+  // The second is the server's own sentence for an address it will not
+  // take, said under the field before anything is sent.
+  email: { missing: "Add an email so we can send your order confirmation.", wrong: "That email doesn't look right." },
   [AGE_CONFIRMATION_FIELD]: AGE_CONFIRMATION_REQUIRED,
   ...addressWords(SHIP_NAMES),
 };

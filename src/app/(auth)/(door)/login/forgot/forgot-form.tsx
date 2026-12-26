@@ -2,7 +2,7 @@
 
 import { useActionState, useId, useState } from "react";
 
-import { Button, FormStatus, TextField, useFieldErrors } from "@/components/ui";
+import { Button, FormStatus, ResultNote, TextField, useFieldErrors } from "@/components/ui";
 import { requestPasswordReset, type AuthState } from "@/app/(auth)/actions";
 
 export function ForgotForm() {
@@ -37,12 +37,14 @@ export function ForgotForm() {
       {/* Once sent, the black button goes grey: the way on is in the email. */}
       <Button type="submit" variant={sent ? "default" : "live"} loading={pending} pendingLabel="Sending…">{sent ? "Send it again" : "Send the link"}</Button>
 
-      {/* One live region for both outcomes: the success copy is deliberately
-          identical whether or not the address exists, so this never becomes a
-          way to test which emails have accounts. */}
-      <FormStatus id={statusId} tone={state.error ? "error" : "note"}>
-        {state.error ?? state.ok}
+      {/* The words said once it is sent are deliberately identical whether or
+          not the address exists, so this never becomes a way to test which
+          emails have accounts. They are said beside the button, with a tick
+          (DESIGN.md, "Saying it worked"). */}
+      <FormStatus id={statusId} tone="error">
+        {state.error}
       </FormStatus>
+      <ResultNote ok={state.error ? null : state.ok} />
     </form>
   );
 }

@@ -51,8 +51,14 @@ export type FieldValidation = {
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-/** One shape for an email everywhere: browsers disagree ("a@b" passes in some). */
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** One shape for an email everywhere: browsers disagree ("a@b" passes in
+ *  some). A name, an at sign, then parts with a dot between them and none
+ *  of them empty, so "a@.example.com" and "a@example." are refused here
+ *  as the server refuses them. */
+const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+
+/** A password is taken as typed: spaces are characters in it, shown or hidden. */
+const isPassword = (control: Control, type: string) => type === "password" || /password/.test(control.getAttribute("autocomplete") ?? "");
 
 const isControl = (element: Element): element is Control =>
   element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement;
@@ -70,8 +76,9 @@ export function fieldProblem(control: Control): FieldProblem | null {
   const value = control.value;
   // Letters in a number field: the browser hands back nothing, and says so.
   if (control.validity.badInput) return "wrong";
-  // Spaces alone are nothing: the server trims, so this does too.
-  if (control.required && value.trim() === "") return "missing";
+  // Spaces alone are nothing: the server trims, so this does too. Not a
+  // password, which the server takes exactly as typed.
+  if (control.required && (isPassword(control, type) ? value : value.trim()) === "") return "missing";
   if (value === "") return null;
   if (type === "select") return null;
   const text = control as HTMLInputElement | HTMLTextAreaElement;
