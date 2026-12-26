@@ -269,12 +269,21 @@ export function LikeButton({
   );
 }
 
+/**
+ * Follow a member. Signed out it explains, through the shared auth-intent
+ * dialog, and the follow finishes on this page after signing in
+ * (`?action=follow`, which the dialog sends back here): once, and only for
+ * the visitor who pressed Follow and went to sign in (this browser noted
+ * it), as a like and a save do. A follow is set, not toggled, so a member
+ * already followed stays followed.
+ */
 export function FollowButton({
   targetType,
   targetId,
   path,
   initialFollowing,
   isLoggedIn,
+  resumeFollow = false,
   labels = ["Follow", "Following"],
   primary = false,
 }: {
@@ -286,6 +295,8 @@ export function FollowButton({
   path: string;
   initialFollowing: boolean;
   isLoggedIn: boolean;
+  /** The page was opened with `action=follow`. */
+  resumeFollow?: boolean;
   labels?: [string, string];
 }) {
   const [following, setFollowing] = useState(initialFollowing);
@@ -294,6 +305,23 @@ export function FollowButton({
   const [pending, startTransition] = useTransition();
   const [askAuth, setAskAuth] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!resumeFollow || !isLoggedIn || resumed.current) return;
+    resumed.current = true;
+    clearActionFromAddress("follow", path);
+    if (!takeAuthIntent("follow", path) || initialFollowing) return;
+    startTransition(async () => {
+      try {
+        const result = await toggleFollow(targetType, targetId, path, true);
+        if ("following" in result) setFollowing(result.following);
+        else setError("Couldn't follow this member. Try again.");
+      } catch {
+        setError("Couldn't follow this member. Try again.");
+      }
+    });
+  }, [resumeFollow, isLoggedIn, initialFollowing, targetType, targetId, path]);
 
   function onClick() {
     if (!isLoggedIn) {

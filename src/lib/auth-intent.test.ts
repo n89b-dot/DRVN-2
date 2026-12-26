@@ -93,6 +93,33 @@ describe("intent copy", () => {
   });
 });
 
+describe("every action a visitor needs an account for asks the same way", () => {
+  it("has message the seller, ask a question and report beside save, like, follow and offer", () => {
+    for (const intent of ["save", "like", "follow", "offer", "message", "ask", "report"]) {
+      expect(parseAuthIntent(intent)).toBe(intent);
+    }
+  });
+
+  it("names the action in the dialog's one form: Sign in to …", () => {
+    for (const intent of AUTH_INTENTS) {
+      expect(AUTH_INTENT_COPY[intent].title).toMatch(/^Sign in to \S/);
+      expect(AUTH_INTENT_COPY[intent].signIn).toBe("Sign in");
+      expect(AUTH_INTENT_COPY[intent].returnNote).toMatch(/^You'll /);
+    }
+    expect(AUTH_INTENT_COPY.message.title).toBe("Sign in to message the seller");
+    expect(AUTH_INTENT_COPY.ask.title).toBe("Sign in to ask a question");
+    expect(AUTH_INTENT_COPY.report.title).toBe("Sign in to report this");
+  });
+
+  it("the sign-in page's head says the same action", async () => {
+    const { authIntentFromNext, AUTH_SIGN_IN_HEAD } = await import("./auth-intent");
+    expect(authIntentFromNext("/listings/abc?action=message")).toBe("message");
+    expect(AUTH_SIGN_IN_HEAD.message.to).toBe("to message the seller.");
+    expect(AUTH_SIGN_IN_HEAD.ask.to).toBe("to ask a question.");
+    expect(AUTH_SIGN_IN_HEAD.report.to).toBe("to report it.");
+  });
+});
+
 describe("the sign-in page's head from an action (7.2, ruling 12)", () => {
   it("reads only a listed action from an internal next", async () => {
     const { authIntentFromNext, AUTH_SIGN_IN_HEAD } = await import("./auth-intent");

@@ -1741,8 +1741,8 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "pattern",
     category: "overlay",
     status: "active",
-    description: "Signed-out interception — explains the action in its own words (save, like, follow, offer, sell; `subject` says whether it is about a part or a build) and routes to sign in or join with the intent carried through.",
-    use: "Any engagement control a guest can press.",
+    description: "Signed-out interception — explains the action in its own words (save, like, follow, offer, sell, message, ask, report; `subject` says whether it is about a part or a build) and routes to sign in or join with the intent carried through. Back and signed in, a save, like or follow is done; an offer, message, question or report opens ready and is never sent for the visitor.",
+    use: "Any control a guest can press that needs an account. Never a bare link to /login.",
   },
   {
     name: "BottomSheet",
@@ -2360,7 +2360,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "feature",
     category: "social",
     status: "active",
-    description: "A quiet \"Report …\" link that opens the report dialog (reason + detail) and files to the admin review queue. Subjects: listing, user, car — the wording follows the subject (\"Report this listing\", \"Report this build\"). Guests get the sign-in explanation instead.",
+    description: "A quiet \"Report …\" link that opens the report dialog (reason + detail) and files to the admin review queue. Subjects: listing, user, car — the wording follows the subject (\"Report this listing\", \"Report this build\"). Guests get the sign-in explanation (AuthIntentDialog) instead; back and signed in (`resume`), the report dialog is open, never sent for them.",
     use: "Listing pages, profiles, build pages and a conversation header. Never on the viewer's own content.",
   },
   {
@@ -2380,7 +2380,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "feature",
     category: "social",
     status: "active",
-    description: "Follow toggle with configurable labels. `primary`: the page's one black button, black until followed and grey after (a profile's head); without it, grey until followed (a row).",
+    description: "Follow toggle with configurable labels. `primary`: the page's one black button, black until followed and grey after (a profile's head); without it, grey until followed (a row). Signed out it opens AuthIntentDialog, and the follow is made once the visitor is back and signed in (`resumeFollow`).",
     use: "A member's profile (`primary`) and rows that suggest a member to follow. Only a member can be followed, not a car.",
   },
   {

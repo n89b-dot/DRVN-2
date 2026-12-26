@@ -37,6 +37,7 @@ import { ListingPhotos } from "./listing-photos";
 import { LikeButton, SaveButton } from "@/features/social/buttons";
 import { listingMarks } from "@/features/social/listing-marks";
 import { parseAuthIntent } from "@/lib/auth-intent";
+import { FINISH_CHECKOUT } from "@/lib/finish-checkout";
 import { fetchGarageFitment, explainMatch, fitLine, shownForCar } from "@/lib/marketplace/fitment";
 import { checklistRows, gradeLabel, gradeMeaning } from "@/lib/marketplace/grading";
 import { fetchWatchCounts, hydrateListingCards, withViewerMarks } from "@/lib/marketplace/query";
@@ -141,7 +142,8 @@ export default async function ListingPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  /** `?action=offer` — an intent carried back through sign-in/signup/OAuth. */
+  /** `?action=offer` (or save, like, message, ask, report) — an intent
+   *  carried back through sign-in/signup/OAuth. */
   searchParams: Promise<{ action?: string; from?: string }>;
 }) {
   const { id } = await params;
@@ -471,7 +473,7 @@ export default async function ListingPage({
                 ) : null}
                 {buyState.finishHref ? (
                   <ButtonLink href={buyState.finishHref} variant="live" className="mt-3 w-full">
-                    Finish checkout
+                    {FINISH_CHECKOUT}
                   </ButtonLink>
                 ) : null}
               </div>
@@ -594,13 +596,14 @@ export default async function ListingPage({
                     listingId={listing.id}
                     sellerName={sellerName}
                     isLoggedIn={Boolean(user)}
-                    loginHref={`/login?next=${encodeURIComponent(`/listings/${listing.id}`)}`}
+                    path={detailPath}
+                    resume={resumeAction === "message"}
                   />
                 </div>
               )}
               {isActive && <Note plain className="mt-3">Sellers are expected to dispatch within 3 working days of a sale.</Note>}
               <div className="mt-3">
-                <ReportButton subjectType="listing" subjectId={listing.id} subjectLabel={listing.title} isLoggedIn={Boolean(user)} />
+                <ReportButton subjectType="listing" subjectId={listing.id} subjectLabel={listing.title} isLoggedIn={Boolean(user)} path={detailPath} resume={resumeAction === "report"} />
               </div>
             </Block>
           )}
@@ -690,7 +693,7 @@ export default async function ListingPage({
             </Block>
           )}
 
-          <QASection listingId={listing.id} items={qaItems} isLoggedIn={Boolean(user)} isSeller={isOwn} />
+          <QASection listingId={listing.id} items={qaItems} isLoggedIn={Boolean(user)} isSeller={isOwn} path={detailPath} resumeAsk={resumeAction === "ask"} />
         </div>
       </div>
       </Deck>

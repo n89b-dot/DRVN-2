@@ -28,6 +28,7 @@ import {
   TextLink,
   TileHead,
 } from "@/components/ui";
+import { finishCheckoutHref } from "@/lib/finish-checkout";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 
@@ -35,7 +36,6 @@ import { StatusChip, statusWord } from "@/components/commerce";
 import { cx, dayIn } from "@/lib/format";
 import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import {
-  finishCheckoutHref,
   GROUP_LABELS,
   isLate,
   isRawStatus,

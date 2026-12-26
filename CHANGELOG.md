@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-26 — Signing in finishes what you started, and Messages pays and counts offers correctly
+
+Neil's rulings of 26 December, from the review of places where DRVN does one job in more than one way.
+- **One way to be asked to sign in.** Message seller, Report and Ask a question now open the same "Account needed" dialog that Save, Like, Follow and Make an offer open. It says why an account is needed and offers Sign in and Create account. Before, Message seller and Report went straight to the login page, and a visitor was shown no way to ask a question at all.
+- **Ask a question** is a button under a part's questions for a visitor who is signed out. A member sees the question box, as before.
+- **Every action finishes.** After signing in or creating an account you are back on the page you were on. A save, a like and a follow are done for you, once. A message to the seller and a report open, ready to write. The question box has the cursor in it. Nothing with words in it is ever sent for you. Follow used to come back to the page and do nothing.
+- **The dialog names the action:** "Sign in to message the seller", "Sign in to ask a question", "Sign in to report this". The sign-in page's heading says the same.
+- **Paying an unpaid order is one button.** It says "Finish checkout" and goes to the right checkout wherever it appears: Orders, the order's page, the offer's page, the cart, the part's page and a conversation. In a conversation it said "Pay now" and, for an order from the cart, opened a page that answered "This checkout link is no longer valid." The offer's page said "Complete checkout". The notice a buyer gets when an offer is accepted now says "Finish checkout within 24 hours" too.
+- **An offer answered in Messages knows how many offers are left.** A buyer gets three offers on a part. The card in a conversation now says "2 of 3 offers left", as the offer's page does, and leaves "Counter back" off when none are left. It used to show the button and then refuse it.
+- **Where.** The link and the words for paying are `src/lib/finish-checkout.ts`. Offers left is `src/features/commerce/offers-left.ts`, read by the offer's page and by the conversation. The three new sign-in actions are in `src/lib/auth-intent.ts`; `MessageSellerButton`, `ReportButton`, `QASection` and `FollowButton` use `AuthIntentDialog`. No new component and no change to the database.
+
 ## 2026-12-26 — Money is read the way it is written, in one money field
 
 Neil's rulings of 26 December on doing one job one way (`docs/decisions/interaction-consistency.md`). This is the first part: typing money.

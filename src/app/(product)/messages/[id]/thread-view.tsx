@@ -31,6 +31,9 @@ export type LiveOffer = {
   title: string;
   expiresAt: string | null;
   round: number;
+  /** The buyer's offers left on this part (of 3), when known: the card says
+   *  it and leaves "Counter back" off at none, as on the offer's page. */
+  buyerOffersLeft?: number;
   /** Said in the thread only when the header doesn't show this offer. */
   amountShown: boolean;
 };
@@ -418,6 +421,7 @@ export function ThreadView({
               partTitle={offer.title}
               expiresAt={offer.expiresAt}
               round={offer.round}
+              buyerOffersLeft={offer.buyerOffersLeft}
               amountShown={offer.amountShown}
             />
           ))}
