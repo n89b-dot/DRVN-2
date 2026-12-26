@@ -109,9 +109,15 @@ test.describe("offer decision interruption recovery", () => {
     await login(page, sellerEmail);
     await page.goto(`/offers/${row.id}`);
     await loseCommittedResponse(page, row.id);
-    await page.getByRole("button", { name: /accept \$80/i }).click();
+    // Accepting asks first: the question's yes says the amount again, and
+    // closes the question before the move is sent.
+    const question = page.getByRole("dialog", { name: /^Accept \$80 from / });
+    await page.getByRole("main").getByRole("button", { name: /accept \$80/i }).click();
+    await question.getByRole("button", { name: "Accept $80", exact: true }).click();
+    await expect(question).toBeHidden();
     await expect(page.getByRole("main").getByRole("alert").filter({ hasText: "Retry to check the saved result" })).toBeVisible();
-    await page.getByRole("button", { name: /accept \$80/i }).click();
+    await page.getByRole("main").getByRole("button", { name: /accept \$80/i }).click();
+    await question.getByRole("button", { name: "Accept $80", exact: true }).click();
     await expect(page.getByRole("main").getByRole("link", { name: /^Order [0-9A-F]{8} →$/ })).toBeVisible();
     await expect(page.getByRole("main").getByRole("alert").filter({ hasText: "Offer accepted" })).toBeVisible();
     const orders = await fixtureAdmin().from("orders").select("id").eq("origin_offer_id", row.id);
@@ -125,9 +131,14 @@ test.describe("offer decision interruption recovery", () => {
     await loseCommittedResponse(page, row.id);
     // The button names the counter's amount (9000 cents in the fixture).
     const acceptCounter = page.getByRole("button", { name: /^\[?\s*Accept \$90(\.00)?\s*\]?$/ });
+    // Accepting a counter asks first, in the buyer's words.
+    const question = page.getByRole("dialog", { name: /^Accept the \$90 counter from / });
     await acceptCounter.click();
+    await question.getByRole("button", { name: "Accept $90", exact: true }).click();
+    await expect(question).toBeHidden();
     await expect(page.getByRole("main").getByRole("alert").filter({ hasText: "Retry to check the saved result" })).toBeVisible();
     await acceptCounter.click();
+    await question.getByRole("button", { name: "Accept $90", exact: true }).click();
     await expect(page).toHaveURL(/\/orders\/[\w-]+\/checkout$/);
     const orders = await fixtureAdmin().from("orders").select("id").eq("origin_offer_id", row.id);
     expect(orders.data).toHaveLength(1);

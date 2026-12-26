@@ -8,7 +8,7 @@ import type { Example, ExampleMeta } from "./types";
 
 export default { title: "Dialogs and sheets/AuthIntentDialog", component: AuthIntentDialog } satisfies ExampleMeta;
 
-type Intent = "offer" | "save" | "follow" | "sell";
+type Intent = "offer" | "save" | "follow" | "sell" | "message" | "ask" | "report";
 
 /**
  * Sign in and Create account are real links to /login and /signup, carrying
@@ -51,4 +51,19 @@ export const Follow: Example = {
 export const Sell: Example = {
   name: "List a part",
   render: () => <OpenAuth intent="sell" button="List a part" />,
+};
+
+export const Message: Example = {
+  name: "Message the seller",
+  render: () => <OpenAuth intent="message" button="Message seller" />,
+};
+
+export const Ask: Example = {
+  name: "Ask a question",
+  render: () => <OpenAuth intent="ask" button="Ask a question" />,
+};
+
+export const Report: Example = {
+  name: "Report something",
+  render: () => <OpenAuth intent="report" button="Report this listing" />,
 };

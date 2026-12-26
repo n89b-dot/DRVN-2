@@ -86,9 +86,11 @@ test("Cancel discards draft filters; sort only changes applied state", async ({ 
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Filters", exact: true });
   await sheet.getByLabel("Maximum price", { exact: true }).fill("1");
-  // With Reset/Apply in its footer the sheet has no close button; cancelling
-  // is Escape (or the scrim), which drops the draft and returns focus.
-  await page.keyboard.press("Escape");
+  // Every sheet has the same head: its name and a round × (DESIGN.md,
+  // "Dialogs and sheets"). The ×, like Escape and the scrim, drops the draft
+  // and returns focus.
+  await expect(sheet.getByRole("heading", { name: "Filters", exact: true })).toBeVisible();
+  await sheet.getByRole("button", { name: "Close", exact: true }).click();
   await expect(sheet).toBeHidden();
   await expect(page.getByRole("button", { name: "Filters", exact: true })).toBeFocused();
   expect(new URL(page.url()).searchParams.get("max")).toBe("500");
@@ -220,7 +222,11 @@ test("every Marketplace sheet is above the page: a press on its button reaches i
     await expect(vehicle).toBeVisible();
     await expectPressReaches(vehicle.getByRole("button", { name: /Use vehicle/ }), `Use vehicle at ${width}`);
     await expectTopBarCovered(page);
-    await page.keyboard.press("Escape");
+    // The sheet's head: its name once, and a round × that closes it. No
+    // word under the form closes it too.
+    await expect(vehicle.getByRole("heading", { name: "Choose a vehicle", exact: true })).toHaveCount(1);
+    await expect(vehicle.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
+    await vehicle.getByRole("button", { name: "Close", exact: true }).click();
     await expect(vehicle).toBeHidden();
 
     // Filters and Categories are sheets only below 1024px.
@@ -238,7 +244,7 @@ test("every Marketplace sheet is above the page: a press on its button reaches i
     await expect(categories).toBeVisible();
     await expectPressReaches(categories.getByRole("link", { name: "Engine", exact: true }), `a category at ${width}`);
     await expectTopBarCovered(page);
-    await page.keyboard.press("Escape");
+    await categories.getByRole("button", { name: "Close", exact: true }).click();
     await expect(categories).toBeHidden();
   }
 });

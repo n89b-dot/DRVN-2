@@ -20,10 +20,11 @@ import { Icon } from "./icons";
  * unmounts), so inside a GET form every refinement still submits with the
  * search — URL behavior is unchanged.
  *
+ * The sheet's head is its name (`label`) and a round × (BottomSheet). The ×,
+ * the scrim and Escape close it and discard the draft (`onDismiss`).
+ *
  * `actions` is the sheet's one footer: a quiet Reset on the left and the
- * primary Apply on the right, in one row. With it the sheet drops its own
- * dismiss button — the scrim, Escape and the drag close it (and discard the
- * draft), so a third "Cancel" under Reset and Apply was one button too many.
+ * primary Apply on the right, in one row.
  *
  * `trigger={false}` leaves the "Filters" button to the page, which places
  * its own in a row of its own (the Marketplace's sticky row) and opens the
@@ -90,8 +91,8 @@ export function FinderRefineSheet({
       <BottomSheet
         open={open}
         onClose={() => { onDismiss?.(); setOpen(false); }}
-        closeLabel={actions ? null : onDismiss ? "Cancel" : "Done"}
         label={label}
+        title={label}
         align={inline ? undefined : "center"}
         inlineFrom={inline}
       >

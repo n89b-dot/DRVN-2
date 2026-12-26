@@ -466,7 +466,7 @@ Things a person presses.
 - **Job:** The action contract as a real link. The same variants and sizes as Button: `size="s"` for the pills only.
 - **Use it for:** CTAs that navigate — keeps middle-click/new-tab semantics.
 - **Built from:** no other shared component
-- **Used by:** components [AppShell](#appshell), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [GarageCarCard](#garagecarcard), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileBody](#profilebody); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login/reset`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding/car`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/profile`, `/saved`, `/selling`, `/settings`, `/signup`, `/u/[username]`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/agent-panel.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`
+- **Used by:** components [AppShell](#appshell), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [GarageCarCard](#garagecarcard), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileBody](#profilebody); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login/reset`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding/car`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/profile`, `/saved`, `/selling`, `/settings`, `/signup`, `/u/[username]`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/agent-panel.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`, `src/features/marketplace/results.tsx`
 - **Import:** `@/components/ui` (Actions)
 
 ### Disclosure
@@ -1170,15 +1170,15 @@ Things that open over the page.
 
 ### AuthIntentDialog
 
-- **Job:** Signed-out interception — explains the action in its own words (save, like, follow, offer, sell; `subject` says whether it is about a part or a build) and routes to sign in or join with the intent carried through.
-- **Use it for:** Any engagement control a guest can press.
+- **Job:** Signed-out interception — explains the action in its own words (save, like, follow, offer, sell, message, ask, report; `subject` says whether it is about a part or a build) and routes to sign in or join with the intent carried through. Back and signed in, a save, like or follow is done; an offer, message, question or report opens ready and is never sent for the visitor.
+- **Use it for:** Any control a guest can press that needs an account. Never a bare link to /login.
 - **Built from:** [ButtonLink](#buttonlink), [Dialog](#dialog), [DialogActions](#dialogactions), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [Note](#note), [SectionLabel](#sectionlabel)
-- **Used by:** components [FollowButton](#followbutton), [SaveButton](#savebutton); pages `/listings/[id]`; also `src/features/marketplace/save-search-button.tsx`
+- **Used by:** components [FollowButton](#followbutton), [ReportButton](#reportbutton), [SaveButton](#savebutton); pages `/listings/[id]`; also `src/features/commerce/message-seller.tsx`, `src/features/marketplace/save-search-button.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
 ### BottomSheet
 
-- **Job:** Compact bottom sheet; keeps children mounted; dissolves inline ≥ its breakpoint. On phones it adds a quiet dismiss word (`closeLabel`, default Done) under the content; pass `closeLabel={null}` when the content already ends in its own Done/Cancel so the two never stack. With `title` it has a head instead: the name and a round × that closes it.
+- **Job:** Compact bottom sheet; keeps children mounted; dissolves inline ≥ its breakpoint. Every sheet has the same head: its name (`title`) and a round × that closes it. The ×, the scrim and Escape all call `onClose`, so a draft is discarded the same way by each; the content adds no Done or Cancel of its own.
 - **Use it for:** Compact-width pickers and refinements.
 - **Built from:** [Icon](#icon)
 - **Used by:** components [FinderRefineSheet](#finderrefinesheet); pages `/marketplace`; also `src/features/marketplace/vehicle-control.tsx`
@@ -1189,12 +1189,12 @@ Things that open over the page.
 - **Job:** Destructive confirmation with optional type-to-confirm gate. Opens from its own button, or from elsewhere with `open` and `onOpenChange` (a row of a Menu), drawing no button then.
 - **Use it for:** Deletes and irreversible actions.
 - **Built from:** [Dialog](#dialog), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FieldError](#fielderror), [SectionLabel](#sectionlabel)
-- **Used by:** pages `/garage/[id]/edit`, `/listings`, `/orders/[id]`, `/settings`; also `src/features/agent/clear-agent-chat.tsx`, `src/features/agent/stop-buyer-agent.tsx`, `src/features/commerce/cancel-order.tsx`, `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [OfferDecision](#offerdecision); pages `/garage/[id]/edit`, `/listings`, `/orders/[id]`, `/settings`; also `src/features/agent/clear-agent-chat.tsx`, `src/features/agent/stop-buyer-agent.tsx`, `src/features/commerce/cancel-order.tsx`, `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
 ### Dialog
 
-- **Job:** The sheet dialog — focus management, escape/backdrop dismissal, and a quiet Close in the panel's top-right corner (`.dialogbox__close`), never on the scrim below it.
+- **Job:** The dialog: it opens in the centre of the screen at every width, with focus management, escape/backdrop dismissal, and a quiet Close in the panel's top-right corner (`.dialogbox__close`), never on the scrim below it. That Close is its one way out: the content adds no second button that only closes it. `align="end"` is only for a panel that has to sit at the foot of the screen.
 - **Use it for:** Modal editing/confirmation surfaces.
 - **Not for:** Laying out the panel by hand — put DialogPanel inside it, and DialogActions at its foot.
 - **Built from:** no other shared component
@@ -1207,7 +1207,7 @@ Things that open over the page.
 - **Use it for:** The confirm and cancel row of a DialogPanel.
 - **Not for:** A form's save row on a page — that is ActionFooter.
 - **Built from:** no other shared component
-- **Used by:** components [ActionDialog](#actiondialog), [AuthIntentDialog](#authintentdialog), [ProfileForm](#profileform); pages `/garage`, `/garage/[id]/edit`, `/listings/[id]`, `/orders/[id]`, `/settings`; also `src/features/social/block-button.tsx`
+- **Used by:** components [ActionDialog](#actiondialog), [AuthIntentDialog](#authintentdialog), [ProfileForm](#profileform); pages `/garage`, `/garage/[id]/edit`, `/listings/[id]`, `/settings`; also `src/features/social/block-button.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
 ### DialogPanel
@@ -1230,7 +1230,7 @@ Things that open over the page.
 
 ### FinderRefineSheet
 
-- **Job:** Finder filters in a sheet at every width; optional onDismiss discards drafts and labels the close action Cancel. `actions` renders one footer row inside the sheet (quiet Reset left, Apply right) — pass it instead of stacking full-width buttons, and the sheet adds no extra Cancel. `trigger={false}` leaves the Filters button to the page (a row of its own, such as the Marketplace's sticky row), which opens the sheet through `open` and `onOpenChange`.
+- **Job:** Finder filters in a sheet at every width, under the sheet's head: its name (`label`) and a round ×. Optional onDismiss discards drafts when it is closed without Apply. `actions` renders one footer row inside the sheet (quiet Reset left, Apply right) — pass it instead of stacking full-width buttons. `trigger={false}` leaves the Filters button to the page (a row of its own, such as the Marketplace's sticky row), which opens the sheet through `open` and `onOpenChange`.
 - **Use it for:** Finder filtering — a sliders-icon trigger ("Filters" label ≥640px, icon-only on compact) with a live count, opening the refinement sheet (bottom sheet on compact, centered dialog wider).
 - **Built from:** [BottomSheet](#bottomsheet), [Icon](#icon)
 - **Used by:** pages `/marketplace`
@@ -1646,7 +1646,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 ### FollowButton
 
-- **Job:** Follow toggle with configurable labels. `primary`: the page's one black button, black until followed and grey after (a profile's head); without it, grey until followed (a row).
+- **Job:** Follow toggle with configurable labels. `primary`: the page's one black button, black until followed and grey after (a profile's head); without it, grey until followed (a row). Signed out it opens AuthIntentDialog, and the follow is made once the visitor is back and signed in (`resumeFollow`).
 - **Use it for:** A member's profile (`primary`) and rows that suggest a member to follow. Only a member can be followed, not a car.
 - **Built from:** [AuthIntentDialog](#authintentdialog), [FieldError](#fielderror), [Icon](#icon), [Pressable](#pressable)
 - **Used by:** pages `/home`, `/u/[username]`
@@ -1682,7 +1682,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 - **Job:** Accept · Counter · Pass / Accept counter · Withdraw for a live offer, by side and status. A seller never sees Accept on their own counter. `amountShown={false}` leaves the card's amount out where the page already leads with it; the buttons keep theirs ("Accept $1,300").
 - **Use it for:** The offer page and the conversation — the same decision wherever the offer is discussed.
-- **Built from:** [Button](#button), [OfferCard](#offercard), [ResultNote](#resultnote), [Ruler](#ruler), [TextField](#textfield)
+- **Built from:** [Button](#button), [ConfirmDialog](#confirmdialog), [OfferCard](#offercard), [ResultNote](#resultnote), [Ruler](#ruler), [TextField](#textfield)
 - **Used by:** components [ThreadView](#threadview); pages `/offers/[id]`
 - **Import:** `@/features/commerce/offer-decision` (Buying and selling)
 
@@ -1705,9 +1705,9 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 ### ReportButton
 
-- **Job:** A quiet "Report …" link that opens the report dialog (reason + detail) and files to the admin review queue. Subjects: listing, user, car — the wording follows the subject ("Report this listing", "Report this build"). Guests get the sign-in explanation instead.
+- **Job:** A quiet "Report …" link that opens the report dialog (reason + detail) and files to the admin review queue. Subjects: listing, user, car — the wording follows the subject ("Report this listing", "Report this build"). Guests get the sign-in explanation (AuthIntentDialog) instead; back and signed in (`resume`), the report dialog is open, never sent for them.
 - **Use it for:** Listing pages, profiles, build pages and a conversation header. Never on the viewer's own content.
-- **Built from:** [Badge](#badge), [Button](#button), [Dialog](#dialog), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FieldError](#fielderror), [FieldHint](#fieldhint), [HiddenField](#hiddenfield), [Select](#select), [TextArea](#textarea), [TextLink](#textlink)
+- **Built from:** [AuthIntentDialog](#authintentdialog), [Badge](#badge), [Button](#button), [Dialog](#dialog), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FieldError](#fielderror), [FieldHint](#fieldhint), [HiddenField](#hiddenfield), [Select](#select), [TextArea](#textarea), [TextLink](#textlink)
 - **Used by:** pages `/cars/[slug]`, `/listings/[id]`, `/messages/[id]`, `/u/[username]`
 - **Import:** `@/features/moderation/report-button` (Members)
 

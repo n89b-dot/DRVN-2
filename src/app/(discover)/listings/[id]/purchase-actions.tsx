@@ -325,7 +325,6 @@ export function PurchaseActions({
                 listingId={listingId}
                 priceCents={priceCents}
                 shippingCents={shippingCents}
-                onCancel={() => setOfferOpen(false)}
               />
             </div>
           ) : (

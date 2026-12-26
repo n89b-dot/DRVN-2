@@ -23,13 +23,13 @@ function OpenDialog({ align }: { align: "center" | "end" }) {
 }
 
 export const Default: Example = {
-  name: "From the bottom",
-  render: () => <OpenDialog align="end" />,
+  name: "Centred, as every dialog opens",
+  render: () => <OpenDialog align="center" />,
 };
 
-export const Centred: Example = {
-  name: "Centred",
-  render: () => <OpenDialog align="center" />,
+export const Bottom: Example = {
+  name: "At the foot of the screen (align=\"end\"), where a panel has to sit there",
+  render: () => <OpenDialog align="end" />,
 };
 
 /**
@@ -45,11 +45,11 @@ function NestedDialogs() {
       <Button variant="ghost" onClick={() => setOuter(true)}>
         Open nested dialog example
       </Button>
-      <BottomSheet open={outer} onClose={() => setOuter(false)} label="Outer example">
+      <BottomSheet open={outer} onClose={() => setOuter(false)} label="Outer example" title="Outer example">
         <Button variant="ghost" onClick={() => setInner(true)}>
           Open inner example
         </Button>
-        <Dialog open={inner} onClose={() => setInner(false)} label="Inner example" align="center" className="p-6">
+        <Dialog open={inner} onClose={() => setInner(false)} label="Inner example" className="p-6">
           <p>This panel has no editable content.</p>
         </Dialog>
       </BottomSheet>

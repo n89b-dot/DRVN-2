@@ -37,6 +37,11 @@ const BELOW_LG_QUERY = "(max-width: 1023.98px)";
  *    parent layout (e.g. a `.finder__refine` row), and dialog semantics are
  *    dropped. One DOM, two compositions — never two copies of the controls.
  *
+ * Every sheet has the same head (DESIGN.md, "Dialogs and sheets"): its name
+ * (`title`) and a round × that closes it. The ×, the scrim and Escape all
+ * call `onClose`, so each discards a draft the same way; a sheet's content
+ * adds no Done or Cancel of its own.
+ *
  * Use where a desktop interaction would otherwise stack into an over-dense
  * compact column: dense filtering, contextual selectors, action menus.
  */
@@ -48,7 +53,6 @@ export function BottomSheet({
   align,
   className,
   children,
-  closeLabel = "Done",
   title,
 }: {
   open: boolean;
@@ -66,12 +70,9 @@ export function BottomSheet({
   align?: "center";
   className?: string;
   children: React.ReactNode;
-  /** Label of the phone-only dismiss control. `null` when the sheet's own
-   *  content already ends in a Done/Cancel, so the two never stack. */
-  closeLabel?: string | null;
   /** The sheet's head: its name, with a round × at the right that closes
-   *  it, in place of the dismiss word under the content. */
-  title?: ReactNode;
+   *  it. Drawn while it is a sheet, never in the inline composition. */
+  title: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -219,25 +220,15 @@ export function BottomSheet({
         onClick={(event) => event.stopPropagation()}
         className={cx("bsheet__panel", className)}
       >
-        {title != null && isCompact && (
+        {isCompact && (
           <div className="bsheet__head">
             <h2 className="bsheet__title">{title}</h2>
-            <button type="button" onClick={onClose} className="bsheet__x" aria-label={`Close ${label}`}>
+            <button type="button" onClick={onClose} className="bsheet__x" aria-label="Close">
               <Icon name="close" className="h-5 w-5" />
             </button>
           </div>
         )}
         {children}
-        {isCompact && closeLabel !== null && title == null && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="relbtn !static mx-auto mt-1 flex w-fit"
-            aria-label={`Close ${label}`}
-          >
-            {closeLabel}
-          </button>
-        )}
       </motion.div>
     </div>
   );

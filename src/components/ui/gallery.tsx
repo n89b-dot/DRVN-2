@@ -185,7 +185,6 @@ export function GalleryLightbox({
       open={open}
       onClose={onClose}
       label={`${label} — full-screen gallery`}
-      align="center"
       className="lightbox"
     >
       <div

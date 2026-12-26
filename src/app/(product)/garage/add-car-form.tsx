@@ -34,7 +34,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
         Add a car
       </Button>
 
-      <Dialog open={open} onClose={() => setOpen(false)} label="Add a car" align="center">
+      <Dialog open={open} onClose={() => setOpen(false)} label="Add a car">
         <DialogPanel className="text-left">
           <DialogTitle>Add a car</DialogTitle>
           <FieldHint className="mt-1">Photos and what&rsquo;s on it come next.</FieldHint>
@@ -58,9 +58,6 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
                 disabled={!ready}
               >
                 Add to Garage
-              </Button>
-              <Button variant="ghost" onClick={() => setOpen(false)}>
-                Cancel
               </Button>
             </DialogActions>
 

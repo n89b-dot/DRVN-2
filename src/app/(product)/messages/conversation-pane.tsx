@@ -8,6 +8,7 @@ import {
   type resolveThreadTarget,
 } from "@/features/commerce/conversations";
 import { composerAbout, defaultDealKey, shortTitle } from "@/features/commerce/deals";
+import { loadBuyerOffersLeft } from "@/features/commerce/offers-left";
 import { markNotificationsReadForPage } from "@/lib/notifications-read";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import type { createClient } from "@/lib/supabase/server";
@@ -59,30 +60,39 @@ export async function loadConversationPane({
   // Review finding 17: read first, then mark read only what was shown. A
   // failed read marks nothing, and a message arriving in between stays new.
   const thread = await loadThread(supabase, me, target, before);
-  if (open && target.conversationId) {
-    await markConversationRead(supabase, me, target.conversationId, unreadShown(thread, me));
-  }
-
   const { person, deals } = thread;
+  const liveOfferRows = thread.offers.filter((f) => deals.some((d) => d.key === `offer:${f.id}` && d.active));
+  // A buyer has 3 offers on a part. The card says how many are left, and
+  // leaves "Counter back" off at none, only where the reader is the buyer
+  // answering a counter, so only those are read: one read for all of them,
+  // beside the read receipt, and none in a conversation without one.
+  const answering = liveOfferRows.filter((f) => f.buyer_id === me && f.status === "countered");
+  const [buyerOffersLeft] = await Promise.all([
+    loadBuyerOffersLeft(supabase, me, answering.map((f) => f.listing_id)),
+    open && target.conversationId
+      ? markConversationRead(supabase, me, target.conversationId, unreadShown(thread, me))
+      : undefined,
+  ]);
+
   const about = aboutParam && deals.some((d) => d.key === aboutParam) ? aboutParam : null;
   const composerDefault = about ?? target.dealKey ?? defaultDealKey(deals, thread.lastMessageDealKey);
   const aboutLabels = Object.fromEntries(deals.map((d) => [d.key, shortTitle(d.title)]));
-  const liveOffers = thread.offers
-    .filter((f) => deals.some((d) => d.key === `offer:${f.id}` && d.active))
-    .map((f) => ({
-      id: f.id,
-      status: f.status,
-      amountCents: f.amount_cents,
-      counterAmountCents: f.counter_amount_cents,
-      // A seller's counter runs up to the asking price, with its ruler, as on
-      // Offers (round 9, 17).
-      askingCents: f.asking_cents ?? null,
-      incoming: f.seller_id === me,
-      title: shortTitle(f.title),
-      expiresAt: f.expires_at,
-      round: f.round_count ?? 0,
-      amountShown: amountShownInThread(f.id, deals),
-    }));
+  const liveOffers = liveOfferRows.map((f) => ({
+    id: f.id,
+    status: f.status,
+    amountCents: f.amount_cents,
+    counterAmountCents: f.counter_amount_cents,
+    // A seller's counter runs up to the asking price, with its ruler, as on
+    // Offers (round 9, 17).
+    askingCents: f.asking_cents ?? null,
+    incoming: f.seller_id === me,
+    title: shortTitle(f.title),
+    expiresAt: f.expires_at,
+    round: f.round_count ?? 0,
+    // Known only for a counter the reader is answering as the buyer.
+    buyerOffersLeft: answering.includes(f) ? buyerOffersLeft.get(f.listing_id) : undefined,
+    amountShown: amountShownInThread(f.id, deals),
+  }));
   if (open && !thread.messagesFailed) {
     // A live offer is decided right here, so its bell notification is dealt
     // with too (as it is on /offers/[id]).

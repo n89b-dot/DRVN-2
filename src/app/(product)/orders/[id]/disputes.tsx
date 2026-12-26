@@ -14,6 +14,7 @@ import { DISPUTE_CATEGORIES } from "@/features/commerce/disputes";
 import {
   Badge,
   Button,
+  ConfirmDialog,
   FieldError,
   HiddenField,
   PhotoAction,
@@ -172,15 +173,20 @@ export function RefundOfferForm({
   );
 }
 
-/** Buyer-only. Accepts the seller's outstanding refund offer. */
+/** Buyer-only. Accepts the seller's outstanding refund offer. It asks first
+ *  (DESIGN.md, "Dialogs and sheets"): accepting moves the money and settles
+ *  the dispute, and a settled dispute is final. */
 export function AcceptRefundButton({
   orderId,
   offerCents,
   offeredAt,
+  sellerName,
   variant,
 }: {
   orderId: string;
   offerCents: number;
+  /** Who offered it, for the question. */
+  sellerName: string;
   /** The offer's own time: with the amount, it names the offer the buyer
    *  saw, so a later offer is never accepted from this button. */
   offeredAt: string;
@@ -189,16 +195,35 @@ export function AcceptRefundButton({
   variant?: "live";
 }) {
   const [state, action, pending] = useRecoverableAction<CommerceState>(acceptRefund);
+  const [asking, setAsking] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const amount = formatPrice(offerCents);
 
   return (
-    <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
+    <form ref={form} onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
       <HiddenField name="refund_offered_at" value={offeredAt} />
       <HiddenField name="refund_offer_cents" value={String(offerCents)} />
-      <Button variant={variant} type="submit" disabled={pending}>
-        {pending ? "Confirming…" : `Accept ${formatPrice(offerCents)} refund`}
+      <Button variant={variant} disabled={pending} onClick={() => setAsking(true)}>
+        {pending ? "Confirming…" : `Accept ${amount} refund`}
       </Button>
       <Result state={state} />
+      {/* The yes closes the question and sends the form, as the button did. */}
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title={`Accept the ${amount} refund from ${sellerName}?`}
+        consequences={[
+          `Sends ${amount} back to the way you paid`,
+          "Closes the dispute for good: you can't open another on this order",
+        ]}
+        confirmLabel={`Accept ${amount} refund`}
+        cancelLabel="Not now"
+        onConfirm={() => {
+          setAsking(false);
+          form.current?.requestSubmit();
+        }}
+      />
     </form>
   );
 }
@@ -310,17 +335,36 @@ export function DisputeEvidenceForm({ orderId, userId }: { orderId: string; user
 }
 
 /** Buyer-only. Closes the dispute with no refund — "resolved, no action
- *  needed". */
+ *  needed". It asks first (DESIGN.md, "Dialogs and sheets"): a closed
+ *  dispute is final, and the order never takes another. */
 export function CloseDisputeButton({ orderId }: { orderId: string }) {
   const [state, action, pending] = useRecoverableAction<CommerceState>(closeDispute);
+  const [asking, setAsking] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
 
   return (
-    <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
+    <form ref={form} onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
-      <Button variant="ghost" type="submit" disabled={pending}>
+      <Button variant="ghost" disabled={pending} onClick={() => setAsking(true)}>
         {pending ? "Closing…" : "Resolved — no action needed"}
       </Button>
       <Result state={state} />
+      {/* The yes closes the question and sends the form, as the button did. */}
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Close this dispute?"
+        consequences={[
+          "Closes the dispute with no refund",
+          "It's final: you can't open another dispute on this order",
+        ]}
+        confirmLabel="Close the dispute"
+        cancelLabel="Not now"
+        onConfirm={() => {
+          setAsking(false);
+          form.current?.requestSubmit();
+        }}
+      />
     </form>
   );
 }
