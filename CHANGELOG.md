@@ -16,6 +16,12 @@ Neil's rulings of 26 December, on two places where the same job was done more th
 - **Where.** The row is `ListingRow` and its words and its one step are in `listing-state.ts` (`listingState`, `listingFacts`, `listingStep`), both in `src/components/commerce`. The More (`ListingMore`) and the one read behind a row (`sellerListingRows`) are in `src/features/listings`, used by both pages. Selling still reads its six parts once, and that read now brings each part's questions with it. Two more requests bring their offers and their watchers, and a third the buyers' names when there is an offer. The row's styles are `.listingrow` in `04-actions-rows.css`: a layout of its own, sized by a container query. The old `.stockrow` styles and My listings' own row are deleted. No change to the database.
 - **Tests.** `listing-row.test.tsx` draws every state, a draft's way to its editor, the one button for each state, the news line and the read-only form, and holds that the row never says how a part ships. `listing-state.test.ts` holds the names, the colours, the news and the one step. `listing-more.test.tsx` holds what More offers in each state. `seller-rows.test.ts` and the two pages' tests hold that both pages hand the row the same facts, and that Selling counts every part's watchers in one request. `listing-row-photo.test.ts` holds the photo's size and shape and the price's size.
 
+## 2026-12-26 — The desktop search bar runs the whole length of its space
+
+- **Before.** The search at the top of a desktop page stopped a little past half way on a wide screen. The earlier change (the same day) let the form around it stretch, but the grey pill inside kept a search field's own limit of 560px, so the pill you see did not grow with it.
+- **Now.** The pill fills the space between the left edge (or the wordmark, signed out) and the icons at the right, at every desktop width.
+- **Not changed.** The search fields on Home and the Marketplace, and the phone, which has no search in its top bar.
+
 ## 2026-12-26 — Every form marks a bad field the same way, says "it worked" one of two ways, and Edit listing warns before you leave
 
 Neil's rulings of 26 December on doing one job one way (`docs/decisions/interaction-consistency.md`). This part: a missing or wrong field, saying that something worked, a button while it works, and leaving a form with changes not saved.
