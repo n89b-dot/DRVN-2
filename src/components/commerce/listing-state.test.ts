@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { listingFacts, listingOffersLink, listingState, type ListingRowData } from "./listing-state";
+import { listingFacts, listingState, listingStep, type ListingRowData } from "./listing-state";
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
 const row = (over: Partial<ListingRowData>): ListingRowData => ({
@@ -20,7 +20,7 @@ const row = (over: Partial<ListingRowData>): ListingRowData => ({
   ...over,
 });
 
-describe("a seller's part: its state and its one line of facts (7.2b)", () => {
+describe("a seller's part: its state and its one line of news (7.2b)", () => {
   it("has one name and one colour for every state, on every list of a seller's own parts", () => {
     const said = (status: string, topOffer: ListingRowData["topOffer"] = null) => listingState({ status, topOffer });
     expect(said("active")).toEqual({ words: "Live", tone: "ok" });
@@ -43,40 +43,55 @@ describe("a seller's part: its state and its one line of facts (7.2b)", () => {
     expect(listingState(row({ status: "removed" }))).toEqual({ words: "Removed by DRVN", tone: "danger" });
   });
 
-  it("puts the top offer, who made it and when it ends first, said once", () => {
-    const said = listingFacts(row({ topOffer: { cents: 810000, buyer: "Lena Park" }, expiresAt: "2026-12-17T09:30:00Z", views: 214, watchers: 18 }), NOW, "UTC");
+  it("puts the top offer, who made it and when it ends first, said once; the counts give way to it", () => {
+    const said = listingFacts(row({ topOffer: { cents: 810000, buyer: "Lena Park" }, expiresAt: "2026-12-17T09:30:00Z", views: 214, watchers: 18, unansweredQuestions: 1 }), NOW, "UTC");
     expect(said.offer).toEqual({ cents: "$8,100", buyer: "Lena Park" });
-    expect(said.facts).toEqual(["ends in 21 hours", "214 views", "18 watching"]);
+    expect(said.news).toEqual(["ends in 21 hours", "1 question to answer"]);
+    expect(said.counts).toEqual([]);
   });
 
-  it("counts views and watchers in words, and questions waiting", () => {
-    expect(listingFacts(row({ unansweredQuestions: 1 }), NOW, "UTC").facts).toEqual(["1,032 views", "41 watching", "1 question to answer"]);
-    expect(listingFacts(row({ views: 1, watchers: 0 }), NOW, "UTC").facts).toEqual(["1 view"]);
+  it("counts views and watchers in words, apart from the news; questions waiting are news", () => {
+    expect(listingFacts(row({ unansweredQuestions: 1 }), NOW, "UTC")).toEqual({ offer: null, news: ["1 question to answer"], counts: ["1,032 views", "41 watching"] });
+    expect(listingFacts(row({ unansweredQuestions: 2 }), NOW, "UTC").news).toEqual(["2 questions to answer"]);
+    expect(listingFacts(row({ views: 1, watchers: 0 }), NOW, "UTC")).toEqual({ offer: null, news: [], counts: ["1 view"] });
+  });
+
+  it("says why a part is not on the market, in a few words", () => {
+    expect(listingFacts(row({ status: "draft" }), NOW, "UTC").news).toEqual(["Not public"]);
+    expect(listingFacts(row({ status: "paused" }), NOW, "UTC").news).toEqual(["Hidden from the market"]);
+    expect(listingFacts(row({ status: "reserved" }), NOW, "UTC").news).toEqual(["A buyer is paying for it now"]);
+    // Views and watchers are said only of a part that is for sale.
+    for (const status of ["draft", "paused", "reserved", "sold", "archived", "removed"]) expect(listingFacts(row({ status }), NOW, "UTC").counts, status).toEqual([]);
   });
 
   it("says what a sold, withdrawn or removed listing is, and a sale off DRVN as one", () => {
-    expect(listingFacts(row({ status: "sold", sale: { orderId: "o1", at: "2026-12-03T15:00:00Z", cents: 130000 } }), NOW, "UTC").facts).toEqual(["Sold Dec 3 for $1,300"]);
-    expect(listingFacts(row({ status: "sold" }), NOW, "UTC").facts).toEqual(["Sold off DRVN"]);
-    expect(listingFacts(row({ status: "archived", hasOffers: true }), NOW, "UTC").facts).toEqual(["Off the market", "its offers ended and the buyers were told"]);
-    expect(listingFacts(row({ status: "archived" }), NOW, "UTC").facts).toEqual(["Off the market"]);
-    expect(listingFacts(row({ status: "removed" }), NOW, "UTC").facts[0]).toMatch(/the notice says why/);
+    expect(listingFacts(row({ status: "sold", sale: { orderId: "o1", at: "2026-12-03T15:00:00Z", cents: 130000 } }), NOW, "UTC").news).toEqual(["Sold Dec 3 for $1,300"]);
+    expect(listingFacts(row({ status: "sold" }), NOW, "UTC").news).toEqual(["Sold off DRVN"]);
+    expect(listingFacts(row({ status: "archived", hasOffers: true }), NOW, "UTC").news).toEqual(["Off the market", "its offers ended and the buyers were told"]);
+    expect(listingFacts(row({ status: "archived" }), NOW, "UTC").news).toEqual(["Off the market"]);
+    expect(listingFacts(row({ status: "removed" }), NOW, "UTC").news[0]).toMatch(/the notice says why/);
   });
 
   it("claims nothing it couldn't read: no sale off DRVN, no ended offers", () => {
-    expect(listingFacts(row({ status: "sold", sale: "unread" }), NOW, "UTC").facts).toEqual([]);
-    expect(listingFacts(row({ status: "archived", hasOffers: null }), NOW, "UTC").facts).toEqual(["Off the market"]);
+    expect(listingFacts(row({ status: "sold", sale: "unread" }), NOW, "UTC").news).toEqual([]);
+    expect(listingFacts(row({ status: "archived", hasOffers: null }), NOW, "UTC").news).toEqual(["Off the market"]);
   });
 });
 
-describe("listingOffersLink: a row always leads to its offers (round 9, 8)", () => {
-  it("says See the offer while a live one waits on an active part", () => {
-    expect(listingOffersLink(row({ topOffer: { cents: 1, buyer: "Lena" }, hasOffers: true }))).toEqual({ label: "See the offer", href: "/offers?role=received&listing=l1" });
+describe("listingStep: the one thing to do next, the row's only button", () => {
+  it("answers a waiting offer first, in the black button", () => {
+    expect(listingStep(row({ topOffer: { cents: 1, buyer: "Lena" }, hasOffers: true }))).toEqual({ label: "See the offer", href: "/offers?role=received&listing=l1", primary: true });
   });
-  it("still leads to the settled ones, filtered to this part, once nothing is live", () => {
-    expect(listingOffersLink(row({ status: "sold", hasOffers: true }))).toEqual({ label: "See its offers", href: "/offers?role=received&listing=l1" });
-    expect(listingOffersLink(row({ status: "archived", hasOffers: null }))?.label).toBe("See its offers");
+  it("finishes a draft, opens a sold part's order, reads a removed part's notice", () => {
+    expect(listingStep(row({ status: "draft" }))).toEqual({ label: "Finish listing", href: "/listings/l1/edit" });
+    expect(listingStep(row({ status: "sold", sale: { orderId: "o1", at: "2026-12-03T15:00:00Z", cents: 1 } }))).toEqual({ label: "See the order", href: "/orders/o1" });
+    expect(listingStep(row({ status: "removed" }))).toEqual({ label: "Read the notice", href: "/notifications" });
   });
-  it("offers nothing for a part that never had an offer", () => {
-    expect(listingOffersLink(row({ hasOffers: false }))).toBeNull();
+  it("is nothing when there is nothing to do: a live part, a paused one, a reserved one, a sale with no order to open", () => {
+    for (const status of ["active", "paused", "reserved", "archived"]) expect(listingStep(row({ status })), status).toBeNull();
+    expect(listingStep(row({ status: "sold" }))).toBeNull();
+    expect(listingStep(row({ status: "sold", sale: "unread" }))).toBeNull();
+    // An offer the page read on a part that is no longer live is not answered from here.
+    expect(listingStep(row({ status: "paused", topOffer: { cents: 1, buyer: "Lena" } }))).toBeNull();
   });
 });

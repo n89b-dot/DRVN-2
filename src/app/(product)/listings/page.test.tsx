@@ -38,7 +38,6 @@ const STATS = {
   status: "draft",
   view_count: 0,
   created_at: "2026-12-17T09:00:00+00:00",
-  source_car_id: null,
   cover_url: null,
   watch_count: 0,
   top_offer_cents: null,
@@ -83,8 +82,9 @@ describe("My listings (round 9, finding 8)", () => {
 describe("My listings draws the one row for a seller's own part", () => {
   it("is the shared row in a list, and a draft opens its editor from its photo and its title", async () => {
     const html = renderToStaticMarkup(await ListingsPage({ searchParams: Promise.resolve({}) }));
-    expect(html).toContain('<li class="order listingrow" data-testid="object-row" data-key="l1">');
-    expect(html.match(/<a href="\/listings\/l1\/edit">/g)).toHaveLength(3); // the photo, the title and Edit
+    expect(html).toContain('<li class="listingrow" data-testid="listing-row" data-key="l1">');
+    expect(html.match(/<a [^>]*href="\/listings\/l1\/edit"/g)).toHaveLength(3); // the photo, the title and Finish listing
+    expect(html).toContain(">Finish listing</a>");
     expect(html).not.toContain('href="/listings/l1"');
     expect(html).toContain('<span class="said__now">Draft</span>');
     expect(html).toContain("Not public");

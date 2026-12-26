@@ -180,7 +180,7 @@ it("second review finding 21: a side that couldn't be read is named, and the oth
 /** A part as Selling reads it, with its questions and their answers. */
 const listing = (id: string, status: string, over: Record<string, unknown> = {}) => ({
   id, title: `Part ${id}`, price_cents: 189500, status, reserved_until: null, view_count: 40, updated_at: "2026-12-16T10:00:00+00:00",
-  source_car: null, shipping_cents: 8500, shipping_mode: "flat", allows_collection: true, listing_images: [], listing_questions: [], ...over,
+  listing_images: [], listing_questions: [], ...over,
 });
 
 it("Your parts are My listings' rows: a part with an offer waiting is Under offer on Selling too", async () => {
@@ -188,10 +188,8 @@ it("Your parts are My listings' rows: a part with an offer waiting is Under offe
     data: [
       listing("p1", "active", {
         listing_questions: [{ id: "q1", parent_id: null }, { id: "q2", parent_id: null }, { id: "a1", parent_id: "q1" }],
-        source_car: { slug: "genesis-coupe", owner_id: "me", year: 2013, make: "Hyundai", model: "Genesis Coupe 3.8 R-Spec" },
       }),
-      // A car that isn't the member's is never named as theirs.
-      listing("p2", "draft", { source_car: { slug: "not-mine", owner_id: "other", year: 2003, make: "BMW", model: "M3" } }),
+      listing("p2", "draft"),
     ],
     error: null,
   };
@@ -209,14 +207,16 @@ it("Your parts are My listings' rows: a part with an offer waiting is Under offe
   expect(html).not.toContain("Source car");
 
   const [offered, draft] = mocks.rows;
-  // The same facts My listings says: the offer and who made it, views, watchers, questions, how it ships.
+  // The same facts My listings says: the offer and who made it, views, watchers, questions.
   expect(offered.row).toMatchObject({
     id: "p1", status: "active", priceCents: 189500, views: 40, watchers: 3, unansweredQuestions: 1, hasOffers: true,
-    topOffer: { cents: 165000, buyer: "Lena Park" }, delivery: "+ $85 shipping · Pickup available",
+    topOffer: { cents: 165000, buyer: "Lena Park" },
   });
+  // How it ships and the car it came off are not on the row (Neil, 26 December 2026).
+  expect(offered.row).not.toHaveProperty("delivery");
+  expect(offered.row).not.toHaveProperty("sourceCar");
   expect(listingState(offered.row as { status: string; topOffer: { cents: number; buyer: string } })).toEqual({ words: "Under offer", tone: "info" });
-  expect(offered.row.sourceCar).toEqual({ slug: "genesis-coupe", title: "2013 Hyundai Genesis Coupe 3.8 R-Spec" });
-  expect(draft.row).toMatchObject({ id: "p2", status: "draft", hasOffers: false, topOffer: null, sourceCar: null });
+  expect(draft.row).toMatchObject({ id: "p2", status: "draft", hasOffers: false, topOffer: null });
   // What Your parts asks the database for: its one read of the parts, as
   // before, then the offers, the watchers of all of them in one request,
   // and the buyers' names. No read of the saves, the cars or the questions.

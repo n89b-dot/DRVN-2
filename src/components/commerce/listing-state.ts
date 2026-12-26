@@ -25,10 +25,6 @@ export type ListingRowData = {
   /** The order that bought it, for a sold listing sold on DRVN; null when
    *  none did, "unread" when the orders couldn't be read. */
   sale: { orderId: string; at: string; cents: number } | null | "unread";
-  /** The member's own car the part came off, when they linked one. */
-  sourceCar?: { slug: string; title: string } | null;
-  /** How it ships ("+ $85 shipping · Pickup available"); null when unread. */
-  delivery?: string | null;
 };
 
 /**
@@ -57,24 +53,32 @@ export function listingState(row: Pick<ListingRowData, "status"> & { topOffer?: 
 }
 
 /**
- * The way from a row to its offers. "See the offer" while a live one waits;
- * once offers have settled (or couldn't be read), the row still leads to
- * them, filtered to this part, so the history stays one tap away.
+ * The one thing to do next on a part, when there is one: the row's only
+ * button. Everything else a seller can do to it is in its round More.
+ * A live offer is answered; a draft is finished; a sold part's order is
+ * opened; a part DRVN removed has its notice read. `primary` is the black
+ * button: someone is waiting on the seller.
  */
-export function listingOffersLink(row: Pick<ListingRowData, "id" | "status" | "topOffer" | "hasOffers">): { label: string; href: string } | null {
-  const href = `/offers?role=received&listing=${row.id}`;
-  if (row.topOffer && row.status === "active") return { label: "See the offer", href };
-  if (row.hasOffers !== false) return { label: "See its offers", href };
+export function listingStep(row: Pick<ListingRowData, "id" | "status" | "topOffer" | "sale">): { label: string; href: string; primary?: boolean } | null {
+  if (row.status === "active" && row.topOffer) return { label: "See the offer", href: `/offers?role=received&listing=${row.id}`, primary: true };
+  if (row.status === "draft") return { label: "Finish listing", href: `/listings/${row.id}/edit` };
+  if (row.status === "sold" && row.sale && row.sale !== "unread") return { label: "See the order", href: `/orders/${row.sale.orderId}` };
+  if (row.status === "removed") return { label: "Read the notice", href: "/notifications" };
   return null;
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 /**
- * The one line of facts under a listing's state: what a seller decides on.
- * The top offer's amount is returned apart so the row can set it in bold.
+ * What a row says under a part's price and state, in one grey line.
+ *
+ * `news` is what a seller decides on or needs to know: the top offer (its
+ * amount returned apart, so the row can set it in bold), when it ends,
+ * questions to answer, why a part is not on the market. `counts` are the
+ * views and watchers: said only when there is no news, and only where the
+ * row has the room (ListingRow).
  */
-export function listingFacts(row: ListingRowData, now: number, timeZone: string): { offer: { cents: string; buyer: string } | null; facts: string[] } {
+export function listingFacts(row: ListingRowData, now: number, timeZone: string): { offer: { cents: string; buyer: string } | null; news: string[]; counts: string[] } {
   const watching = row.watchers ? [plural(row.watchers, "watching", "watching")] : [];
   const views = [plural(row.views, "view")];
   const questions = row.unansweredQuestions ? [plural(row.unansweredQuestions, "question") + " to answer"] : [];
@@ -84,26 +88,27 @@ export function listingFacts(row: ListingRowData, now: number, timeZone: string)
         const left = row.expiresAt ? timeLeftSaid(row.expiresAt, now) : null;
         return {
           offer: { cents: formatPrice(row.topOffer.cents), buyer: row.topOffer.buyer },
-          facts: [...(left ? [`ends in ${left}`] : []), ...views, ...watching, ...questions],
+          news: [...(left ? [`ends in ${left}`] : []), ...questions],
+          counts: [],
         };
       }
-      return { offer: null, facts: [...views, ...watching, ...questions] };
+      return { offer: null, news: questions, counts: [...views, ...watching] };
     }
     case "reserved":
-      return { offer: null, facts: ["A buyer is paying for it now — it frees itself if they don't"] };
+      return { offer: null, news: ["A buyer is paying for it now"], counts: [] };
     case "draft":
-      return { offer: null, facts: ["Not public"] };
+      return { offer: null, news: ["Not public"], counts: [] };
     case "paused":
-      return { offer: null, facts: ["Hidden from the market", ...views] };
+      return { offer: null, news: ["Hidden from the market"], counts: [] };
     case "archived":
-      return { offer: null, facts: ["Off the market", ...(row.hasOffers === true ? ["its offers ended and the buyers were told"] : [])] };
+      return { offer: null, news: ["Off the market", ...(row.hasOffers === true ? ["its offers ended and the buyers were told"] : [])], counts: [] };
     case "sold":
       // Orders unread: the chip's "Sold" is all that is known.
-      if (row.sale === "unread") return { offer: null, facts: [] };
-      return { offer: null, facts: [row.sale ? `Sold ${dateSaid(row.sale.at, timeZone, new Date(now))} for ${formatPrice(row.sale.cents)}` : "Sold off DRVN"] };
+      if (row.sale === "unread") return { offer: null, news: [], counts: [] };
+      return { offer: null, news: [row.sale ? `Sold ${dateSaid(row.sale.at, timeZone, new Date(now))} for ${formatPrice(row.sale.cents)}` : "Sold off DRVN"], counts: [] };
     case "removed":
-      return { offer: null, facts: ["Taken down under DRVN's rules — the notice says why"] };
+      return { offer: null, news: ["Taken down under DRVN's rules — the notice says why"], counts: [] };
     default:
-      return { offer: null, facts: [] };
+      return { offer: null, news: [], counts: [] };
   }
 }

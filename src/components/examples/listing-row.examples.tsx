@@ -12,9 +12,6 @@ const ENDS = "2026-12-17T09:30:00Z";
 
 /** Eighty characters, as long as a title gets. */
 const LONG_TITLE = "Eventuri carbon fibre intake with the heat shield and both cone filters, Mk7.5 R";
-/** A long car, named in full. */
-const LONG_CAR = { slug: "genesis-coupe", title: "2013 Hyundai Genesis Coupe 3.8 R-Spec" };
-
 const part = (over: Partial<ListingRowData>): ListingRowData => ({
   id: LISTINGS.exhaust.id,
   title: LISTINGS.exhaust.title,
@@ -29,8 +26,6 @@ const part = (over: Partial<ListingRowData>): ListingRowData => ({
   version: "2026-12-16T10:00:00+00:00",
   unansweredQuestions: 0,
   sale: null,
-  sourceCar: { slug: "golf-r", title: "2019 Volkswagen Golf R" },
-  delivery: "+ $85 shipping · Pickup available",
   ...over,
 });
 
@@ -38,7 +33,7 @@ const part = (over: Partial<ListingRowData>): ListingRowData => ({
 const STATES: { key: string; over: Partial<ListingRowData> }[] = [
   { key: "live", over: {} },
   { key: "offer", over: { topOffer: { cents: 165000, buyer: "Lena Park" }, expiresAt: ENDS, hasOffers: true, unansweredQuestions: 1 } },
-  { key: "draft", over: { status: "draft", views: 0, watchers: 0, delivery: "Delivery details not provided" } },
+  { key: "draft", over: { status: "draft", views: 0, watchers: 0 } },
   { key: "paused", over: { status: "paused" } },
   { key: "reserved", over: { status: "reserved", hasOffers: true } },
   { key: "sold", over: { status: "sold", hasOffers: true, sale: { orderId: "order-1", at: "2026-12-03T15:00:00Z", cents: 165000 } } },
@@ -47,25 +42,26 @@ const STATES: { key: string; over: Partial<ListingRowData> }[] = [
   { key: "removed", over: { status: "removed" } },
 ];
 
-/** A stand-in for the page's More: the same round button, its rows going nowhere. */
-function More({ title }: { title: string }) {
-  return (
-    <Menu
-      label={`More for ${title}`}
-      opener={<Icon name="more" className="h-5 w-5" />}
-      round
-      form="actions"
-      className="ml-auto"
-      items={[
-        { key: "pause", label: "Pause", hint: "Hide it from the market, keep everything", href: "#pause" },
-        { key: "withdraw", label: "Withdraw", hint: "Ends its offers and tells the buyers", href: "#withdraw" },
-      ]}
-    />
-  );
+/** A stand-in for the page's More (ListingMore): the same round button and
+ *  the same rows for a state, going nowhere. Nothing for a part with
+ *  nothing else to do. */
+function More({ data }: { data: ListingRowData }) {
+  const go = (key: string, label: string, hint: string) => ({ key, label, hint, href: `#${key}` });
+  const waiting = data.status === "active" && Boolean(data.topOffer);
+  const items = [
+    ...(data.status === "active" || data.status === "paused" ? [go("edit", "Edit", "Change its photos, price or words")] : []),
+    ...(data.hasOffers !== false && !waiting ? [go("offers", "See its offers", "Every offer made on this part")] : []),
+    ...(data.status === "active" ? [go("pause", "Pause", "Hide it from the market, keep everything")] : []),
+    ...(data.status === "paused" || data.status === "archived" ? [go("relist", "Relist", "Put it back on the market")] : []),
+    ...(data.status === "draft" ? [go("publish", "Publish", "Put it on the market")] : []),
+    ...(data.status === "active" || data.status === "paused" ? [go("withdraw", "Withdraw", "Ends its offers and tells the buyers")] : []),
+  ];
+  if (!items.length) return null;
+  return <Menu label={`More for ${data.title}`} opener={<Icon name="more" className="h-5 w-5" />} round form="actions" className="ml-auto" items={items} />;
 }
 
 const row = (key: string, data: ListingRowData) => (
-  <ListingRow key={key} as="li" row={{ ...data, id: `${data.id}-${key}` }} now={NOW} timeZone="UTC" more={<More title={data.title} />} />
+  <ListingRow key={key} as="li" row={{ ...data, id: `${data.id}-${key}` }} now={NOW} timeZone="UTC" more={<More data={data} />} />
 );
 
 export const EveryState: Example = {
@@ -78,7 +74,7 @@ export const EveryState: Example = {
 };
 
 export const LongText: Example = {
-  name: "Every state with long text: an 80-character title, a long car name, a price in the thousands, no photo on every other row",
+  name: "Every state with long text: an 80-character title, a long buyer's name, a price in the thousands, no photo on every other row",
   render: () => (
     <Block>
       <RowList as="ul">
@@ -88,9 +84,7 @@ export const LongText: Example = {
             part({
               title: LONG_TITLE,
               priceCents: 1250000,
-              sourceCar: LONG_CAR,
               cover: index % 2 ? null : PHOTO.wheels,
-              delivery: "Shipping calculated at checkout · Pickup available",
               ...over,
               ...(over.topOffer ? { topOffer: { cents: 1180000, buyer: "Maximiliano Fernández-Castellanos" } } : {}),
             }),
@@ -102,12 +96,12 @@ export const LongText: Example = {
 };
 
 export const OnSelling: Example = {
-  name: "As Selling draws it: each part a white row of its own, the same words and actions",
+  name: "As Selling draws it: each part a white row of its own, the same words and the same one button",
   render: () => (
     <ul className="grid gap-2">
       {row("selling-live", part({}))}
-      {row("selling-offer", part({ title: LONG_TITLE, priceCents: 1250000, sourceCar: LONG_CAR, topOffer: { cents: 1180000, buyer: "Lena Park" }, expiresAt: ENDS, hasOffers: true }))}
-      {row("selling-draft", part({ status: "draft", cover: null, views: 0, watchers: 0, sourceCar: null, delivery: "Pickup only" }))}
+      {row("selling-offer", part({ title: LONG_TITLE, priceCents: 1250000, topOffer: { cents: 1180000, buyer: "Lena Park" }, expiresAt: ENDS, hasOffers: true }))}
+      {row("selling-draft", part({ status: "draft", cover: null, views: 0, watchers: 0 }))}
       {row("selling-paused", part({ status: "paused", title: LISTINGS.seats.title, cover: LISTINGS.seats.cover_url, priceCents: 95000 }))}
       {row("selling-reserved", part({ status: "reserved", title: LISTINGS.wheels.title, cover: PHOTO.wheels, priceCents: 260000, hasOffers: true }))}
     </ul>
@@ -115,7 +109,7 @@ export const OnSelling: Example = {
 };
 
 export const ReadOnly: Example = {
-  name: "Read-only, in a narrow column (a car's Parts for sale in the garage): one link, no facts, no actions",
+  name: "Read-only, in a narrow column (a car's Parts for sale in the garage): one link, no news, nothing to press",
   render: () => (
     <div className="grid max-w-[360px]">
       <RowList>

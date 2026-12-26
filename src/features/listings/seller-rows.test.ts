@@ -11,7 +11,7 @@ vi.mock("@/lib/seller-page-reads", () => ({ offersForListings: mocks.offers }));
 vi.mock("@/lib/marketplace/query", () => ({ fetchWatchCounts: mocks.watch }));
 vi.mock("@/lib/monitoring", () => ({ reportError: (what: string) => void mocks.reported.push(what) }));
 
-const { sellerListingRows, sourceCarOf, topLiveOffer, unansweredCount } = await import("./seller-rows");
+const { sellerListingRows, topLiveOffer, unansweredCount } = await import("./seller-rows");
 type SellerListingRead = import("./seller-rows").SellerListingRead;
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
@@ -47,16 +47,6 @@ describe("topLiveOffer: one offer's amount, buyer and end", () => {
   });
 });
 
-describe("sourceCarOf: the car a part came off, named on its row (round 9, 7)", () => {
-  it("names the member's car in full, wrapping words and all", () => {
-    expect(sourceCarOf({ slug: "m3", year: 2003, make: "BMW", model: "M3" })).toEqual({ slug: "m3", title: "2003 BMW M3" });
-  });
-  it("names nothing when no car is linked", () => {
-    expect(sourceCarOf(null)).toBeNull();
-  });
-});
-
-
 /** A database that answers each table with what the test gave it, and notes which were read. */
 function client() {
   const from = (table: string) => {
@@ -80,8 +70,6 @@ const read = (over: Partial<SellerListingRead> = {}): SellerListingRead => ({
   top_offer_cents: null,
   unanswered_questions: 1,
   updated_at: "2026-12-16T10:00:00+00:00",
-  source_car_id: null,
-  delivery: "Pickup only",
   ...over,
 });
 const offer = (over: Record<string, unknown> = {}) => ({ id: "o1", listing_id: "l1", buyer_id: "b1", amount_cents: 165000, counter_amount_cents: null, status: "open", expires_at: "2026-12-17T09:30:00Z", created_at: "2026-12-16T09:00:00Z", ...over });
@@ -111,26 +99,15 @@ describe("sellerListingRows: one way to read a seller's own part, for Selling an
       version: "2026-12-16T10:00:00+00:00",
       unansweredQuestions: 1,
       sale: null,
-      sourceCar: null,
-      delivery: "Pickup only",
     });
   });
 
-  it("reads only what the page didn't: no delivery, car or watcher read when they came with the part", async () => {
-    await sellerListingRows(client(), "me", [read()], NOW, "listings");
+  it("reads nothing of the part itself, its car or how it ships: the row says neither", async () => {
+    const [row] = await sellerListingRows(client(), "me", [read()], NOW, "listings");
     expect(mocks.reads).toEqual([]);
     expect(mocks.watch).not.toHaveBeenCalled();
-    // A car the page read with the part is named with no read of the cars.
-    const [row] = await sellerListingRows(client(), "me", [read({ source_car_id: "c1", source_car: { slug: "m3", year: 2003, make: "BMW", model: "M3" } })], NOW, "selling");
-    expect(row.sourceCar).toEqual({ slug: "m3", title: "2003 BMW M3" });
-    expect(mocks.reads).toEqual([]);
-  });
-
-  it("reads how it ships when the page left it off", async () => {
-    mocks.tables.listings = { data: [{ id: "l1", shipping_cents: 8500, shipping_mode: "flat", allows_collection: true }], error: null };
-    const [row] = await sellerListingRows(client(), "me", [read({ delivery: undefined })], NOW, "listings");
-    expect(row.delivery).toBe("+ $85 shipping · Pickup available");
-    expect(mocks.reads).toEqual(["listings"]);
+    expect(row).not.toHaveProperty("delivery");
+    expect(row).not.toHaveProperty("sourceCar");
   });
 
   it("counts the watchers of every part the page left uncounted in one request, however many parts", async () => {
@@ -149,11 +126,10 @@ describe("sellerListingRows: one way to read a seller's own part, for Selling an
     expect(row.watchers).toBe(0);
   });
 
-  it("names the member's own car, and the sale of a sold part", async () => {
-    mocks.tables.cars = { data: [{ id: "c1", year: 2013, make: "Hyundai", model: "Genesis Coupe 3.8 R-Spec", slug: "genesis-coupe" }], error: null };
+  it("reads the sale of a sold part", async () => {
     mocks.tables.order_items = { data: [{ listing_id: "l1", price_cents: 165000, orders: { id: "ord1", created_at: "2026-12-03T15:00:00Z", status: "completed" } }], error: null };
-    const [row] = await sellerListingRows(client(), "me", [read({ status: "sold", source_car_id: "c1" })], NOW, "listings");
-    expect(row.sourceCar).toEqual({ slug: "genesis-coupe", title: "2013 Hyundai Genesis Coupe 3.8 R-Spec" });
+    const [row] = await sellerListingRows(client(), "me", [read({ status: "sold" })], NOW, "listings");
+    expect(mocks.reads).toEqual(["order_items"]);
     expect(row.sale).toEqual({ orderId: "ord1", at: "2026-12-03T15:00:00Z", cents: 165000 });
   });
 

@@ -20,7 +20,6 @@ import {
 import { CarPill, ListingRow } from "@/components/commerce";
 import { carFocal } from "@/lib/cars/focal";
 import { orderCars, withMainCar } from "@/lib/cars/order";
-import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { timeLeftSaid } from "@/lib/format";
 import { getSellerLedger } from "@/lib/payments/ledger";
 import { getPayoutSetupState } from "@/lib/payments/connect";
@@ -88,10 +87,10 @@ export default async function SellingPage() {
     supabase
       .from("listings")
       .select(
-        // A part's car, and its questions and their answers, ride along
-        // (six parts), so a row can name the car and say how many questions
-        // wait, as My listings does, without a read of their own.
-        "id, title, price_cents, status, reserved_until, view_count, updated_at, shipping_cents, shipping_mode, allows_collection, listing_images(url, position), listing_questions(id, parent_id), source_car:cars!listings_source_car_id_fkey(slug, owner_id, year, make, model)",
+        // A part's questions and their answers ride along (six parts), so
+        // a row can say how many questions wait, as My listings does,
+        // without a read of their own.
+        "id, title, price_cents, status, reserved_until, view_count, updated_at, listing_images(url, position), listing_questions(id, parent_id)",
       )
       .eq("seller_id", user.id)
       .in("status", ["active", "draft", "paused", "reserved"])
@@ -151,7 +150,6 @@ export default async function SellingPage() {
     supabase,
     user.id,
     (recentRes.data ?? []).map((l) => {
-      const car = Array.isArray(l.source_car) ? l.source_car[0] : l.source_car;
       return {
         id: l.id,
         title: l.title,
@@ -162,10 +160,6 @@ export default async function SellingPage() {
         top_offer_cents: null,
         unanswered_questions: unansweredCount(l.listing_questions ?? []),
         updated_at: l.updated_at,
-        source_car_id: null,
-        // Named as "your" car only when it is: the member's own.
-        source_car: car && car.owner_id === user.id ? car : null,
-        delivery: deliveryLabel(l),
       };
     }),
     nowMs,
@@ -380,7 +374,7 @@ export default async function SellingPage() {
                 row={row}
                 now={nowMs}
                 timeZone={timeZone}
-                more={<ListingMore id={row.id} title={row.title} status={row.status} hasOffers={row.hasOffers} version={row.version} />}
+                more={<ListingMore id={row.id} title={row.title} status={row.status} hasOffers={row.hasOffers} offerWaiting={Boolean(row.topOffer)} version={row.version} />}
               />
             ))}
           </ul>

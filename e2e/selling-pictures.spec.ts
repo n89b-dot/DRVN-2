@@ -141,9 +141,6 @@ test("selling pictures: a new seller and a shop, at 390, 1024 and 1440, light an
         /^Answer these first: the oldest offer lapses in \d+ (hours?|minutes?|days?)\.$/,
         /2 offers waiting on you/,
         LONG,
-        "+ $85 shipping · Pickup available",
-        "Pickup only",
-        /^From your 2024 Lotus Emira$/,
       ],
       // Each thing waiting is its own link, the phrase itself (review finding 20).
       links: [/^2 offers waiting on you$/],
@@ -179,6 +176,8 @@ test("selling pictures: a new seller and a shop, at 390, 1024 and 1440, light an
             // The fee is said once, in Sold. No second New listing: List a
             // part is in the menu.
             await expect(main.getByText("10% when it sells")).toHaveCount(1);
+            // A part's row does not say how it ships (Neil, 26 December 2026).
+            await expect(main.getByText(/\+ \$\d+ shipping|^Pickup only$/)).toHaveCount(0);
             await expect(main.getByText(/lapses in —/)).toHaveCount(0);
             await expect(main.getByRole("link", { name: /^new listing$/i })).toHaveCount(0);
             // No count is drawn as a large figure: under the page's own

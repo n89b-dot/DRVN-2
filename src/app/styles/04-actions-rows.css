@@ -142,6 +142,7 @@
      (98.5%) and springs back. Only the row's own link: never a button
      beside it. */
   a.order:active,
+  a.listingrow:active,
   a.settingrow:active,
   a.noticerow:active {
     scale: var(--press-scale-row);
@@ -364,27 +365,46 @@
     }
   }
   /* ---------- listingrow: a seller's own part (ListingRow) ----------
-     An ObjectRow whose words are laid out here. The title has the asking
-     price at its right, or under it where the row is too narrow for both
-     (a phone, a narrow column). Then the state, the facts, how it ships
-     and the car, 4px apart. The photo sits at the row's top, level with
-     the title's first line, however many lines the row runs to, in a ruled
-     list or as a white row of its own. A phone's rows are laid out in
-     11-responsive.css, which holds the photo at the top there. */
+     A quiet row with a layout of its own (not .order). The square photo,
+     then the words: the title, the asking price with the state beside it,
+     one grey line of news, and under them the row's one button. The round
+     More keeps the top right corner. A white row of its own (Selling) or a
+     ruled one (.rowlist, My listings).
+
+     The row is sized by its own width, not the screen's: where it has
+     900px or more it is one line of columns (further down), so a narrow
+     column on a wide screen keeps the stacked form. */
   .listingrow {
-    align-items: flex-start;
+    container: listingrow / inline-size;
+    display: block;
+    padding: 12px 16px 12px 12px;
+    border-radius: var(--r-block);
+    background: var(--raised);
+    transition: scale var(--t-press-back) var(--ease-spring);
   }
-  .listingrow__head {
+  .listingrow__in {
     display: flex;
-    flex-wrap: wrap;
     align-items: flex-start;
-    gap: 4px 16px;
+    gap: 16px;
   }
-  /* Two lines at most, and a word longer than the row breaks. Once the
-     title has less than 224px beside the price, the price goes under it. */
-  .listingrow__title {
-    flex: 1 1 224px;
+  /* The photo: square, 68px, with the field's corners. */
+  .listingrow__img {
+    flex: none;
+    width: 68px;
+    aspect-ratio: 1;
+    border-radius: var(--radius-field);
+    overflow: hidden;
+    background: var(--canvas-3);
+  }
+  .listingrow__body {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 4px;
     min-width: 0;
+  }
+  /* Two lines at most, and a word longer than the row breaks. */
+  .listingrow__title {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -392,31 +412,105 @@
     overflow: hidden;
     overflow-wrap: anywhere;
   }
+  /* The price, then the state in a word; the state goes under the price
+     before either is cut. */
+  .listingrow__now {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+  }
   .listingrow__price {
-    flex: none;
+    font-size: var(--text-price-22);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
     font-variant-numeric: tabular-nums;
   }
-  .listingrow__lines {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+  .listingrow__state {
+    display: inline-flex;
   }
-  /* A car's name is ordinary text that wraps (DESIGN.md). */
-  .listingrow__lines > * {
-    min-width: 0;
+  /* The body's own gap spaces the lines. */
+  .listingrow__news {
+    margin-top: 0;
     overflow-wrap: anywhere;
   }
-  /* The row's buttons wrap under one another before they push the round
-     More off the row; More keeps the right end, level with the first. */
-  .listingrow .order__below {
-    align-items: flex-start;
+  /* Views and watchers: only where the row is one line of columns. */
+  .listingrow__counts {
+    display: none;
   }
-  .listingrow__actions {
+  /* 12px under the words: the body's 4px and these 8. */
+  .listingrow__step {
     display: flex;
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-    gap: 8px;
-    min-width: 0;
+    margin-top: 8px;
+  }
+  .listingrow__more {
+    flex: none;
+  }
+  /* A part with nothing in its More (the page's menu draws nothing) gives
+     the title that room back. */
+  .listingrow__more:empty {
+    display: none;
+  }
+  /* The read-only row is one link: its title underlines under the pointer. */
+  a.listingrow:hover .order__name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* One line of columns: the photo (76px), the title over its news, the
+     state, the price, the row's button, More. The columns are the same
+     width on every row, so states and prices line up down the list. The
+     read-only row keeps the stacked form. */
+  @container listingrow (min-width: 900px) {
+    .listingrow__in:not(.listingrow__in--link) {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr) 9rem 7rem 10.5rem 40px;
+      column-gap: 16px;
+      row-gap: 0;
+      align-items: center;
+    }
+    .listingrow__in:not(.listingrow__in--link) > .listingrow__body,
+    .listingrow__in:not(.listingrow__in--link) .listingrow__now {
+      display: contents;
+    }
+    .listingrow__in:not(.listingrow__in--link) > .listingrow__img {
+      grid-column: 1;
+      grid-row: 1 / 3;
+      width: 76px;
+    }
+    .listingrow__in:not(.listingrow__in--link) .listingrow__title {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: end;
+    }
+    .listingrow__in:not(.listingrow__in--link) .listingrow__news {
+      grid-column: 2;
+      grid-row: 2;
+      align-self: start;
+      margin-top: 4px;
+    }
+    .listingrow__in:not(.listingrow__in--link) .listingrow__counts {
+      display: block;
+    }
+    .listingrow__in:not(.listingrow__in--link) .listingrow__state {
+      grid-column: 3;
+      grid-row: 1 / 3;
+    }
+    .listingrow__in:not(.listingrow__in--link) .listingrow__price {
+      grid-column: 4;
+      grid-row: 1 / 3;
+      text-align: right;
+    }
+    .listingrow__in:not(.listingrow__in--link) .listingrow__step {
+      grid-column: 5;
+      grid-row: 1 / 3;
+      justify-self: end;
+      margin-top: 0;
+    }
+    .listingrow__in:not(.listingrow__in--link) > .listingrow__more {
+      grid-column: 6;
+      grid-row: 1 / 3;
+    }
   }
 
   /* ---------- carpill: one of the member's cars as a grey pill (CarPill) ----------
@@ -467,6 +561,7 @@
   /* A ruled row's photo and its end sit at its top, level with its name,
      however many lines the row runs to. */
   .rowlist .order,
+  .rowlist .listingrow,
   .rowlist .jobrow {
     background: transparent;
     border-radius: 0;
@@ -475,6 +570,7 @@
     align-items: flex-start;
   }
   .rowlist .order:first-child,
+  .rowlist .listingrow:first-child,
   .rowlist .jobrow:first-child {
     border-top: 0;
     padding-top: 4px;

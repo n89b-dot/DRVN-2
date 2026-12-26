@@ -2,26 +2,23 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { ListingRowData } from "@/components/commerce";
 import type { Database } from "@/lib/database.types";
-import { deliveryLabel } from "@/lib/marketplace/delivery";
 import { fetchWatchCounts } from "@/lib/marketplace/query";
 import { reportError } from "@/lib/monitoring";
 import { offerUnexpired } from "@/lib/offer-live";
 import { offersForListings } from "@/lib/seller-page-reads";
-import { carTitle } from "@/lib/vehicles/label";
 
 /**
  * A seller's own parts as their rows (ListingRow): one way to read what a
  * row says, for every page that lists them (Selling's Your parts, My
- * listings). A page reads which parts it shows; this reads the offers,
- * sales, cars and delivery behind them, so the same part says the same
- * thing on both pages.
+ * listings). A page reads which parts it shows; this reads the offers and
+ * sales behind them, so the same part says the same thing on both pages.
  *
  * My listings has its parts from `seller_listing_stats`, with the watchers
  * and questions counted. Selling can't: that function filters to one state
  * at a time and Selling shows four together (live, draft, paused,
- * reserved), so it would be four calls, and it has no delivery columns. So
- * Selling keeps its one read of its newest parts, with their delivery, car
- * and questions in it, and the watchers are counted here in one request.
+ * reserved), so it would be four calls. So Selling keeps its one read of
+ * its newest parts, with their questions in it, and the watchers are
+ * counted here in one request.
  */
 type Client = SupabaseClient<Database>;
 
@@ -44,25 +41,7 @@ export type SellerListingRead = {
   unanswered_questions: number | null;
   /** The listing's version, from the same read as the rest of the row. */
   updated_at: string | null;
-  /** The car it came off, read here and named only if it is the seller's.
-   *  null when none, or when the page gives `source_car`. */
-  source_car_id: string | null;
-  /** The seller's own car it came off, when the page read it with the part
-   *  (null: none). Left off, it is read here from `source_car_id`. */
-  source_car?: { slug: string; year: number | null; make: string | null; model: string | null } | null;
-  /** How it ships, when the page read it with the part. Left off, it is
-   *  read here. */
-  delivery?: string | null;
 };
-
-/** The member's own car a part came off, as its row names and links it;
- *  null when none is linked or it couldn't be read. */
-export function sourceCarOf(
-  car: { slug: string; year: number | null; make: string | null; model: string | null } | null | undefined,
-): { slug: string; title: string } | null {
-  const title = carTitle(car ? { year: car.year ?? undefined, make: car.make ?? undefined, model: car.model ?? undefined } : null);
-  return car && title ? { slug: car.slug, title } : null;
-}
 
 type LiveOffer = {
   buyer_id: string;
@@ -109,11 +88,8 @@ export async function sellerListingRows(supabase: Client, sellerId: string, read
   if (!read.length) return [];
   const listingIds = read.map((s) => s.id);
   const soldIds = read.filter((s) => s.status === "sold").map((s) => s.id);
-  // The member's own cars these parts came off: named to them, as theirs.
-  const carIds = [...new Set(read.filter((s) => s.source_car === undefined).map((s) => s.source_car_id).filter((id): id is string => Boolean(id)))];
-  const unshipped = read.filter((s) => s.delivery === undefined).map((s) => s.id);
   const uncounted = read.filter((s) => s.watch_count === undefined).map((s) => s.id);
-  const [offersRes, salesRes, carsRes, shippingRes, watching] = await Promise.all([
+  const [offersRes, salesRes, watching] = await Promise.all([
     // Every offer on these listings, not the first 1,000 (N718).
     offersForListings(supabase, listingIds),
     soldIds.length
@@ -122,21 +98,11 @@ export async function sellerListingRows(supabase: Client, sellerId: string, read
           .from("order_items")
           .select("listing_id, price_cents, orders!inner(id, created_at, status)").in("listing_id", soldIds)
       : Promise.resolve({ data: [], error: null }),
-    carIds.length
-      ? supabase.from("cars").select("id, year, make, model, slug").in("id", carIds).eq("owner_id", sellerId).limit(carIds.length)
-      : Promise.resolve({ data: [] as { id: string; year: number | null; make: string | null; model: string | null; slug: string }[], error: null }),
-    unshipped.length
-      ? supabase.from("listings").select("id, shipping_cents, shipping_mode, allows_collection").in("id", unshipped).eq("seller_id", sellerId).limit(unshipped.length)
-      : Promise.resolve({ data: [] as { id: string; shipping_cents: number | null; shipping_mode: string; allows_collection: boolean }[], error: null }),
     // null: the count couldn't be read (reported there); the row says nothing about watchers.
     uncounted.length ? fetchWatchCounts(supabase, uncounted) : null,
   ]);
   if (offersRes.error) reportError(`[${page}] offers failed to load`, offersRes.error);
   if (salesRes.error) reportError(`[${page}] sales failed to load`, salesRes.error);
-  if (carsRes.error) reportError(`[${page}] source cars failed to load`, carsRes.error);
-  if (shippingRes.error) reportError(`[${page}] delivery failed to load`, shippingRes.error);
-  const carById = new Map((carsRes.data ?? []).map((car) => [car.id, car]));
-  const shippingById = new Map((shippingRes.data ?? []).map((listing) => [listing.id, listing]));
   const offers = offersRes.rows ?? [];
 
   const buyerIds = [...new Set(offers.map((o) => o.buyer_id))];
@@ -164,7 +130,6 @@ export async function sellerListingRows(supabase: Client, sellerId: string, read
     // couldn't be read, the database's top amount is said without a buyer
     // or a deadline it can't vouch for.
     const top = offersRes.error ? null : topLiveOffer(mine, now);
-    const shipping = shippingById.get(s.id);
     return {
       id: s.id,
       title: s.title,
@@ -185,8 +150,6 @@ export async function sellerListingRows(supabase: Client, sellerId: string, read
       version: s.updated_at ?? null,
       unansweredQuestions: s.unanswered_questions ?? 0,
       sale: salesRes.error ? "unread" : (saleByListing.get(s.id) ?? null),
-      sourceCar: sourceCarOf(s.source_car !== undefined ? s.source_car : s.source_car_id ? carById.get(s.source_car_id) : null),
-      delivery: s.delivery !== undefined ? s.delivery : shipping ? deliveryLabel(shipping) : null,
     };
   });
 }

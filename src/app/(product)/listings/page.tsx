@@ -87,8 +87,8 @@ const TALLY_FIELD: Record<Register, keyof SellerRegisterTally> = {
 /**
  * My listings (7.2b): every part the seller has listed, one row each: the
  * one row for a seller's own part (ListingRow), as Selling draws it too. It
- * says its state in a word, one line of facts (the top offer and who made
- * it, when it ends, views and watchers), then Edit and the round More.
+ * says its price and its state, one line of news (the top offer and who
+ * made it, when it ends), the one thing to do next and the round More.
  * Filtering, sorting and paging happen in the `seller_listing_stats` and
  * `seller_register_tally` RPCs (0030); the page holds one page of rows and
  * the offers behind them.
@@ -153,7 +153,7 @@ export default async function SellerListingsPage({
     clampedPage = 1;
   }
 
-  // What each row says: the offers, sales, cars and delivery behind this
+  // What each row says: the offers and sales behind this
   // page of parts, read the one way Selling reads them too.
   const nowMs = new Date().getTime();
   const rows = await sellerListingRows(supabase, user.id, stats, nowMs, "listings");
@@ -268,7 +268,7 @@ export default async function SellerListingsPage({
                     row={row}
                     now={nowMs}
                     timeZone={timeZone}
-                    more={<ListingMore id={row.id} title={row.title} status={row.status} hasOffers={row.hasOffers} version={row.version} />}
+                    more={<ListingMore id={row.id} title={row.title} status={row.status} hasOffers={row.hasOffers} offerWaiting={Boolean(row.topOffer)} version={row.version} />}
                   />
                 ))}
               </RowList>
