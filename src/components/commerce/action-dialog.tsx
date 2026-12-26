@@ -179,7 +179,7 @@ export function ActionDialog({
         }}>
         {trigger}
       </Pressable>
-      <Dialog open={open} onClose={() => { if (!pending) setOpen(false); }} label={title} align="center">
+      <Dialog open={open} onClose={() => { if (!pending) setOpen(false); }} label={title}>
         <DialogPanel>
           <DialogTitle className="mb-1">{title}</DialogTitle>
           {confirmNote && <p className="mb-3 text-label text-ink-3">{confirmNote}</p>}

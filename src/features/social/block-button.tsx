@@ -35,7 +35,7 @@ export function BlockButton({
     const close = () => onOpenChange?.(false);
     const verb = blocked ? "Unblock" : "Block";
     return (
-      <Dialog open={open} onClose={close} label={`${verb} ${memberName}`} align="center">
+      <Dialog open={open} onClose={close} label={`${verb} ${memberName}`}>
         <DialogPanel className="text-left">
           <DialogTitle>
             {verb} {memberName}?
@@ -46,12 +46,10 @@ export function BlockButton({
               : "They won't be told. Messages about an order you share still go through."}
           </FieldHint>
           {state.ok ? (
-            // Done: the asking is over, and the dialog's one way out says so.
+            // Done: the asking is over, so its two answers go. The corner
+            // Close is the dialog's one way out (DESIGN.md).
             <div className="mt-4">
               <ResultNote ok={state.ok} />
-              <DialogActions>
-                <Button onClick={close}>Done</Button>
-              </DialogActions>
             </div>
           ) : (
             <form action={action} className="mt-4">

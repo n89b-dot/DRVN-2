@@ -27,13 +27,11 @@ function OpenSheet({
   button,
   align,
   inlineFrom,
-  title,
 }: {
   prefix: string;
   button: string;
   align?: "center";
   inlineFrom?: "sm";
-  title?: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -41,7 +39,7 @@ function OpenSheet({
       <Button variant="ghost" onClick={() => setOpen(true)}>
         {button}
       </Button>
-      <BottomSheet open={open} onClose={() => setOpen(false)} label="Refine parts" align={align} inlineFrom={inlineFrom} title={title}>
+      <BottomSheet open={open} onClose={() => setOpen(false)} label="Refine parts" title="Refine parts" align={align} inlineFrom={inlineFrom}>
         <Refinements prefix={prefix} />
       </BottomSheet>
     </div>
@@ -49,7 +47,7 @@ function OpenSheet({
 }
 
 export const Default: Example = {
-  name: "From the bottom at every width",
+  name: "From the bottom at every width, under its name and a round ×",
   render: () => <OpenSheet prefix="ex-bsheet-bottom" button="Refine parts" />,
 };
 
@@ -61,9 +59,4 @@ export const Centred: Example = {
 export const Inline: Example = {
   name: "A sheet on phones, in the page from 640px",
   render: () => <OpenSheet prefix="ex-bsheet-inline" button="Refine parts (phones)" inlineFrom="sm" />,
-};
-
-export const Titled: Example = {
-  name: "Titled: its name and a round × at the top, no Done under it",
-  render: () => <OpenSheet prefix="ex-bsheet-titled" button="Refine parts (titled)" title="Refine" />,
 };

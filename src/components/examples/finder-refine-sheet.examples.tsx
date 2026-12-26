@@ -92,7 +92,7 @@ function FinderWithApply() {
 }
 
 export const Default: Example = {
-  name: "Apply and cancel",
+  name: "Apply, or close with the × and lose the draft",
   render: () => <FinderWithApply />,
 };
 
@@ -112,7 +112,7 @@ function FinderDone() {
 }
 
 export const Done: Example = {
-  name: "One filter on, Done closes it",
+  name: "One filter on, the × closes it",
   render: () => <FinderDone />,
 };
 

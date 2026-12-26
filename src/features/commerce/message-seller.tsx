@@ -109,7 +109,7 @@ export function MessageSellerButton({
       <Button onClick={() => setOpen(true)}>
         Message seller
       </Button>
-      <Dialog open={open} onClose={() => setOpen(false)} label={`Message ${sellerName}`} align="center">
+      <Dialog open={open} onClose={() => setOpen(false)} label={`Message ${sellerName}`}>
         <DialogPanel className="text-left">
           <DialogTitle>Message {sellerName}</DialogTitle>
           <form

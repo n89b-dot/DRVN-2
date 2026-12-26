@@ -63,6 +63,9 @@ test("admin access requires TOTP and respects membership revocation", async ({ p
       if (!(await outer.isVisible())) { await opener.focus(); await page.keyboard.press("Enter"); }
       await expect(outer).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
+    // A sheet's head comes first: its ×, then what the sheet holds.
+    await page.keyboard.press("Tab");
+    await expect(outer.getByRole("button", { name: "Close", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
     const innerOpener = page.getByRole("button", { name: "Open inner example" }); await expect(innerOpener).toBeFocused();
     await page.keyboard.press("Enter");

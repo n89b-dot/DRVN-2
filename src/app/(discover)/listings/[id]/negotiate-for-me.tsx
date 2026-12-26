@@ -34,12 +34,10 @@ export function NegotiateForMe({
   listingId,
   priceCents,
   shippingCents,
-  onCancel,
 }: {
   listingId: string;
   priceCents: number;
   shippingCents: number;
-  onCancel: () => void;
 }) {
   const id = useId();
   const [basis, setBasis] = useState<"item" | "total">("item");
@@ -138,9 +136,6 @@ export function NegotiateForMe({
       />
       <ResultNote error={state.error} />
       <DialogActions>
-        <Button type="button" variant="ghost" onClick={onCancel} className="flex-1">
-          Cancel
-        </Button>
         <Button type="submit" variant="live" loading={pending} pendingLabel="Starting…" disabled={!validMax || !ack} className="flex-1">
           Start negotiating
         </Button>

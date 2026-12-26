@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-26 — Dialogs open in the centre, every sheet has an ×, and four money actions ask first
+
+Neil's rulings of 26 December on doing one job one way (`docs/decisions/interaction-consistency.md`): where a dialog opens, how a sheet or dialog closes, and which actions ask "are you sure?".
+- **A dialog opens in the centre, on every screen.** Make an offer, Profile details, Add a card, Offer a refund and Add to a car opened at the bottom of the screen; every other dialog opened in the centre. Now all of them do. A long form on a small phone starts at the top of the screen and scrolls, as before.
+- **A sheet still rises from the bottom, and each has the same head: its name and a round ×.** The Marketplace's three phone sheets closed three ways. Categories had an ×, Choose a vehicle had the word "Cancel" under its form, and Filters had nothing but Reset and Apply. All three now have their name and the ×. Closing Filters with the × drops what was not applied, as tapping outside it does.
+- **A dialog has one Close, the one in its corner.** A second button that only closed the dialog is gone from Add a card ("Close"), Add a car ("Cancel"), Offer a refund ("Not now"), Negotiate for me ("Cancel") and the note after blocking someone ("Done"). A question keeps its two answers: "Cancel" beside "Block Kaito", "Keep it" beside a delete.
+- **Four actions ask first.** Accepting an offer, accepting a refund, refunding the buyer on a return and closing a dispute were one tap. Each now asks, in the same dialog that marking an order dispatched uses. It says what will happen with the amount and the other person's name: "Accept $1,100 from Lena Park?" then "Holds the part for Lena Park at $1,100 and gives them 24 hours to check out" and "You can cancel only until they start checkout". The yes repeats the verb and the amount ("Accept $1,100"); "Not now" leaves things as they are. A buyer accepting a counter is asked too, in the buyer's words.
+- **Unchanged.** What each action does, who is paid and when. Pass, Withdraw, Counter and every other button are one tap, as they were.
+- **Left as they are.** "Frame the cover" keeps its Cancel and "Add to a car" its layout until the cover photo and "Add to a car" are ruled on. The agent's own Accept on its Needs you list is still one tap.
+- **Where.** `Dialog` (`src/components/ui/dialog.tsx`) centres by default. `BottomSheet` always draws the head, and its `closeLabel` is gone. `OfferDecision`, `AcceptRefundButton`, `CloseDisputeButton` and `ReturnInspectionPanel` ask through `ConfirmDialog`. `DESIGN.md` has the three rules under "Dialogs and sheets".
+
 ## 2026-12-26 — Signing in finishes what you started, and Messages pays and counts offers correctly
 
 Neil's rulings of 26 December, from the review of places where DRVN does one job in more than one way.
@@ -10,6 +21,14 @@ Neil's rulings of 26 December, from the review of places where DRVN does one job
 - **Paying an unpaid order is one button.** It says "Finish checkout" and goes to the right checkout wherever it appears: Orders, the order's page, the offer's page, the cart, the part's page and a conversation. In a conversation it said "Pay now" and, for an order from the cart, opened a page that answered "This checkout link is no longer valid." The offer's page said "Complete checkout". The notice a buyer gets when an offer is accepted now says "Finish checkout within 24 hours" too.
 - **An offer answered in Messages knows how many offers are left.** A buyer gets three offers on a part. The card in a conversation now says "2 of 3 offers left", as the offer's page does, and leaves "Counter back" off when none are left. It used to show the button and then refuse it.
 - **Where.** The link and the words for paying are `src/lib/finish-checkout.ts`. Offers left is `src/features/commerce/offers-left.ts`, read by the offer's page and by the conversation. The three new sign-in actions are in `src/lib/auth-intent.ts`; `MessageSellerButton`, `ReportButton`, `QASection` and `FollowButton` use `AuthIntentDialog`. No new component and no change to the database.
+
+## 2026-12-26 — The top bar's search fills the room it has on a wide screen
+
+Neil, 26 December: the search in the top bar should run the full width between the wordmark and the links and icons at the right, so the top of the page has one long thing to type in.
+- **Before.** The field stopped at 440px and left an empty gap before the links and icons.
+- **Now.** It takes all the room between them. Signed out at 1440px it is 694px wide. Nothing else in the bar moved or changed size.
+- **Unchanged.** A phone's top bar has no search, as before (N-2).
+- **Where.** `.topbar__search` in `src/app/styles/02-shell.css`.
 
 ## 2026-12-26 — Money is read the way it is written, in one money field
 

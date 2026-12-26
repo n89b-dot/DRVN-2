@@ -105,7 +105,7 @@ describe("a member's More menu: Report and Block open their own dialogs (6.4b)",
     expect(document.activeElement).toBe(opener());
   });
 
-  it("once a block goes through, Done closes the dialog and gives focus back to More", async () => {
+  it("once a block goes through, the corner Close is the one way out, and gives focus back to More", async () => {
     act(() => root.render(<MemberMenu />));
     act(() => opener().click());
     act(() => row("Block").click());
@@ -117,12 +117,10 @@ describe("a member's More menu: Report and Block open their own dialogs (6.4b)",
     });
     expect(dialog.textContent).toContain("Blocked. They won't be told.");
     const buttons = Array.from(dialog.querySelectorAll("button"));
-    expect(buttons.map((b) => b.textContent)).not.toEqual(expect.arrayContaining(["Cancel"]));
-    const done = buttons.find((b) => b.textContent === "Done");
-    expect(done, "a visible Done once it worked").toBeTruthy();
-    // The dialog's own Close is there too.
-    expect(buttons.some((b) => b.getAttribute("aria-label") === "Close Block Kaito")).toBe(true);
-    act(() => done!.click());
+    // The question's two answers are gone, and nothing stands in for them:
+    // one Close on a dialog, the one in its corner.
+    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Close Block Kaito"]);
+    act(() => buttons[0].click());
     expect(openDialog()).toBeNull();
     expect(document.activeElement).toBe(opener());
   });

@@ -7,8 +7,14 @@ import { springs, transitions } from "@/lib/motion";
 import { lockModal, unlockModal, isTopModal } from "./modal-stack";
 
 /** Native modal semantics provide inert background, nested top-layer ordering,
- * focus containment (including empty panels), Escape and focus restoration. */
-export function Dialog({ open, onClose, label, children, className = "", align = "end" }: {
+ * focus containment (including empty panels), Escape and focus restoration.
+ *
+ * A dialog opens in the centre of the screen at every width (DESIGN.md,
+ * "Dialogs and sheets"); what rises from the bottom edge is a sheet
+ * (BottomSheet). `align="end"` is only for a panel that has to sit at the
+ * foot of the screen. Its one way out is the Close in its corner: a dialog's
+ * content adds no second button that only closes it. */
+export function Dialog({ open, onClose, label, children, className = "", align = "center" }: {
   open: boolean; onClose: () => void; label: string; children: React.ReactNode;
   className?: string; align?: "center" | "end";
 }) {

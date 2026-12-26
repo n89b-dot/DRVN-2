@@ -207,6 +207,12 @@ The six categories each have one solid shape, and they are the only solid icons;
 | Brakes and suspension | Five bars |
 | Wheels and tires | A disc |
 
+## Dialogs and sheets
+
+- **A dialog opens in the centre of the screen. A sheet rises from the bottom.** A dialog is a question or a short form, at every width. A sheet is a phone's picker or set of filters, such as the Marketplace's Filters, Categories and Choose a vehicle.
+- **Every sheet has its name and a round × at the top. A dialog has one Close, in its corner.** Nothing under a form only closes it. A question's two answers ("Keep it" beside "Delete") are not a second Close. The ×, the scrim and Escape close a sheet the same way, and what was not applied is dropped.
+- **An action asks first when money moves or the step cannot be taken back, and only then.** Accepting an offer, accepting a refund, refunding a buyer on a return and closing a dispute ask, as marking an order dispatched does. The question says what will happen, with the amount and the other person's name. Its button repeats the verb and the amount, and the other button leaves things as they are. Passing, withdrawing and countering are one tap (`docs/decisions/interaction-consistency.md`).
+
 ## Movement
 
 DRVN should feel good to use, so things move when you touch them. Movement answers the person: it shows what changed and where it went.
