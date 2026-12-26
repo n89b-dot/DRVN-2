@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
-import { ChosenPiece, Ruler } from "@/components/ui";
+import { ChosenPiece, Media, Ruler } from "@/components/ui";
 import type { VehicleSummary } from "@/components/ui/vehicle-card";
+import { lessMovement } from "@/lib/motion/less-movement";
 import { inPlace } from "@/lib/plain-click";
 import { carTitle, vehicleLabel } from "@/lib/vehicles/label";
 
@@ -16,25 +17,21 @@ const over = (car: VehicleSummary) => (car.model?.trim() ? vehicleLabel({ year: 
 const nameOf = (car: VehicleSummary) => car.model?.trim() || carTitle(car);
 
 /**
- * CarBand — DESIGN.md, "Signature pieces": your cars as a row of soft tabs, on
- * a Ruler. Home's first step (PRD H-15): All parts, each of your cars, then
- * Following. A car is its full name in words, no photo: the year and make over
- * the model. The chosen one is black, and the black piece slides to it on the
- * spring, as in the filters under it (ChosenPiece); the rest are grey. The
- * chosen car's name wraps onto the lines it needs and is never cut: a car is
- * its full name. The others keep to two lines, so one long name does not make
- * the band taller for everyone.
+ * CarBand — DESIGN.md, "Signature pieces": whose parts Home shows (PRD H-15).
+ * All parts, My cars and Following share one grey pill on a Ruler, and the
+ * member's cars open in a row under it while My cars is chosen, each its own
+ * photo and its full name on two lines, the year and make over the model. The
+ * black piece slides to the chosen tab and to the chosen car (ChosenPiece).
  *
- * The Ruler can be slid (`slide`): the tab it passes is lit as it goes, and
- * the one it is let go on is chosen, so the wall changes once.
+ * My cars goes straight to a car: the one last looked at while this band has
+ * been on the page, or the first. With one car it says My car; with none it
+ * is not there. The ruler can be slid from tab to tab: the one it passes is
+ * lit, the one it is let go on is chosen. Every choice is a link to its own
+ * address, so a tap before the page's script is ready still lands. The cars'
+ * row, closed, is out of reach of a finger, the keyboard and a screen reader.
  *
- * Each choice is a link to its own address (`hrefFor`) in a labelled group,
- * the chosen one `aria-current`, so the Ruler's needle stands under it. A
- * plain press is the caller's to answer (`onChoose`); before the page's
- * script is ready, or in a new tab, the link opens as any link does. It is
- * never read ahead. The band scrolls sideways when it is wider than the
- * screen, with the next choice showing; the Left and Right arrow keys move
- * between choices.
+ * The chosen car's name wraps onto the lines it needs and is never cut; the
+ * others keep to two lines, so one long name does not make the row taller.
  */
 export function CarBand({
   cars,
@@ -54,28 +51,44 @@ export function CarBand({
   label?: string;
   className?: string;
 }) {
+  const box = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
-  // While the ruler is slid, the choice it is passing is the one lit; it is
-  // chosen when it is let go, and stays lit until the page has caught up
-  // (`from`: what was chosen then; null while it is still held, when an
-  // earlier choice arriving does not move the light).
-  const [passing, setPassing] = useState<{ over: CarBandChoice; from: CarBandChoice | null } | null>(null);
+  const open = chosen.startsWith("car:");
+  // The car My cars goes to: the one last looked at, or the first.
+  const [last, setLast] = useState<CarBandChoice | null>(open ? chosen : null);
+  if (open && last !== chosen) setLast(chosen);
+  const kept = cars.some((car) => `car:${car.slug}` === last) ? last : null;
+  const mine = kept ?? (cars[0] ? (`car:${cars[0].slug}` as const) : null);
+
+  // While the ruler is slid, the tab it passes is the one lit; it is chosen
+  // when it is let go, and stays lit until the page has caught up.
+  const [passing, setPassing] = useState<{ over: number; from: CarBandChoice | null } | null>(null);
   if (passing?.from && passing.from !== chosen) setPassing(null);
-  const lit = passing && (!passing.from || passing.from === chosen) ? passing.over : chosen;
-  const values: CarBandChoice[] = ["all", ...cars.map((car) => `car:${car.slug}` as const), "following"];
-  const valueOf = (el: HTMLElement) => values[Array.from(row.current?.querySelectorAll(".carband__who") ?? []).indexOf(el)];
-  const onOver = (el: HTMLElement) => setPassing({ over: valueOf(el), from: null });
+  const tabs: CarBandChoice[] = ["all", ...(mine ? [open ? chosen : mine] : []), "following"];
+  const lit = passing && (!passing.from || passing.from === chosen) ? passing.over : tabs.indexOf(chosen);
+  const tabOf = (el: HTMLElement) => Array.from(box.current?.querySelectorAll(".carband__tab") ?? []).indexOf(el);
+  const onOver = (el: HTMLElement) => setPassing({ over: tabOf(el), from: null });
   const onEnd = (el: HTMLElement | null) => {
-    const value = el && valueOf(el);
-    setPassing(value && value !== chosen ? { over: value, from: chosen } : null);
+    const value = el && tabs[tabOf(el)];
+    setPassing(value && value !== chosen ? { over: tabOf(el), from: chosen } : null);
     // Always asked: another choice may still be on its way, and the last one wins.
     if (value) onChoose(value);
   };
 
+  // The chosen car is brought to the middle of its row; the page never moves.
+  const drawn = useRef(false);
+  useEffect(() => {
+    const el = row.current;
+    const on = el?.querySelector<HTMLElement>('[aria-current="true"]');
+    const behavior = drawn.current && open && !lessMovement() ? "smooth" : "instant";
+    drawn.current = true;
+    if (el && on && el.scrollWidth > el.clientWidth) el.scrollTo({ left: on.offsetLeft + on.offsetWidth / 2 - el.clientWidth / 2, behavior });
+  }, [mine, open]);
+
   // Left and Right move between choices, as along a dial; Tab still reaches each.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    const choices = Array.from(row.current?.querySelectorAll<HTMLAnchorElement>(".carband__who") ?? []);
+    const choices = Array.from(box.current?.querySelectorAll<HTMLAnchorElement>("a") ?? []).filter((a) => !a.closest("[inert]"));
     const at = choices.indexOf(document.activeElement as HTMLAnchorElement);
     if (at < 0) return;
     const next = choices[at + (event.key === "ArrowRight" ? 1 : -1)];
@@ -84,31 +97,47 @@ export function CarBand({
     next.focus();
   };
 
-  const choice = (value: CarBandChoice, words: string, car?: VehicleSummary) => (
-    <Link
-      key={value}
-      href={hrefFor(value)}
-      prefetch={false}
-      draggable={false}
-      className="carband__who"
-      aria-current={lit === value ? "true" : undefined}
-      onClick={inPlace(() => onChoose(value))}
-    >
-      <span className="carband__name">
-        {car && over(car) && <span className="carband__make">{over(car)} </span>}
-        <span className={car ? "carband__model" : "carband__word"}>{words}</span>
-      </span>
-    </Link>
-  );
+  const link = (value: CarBandChoice, on: boolean) => ({
+    href: hrefFor(value),
+    prefetch: false,
+    draggable: false,
+    "aria-current": on ? ("true" as const) : undefined,
+    onClick: inPlace(() => onChoose(value)),
+  });
 
   return (
-    <Ruler slide={{ onOver, onEnd }} className={className ? `carband ${className}` : "carband"}>
-      <div ref={row} className="carband__in" role="group" aria-label={label} onKeyDown={onKeyDown}>
-        <ChosenPiece />
-        {choice("all", "All parts")}
-        {cars.map((car) => choice(`car:${car.slug}`, nameOf(car), car))}
-        {choice("following", "Following")}
-      </div>
-    </Ruler>
+    <div ref={box} className={className ? `carband ${className}` : "carband"} role="group" aria-label={label} onKeyDown={onKeyDown}>
+      <Ruler slide={{ onOver, onEnd }} className="carband__ruler">
+        <div className="carband__tabs">
+          <ChosenPiece />
+          {tabs.map((value, i) => (
+            <Link key={i === 0 ? "all" : value === "following" ? value : "mine"} className="carband__tab" {...link(value, lit === i)}>
+              {i === 0 ? "All parts" : value === "following" ? "Following" : cars.length === 1 ? "My car" : "My cars"}
+            </Link>
+          ))}
+        </div>
+      </Ruler>
+      {mine && (
+        <div className="carband__fold" data-open={open || undefined} inert={!open}>
+          <div className="carband__clip">
+            <div ref={row} className="carband__cars">
+              <ChosenPiece />
+              {cars.map((car) => {
+                const value = `car:${car.slug}` as const;
+                return (
+                  <Link key={value} className="carband__who" {...link(value, mine === value)}>
+                    <Media src={car.cover_image_url ?? undefined} alt="" sizes="(min-width: 768px) 84px, 72px" fallback="car" focal={car.cover_focal} className="carband__img" />
+                    <span className="carband__name">
+                      {over(car) && <span className="carband__make">{over(car)} </span>}
+                      <span className="carband__model">{nameOf(car)}</span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { CarBand } from "@/components/commerce/car-band";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { ObjectRow } from "@/components/ui/object-row";
 import { ProfileHeader } from "@/components/ui/patterns";
@@ -10,7 +11,7 @@ import { profileBanner } from "./banner";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { carFocal } from "./focal";
+import { carFocal, COVER_FRAMES } from "./focal";
 
 vi.mock("next/link", () => ({ default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => <a href={href} className={className}>{children}</a> }));
 
@@ -30,7 +31,8 @@ describe("a car cover's saved framing", () => {
     expect(banner).toEqual({ url: "https://img.test/golf.jpg", focal });
   });
 
-  it("the profile lead and a car row keep it", () => {
+  it("Home's band, the profile lead and a car row all keep it", () => {
+    expect(renderToStaticMarkup(<CarBand cars={[car]} chosen="car:golf-r" hrefFor={() => "/home"} onChoose={() => {}} />)).toContain(kept);
     expect(renderToStaticMarkup(<ProfileHeader name="Kaito" carPhotoUrl={car.cover_image_url} carPhotoFocal={focal} />)).toContain(kept);
     expect(renderToStaticMarkup(<VehicleCard vehicle={car} />)).toContain(kept);
   });
@@ -51,5 +53,13 @@ describe("a car cover's saved framing", () => {
     }
     expect(read("src/app/(product)/sell/sell-form.tsx")).toMatch(/focal: carFocal\(car\)/);
     expect(read("src/app/(product)/home/wall.tsx")).toMatch(/focal=\{car\?\.cover_focal\}/);
+  });
+
+  it("Home's band is drawn 3:2 at every size, as Frame the cover previews it", () => {
+    expect(COVER_FRAMES.find((f) => f.label === "Home")?.ratio).toBe("aspect-[3/2]");
+    const css = readFileSync(join(process.cwd(), "src/app/styles/09-states-content.css"), "utf8");
+    const sizes = [...css.matchAll(/\.carband__img \{[^}]*?width: (\d+)px;\s*height: (\d+)px;/g)].map((m) => Number(m[1]) / Number(m[2]));
+    expect(sizes).toHaveLength(2);
+    for (const ratio of sizes) expect(ratio).toBeCloseTo(1.5);
   });
 });

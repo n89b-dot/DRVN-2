@@ -353,8 +353,8 @@ describe("Home: the end of the wall (H-20)", () => {
 
 describe("Home: a kind in the sentence is the bar's word (round 9)", () => {
   it("one word, said naturally", () => {
-    expect(CATEGORIES.map((c) => kindWord(c.slug, c.label))).toEqual(["Performance", "Engine", "Exterior", "Interior", "Brake", "Wheel"]);
-    expect(CATEGORIES.map((c) => KIND_SHORT[c.slug])).toEqual(["Performance", "Engine", "Exterior", "Interior", "Brakes", "Wheels"]);
+    expect(CATEGORIES.map((c) => kindWord(c.slug, c.label))).toEqual(["Performance", "Engine", "Exterior", "Interior", "Brake & Suspension", "Wheel"]);
+    expect(CATEGORIES.map((c) => KIND_SHORT[c.slug])).toEqual(["Performance", "Engine", "Exterior", "Interior", "Brakes & Suspension", "Wheels"]);
   });
 });
 

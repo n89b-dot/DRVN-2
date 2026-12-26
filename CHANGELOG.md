@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-26 — Home starts with three tabs, your cars open under one of them, and "Brakes" says "Brakes & Suspension"
+
+Neil's rulings of 26 December, settled on a running preview.
+- **Three tabs.** Whose parts Home shows is one grey bar with All parts, My cars and Following, as wide as the page on a phone. It replaces one long row that held All parts, every car and Following, where the last of them were off the screen.
+- **Your cars** open in a row under the bar only while My cars is chosen. Pressing My cars goes straight to a car, the one last looked at while Home has been open, or else the main car. With one car the tab says My car; with none it is not there. Every tab and every car is still a link to its own address.
+- **A car has its photo again,** beside its full name, in a pill with round ends. The photo keeps its 3:2 shape, so a car is not cropped to a circle. This takes back the ruling of 24 December that Home's cars have no photo. "Frame the cover" previews the Home shape again.
+- **The ruler** is now under the three tabs and slides between them. It works as it did.
+- **Brakes & Suspension.** On screens narrower than 1280px Home called this category "Brakes", so nobody could tell that coilovers and springs were in it. It is now said in full at every width, as on the rest of the site, and Home's sentence says "Brake & Suspension parts".
+
 ## 2026-12-24 — Home's cars are names with no photo, the ruler under them slides, and a chosen part type can be let go
 
 Neil's rulings of 24 December, settled on a running preview after trying larger, round and growing photos.

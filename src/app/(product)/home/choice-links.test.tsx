@@ -75,10 +75,10 @@ const press = (a: Element, init: MouseEventInit = {}) => {
 };
 
 describe("Home's choices as links", () => {
-  it("every choice is there: three in the band, six kinds, Engine's own types, Clear and the two ways to widen", async () => {
+  it("every choice is there: three tabs and the car, six kinds, Engine's own types, Clear and the two ways to widen", async () => {
     await draw();
     const types = CATEGORIES.find((c) => c.slug === "engine")!.subcategories.length;
-    expect(choices()).toHaveLength(3 + 6 + 1 + types + 1 + 2);
+    expect(choices()).toHaveLength(3 + 1 + 6 + 1 + types + 1 + 2);
   });
 
   it("the address a link names is the one the instant path writes", async () => {
@@ -115,6 +115,8 @@ describe("Home's choices as links", () => {
     await draw();
     const current = choices().filter((a) => a.getAttribute("aria-current") === "true");
     expect(current.map((a) => a.getAttribute("href"))).toEqual([
+      // My car, and the car in the row under it.
+      "/home?whose=car%3Agolf&cat=engine&sub=internals",
       "/home?whose=car%3Agolf&cat=engine&sub=internals",
       // A kind chosen lets go of itself, and so does a part type.
       "/home?whose=car%3Agolf",
