@@ -138,10 +138,13 @@ async function dispatchOrder(page: Page, tracking: string) {
  * the only honest signal is page content. Clicks `button` (when present)
  * until `done` finds its target, reloading periodically.
  */
-async function clickUntil(page: Page, button: RegExp, done: () => Promise<boolean>) {
+async function clickUntil(page: Page, button: RegExp, done: () => Promise<boolean>, yes: RegExp = button) {
   for (let attempt = 0; attempt < 24; attempt++) {
     if (await done().catch(() => false)) return;
-    const trigger = page.getByRole("button", { name: button }).first();
+    // An action that asks first (a refund, a return's refund): once its
+    // question is open, the press that counts is the question's yes.
+    const answer = page.getByRole("dialog").getByRole("button", { name: yes }).first();
+    const trigger = (await answer.isVisible().catch(() => false)) ? answer : page.getByRole("button", { name: button }).first();
     if (await trigger.isVisible().catch(() => false)) {
       await trigger.click().catch(() => {});
     }
@@ -443,8 +446,11 @@ test("Flow E — return for refund: item travels back before money", async ({ br
   // Seller: it's back — the agreed refund (item + original shipping = the
   // whole payment) executes now, closing the order as refunded.
   await seller.goto(orderPath);
-  await clickUntil(seller, /back and as expected — refund the buyer/i, () =>
-    seller.getByText(/refunded/i).first().isVisible()
+  await clickUntil(
+    seller,
+    /back and as expected — refund the buyer/i,
+    () => seller.getByText(/refunded/i).first().isVisible(),
+    /^Refund /,
   );
 
   await buyer.goto(orderPath);

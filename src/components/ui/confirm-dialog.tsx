@@ -144,7 +144,7 @@ export function ConfirmDialog({
           {children}
         </button>
       )}
-      <Dialog open={open} onClose={() => setOpen(false)} label={title} align="center">
+      <Dialog open={open} onClose={() => setOpen(false)} label={title}>
         {formAction || onSubmit ? (
           <form action={formAction} onSubmit={onSubmit ? (event) => {
             event.preventDefault();

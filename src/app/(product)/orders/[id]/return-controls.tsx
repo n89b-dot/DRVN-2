@@ -1,9 +1,12 @@
 "use client";
 
+import { useRef, useState } from "react";
+
 import { dayIn } from "@/lib/format";
 import {
   Badge,
   Button,
+  ConfirmDialog,
   Disclosure,
   FieldError,
   FieldHint,
@@ -154,19 +157,53 @@ export function ReturnShippingPanel({
   );
 }
 
-/** Seller, return delivered/in transit: confirm or contest (§27/§29). */
-export function ReturnInspectionPanel({ returnId }: { returnId: string }) {
+/** Seller, return delivered/in transit: confirm or contest (§27/§29).
+ *  Confirming refunds the buyer at once, so it asks first (DESIGN.md,
+ *  "Dialogs and sheets"). */
+export function ReturnInspectionPanel({
+  returnId,
+  buyerName,
+  refundCents,
+}: {
+  returnId: string;
+  /** Who the refund goes to, for the question. */
+  buyerName: string;
+  /** What confirming refunds: the agreed refund less any return postage
+   *  taken from it. Null or nothing when no amount was agreed. */
+  refundCents: number | null;
+}) {
   const [confirmState, confirmAction, confirmPending] = useRecoverableAction<ReturnState>(confirmReturnReceived);
   const [problemState, problemAction, problemPending] = useRecoverableAction<ReturnState>(reportReturnProblem);
+  const [asking, setAsking] = useState(false);
+  const confirmForm = useRef<HTMLFormElement>(null);
+  const amount = refundCents ? formatPrice(refundCents) : null;
 
   return (
     <div className="grid gap-4">
-      <form onSubmit={(event) => { event.preventDefault(); void confirmAction(new FormData(event.currentTarget)); }} className="grid gap-2">
+      <form ref={confirmForm} onSubmit={(event) => { event.preventDefault(); void confirmAction(new FormData(event.currentTarget)); }} className="grid gap-2">
         <HiddenField name="return_id" value={returnId} />
-        <Button type="submit" variant="live" loading={confirmPending} pendingLabel="Confirming…">
+        <Button variant="live" loading={confirmPending} pendingLabel="Confirming…" onClick={() => setAsking(true)}>
           It&apos;s back and as expected — refund the buyer
         </Button>
         <Result state={confirmState} />
+        {/* The yes closes the question and sends the form, as the button did. */}
+        <ConfirmDialog
+          open={asking}
+          onOpenChange={setAsking}
+          title={amount ? `Refund ${buyerName} ${amount}?` : `Refund ${buyerName}?`}
+          consequences={[
+            "Says the part is back with you and as expected",
+            amount
+              ? `Sends ${amount} back to ${buyerName}, and can't be undone`
+              : `Sends the agreed refund back to ${buyerName}, and can't be undone`,
+          ]}
+          confirmLabel={amount ? `Refund ${amount}` : "Refund the buyer"}
+          cancelLabel="Not now"
+          onConfirm={() => {
+            setAsking(false);
+            confirmForm.current?.requestSubmit();
+          }}
+        />
       </form>
 
       <Disclosure summary="Wrong item, damaged, or not what you sent?">

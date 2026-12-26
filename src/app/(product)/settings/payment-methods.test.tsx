@@ -10,7 +10,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ remove: vi.fn(), setup: vi.fn() }));
 vi.mock("next/navigation", () => ({ unstable_rethrow: () => {}, useRouter: () => ({ refresh: () => {} }) }));
-vi.mock("@stripe/react-stripe-js", () => ({ Elements: () => null, PaymentElement: () => null, useElements: () => null, useStripe: () => null }));
+vi.mock("@stripe/react-stripe-js", () => ({
+  Elements: ({ children }: { children: React.ReactNode }) => children,
+  PaymentElement: () => null,
+  useElements: () => null,
+  useStripe: () => null,
+}));
 vi.mock("@stripe/stripe-js", () => ({ loadStripe: () => null }));
 vi.mock("@/features/commerce/payment-methods", () => ({ removeSavedCard: mocks.remove, createCardSetupIntent: mocks.setup }));
 
@@ -30,6 +35,7 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.appendChild(container);
   mocks.remove.mockReset();
+  mocks.setup.mockReset();
 });
 
 afterEach(async () => {
@@ -55,5 +61,20 @@ describe("Settings → Saved cards (7.2)", () => {
     });
     expect(mocks.remove).toHaveBeenCalledOnce();
     expect((mocks.remove.mock.calls[0][1] as FormData).get("payment_method_id")).toBe("pm_1");
+  });
+
+  it("Add a card has one Close, the dialog's own: nothing under the form only closes it", async () => {
+    mocks.setup.mockResolvedValue({ clientSecret: "setup-one" });
+    await act(async () => {
+      root = createRoot(container);
+      root.render(<PaymentMethods cards={[]} />);
+    });
+    await act(async () => button("+ Add a card").dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    const dialog = container.querySelector("dialog[open]")!;
+    expect(dialog.getAttribute("aria-label")).toBe("Add a card");
+    expect([...dialog.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent?.trim())).toEqual([
+      "Save card",
+      "Close Add a card",
+    ]);
   });
 });

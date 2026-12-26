@@ -88,6 +88,8 @@ test.describe("negotiation v2 three-round deal", () => {
     await buyer.goto(`/offers/${offerId}`);
     await expect(buyer.getByText("1 of 3 offers left")).toBeVisible();
     await buyer.getByRole("button", { name: /accept \$850/i }).click();
+    // Accepting asks first; the question's yes says the amount again.
+    await buyer.getByRole("dialog", { name: /^Accept the \$850 counter from / }).getByRole("button", { name: "Accept $850", exact: true }).click();
     await buyer.waitForURL(/\/orders\/[0-9a-f-]+\/checkout/);
 
     const rounds = await admin.from("offer_rounds").select("round_no, kind, actor_role, amount_cents").eq("offer_id", offerId).order("round_no");

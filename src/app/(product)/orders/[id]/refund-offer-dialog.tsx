@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Button, Dialog, DialogActions, DialogPanel, DialogTitle } from "@/components/ui";
+import { Button, Dialog, DialogPanel, DialogTitle } from "@/components/ui";
 
 import { RefundOfferForm } from "./disputes";
 
@@ -28,14 +28,11 @@ export function RefundOfferDialog({
       <Dialog open={open} onClose={() => setOpen(false)} label="Offer a refund">
         <DialogPanel>
           <DialogTitle>Offer a refund</DialogTitle>
+          {/* The form's own button offers the refund; the corner Close is
+              the dialog's one way out (DESIGN.md). */}
           <div className="mt-4">
             <RefundOfferForm orderId={orderId} totalCents={totalCents} />
           </div>
-          <DialogActions>
-            <Button variant="ghost" onClick={() => setOpen(false)}>
-              Not now
-            </Button>
-          </DialogActions>
         </DialogPanel>
       </Dialog>
     </>

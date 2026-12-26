@@ -613,7 +613,7 @@ export default async function OrderDetailPage({
               <RefundOfferDialog orderId={id} totalCents={order.total_cents} variant="live" />
             )}
             {top.action === "accept_refund" && order.refund_offer_cents && order.refund_offered_at && (
-              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} offeredAt={order.refund_offered_at} variant="live" />
+              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} offeredAt={order.refund_offered_at} sellerName={counterpartyName} variant="live" />
             )}
             {top.action === "ready_pickup" && <ReadyForPickupButton orderId={id} withNote={false} />}
             {/* Moves still open beside the one to make: grey. */}
@@ -626,7 +626,7 @@ export default async function OrderDetailPage({
               />
             )}
             {top.quiet?.includes("accept_refund") && order.refund_offer_cents && order.refund_offered_at && (
-              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} offeredAt={order.refund_offered_at} />
+              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} offeredAt={order.refund_offered_at} sellerName={counterpartyName} />
             )}
             {top.quiet?.includes("return_jump") && <ButtonLink href="#return">See the return</ButtonLink>}
             {top.quiet?.includes("offer_refund") && <RefundOfferDialog orderId={id} totalCents={order.total_cents} />}
@@ -939,7 +939,16 @@ export default async function OrderDetailPage({
               {isSeller &&
                 ["in_transit", "delivered"].includes(activeReturn.status) && (
                   <div className="mt-3">
-                    <ReturnInspectionPanel returnId={activeReturn.id} />
+                    <ReturnInspectionPanel
+                      returnId={activeReturn.id}
+                      buyerName={counterpartyName}
+                      // What completing the return refunds (returns.ts).
+                      refundCents={
+                        activeReturn.refund_amount_cents == null
+                          ? null
+                          : Math.max(0, activeReturn.refund_amount_cents - activeReturn.label_deduction_cents)
+                      }
+                    />
                   </div>
                 )}
             </Block>

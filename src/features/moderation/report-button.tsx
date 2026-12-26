@@ -119,7 +119,6 @@ export function ReportButton({
         open={open}
         onClose={() => setOpen(false)}
         label={`Report ${subjectLabel}`}
-        align="center"
       >
         <DialogPanel className="text-left">
           <DialogTitle>Report {subjectLabel}</DialogTitle>
