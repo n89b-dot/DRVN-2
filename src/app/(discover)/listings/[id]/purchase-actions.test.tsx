@@ -162,21 +162,39 @@ describe("DRVN Shipping takes no offers (round 9, 6)", () => {
   });
 });
 
-describe("the phone bar waits until Buy now has gone up past the top (mockup comparison, part page)", () => {
-  // Where the actions' bottom edge sits, as the page scrolls.
+describe("the phone bar is tucked only while the page's own Buy now is whole on screen (part page)", () => {
+  // Where the actions' bottom edge sits, as the page scrolls. The block is
+  // 120 tall and Buy now is its first 56.
   let bottom = 0;
-  const real = HTMLDivElement.prototype.getBoundingClientRect;
+  const realDiv = HTMLDivElement.prototype.getBoundingClientRect;
+  const realButton = HTMLButtonElement.prototype.getBoundingClientRect;
+  const rect = (top: number, height: number) => ({ top, bottom: top + height, left: 0, right: 0, width: 0, height, x: 0, y: top, toJSON() {} }) as DOMRect;
+  let bottomBar: HTMLElement | null = null;
 
   beforeEach(() => {
     bottom = 0;
     HTMLDivElement.prototype.getBoundingClientRect = function () {
-      return { top: bottom - 120, bottom, left: 0, right: 0, width: 0, height: 120, x: 0, y: bottom - 120, toJSON() {} } as DOMRect;
+      return rect(bottom - 120, 120);
     };
+    HTMLButtonElement.prototype.getBoundingClientRect = function () {
+      return rect(bottom - 120, 56);
+    };
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 844 });
   });
   afterEach(() => {
-    HTMLDivElement.prototype.getBoundingClientRect = real;
+    HTMLDivElement.prototype.getBoundingClientRect = realDiv;
+    HTMLButtonElement.prototype.getBoundingClientRect = realButton;
+    bottomBar?.remove();
+    bottomBar = null;
   });
 
+  /** The phone's bottom bar, 56px of the screen's foot. */
+  const withBottomBar = () => {
+    bottomBar = document.createElement("nav");
+    bottomBar.className = "bnav";
+    Object.defineProperty(bottomBar, "offsetHeight", { value: 56 });
+    document.body.appendChild(bottomBar);
+  };
   const tucked = () => buybar().getAttribute("data-hidden") === "true";
   const scrollTo = (at: number) =>
     act(() => {
@@ -184,17 +202,42 @@ describe("the phone bar waits until Buy now has gone up past the top (mockup com
       window.dispatchEvent(new Event("scroll"));
     });
 
-  it("is tucked while Buy now is still below the screen, and on it", () => {
-    bottom = 1020;
+  it("is tucked while Buy now is whole on screen", () => {
+    bottom = 520;
     render(null);
     expect(tucked()).toBe(true);
-    scrollTo(520);
+    // Buy now ends exactly on the screen's foot: still whole.
+    scrollTo(844 + 64);
+    expect(tucked()).toBe(true);
+  });
+
+  it("is up while Buy now is below the screen, or cut by its foot", () => {
+    // A first view with Buy now under the photo and the price.
+    bottom = 1400;
+    render(null);
+    expect(tucked()).toBe(false);
+    // One pixel of Buy now under the foot.
+    scrollTo(844 + 64 + 1);
+    expect(tucked()).toBe(false);
+    scrollTo(700);
+    expect(tucked()).toBe(true);
+  });
+
+  it("takes the top of the phone's bottom bar as the foot: a Buy now the bar cuts is not whole", () => {
+    withBottomBar();
+    // Buy now from 765 to 821; the bar starts at 788.
+    bottom = 885;
+    render(null);
+    expect(tucked()).toBe(false);
+    // Buy now ends at 788, on the bar's top.
+    scrollTo(852);
     expect(tucked()).toBe(true);
   });
 
   it("comes up once Buy now has scrolled off the top, even in one jump from below, and goes when it is back", () => {
-    bottom = 1020;
+    bottom = 520;
     render(null);
+    expect(tucked()).toBe(true);
     scrollTo(-2400);
     expect(tucked()).toBe(false);
     scrollTo(320);

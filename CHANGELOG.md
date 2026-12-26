@@ -10,6 +10,15 @@ Neil's rulings of 26 December, settled on a running preview.
 - **The six categories say their full names on every screen:** Performance, Engine, Exterior & Body, Interior & Lighting, Brakes & Suspension, Wheels & Tires. Below 1280px they were shortened to one word, and "Brakes" hid the suspension parts. The row slides sideways where they do not fit.
 - **Documents.** The PRD (H-15), `DESIGN.md` (photos, spacing, movement, "Band"), the product overview and the component docs say so. The reasons, and what was tried, are in `docs/decisions/home-whose-tabs.md`.
 
+## 2026-12-26 — The part page's buy bar shows whenever the page's own Buy now is not whole on screen
+
+Neil's instruction of 26 December, after the bottom bar came back to the part page.
+- **Before.** The phone's buy bar waited until the page's own buttons had scrolled up past the top. On a phone 844px tall the page opened with its Buy now cut by the bottom bar and no buy bar, so for a moment no whole Buy now could be pressed.
+- **Now.** The buy bar is tucked only while the page's own Buy now is whole on screen. It shows while that button is below the screen's foot or cut by it, as well as once the buttons have scrolled past the top. The foot is the top of the phone's bottom bar, which keeps its room whether or not it has slid away.
+- **What that looks like.** At 390 by 844 and at 320 by 568 the page opens with the buy bar up; it tucks once Buy now has scrolled whole into view (40px down at 390 by 844) and comes back when the buttons have gone past the top. At 430 by 932 Buy now is whole as the page opens, so the bar stays tucked as before.
+- **Unchanged.** Going up past the top is judged as before, by the whole block of buttons, so Offer is never on screen twice. From 901px there is no buy bar.
+- **Where.** `src/app/(discover)/listings/[id]/purchase-actions.tsx`; its test holds the rule, the bottom bar's cut included.
+
 ## 2026-12-26 — The phone's bottom bar hides on checkout and the sell form only
 
 Neil's ruling of 25 December: the product definition (PRD N-7) is right and the app was wrong.
