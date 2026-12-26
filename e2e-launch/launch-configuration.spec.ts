@@ -190,7 +190,7 @@ test.describe.serial("launch configuration (N1078)", () => {
     await guest.locator('input[name="ship_city"]').fill("Reno");
     await guest.locator('input[name="ship_postcode"]').fill("89501");
     await guest.locator("#checkout-ship-country").selectOption("US");
-    await guest.getByLabel(/state \/ province/i).fill("NV");
+    await guest.getByLabel(/^state$/i).fill("NV");
     await guest.getByRole("button", { name: /continue to payment/i }).first().click();
 
     // Stripe's own form, loaded with the publishable key. The stub never shows it.
@@ -269,7 +269,7 @@ test.describe.serial("launch configuration (N1078)", () => {
     await page.locator('input[name="ship_city"]').fill("Reno");
     await page.locator('input[name="ship_postcode"]').fill("89501");
     await page.locator("#checkout-ship-country").selectOption("US");
-    await page.getByLabel(/state \/ province/i).fill("NV");
+    await page.getByLabel(/^state$/i).fill("NV");
     await page.getByRole("button", { name: /continue to payment/i }).first().click();
     await expectStripeFormMounted(page);
 
@@ -379,7 +379,7 @@ test.describe.serial("launch configuration (N1078)", () => {
     await page.locator('input[name="ship_city"]').fill("Reno");
     await page.locator('input[name="ship_postcode"]').fill("89501");
     await page.locator("#checkout-ship-country").selectOption("US");
-    await page.getByLabel(/state \/ province/i).fill("NV");
+    await page.getByLabel(/^state$/i).fill("NV");
 
     const otherTab = await context.newPage();
     await addToCart(otherTab, otherTabPath);

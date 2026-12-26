@@ -254,3 +254,32 @@ it("second review finding 8: a guest's held pickup is shown as a pickup and sent
   await act(async () => again.click());
   expect(mocks.again).toHaveBeenCalledWith(ORDER_A);
 });
+
+const labels = () => [...host.querySelectorAll("form label.field__label")].map((label) => label.textContent);
+
+it("one address form: checkout asks for a US address, in a US address's order", () => {
+  act(() => root.render(form([FLAT])));
+  expect(labels()).toEqual(["Full name", "Address line 1", "Address line 2 optional", "City", "State", "ZIP code", "Country", "Phone optional"]);
+  expect(host.querySelector<HTMLInputElement>('input[name="ship_state"]')!.required).toBe(true);
+  expect(host.querySelector<HTMLInputElement>('input[name="ship_postcode"]')!.getAttribute("autocomplete")).toBe("postal-code");
+});
+
+it("one address form: the country chosen is the one both submits send, and the one still shown after the rates come back", async () => {
+  mocks.quote.mockResolvedValue({ groups: [groupFor(RATED)], basket: basketOf([RATED]) });
+  act(() => root.render(form([RATED])));
+  const country = () => host.querySelector<HTMLSelectElement>("#checkout-ship-country")!;
+  act(() => {
+    country().value = "GB";
+    country().dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  // Outside the United States, Canada and Australia a state is not asked for.
+  expect(host.querySelector<HTMLInputElement>('input[name="ship_state"]')!.required).toBe(false);
+
+  await submit({ ship_postcode: "M1 3HE", ship_state: "" });
+  expect((mocks.quote.mock.calls[0][1] as FormData).get("ship_country")).toBe("GB");
+  // React reset the form after the rates submit: the select still says so.
+  expect(country().value).toBe("GB");
+
+  await submit({ ship_postcode: "M1 3HE", ship_state: "" });
+  expect((mocks.pay.mock.calls[0][1] as FormData).get("ship_country")).toBe("GB");
+});

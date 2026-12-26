@@ -30,12 +30,12 @@ test("accepted-offer checkout retries a lost payment response with one order and
     await page.getByRole("button", { name: /log in|sign in/i }).click();
     await page.waitForURL(/\/home/);
     await page.goto(`/orders/${orderId}/checkout`);
-    await page.getByLabel(/^name$/i).fill("Offer buyer");
-    await page.getByLabel(/^address$/i).fill("1 Test Street");
+    await page.getByLabel(/^full name$/i).fill("Offer buyer");
+    await page.getByLabel(/^address line 1$/i).fill("1 Test Street");
     await page.getByLabel(/^city$/i).fill("Reno");
-    await page.getByLabel(/postcode/i).fill("89501");
+    await page.getByLabel(/zip code/i).fill("89501");
     await page.locator("#checkout-ship-country").selectOption("US");
-    await page.getByLabel(/state \/ province/i).fill("NV");
+    await page.getByLabel(/^state$/i).fill("NV");
     let interrupted = false;
     await page.route(`**/orders/${orderId}/checkout`, async (route) => {
       if (!interrupted && route.request().method() === "POST" && route.request().headers()["next-action"]) {
@@ -49,7 +49,7 @@ test("accepted-offer checkout retries a lost payment response with one order and
     });
     await page.getByRole("button", { name: /continue to payment/i }).click();
     await expect(page.getByRole("main").getByRole("alert")).toContainText("We couldn't confirm checkout");
-    await expect(page.getByLabel(/^address$/i)).toHaveValue("1 Test Street");
+    await expect(page.getByLabel(/^address line 1$/i)).toHaveValue("1 Test Street");
     await page.getByRole("button", { name: /continue to payment/i }).click();
     await expect(page).toHaveURL(new RegExp(`/orders/${orderId}$`));
     const orders = await admin.from("orders").select("id,status,ship_line1,accepted_checkout_shipping,total_cents").eq("origin_offer_id", offer.data.id);

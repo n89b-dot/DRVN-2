@@ -115,6 +115,7 @@ function addressForm(basket = [LISTING_ID]) {
   for (const id of basket) data.append("basket_id", id);
   data.set("ship_line1", "1 Main St");
   data.set("ship_city", "Austin");
+  data.set("ship_state", "TX");
   data.set("ship_postcode", "78701");
   data.set("ship_country", "US");
   return data;
@@ -172,6 +173,13 @@ beforeEach(() => {
 });
 
 describe("quoteCartShipping", () => {
+  it("one address rule: rates nothing for a US address with no state", async () => {
+    const form = addressForm();
+    form.delete("ship_state");
+    await expect(quoteCartShipping({ groups: [] }, form)).resolves.toEqual({ groups: [], error: "State is required for an address in this country." });
+    expect(mocks.getRates).not.toHaveBeenCalled();
+  });
+
   it("rates nothing without a cart to quote for", async () => {
     mocks.cartIds.mockResolvedValue([]);
     await expect(quoteCartShipping({ groups: [] }, addressForm())).resolves.toEqual({ groups: [], basket: expect.objectContaining({ lines: [] }) });
@@ -242,7 +250,7 @@ describe("quoteCartShipping", () => {
     const fingerprint = quoteRequestFingerprint({
       provider: "easypost",
       from: mocks.shipFrom as never,
-      to: { name: "Buyer", street1: "1 Main St", street2: null, city: "Austin", state: null, postalCode: "78701", country: "US", phone: null },
+      to: { name: "Buyer", street1: "1 Main St", street2: null, city: "Austin", state: "TX", postalCode: "78701", country: "US", phone: null },
       parcel: PARCEL,
       endShipperRef: "es_1",
     });
@@ -355,7 +363,7 @@ describe("quote reuse follows the whole provider request (Codex review of #82)",
 
   it("re-rates when the recipient, state or phone changes", async () => {
     await quoteCartShipping({ groups: [] }, addressForm());
-    for (const [field, value] of [["ship_name", "Someone Else"], ["ship_state", "TX"], ["ship_phone", "555-0100"]] as const) {
+    for (const [field, value] of [["ship_name", "Someone Else"], ["ship_state", "NM"], ["ship_phone", "555-0100"]] as const) {
       const changed = addressForm();
       changed.set(field, value);
       await quoteCartShipping({ groups: [] }, changed);

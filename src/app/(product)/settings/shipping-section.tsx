@@ -2,12 +2,12 @@
 
 import { useActionState } from "react";
 
-import { ActionFooter, Badge, Button, FieldError, FieldHint, Select, TextField } from "@/components/ui";
+import { AddressFields } from "@/components/commerce";
+import { ActionFooter, Badge, Button, FieldError, FieldHint, FieldRow, TextField } from "@/components/ui";
 import {
   saveFulfillmentProfile,
   type FulfillmentState,
 } from "@/features/commerce/fulfillment-actions";
-import type { Country } from "@/lib/geo/countries";
 
 /**
  * Settings → Shipping — the seller's private ship-from profile (0051).
@@ -31,11 +31,9 @@ export type ShippingProfileValues = {
 
 export function ShippingSection({
   initial,
-  countries,
   integratedShipping,
 }: {
   initial: ShippingProfileValues | null;
-  countries: Country[];
   integratedShipping: boolean;
 }) {
   const [state, action, pending] = useActionState<FulfillmentState, FormData>(
@@ -54,95 +52,33 @@ export function ShippingSection({
         {integratedShipping ? "" : " once DRVN Shipping is available"}.
       </FieldHint>
       <form action={action} className="grid gap-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <TextField
-            id="ship-from-name"
-            label="Name"
-            name="ship_from_name"
-            defaultValue={initial?.ship_from_name ?? ""}
-            required
-            autoComplete="name"
-            className="!max-w-none"
-            fieldClassName="!mb-0"
-          />
-          <TextField
-            id="ship-company"
-            label="Company"
-            optional
-            name="company"
-            defaultValue={initial?.company ?? ""}
-            autoComplete="organization"
-            className="!max-w-none"
-            fieldClassName="!mb-0"
-          />
-        </div>
-        <TextField
-          id="ship-street1"
-          label="Street address"
-          name="street1"
-          defaultValue={initial?.street1 ?? ""}
-          required
-          autoComplete="address-line1"
-          className="!max-w-none"
+        {/* The one address form, as at checkout. Its names are the ones
+            `readFulfillmentFields` reads. */}
+        <AddressFields
+          idPrefix="ship-from"
+          names={{
+            name: "ship_from_name",
+            company: "company",
+            line1: "street1",
+            line2: "street2",
+            city: "city",
+            state: "state",
+            postalCode: "postal_code",
+            country: "country",
+          }}
+          values={{
+            name: initial?.ship_from_name,
+            company: initial?.company,
+            line1: initial?.street1,
+            line2: initial?.street2,
+            city: initial?.city,
+            state: initial?.state,
+            postalCode: initial?.postal_code,
+            country: initial?.country,
+          }}
           fieldClassName="!mb-0"
         />
-        <TextField
-          id="ship-street2"
-          label="Apt, suite, unit"
-          optional
-          name="street2"
-          defaultValue={initial?.street2 ?? ""}
-          autoComplete="address-line2"
-          className="!max-w-none"
-          fieldClassName="!mb-0"
-        />
-        <div className="grid gap-3 sm:grid-cols-3">
-          <TextField
-            id="ship-city"
-            label="City"
-            name="city"
-            defaultValue={initial?.city ?? ""}
-            required
-            autoComplete="address-level2"
-            className="!max-w-none"
-            fieldClassName="!mb-0"
-          />
-          <TextField
-            id="ship-state"
-            label="State / region"
-            name="state"
-            defaultValue={initial?.state ?? ""}
-            autoComplete="address-level1"
-            className="!max-w-none"
-            fieldClassName="!mb-0"
-          />
-          <TextField
-            id="ship-postal"
-            label="Postal code"
-            name="postal_code"
-            defaultValue={initial?.postal_code ?? ""}
-            required
-            autoComplete="postal-code"
-            className="!max-w-none"
-            fieldClassName="!mb-0"
-          />
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Select
-            id="ship-country"
-            label="Country"
-            name="country"
-            defaultValue={initial?.country ?? "US"}
-            required
-            className="!max-w-none"
-            fieldClassName="!mb-0"
-          >
-            {countries.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
+        <FieldRow>
           <TextField
             id="ship-phone"
             label="Phone (carriers may require it)"
@@ -166,7 +102,7 @@ export function ShippingSection({
             fieldClassName="!mb-0"
             hint="How long you need to get a sold part boxed and to the carrier."
           />
-        </div>
+        </FieldRow>
         {state.error && (
           <FieldError aria-live="polite">
             {state.error}
