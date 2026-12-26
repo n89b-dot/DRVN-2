@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 — The desktop search bar runs the whole length of its space
+
+- **Before.** The search at the top of a desktop page stopped a little past half way on a wide screen. The earlier change (the same day) let the form around it stretch, but the grey pill inside kept a search field's own limit of 560px, so the pill you see did not grow with it.
+- **Now.** The pill fills the space between the left edge (or the wordmark, signed out) and the icons at the right, at every desktop width.
+- **Not changed.** The search fields on Home and the Marketplace, and the phone, which has no search in its top bar.
+
 ## 2026-12-26 — Every form marks a bad field the same way, says "it worked" one of two ways, and Edit listing warns before you leave
 
 Neil's rulings of 26 December on doing one job one way (`docs/decisions/interaction-consistency.md`). This part: a missing or wrong field, saying that something worked, a button while it works, and leaving a form with changes not saved.
