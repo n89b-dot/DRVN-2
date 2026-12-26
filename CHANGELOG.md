@@ -22,6 +22,14 @@ Neil's rulings of 26 December, from the review of places where DRVN does one job
 - **An offer answered in Messages knows how many offers are left.** A buyer gets three offers on a part. The card in a conversation now says "2 of 3 offers left", as the offer's page does, and leaves "Counter back" off when none are left. It used to show the button and then refuse it.
 - **Where.** The link and the words for paying are `src/lib/finish-checkout.ts`. Offers left is `src/features/commerce/offers-left.ts`, read by the offer's page and by the conversation. The three new sign-in actions are in `src/lib/auth-intent.ts`; `MessageSellerButton`, `ReportButton`, `QASection` and `FollowButton` use `AuthIntentDialog`. No new component and no change to the database.
 
+## 2026-12-26 — The top bar's search fills the room it has on a wide screen
+
+Neil, 26 December: the search in the top bar should run the full width between the wordmark and the links and icons at the right, so the top of the page has one long thing to type in.
+- **Before.** The field stopped at 440px and left an empty gap before the links and icons.
+- **Now.** It takes all the room between them. Signed out at 1440px it is 694px wide. Nothing else in the bar moved or changed size.
+- **Unchanged.** A phone's top bar has no search, as before (N-2).
+- **Where.** `.topbar__search` in `src/app/styles/02-shell.css`.
+
 ## 2026-12-26 — Money is read the way it is written, in one money field
 
 Neil's rulings of 26 December on doing one job one way (`docs/decisions/interaction-consistency.md`). This is the first part: typing money.

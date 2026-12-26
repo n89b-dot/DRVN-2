@@ -438,10 +438,12 @@
     border-radius: var(--radius-pill);
     background: var(--raised);
   }
+  /* The search takes all the room between the wordmark and the links and
+     icons at the right, so the top of the page has one long thing to type
+     in (Neil, 26 December 2026). It was held to 440px before. */
   .topbar__search {
     flex: 1 1 auto;
     min-width: 0;
-    max-width: 440px;
   }
   /* The one search, and the parts fields on Home and the Marketplace: a
      pill. Its colours, and its ring while you type, are the fields' own
