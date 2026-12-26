@@ -30,6 +30,13 @@ Neil's rulings of 26 December on doing one job one way (`docs/decisions/interact
 - **Only a button that cannot be pressed is grey or faded:** Sign in before the page is ready, Pay with no card chosen, Publish while photos are still going up.
 - **Where.** `ResultNote` is the tick beside a button and `ActionFooter` shows the same chip in a save row; `Alert` with `tone="ok"` is the line at the top of a page. `Button` with `loading` and `pendingLabel` is the busy button, and `.btn[aria-busy="true"]` in `src/app/styles/04-actions-rows.css` keeps its fill. `DESIGN.md` has the rule under "Saying it worked", and `src/components/ui/saying-it-worked.test.tsx` holds it.
 
+**Leaving a form with changes not saved**
+- **Before.** Edit car asked before you left with changes not saved. Edit listing did not: close the tab or reload halfway through and the changes were gone.
+- **Now Edit listing asks too, the same way.** Change anything, then close the tab, reload or go to another address, and the browser asks whether to leave. It is the browser's own prompt, as on Edit car. It does not ask when nothing has changed, and it does not ask after Save changes has worked.
+- **Not covered, on either page.** A link inside DRVN and the Back button do not load a new page, so the browser has no prompt for them and the changes are lost without a question. Edit car has always worked this way; asking there too needs a ruling of its own.
+- **Unchanged.** A new listing keeps what you typed and brings it back, so it has no prompt. The short forms in Settings have none.
+- **Where.** `useUnsavedGuard` moved from the car's edit folder to `src/components/ui/use-unsaved-guard.ts`. Edit car, the build editor and `EditListingForm` call it; there is no other copy.
+
 ## 2026-12-26 — On a phone the part page draws one Buy now at a time
 
 - **Before.** While the phone's buy bar was up, the page's own Buy now was still drawn under it. At 390 by 844 the page opened with a 10px slice of that button showing between the buy bar and the bottom bar, which read as a cut-off button. Once the bottom bar had slid away, the top of the button could also show over the buy bar's top edge.
