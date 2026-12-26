@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ListingRowData } from "@/components/commerce";
 import type { Database } from "@/lib/database.types";
 import { deliveryLabel } from "@/lib/marketplace/delivery";
+import { fetchWatchCounts } from "@/lib/marketplace/query";
 import { reportError } from "@/lib/monitoring";
 import { offerUnexpired } from "@/lib/offer-live";
 import { offersForListings } from "@/lib/seller-page-reads";
@@ -14,6 +15,13 @@ import { carTitle } from "@/lib/vehicles/label";
  * listings). A page reads which parts it shows; this reads the offers,
  * sales, cars and delivery behind them, so the same part says the same
  * thing on both pages.
+ *
+ * My listings has its parts from `seller_listing_stats`, with the watchers
+ * and questions counted. Selling can't: that function filters to one state
+ * at a time and Selling shows four together (live, draft, paused,
+ * reserved), so it would be four calls, and it has no delivery columns. So
+ * Selling keeps its one read of its newest parts, with their delivery, car
+ * and questions in it, and the watchers are counted here in one request.
  */
 type Client = SupabaseClient<Database>;
 
@@ -27,7 +35,8 @@ export type SellerListingRead = {
   status: string;
   price_cents: number;
   view_count: number | null;
-  /** How many members saved it. Left off, it is counted here. */
+  /** How many members saved it. Left off, it is counted here: one request
+   *  for all the parts (`listing_watch_counts`, the count the part page says). */
   watch_count?: number | null;
   /** The database's own top live offer: said without a buyer when the offers
    *  can't be read. null when there is none, or the page didn't read one. */
@@ -35,7 +44,12 @@ export type SellerListingRead = {
   unanswered_questions: number | null;
   /** The listing's version, from the same read as the rest of the row. */
   updated_at: string | null;
+  /** The car it came off, read here and named only if it is the seller's.
+   *  null when none, or when the page gives `source_car`. */
   source_car_id: string | null;
+  /** The seller's own car it came off, when the page read it with the part
+   *  (null: none). Left off, it is read here from `source_car_id`. */
+  source_car?: { slug: string; year: number | null; make: string | null; model: string | null } | null;
   /** How it ships, when the page read it with the part. Left off, it is
    *  read here. */
   delivery?: string | null;
@@ -96,7 +110,7 @@ export async function sellerListingRows(supabase: Client, sellerId: string, read
   const listingIds = read.map((s) => s.id);
   const soldIds = read.filter((s) => s.status === "sold").map((s) => s.id);
   // The member's own cars these parts came off: named to them, as theirs.
-  const carIds = [...new Set(read.map((s) => s.source_car_id).filter((id): id is string => Boolean(id)))];
+  const carIds = [...new Set(read.filter((s) => s.source_car === undefined).map((s) => s.source_car_id).filter((id): id is string => Boolean(id)))];
   const unshipped = read.filter((s) => s.delivery === undefined).map((s) => s.id);
   const uncounted = read.filter((s) => s.watch_count === undefined).map((s) => s.id);
   const [offersRes, salesRes, carsRes, shippingRes, watching] = await Promise.all([
@@ -114,7 +128,8 @@ export async function sellerListingRows(supabase: Client, sellerId: string, read
     unshipped.length
       ? supabase.from("listings").select("id, shipping_cents, shipping_mode, allows_collection").in("id", unshipped).eq("seller_id", sellerId).limit(unshipped.length)
       : Promise.resolve({ data: [] as { id: string; shipping_cents: number | null; shipping_mode: string; allows_collection: boolean }[], error: null }),
-    watchCounts(supabase, uncounted, page),
+    // null: the count couldn't be read (reported there); the row says nothing about watchers.
+    uncounted.length ? fetchWatchCounts(supabase, uncounted) : null,
   ]);
   if (offersRes.error) reportError(`[${page}] offers failed to load`, offersRes.error);
   if (salesRes.error) reportError(`[${page}] sales failed to load`, salesRes.error);
@@ -157,7 +172,7 @@ export async function sellerListingRows(supabase: Client, sellerId: string, read
       status: s.status,
       priceCents: s.price_cents,
       views: s.view_count ?? 0,
-      watchers: s.watch_count ?? watching.get(s.id) ?? 0,
+      watchers: s.watch_count ?? watching?.get(s.id) ?? 0,
       topOffer: top
         ? { cents: top.counter_amount_cents ?? top.amount_cents, buyer: buyerName(top.buyer_id) }
         : offersRes.error && s.top_offer_cents !== null
@@ -170,27 +185,10 @@ export async function sellerListingRows(supabase: Client, sellerId: string, read
       version: s.updated_at ?? null,
       unansweredQuestions: s.unanswered_questions ?? 0,
       sale: salesRes.error ? "unread" : (saleByListing.get(s.id) ?? null),
-      sourceCar: sourceCarOf(s.source_car_id ? carById.get(s.source_car_id) : null),
+      sourceCar: sourceCarOf(s.source_car !== undefined ? s.source_car : s.source_car_id ? carById.get(s.source_car_id) : null),
       delivery: s.delivery !== undefined ? s.delivery : shipping ? deliveryLabel(shipping) : null,
     };
   });
-}
-
-/**
- * How many members are watching each of these parts: the same count My
- * listings has from `seller_listing_stats`, for a page that read its parts
- * another way (Selling). One count a part; a count that fails is reported
- * and left out, and the row says nothing about watchers.
- */
-async function watchCounts(supabase: Client, listingIds: readonly string[], page: string): Promise<Map<string, number>> {
-  const counts = await Promise.all(
-    listingIds.map(async (id) => {
-      const { count, error } = await supabase.from("saves").select("target_id", { count: "exact", head: true }).eq("target_type", "listing").eq("target_id", id);
-      if (error) reportError(`[${page}] watchers failed to load`, error);
-      return [id, error ? null : (count ?? 0)] as const;
-    }),
-  );
-  return new Map(counts.filter((entry): entry is readonly [string, number] => entry[1] !== null));
 }
 
 /**

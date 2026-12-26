@@ -88,9 +88,10 @@ export default async function SellingPage() {
     supabase
       .from("listings")
       .select(
-        // A part's questions and their answers ride along (six parts), so a
-        // row can say how many wait, as My listings does.
-        "id, title, price_cents, status, reserved_until, view_count, updated_at, source_car_id, shipping_cents, shipping_mode, allows_collection, listing_images(url, position), listing_questions(id, parent_id)",
+        // A part's car, and its questions and their answers, ride along
+        // (six parts), so a row can name the car and say how many questions
+        // wait, as My listings does, without a read of their own.
+        "id, title, price_cents, status, reserved_until, view_count, updated_at, shipping_cents, shipping_mode, allows_collection, listing_images(url, position), listing_questions(id, parent_id), source_car:cars!listings_source_car_id_fkey(slug, owner_id, year, make, model)",
       )
       .eq("seller_id", user.id)
       .in("status", ["active", "draft", "paused", "reserved"])
@@ -149,19 +150,24 @@ export default async function SellingPage() {
   const recent = await sellerListingRows(
     supabase,
     user.id,
-    (recentRes.data ?? []).map((l) => ({
-      id: l.id,
-      title: l.title,
-      cover_url: [...(l.listing_images ?? [])].sort((a, b) => a.position - b.position)[0]?.url ?? null,
-      status: statusNow(l),
-      price_cents: l.price_cents,
-      view_count: l.view_count,
-      top_offer_cents: null,
-      unanswered_questions: unansweredCount(l.listing_questions ?? []),
-      updated_at: l.updated_at,
-      source_car_id: l.source_car_id,
-      delivery: deliveryLabel(l),
-    })),
+    (recentRes.data ?? []).map((l) => {
+      const car = Array.isArray(l.source_car) ? l.source_car[0] : l.source_car;
+      return {
+        id: l.id,
+        title: l.title,
+        cover_url: [...(l.listing_images ?? [])].sort((a, b) => a.position - b.position)[0]?.url ?? null,
+        status: statusNow(l),
+        price_cents: l.price_cents,
+        view_count: l.view_count,
+        top_offer_cents: null,
+        unanswered_questions: unansweredCount(l.listing_questions ?? []),
+        updated_at: l.updated_at,
+        source_car_id: null,
+        // Named as "your" car only when it is: the member's own.
+        source_car: car && car.owner_id === user.id ? car : null,
+        delivery: deliveryLabel(l),
+      };
+    }),
     nowMs,
     "selling",
   );

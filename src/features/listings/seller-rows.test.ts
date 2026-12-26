@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   offers: vi.fn(),
+  watch: vi.fn(),
   tables: {} as Record<string, { data: unknown; error: unknown; count?: number }>,
   reads: [] as string[],
   reported: [] as string[],
 }));
 vi.mock("@/lib/seller-page-reads", () => ({ offersForListings: mocks.offers }));
+vi.mock("@/lib/marketplace/query", () => ({ fetchWatchCounts: mocks.watch }));
 vi.mock("@/lib/monitoring", () => ({ reportError: (what: string) => void mocks.reported.push(what) }));
 
 const { sellerListingRows, sourceCarOf, topLiveOffer, unansweredCount } = await import("./seller-rows");
@@ -90,6 +92,7 @@ describe("sellerListingRows: one way to read a seller's own part, for Selling an
     mocks.reads = [];
     mocks.reported = [];
     mocks.offers.mockReset().mockResolvedValue({ rows: [], error: null });
+    mocks.watch.mockReset().mockResolvedValue(new Map());
   });
 
   it("puts the top offer, its buyer and its end on the row, so the part is Under offer on both pages", async () => {
@@ -113,18 +116,37 @@ describe("sellerListingRows: one way to read a seller's own part, for Selling an
     });
   });
 
-  it("reads only what the page didn't: no delivery or watcher read when both came with the part", async () => {
+  it("reads only what the page didn't: no delivery, car or watcher read when they came with the part", async () => {
     await sellerListingRows(client(), "me", [read()], NOW, "listings");
+    expect(mocks.reads).toEqual([]);
+    expect(mocks.watch).not.toHaveBeenCalled();
+    // A car the page read with the part is named with no read of the cars.
+    const [row] = await sellerListingRows(client(), "me", [read({ source_car_id: "c1", source_car: { slug: "m3", year: 2003, make: "BMW", model: "M3" } })], NOW, "selling");
+    expect(row.sourceCar).toEqual({ slug: "m3", title: "2003 BMW M3" });
     expect(mocks.reads).toEqual([]);
   });
 
-  it("reads how it ships and counts its watchers when the page left them off", async () => {
+  it("reads how it ships when the page left it off", async () => {
     mocks.tables.listings = { data: [{ id: "l1", shipping_cents: 8500, shipping_mode: "flat", allows_collection: true }], error: null };
-    mocks.tables.saves = { data: null, error: null, count: 3 };
-    const [row] = await sellerListingRows(client(), "me", [read({ delivery: undefined, watch_count: undefined })], NOW, "selling");
+    const [row] = await sellerListingRows(client(), "me", [read({ delivery: undefined })], NOW, "listings");
     expect(row.delivery).toBe("+ $85 shipping · Pickup available");
-    expect(row.watchers).toBe(3);
-    expect(mocks.reads.sort()).toEqual(["listings", "saves"]);
+    expect(mocks.reads).toEqual(["listings"]);
+  });
+
+  it("counts the watchers of every part the page left uncounted in one request, however many parts", async () => {
+    mocks.watch.mockResolvedValue(new Map([["l1", 3], ["l2", 0], ["l3", 12]]));
+    const rows = await sellerListingRows(client(), "me", [read({ watch_count: undefined }), read({ id: "l2", watch_count: undefined }), read({ id: "l3", watch_count: undefined }), read({ id: "l4" })], NOW, "selling");
+    expect(rows.map((row) => row.watchers)).toEqual([3, 0, 12, 18]);
+    expect(mocks.watch).toHaveBeenCalledTimes(1);
+    expect(mocks.watch.mock.calls[0][1]).toEqual(["l1", "l2", "l3"]);
+    // Nothing is read from the saves themselves.
+    expect(mocks.reads).toEqual([]);
+  });
+
+  it("says nothing about watchers when their count couldn't be read", async () => {
+    mocks.watch.mockResolvedValue(null);
+    const [row] = await sellerListingRows(client(), "me", [read({ watch_count: undefined })], NOW, "selling");
+    expect(row.watchers).toBe(0);
   });
 
   it("names the member's own car, and the sale of a sold part", async () => {

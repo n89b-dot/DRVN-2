@@ -130,6 +130,13 @@
   .listingrow {
     grid-template-columns: 64px minmax(0, 1fr);
   }
+  /* Its photo stays at the row's top, level with the title's first line,
+     as a white row of its own (Selling) as much as in a ruled list. The
+     rule is here because this file is unlayered: a row's photo is centred
+     above (.order__img), and no rule in a layer can answer that. */
+  .listingrow .order__img {
+    align-self: start;
+  }
   /* Text-only rows (no thumbnail) — without this the text span falls into
      the 44px image column and wraps one word per line. */
   .order:not(:has(.order__img)) {

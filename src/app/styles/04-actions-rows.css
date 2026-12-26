@@ -359,13 +359,12 @@
      An ObjectRow whose words are laid out here. The title has the asking
      price at its right, or under it where the row is too narrow for both
      (a phone, a narrow column). Then the state, the facts, how it ships
-     and the car, 4px apart. The photo sits level with the title however
-     many lines the row runs to. */
+     and the car, 4px apart. The photo sits at the row's top, level with
+     the title's first line, however many lines the row runs to, in a ruled
+     list or as a white row of its own. A phone's rows are laid out in
+     11-responsive.css, which holds the photo at the top there. */
   .listingrow {
     align-items: flex-start;
-  }
-  .listingrow .order__img {
-    align-self: flex-start;
   }
   .listingrow__head {
     display: flex;

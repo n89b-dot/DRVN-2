@@ -13,14 +13,18 @@ const mocks = vi.hoisted(() => ({
   // What a read of several rows answers, where it differs from the one-row read of the same table.
   lists: {} as Record<string, { data: unknown; error: unknown }>,
   filters: {} as Record<string, unknown[][]>,
+  // Every table read, in order.
+  reads: [] as string[],
   offers: vi.fn(),
   questions: vi.fn(),
   listingOffers: vi.fn(),
+  watch: vi.fn(),
   // What Selling hands the one row for a seller's own part.
   rows: [] as { row: Record<string, unknown>; as?: string; more?: { props: Record<string, unknown> }; now: number; timeZone: string }[],
 }));
 
 function query(table: string) {
+  mocks.reads.push(table);
   const filters: unknown[][] = [];
   mocks.filters[table] = filters;
   const builder: Record<string, unknown> = {};
@@ -53,6 +57,7 @@ vi.mock("@/lib/shell-counts", () => ({ readOfferAttentionByRole: async () => moc
 vi.mock("@/lib/payments/ledger", () => ({ getSellerLedger: async () => ({ status: "failed" }) }));
 vi.mock("@/lib/payments/connect", () => ({ getPayoutSetupState: async () => "ready" }));
 vi.mock("@/lib/seller-page-reads", () => ({ liveViewTotal: async () => 0, offersForListings: async () => mocks.listingOffers() }));
+vi.mock("@/lib/marketplace/query", () => ({ fetchWatchCounts: mocks.watch }));
 vi.mock("@/lib/agent/beta", () => ({ agentTabOpen: async () => false }));
 vi.mock("@/features/agent/open-agent-button", () => ({ OpenAgentButton: () => null }));
 vi.mock("@/features/listings/listing-more", () => ({ ListingMore: () => null }));
@@ -86,9 +91,11 @@ beforeEach(() => {
   };
   mocks.lists = {};
   mocks.rows = [];
+  mocks.reads = [];
   mocks.offers.mockReturnValue({ received: 3, made: 0 });
   mocks.questions.mockReturnValue(2);
   mocks.listingOffers.mockReturnValue({ rows: [], error: null });
+  mocks.watch.mockReset().mockResolvedValue(new Map());
 });
 
 it("review finding 19: an older main car leads, then the newest, six in all", async () => {
@@ -173,15 +180,22 @@ it("second review finding 21: a side that couldn't be read is named, and the oth
 /** A part as Selling reads it, with its questions and their answers. */
 const listing = (id: string, status: string, over: Record<string, unknown> = {}) => ({
   id, title: `Part ${id}`, price_cents: 189500, status, reserved_until: null, view_count: 40, updated_at: "2026-12-16T10:00:00+00:00",
-  source_car_id: null, shipping_cents: 8500, shipping_mode: "flat", allows_collection: true, listing_images: [], listing_questions: [], ...over,
+  source_car: null, shipping_cents: 8500, shipping_mode: "flat", allows_collection: true, listing_images: [], listing_questions: [], ...over,
 });
 
 it("Your parts are My listings' rows: a part with an offer waiting is Under offer on Selling too", async () => {
   mocks.tables.listings = {
-    data: [listing("p1", "active", { listing_questions: [{ id: "q1", parent_id: null }, { id: "q2", parent_id: null }, { id: "a1", parent_id: "q1" }] }), listing("p2", "draft")],
+    data: [
+      listing("p1", "active", {
+        listing_questions: [{ id: "q1", parent_id: null }, { id: "q2", parent_id: null }, { id: "a1", parent_id: "q1" }],
+        source_car: { slug: "genesis-coupe", owner_id: "me", year: 2013, make: "Hyundai", model: "Genesis Coupe 3.8 R-Spec" },
+      }),
+      // A car that isn't the member's is never named as theirs.
+      listing("p2", "draft", { source_car: { slug: "not-mine", owner_id: "other", year: 2003, make: "BMW", model: "M3" } }),
+    ],
     error: null,
   };
-  mocks.tables.saves = { data: null, error: null, count: 3 };
+  mocks.watch.mockResolvedValue(new Map([["p1", 3], ["p2", 0]]));
   mocks.listingOffers.mockReturnValue({
     rows: [{ id: "o1", listing_id: "p1", buyer_id: "b1", amount_cents: 165000, counter_amount_cents: null, status: "open", expires_at: new Date(Date.now() + 3_600_000).toISOString(), created_at: "2026-12-16T09:00:00Z" }],
     error: null,
@@ -201,7 +215,18 @@ it("Your parts are My listings' rows: a part with an offer waiting is Under offe
     topOffer: { cents: 165000, buyer: "Lena Park" }, delivery: "+ $85 shipping · Pickup available",
   });
   expect(listingState(offered.row as { status: string; topOffer: { cents: number; buyer: string } })).toEqual({ words: "Under offer", tone: "info" });
-  expect(draft.row).toMatchObject({ id: "p2", status: "draft", hasOffers: false, topOffer: null });
+  expect(offered.row.sourceCar).toEqual({ slug: "genesis-coupe", title: "2013 Hyundai Genesis Coupe 3.8 R-Spec" });
+  expect(draft.row).toMatchObject({ id: "p2", status: "draft", hasOffers: false, topOffer: null, sourceCar: null });
+  // What Your parts asks the database for: its one read of the parts, as
+  // before, then the offers, the watchers of all of them in one request,
+  // and the buyers' names. No read of the saves, the cars or the questions.
+  expect(mocks.listingOffers).toHaveBeenCalledTimes(1);
+  expect(mocks.watch).toHaveBeenCalledTimes(1);
+  expect(mocks.watch.mock.calls[0][1]).toEqual(["p1", "p2"]);
+  expect(mocks.reads.filter((table) => ["listings", "saves", "listing_questions"].includes(table))).toEqual(["listings"]);
+  expect(mocks.reads.filter((table) => table === "profiles")).toHaveLength(2); // the main car, then the buyers
+  // The cars are read once, for List from your garage, never for a row.
+  expect(mocks.reads.filter((table) => table === "cars")).toHaveLength(1);
   // The same More, given the part's version so Publish makes live what the row shows.
   for (const shown of [offered, draft]) {
     expect(shown.as).toBe("li");
