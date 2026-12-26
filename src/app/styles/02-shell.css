@@ -719,9 +719,9 @@
 
   /* ---------- the phone's bar of icons (N-7) ----------
      Icons only, a dot under the one you are on, List a part the one black
-     pill. One surface owns the bottom edge, so it stands down wherever a
-     purchase bar, a save bar or a message composer is on the page, and
-     while the keyboard is up (the component sets `hidden`). */
+     pill. It holds the bottom edge on every page but checkout and the sell
+     form, and stands down while the keyboard is up (the component sets
+     `hidden` for both). A page's own bottom surface sits above it. */
   .bnav {
     display: none;
   }
@@ -894,17 +894,43 @@
     body:has(.bnav[data-away]:not([hidden])) #main .agentchat .chatbox {
       transform: translateY(calc(56px + 1px + env(safe-area-inset-bottom, 0px)));
     }
-    /* The agent's own chat keeps the bar (A3 design 02): its composer sits
-       just above it instead of taking the edge. Only a composer that is
-       drawn counts. The desktop side panel's never does: the panel keeps its
-       thread mounted while closed and is not drawn here. Nor does the one in
-       a split view's pane while the route shows the list (Messages' newest
-       conversation, open beside the list from 860px of room): the pane is
-       in the page but not drawn at these widths, so the list keeps the bar. */
-    .bnav[hidden],
-    body:has(.buybar) .bnav,
-    body:has(.chatbox:not(.sidepanel *, .splitinbox--list > .splitinbox__pane *)):not(:has(#main .agentchat)) .bnav {
+    /* The bar is gone only where the component says so (`hidden`): on
+       checkout and the sell form, which are the whole task (N-7), and while
+       the keyboard is up. Everywhere else it holds the bottom edge, and a
+       page's own bottom surface sits just above it: a purchase bar, a
+       conversation's reply box, the agent's composer. */
+    .bnav[hidden] {
       display: none;
+    }
+    /* A purchase bar (a part page's, the cart's) floats its 12px above the
+       bar and comes down to the edge with it. Tucked away, it travels the
+       bar's height further, so it leaves the screen behind the bar rather
+       than stopping there. */
+    body:has(.bnav:not([hidden])) .buybar {
+      bottom: calc(56px + var(--space-3) + env(safe-area-inset-bottom, 0px));
+    }
+    body:has(.bnav[data-away]:not([hidden])) .buybar {
+      transform: translateY(56px);
+    }
+    body:has(.bnav:not([hidden])) .buybar[data-hidden="true"] {
+      transform: translateY(calc(100% + var(--space-6) + 56px + env(safe-area-inset-bottom, 0px)));
+    }
+    /* A conversation's reply box is pinned to the top of the bar and comes
+       down to the edge with it. Its own padding for the phone's safe area
+       is under the bar while the bar is up. At the end of the page it keeps
+       24px beneath it: with the 32px its card already ends under it, that
+       is the bar's height, so coming down it stays inside the card. Only a
+       reply box that is drawn counts. The desktop side panel's never is: the
+       panel keeps its thread mounted while closed. Nor is the one in a split
+       view's pane while the route shows the list (Messages' newest
+       conversation, open beside the list from 860px of room). */
+    body:has(.bnav:not([hidden])) .chatbox:not(.sidepanel *, .agentchat *, .splitinbox--list > .splitinbox__pane *) {
+      bottom: 56px;
+      margin-bottom: var(--space-6);
+      transition: transform var(--t-settle) var(--ease-settle);
+    }
+    body:has(.bnav[data-away]:not([hidden])) .chatbox:not(.sidepanel *, .agentchat *, .splitinbox--list > .splitinbox__pane *) {
+      transform: translateY(56px);
     }
     /* R-audit-composer: pinned to the screen, just above the bar (56px of
        bar, its 1px line, and the safe area the bar pads itself with), so it
@@ -927,7 +953,10 @@
       bottom: 0;
       padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     }
-    body:not(:has(.buybar, .chatbox:not(.sidepanel *, .splitinbox--list > .splitinbox__pane *))) .shell:has(.bnav:not([hidden])) .shell__body {
+    /* The page's last line clears the bar. A page with a purchase bar keeps
+       that bar's room as well (06-cards-feeds.css); a conversation keeps
+       its own, in its card, so it takes none here. */
+    body:not(:has(.chatbox:not(.sidepanel *, .splitinbox--list > .splitinbox__pane *))) .shell:has(.bnav:not([hidden])) .shell__body {
       padding-bottom: calc(var(--bottom-surface-h, 80px) + env(safe-area-inset-bottom, 0px));
     }
     /* A page outside the app shell that still carries the phone's bar (the
@@ -940,12 +969,13 @@
     body:has(#main .agentchat) .shell:has(.bnav:not([hidden])) .shell__body {
       padding-bottom: calc(56px + 1px + var(--agent-composer-h, var(--bottom-surface-h, 80px)) + 16px + env(safe-area-inset-bottom, 0px));
     }
-    body:not(:has(.buybar, .chatbox:not(.sidepanel *, .splitinbox--list > .splitinbox__pane *))):has(.bnav:not([hidden])) .toast {
+    /* A toast clears the bar, over whatever sits above it. */
+    body:has(.bnav:not([hidden])) .toast {
       bottom: calc(var(--bottom-surface-h, 80px) + 8px + env(safe-area-inset-bottom, 0px));
     }
     /* A toast keeps its place by the edge when the bar has slid away (its
        own movement is the toast's, so it moves by its bottom, not a slide). */
-    body:not(:has(.buybar, .chatbox:not(.sidepanel *, .splitinbox--list > .splitinbox__pane *))):has(.bnav[data-away]:not([hidden])) .toast {
+    body:has(.bnav[data-away]:not([hidden])) .toast {
       bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     }
     /* The phone menu pushes the page aside by its width (glasshouse.js),

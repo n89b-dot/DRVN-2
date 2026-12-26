@@ -187,10 +187,11 @@ export const BOTTOM_NAV_PUBLIC: BottomNavRoute[] = [
 ];
 
 /**
- * Screens that are the whole task: the bar would be one tap away from
- * abandoning them. Checkout and the sell form (N-4) also carry a purchase
- * bar, which hides it anyway; the listing editor and an open conversation
- * don't.
+ * The only screens without the bar (PRD N-7): checkout and the sell form.
+ * Each is the whole task, and the bar would be one tap away from abandoning
+ * it. Editing a listing is the sell form on a part that exists. Everywhere
+ * else the bar stays, and a page's own bottom surface (a purchase bar, a
+ * conversation's reply box) sits above it: see `.bnav` in 02-shell.css.
  */
 export function bottomNavHiddenOn(pathname: string): boolean {
   return (
@@ -199,8 +200,7 @@ export function bottomNavHiddenOn(pathname: string): boolean {
     /^\/orders\/[^/]+\/checkout(\/|$)/.test(pathname) ||
     pathname === "/sell" ||
     pathname.startsWith("/sell/") ||
-    /^\/listings\/[^/]+\/edit$/.test(pathname) ||
-    /^\/messages\/[^/]+/.test(pathname)
+    /^\/listings\/[^/]+\/edit$/.test(pathname)
   );
 }
 

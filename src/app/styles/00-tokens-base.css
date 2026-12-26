@@ -329,7 +329,9 @@
      savebar, thread composer) and every page-clearance rule agree on: the
      bar's own box is ≤64px tall, and content reserves 80px (bar + 16px of
      air) plus the device safe-area. Only ONE bottom surface may own the
-     bottom edge on a route at a time. z-index ladder (bottom-relevant):
+     bottom edge on a route at a time: on a phone that is the bar of icons
+     wherever it shows, and a page's own surface sits just above it
+     (02-shell.css). z-index ladder (bottom-relevant):
      toast 120 > sheets 90 > savebar 50 > buybar/composer 40. */
   --bottom-surface-h: 80px;
 }
