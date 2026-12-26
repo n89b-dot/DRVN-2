@@ -47,6 +47,22 @@ describe("typed money is read the way a person writes it", () => {
   });
 });
 
+describe("a space or a second dollar sign is never guessed at", () => {
+  it("reads a space only as a thousands mark, so 12 50 is never 1,250", () => {
+    expect(readCents("1 250")).toBe(125000);
+    expect(readCents(" $ 1 250.50 ")).toBe(125050);
+    for (const typed of ["12 50", "1 25", "1 2500", "1 250,000", "12 .50"]) {
+      expect(readCents(typed), typed).toBeNull();
+      expect(whyNotMoney(typed), typed).toBe("Write the amount like 1,250 or 1250.50.");
+    }
+  });
+
+  it("refuses a second dollar sign, and says so rather than staying silent", () => {
+    expect(readCents("$$1,250")).toBeNull();
+    expect(whyNotMoney("$$1,250")).toBe("Write the amount like 1,250 or 1250.50.");
+  });
+});
+
 describe("a refused amount is told why", () => {
   it("says what a comma is for", () => {
     for (const typed of ["12,50", "1,2,3", "1,25.00"]) {

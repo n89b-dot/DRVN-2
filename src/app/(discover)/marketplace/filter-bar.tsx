@@ -149,14 +149,14 @@ export function FilterBar({
                 if (field instanceof HTMLInputElement && field.type === "checkbox") field.checked = false;
                 else if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = "";
               }
-              (form?.elements.namedItem("max") as HTMLInputElement | null)?.setCustomValidity("");
+              for (const name of ["min", "max"]) (form?.elements.namedItem(name) as HTMLInputElement | null)?.setCustomValidity("");
             }}>Reset</Button>
             <Button type="submit" variant="live">Apply filters</Button>
           </>
         }
         onDismiss={() => {
           formRef.current?.reset();
-          (formRef.current?.elements.namedItem("max") as HTMLInputElement | null)?.setCustomValidity("");
+          for (const name of ["min", "max"]) (formRef.current?.elements.namedItem(name) as HTMLInputElement | null)?.setCustomValidity("");
         }}
       >
         <TileHead label="Filters" className="!mb-0" />
