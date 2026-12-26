@@ -108,7 +108,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Job:** The stroke icon set.
 - **Use it for:** Any inline icon; never ad-hoc SVGs.
 - **Built from:** no other shared component
-- **Used by:** components [ActionFooter](#actionfooter), [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [BottomSheet](#bottomsheet), [Button](#button), [CarPicker](#carpicker), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FilterButton](#filterbutton), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [FollowButton](#followbutton), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PasswordField](#passwordfield), [SaveButton](#savebutton), [SearchField](#searchfield), [SettingRow](#settingrow), [SuggestingSearchField](#suggestingsearchfield), [VehicleCard](#vehiclecard); pages `/`, `/admin`, `/admin/settings`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/marketplace`, `/messages/[id]`; also `src/components/ui/search-clear.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [ActionFooter](#actionfooter), [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [BottomSheet](#bottomsheet), [Button](#button), [CarPicker](#carpicker), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FilterButton](#filterbutton), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [FollowButton](#followbutton), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PasswordField](#passwordfield), [ResultNote](#resultnote), [SaveButton](#savebutton), [SearchField](#searchfield), [SettingRow](#settingrow), [SuggestingSearchField](#suggestingsearchfield), [VehicleCard](#vehiclecard); pages `/`, `/admin`, `/admin/cases`, `/admin/settings`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/marketplace`, `/messages/[id]`; also `src/components/ui/search-clear.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### Lead
@@ -621,7 +621,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** A confirmation under a control or a form.
 - **Not for:** A field's own confirmation — FormField `ok`.
 - **Built from:** no other shared component
-- **Used by:** components [FormField](#formfield); pages `/admin/agent`, `/garage/[id]/edit`, `/signup`; also `src/features/commerce/add-to-car.tsx`
+- **Used by:** components [FormField](#formfield); also `src/features/commerce/add-to-car.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### FormField
@@ -868,7 +868,7 @@ A part, a car or an order shown as a card or a row.
 - **Use it for:** Dates, prices, counts and other facts under a row's title.
 - **Not for:** A state the member should notice at a glance — Badge.
 - **Built from:** no other shared component
-- **Used by:** components [CheckoutSteps](#checkoutsteps), [ListingRow](#listingrow), [ObjectRow](#objectrow); pages `/admin`, `/admin-verify`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cars`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/settings`, `/admin/users`, `/admin/users/[id]`, `/cart`, `/checkout`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/settings`; also `src/features/marketplace/results.tsx`
+- **Used by:** components [CheckoutSteps](#checkoutsteps), [ListingRow](#listingrow), [ObjectRow](#objectrow); pages `/admin`, `/admin-verify`, `/admin/agent`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cars`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/products`, `/admin/reports`, `/admin/users`, `/admin/users/[id]`, `/cart`, `/checkout`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/orders/[id]/pickup`, `/settings`; also `src/features/marketplace/results.tsx`
 - **Import:** `@/components/ui` (Cards and rows)
 
 ### RowTitle
@@ -925,7 +925,7 @@ Figures, ratings, labelled values and the small marks that say what state someth
 - **Use it for:** A card's condition or grade, a listing's sold/live state, a saved or failed notice, anything that labels what a thing is or what state it is in.
 - **Not for:** Order/offer lifecycle — StatusChip. Filters — FilterLink/ActiveFilterChip.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [ActionFooter](#actionfooter), [AgentHeader](#agentheader), [ConditionSummary](#conditionsummary), [ListingRow](#listingrow), [OfferRow](#offerrow), [ReportButton](#reportbutton), [SellForm](#sellform); pages `/admin`, `/admin/agent`, `/admin/cases`, `/admin/orders/[id]`, `/cars/[slug]`, `/garage/[id]/edit`, `/listings/[id]`, `/orders`, `/orders/[id]`, `/settings`, `/u/[username]`; also `src/features/agent/agent-panel.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`
+- **Used by:** components [ActionFooter](#actionfooter), [AgentHeader](#agentheader), [ConditionSummary](#conditionsummary), [ListingRow](#listingrow), [OfferRow](#offerrow), [SellForm](#sellform); pages `/admin`, `/admin/agent`, `/admin/cases`, `/admin/orders/[id]`, `/cars/[slug]`, `/garage/[id]/edit`, `/listings/[id]`, `/orders/[id]`, `/settings`, `/u/[username]`; also `src/features/agent/agent-panel.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`
 - **Import:** `@/components/ui` (Facts and states)
 
 ### DataRow
@@ -1057,10 +1057,10 @@ What a person is told after an action, when there is nothing to show, and while 
 ### Alert
 
 - **Job:** Notice plate — icon column, bold head, body; `after` holds anything that follows the body (a list, a link, a second note).
-- **Use it for:** Inline notices; `live` when the reader must act, `warn` for held money and due work, `ok` for confirmation.
-- **Not for:** Action results inside forms — that's ResultNote.
+- **Use it for:** Inline notices; `live` when the reader must act, `warn` for held money and due work, `ok` for confirmation. With `tone="ok"` and a ✓ at the top of a page it is the one line that says the action which brought you here worked ("Listing deleted", "Car deleted": DESIGN.md, "Saying it worked").
+- **Not for:** An action that leaves you on the page: that is a tick beside its button (ResultNote, ActionFooter).
 - **Built from:** no other shared component
-- **Used by:** components [ImportFlow](#importflow), [ProfileBody](#profilebody), [SellForm](#sellform), [ThreadView](#threadview); pages `/`, `/admin/agent`, `/admin/cars`, `/admin/orders/[id]`, `/admin/products`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/copyright`, `/fees`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/pickup`, `/payouts`, `/profile`, `/sell`, `/selling`, `/settings`, `/signup`; also `src/features/marketplace/page-content.tsx`
+- **Used by:** components [ImportFlow](#importflow), [ProfileBody](#profilebody), [SellForm](#sellform), [ThreadView](#threadview); pages `/`, `/admin/agent`, `/admin/cars`, `/admin/orders/[id]`, `/admin/products`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/copyright`, `/fees`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/pickup`, `/payouts`, `/profile`, `/sell`, `/selling`, `/settings`, `/signup`; also `src/features/marketplace/page-content.tsx`
 - **Import:** `@/components/ui` (Notes and loading)
 
 ### DangerPanel
@@ -1100,10 +1100,11 @@ What a person is told after an action, when there is nothing to show, and while 
 
 ### ResultNote
 
-- **Job:** Action outcome line — ok chip or error text, role=alert. Motion-driven enter/exit presence.
-- **Use it for:** useActionState results next to a form.
-- **Built from:** no other shared component
-- **Used by:** components [ConversationComposer](#conversationcomposer), [OfferDecision](#offerdecision), [ProfileForm](#profileform); pages `/garage`, `/listings`, `/listings/[id]`, `/orders/[id]`, `/settings`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/stop-buyer-agent.tsx`, `src/features/agent/stop-notice.tsx`, `src/features/commerce/cart-remove-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/sentence-filters.tsx`, `src/features/social/block-button.tsx`
+- **Job:** How an action went, beside its button: the green chip with a tick when it worked (the chip an ActionFooter shows in its save row), red words when it did not. Motion-driven enter/exit presence.
+- **Use it for:** "It worked" for an action that leaves you on the page (DESIGN.md, "Saying it worked"), and its error.
+- **Not for:** An action that lands on another page: that page says so in an Alert at its top.
+- **Built from:** [Icon](#icon)
+- **Used by:** components [ConversationComposer](#conversationcomposer), [OfferDecision](#offerdecision), [ProfileForm](#profileform), [ReportButton](#reportbutton); pages `/admin/agent`, `/admin/settings`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/orders`, `/orders/[id]`, `/settings`, `/signup`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/stop-buyer-agent.tsx`, `src/features/agent/stop-notice.tsx`, `src/features/commerce/cart-remove-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/sentence-filters.tsx`, `src/features/social/block-button.tsx`
 - **Import:** `@/components/ui` (Notes and loading)
 
 ### SkeletonCardGrid
@@ -1149,10 +1150,11 @@ What a person is told after an action, when there is nothing to show, and while 
 
 ### Toast
 
-- **Job:** Bottom-center transient confirmation, portalled to <body>.
-- **Use it for:** Post-action confirmations that need no reply.
+- **Job:** Bottom-center transient note, portalled to <body>.
+- **Use it for:** A failure said from a card with no room for a line (a quick add to the cart), and the staff console's action notes.
+- **Not for:** Saying it worked: that is a tick beside the button (ResultNote, ActionFooter) or an Alert at the top of the page landed on (DESIGN.md, "Saying it worked").
 - **Built from:** no other shared component
-- **Used by:** components [ListingCartButton](#listingcartbutton); pages `/admin`, `/settings`
+- **Used by:** components [ListingCartButton](#listingcartbutton); pages `/admin`
 - **Import:** `@/components/ui` (Notes and loading)
 
 ### UnconfirmedOutcome
@@ -1743,7 +1745,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 - **Job:** A quiet "Report …" link that opens the report dialog (reason + detail) and files to the admin review queue. Subjects: listing, user, car — the wording follows the subject ("Report this listing", "Report this build"). Guests get the sign-in explanation (AuthIntentDialog) instead; back and signed in (`resume`), the report dialog is open, never sent for them.
 - **Use it for:** Listing pages, profiles, build pages and a conversation header. Never on the viewer's own content.
-- **Built from:** [AuthIntentDialog](#authintentdialog), [Badge](#badge), [Button](#button), [Dialog](#dialog), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FieldError](#fielderror), [FieldHint](#fieldhint), [HiddenField](#hiddenfield), [Select](#select), [TextArea](#textarea), [TextLink](#textlink)
+- **Built from:** [AuthIntentDialog](#authintentdialog), [Button](#button), [Dialog](#dialog), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FieldError](#fielderror), [FieldHint](#fieldhint), [HiddenField](#hiddenfield), [ResultNote](#resultnote), [Select](#select), [TextArea](#textarea), [TextLink](#textlink)
 - **Used by:** pages `/cars/[slug]`, `/listings/[id]`, `/messages/[id]`, `/u/[username]`
 - **Import:** `@/features/moderation/report-button` (Members)
 

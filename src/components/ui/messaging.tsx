@@ -187,7 +187,7 @@ export function MessageComposer({
         placeholder={placeholder}
         className={cx("ctl max-w-none flex-1", inputClassName)}
       />
-      <button type="submit" disabled={pending || submitDisabled} className={ghost ? "btn btn--ghost" : "btn"}>
+      <button type="submit" disabled={pending || submitDisabled} aria-busy={pending || undefined} className={ghost ? "btn btn--ghost" : "btn"}>
         {pending ? pendingLabel : sendLabel}
       </button>
       {after}

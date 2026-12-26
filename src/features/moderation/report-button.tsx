@@ -5,7 +5,6 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import {
   AuthIntentDialog,
-  Badge,
   Button,
   Dialog,
   DialogPanel,
@@ -13,6 +12,7 @@ import {
   FieldError,
   FieldHint,
   HiddenField,
+  ResultNote,
   Select,
   TextArea,
   TextLink,
@@ -206,13 +206,9 @@ export function ReportButton({
               </FieldError>
             )}
             {state?.ok ? (
-              <Badge as="p" tone="ok" role="status" aria-live="polite">
-                {state.ok}
-              </Badge>
+              <ResultNote ok={state.ok} />
             ) : (
-              <Button variant="live" type="submit" disabled={pending}>
-                {pending ? "Sending…" : "Send report"}
-              </Button>
+              <Button variant="live" type="submit" loading={pending} pendingLabel="Sending…">Send report</Button>
             )}
           </form>
         </DialogPanel>

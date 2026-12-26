@@ -128,6 +128,9 @@ export function ConfirmDialog({
           type={formAction || onSubmit ? "submit" : "button"}
           onClick={formAction || onSubmit ? undefined : () => onConfirm?.()}
           disabled={pending || confirmBlocked}
+          // Busy keeps the fill (DESIGN.md, "Saying it worked"): only a
+          // button that cannot be pressed is grey.
+          aria-busy={pending || undefined}
           className="btn btn--live"
           data-destructive={destructive || undefined}
         >

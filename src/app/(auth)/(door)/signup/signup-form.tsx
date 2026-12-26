@@ -11,9 +11,9 @@ import {
   Checkbox,
   FieldError,
   FieldHint,
-  FieldSuccess,
   HiddenField,
   PasswordField,
+  ResultNote,
   TextField,
   TextLink,
   useFieldErrors,
@@ -181,7 +181,7 @@ export function CheckEmail({ email, next, carry }: { email: string; next?: strin
         {state.error ? (
           <FieldError>{state.error}</FieldError>
         ) : state.ok ? (
-          <FieldSuccess role="status">{state.ok}</FieldSuccess>
+          <ResultNote ok={state.ok} />
         ) : wait > 0 ? (
           <FieldHint aria-live="polite">You can send it again in {wait} seconds.</FieldHint>
         ) : null}

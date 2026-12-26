@@ -4,14 +4,13 @@ import { useRef, useState } from "react";
 
 import { dayIn } from "@/lib/format";
 import {
-  Badge,
   Button,
   ConfirmDialog,
   Disclosure,
-  FieldError,
   FieldHint,
   HiddenField,
   PlainInput,
+  ResultNote,
   TextArea,
   TextField,
   TextLink,
@@ -37,17 +36,9 @@ import { formatPrice } from "@/lib/payments/fee";
 /** Return/RMA controls on the order sheet (0055). Pure UI — every rule is
  *  re-checked server-side and in the database's transition guard. */
 
+/** How the action went, beside its button (DESIGN.md, "Saying it worked"). */
 function Result({ state }: { state: ReturnState }) {
-  if (!state.error && !state.ok) return null;
-  return state.error ? (
-    <FieldError aria-live="polite">
-      {state.error}
-    </FieldError>
-  ) : (
-    <Badge as="p" tone="ok" role="status" aria-live="polite">
-      {state.ok}
-    </Badge>
-  );
+  return <ResultNote error={state.error} ok={state.ok} />;
 }
 
 /** Seller, inside an open dispute: authorize return-for-refund (§25). */

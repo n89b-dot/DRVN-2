@@ -35,9 +35,7 @@ export function ForgotForm() {
       />
 
       {/* Once sent, the black button goes grey: the way on is in the email. */}
-      <Button type="submit" variant={sent ? "default" : "live"} disabled={pending}>
-        {pending ? "Sending…" : sent ? "Send it again" : "Send the link"}
-      </Button>
+      <Button type="submit" variant={sent ? "default" : "live"} loading={pending} pendingLabel="Sending…">{sent ? "Send it again" : "Send the link"}</Button>
 
       {/* One live region for both outcomes: the success copy is deliberately
           identical whether or not the address exists, so this never becomes a

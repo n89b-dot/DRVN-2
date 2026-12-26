@@ -37,9 +37,7 @@ export function RelationshipRemove({
     }}>
       <HiddenField name="target_type" value={targetType} />
       <HiddenField name="target_id" value={targetId} />
-      <Button type="submit" disabled={pending}>
-        {pending ? "Removing…" : label}
-      </Button>
+      <Button type="submit" loading={pending} pendingLabel="Removing…">{label}</Button>
       {state.error && (
         <FieldError as="span" aria-live="polite" className="mt-1 block max-w-40">
           {state.error}

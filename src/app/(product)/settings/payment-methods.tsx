@@ -14,7 +14,6 @@ import { savedCardName } from "@/lib/payments/card-brand";
 import type { SavedCard } from "@/lib/payments/customers";
 import {
   Button,
-  buttonClass,
   ConfirmDialog,
   Dialog,
   DialogActions,
@@ -23,11 +22,12 @@ import {
   FieldError,
   FieldHint,
   ObjectRow,
+  ResultNote,
   RowList,
   RowMeta,
   RowTitle,
   TextLink,
-  Toast,
+  buttonClass,
 } from "@/components/ui";
 
 import { setupAlreadySaved } from "./card-setup";
@@ -46,7 +46,11 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
   const [adding, setAdding] = useState(false);
   const [setupSecret, setSetupSecret] = useState<string | null>(null);
   const [setupError, setSetupError] = useState<string | null>(null);
-  const [savedToast, setSavedToast] = useState(false);
+  /** The removal answer that stood when a card was last saved. While it
+   *  still stands, the save is the newest thing done; a removal after it
+   *  brings a new answer, and that is then the newest. */
+  const [savedAt, setSavedAt] = useState<CommerceState | null>(null);
+  const done = savedAt === removeState ? "saved" : removeState.ok ? "removed" : null;
   // A transition, so a redirect the action already followed — the sign-in
   // redirect when the session has ended, for one — lands in Next's redirect
   // boundary instead of being followed a second time. The ref stops a double
@@ -136,8 +140,9 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
           {removeState.error}
         </FieldError>
       )}
-      {removeState.ok && <Toast key={cards.length} message="Card removed" />}
-      {savedToast && <Toast message="Card saved ✓" onDone={() => setSavedToast(false)} />}
+      {/* You stay on the page, so it is said here, by the button (DESIGN.md,
+          "Saying it worked"). The newest of the two is the one shown. */}
+      <ResultNote ok={done === "saved" ? "Card saved" : done === "removed" ? "Card removed" : null} />
 
       {/* Shared Dialog primitive: dialog role, Escape, focus trap, scroll
           lock — the hand-rolled sheetwrap had none of the four. */}
@@ -154,7 +159,7 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
               onSaved={() => {
                 setAdding(false);
                 setSetupSecret(null);
-                setSavedToast(true);
+                setSavedAt(removeState);
                 router.refresh();
               }}
             />
@@ -235,9 +240,7 @@ function AddCardInner({ onSaved }: { onSaved: () => void }) {
       )}
       {/* The dialog's corner Close is its one way out (DESIGN.md). */}
       <DialogActions>
-        <Button variant="live" type="submit" disabled={submitting || !stripe} className="flex-1">
-          {submitting ? "Saving…" : "Save card"}
-        </Button>
+        <Button variant="live" type="submit" loading={submitting} pendingLabel="Saving…" disabled={!stripe} className="flex-1">Save card</Button>
       </DialogActions>
     </form>
   );

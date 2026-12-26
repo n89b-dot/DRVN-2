@@ -42,9 +42,7 @@ export function ResetForm() {
         error={errors.confirm}
       />
 
-      <Button type="submit" variant="live" disabled={pending}>
-        {pending ? "Saving…" : "Save and sign in"}
-      </Button>
+      <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…">Save and sign in</Button>
 
       <FormStatus id={errorId} role="alert">
         {state.error}

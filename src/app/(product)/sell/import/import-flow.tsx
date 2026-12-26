@@ -247,9 +247,7 @@ export function ImportFlow({
               {attestField}
               <div className="flex flex-wrap items-center gap-3">
                 {/* The page's one action: the large pill, across the block on a phone. */}
-                <Button type="submit" variant="live" size="l" disabled={urlPending} className="max-[700px]:w-full">
-                  {urlPending ? "Starting…" : "Import listing"}
-                </Button>
+                <Button type="submit" variant="live" size="l" loading={urlPending} pendingLabel="Starting…" className="max-[700px]:w-full">Import listing</Button>
                 <TextLink onClick={() => setPasteOpen(true)}>
                   Paste your listing&apos;s text instead →
                 </TextLink>
@@ -286,9 +284,7 @@ export function ImportFlow({
               />
               {attestField}
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" variant="live" size="l" disabled={pastePending} className="max-[700px]:w-full">
-                  {pastePending ? "Starting…" : "Build my listing"}
-                </Button>
+                <Button type="submit" variant="live" size="l" loading={pastePending} pendingLabel="Starting…" className="max-[700px]:w-full">Build my listing</Button>
                 {!pasteRequired && (
                   <TextLink onClick={() => setPasteOpen(false)}>
                     ← Back to the link
@@ -374,9 +370,7 @@ export function ImportFlow({
               hint="Same import — the link stays attached, nothing starts over."
             />
             <div>
-              <Button type="submit" variant="live" disabled={fallbackPending}>
-                {fallbackPending ? "Continuing…" : "Finish the import"}
-              </Button>
+              <Button type="submit" variant="live" loading={fallbackPending} pendingLabel="Continuing…">Finish the import</Button>
             </div>
           </Block>
         )}

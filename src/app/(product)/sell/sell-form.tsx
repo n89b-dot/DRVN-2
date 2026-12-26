@@ -703,13 +703,7 @@ function SellFormFields({
   ];
 
   const publishBlocked = !isEdit && !canPublish;
-  const commitLabel = pending && !draftPending
-    ? isEdit && !editingDraft
-      ? "Saving…"
-      : "Publishing…"
-    : isEdit && !editingDraft
-      ? "Save changes"
-      : "Publish";
+  const commitLabel = isEdit && !editingDraft ? "Save changes" : "Publish";
   /** The one submit, in the floating bar at every width. */
   const commitButton = (
     // Gated publish stays focusable (a `disabled` button vanishes from the
@@ -720,6 +714,10 @@ function SellFormFields({
       variant="live"
       name={editingDraft ? "publish" : undefined}
       value={editingDraft ? "1" : undefined}
+      // Its own save in flight: it keeps its fill and says so. The other
+      // button's save, or photos still going up, switch it off.
+      loading={pending && !draftPending}
+      pendingLabel={isEdit && !editingDraft ? "Saving…" : "Publishing…"}
       disabled={pending || uploading}
       aria-disabled={publishBlocked ? true : undefined}
       aria-describedby={publishBlocked ? "publish-blocked-note publish-checklist" : undefined}
@@ -1745,9 +1743,11 @@ function SellFormFields({
               // the server to keep it a draft.
               name={isEdit ? undefined : "save_draft"}
               value={isEdit ? undefined : "1"}
+              loading={pending && draftPending}
+              pendingLabel="Saving…"
               disabled={pending || uploading}
             >
-              {pending && draftPending ? "Saving…" : "Save draft"}
+              Save draft
             </Button>
           )}
           {!onReload && commitButton}

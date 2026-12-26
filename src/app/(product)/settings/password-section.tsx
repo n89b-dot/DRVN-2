@@ -4,12 +4,11 @@ import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import {
-  Badge,
   Button,
-  FieldError,
   FieldHint,
   FieldRow,
   PasswordField,
+  ResultNote,
   TextField,
   TextLink,
   useFieldErrors,
@@ -19,17 +18,9 @@ import { useHydrated } from "@/lib/hooks/useHydrated";
 import { changeEmail, changePassword, sendPasswordSetupLink, type AccountState } from "./account-actions";
 import { ReconfirmIdentity, type IdentityProof } from "./reconfirm-identity";
 
+/** How the action went, beside its button (DESIGN.md, "Saying it worked"). */
 function Feedback({ state }: { state: AccountState }) {
-  if (!state.error && !state.ok) return null;
-  return state.error ? (
-    <FieldError aria-live="polite">
-      {state.error}
-    </FieldError>
-  ) : (
-    <Badge as="p" tone="ok" role="status" aria-live="polite">
-      {state.ok}
-    </Badge>
-  );
+  return <ResultNote error={state.error} ok={state.ok} />;
 }
 
 /**
@@ -60,9 +51,7 @@ function PasswordLinkButton({ label, variant }: { label: string; variant: "defau
             {pending ? "Sending…" : label}
           </TextLink>
         ) : (
-          <Button variant={variant} disabled={pending} onClick={send}>
-            {pending ? "Sending…" : label}
-          </Button>
+          <Button variant={variant} loading={pending} pendingLabel="Sending…" onClick={send}>{label}</Button>
         )}
       </div>
       <Feedback state={state} />
@@ -167,20 +156,16 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
         <div>
           {/* Each form's submit is its section's one solid button; resend is
               the quiet alternative beside it. */}
-          <Button type="submit" name="intent" value="request" disabled={emailPending}>
-            {emailPending ? "Sending…" : "Update email"}
-          </Button>
+          <Button type="submit" name="intent" value="request" loading={emailPending} pendingLabel="Sending…">Update email</Button>
           {emailState.pendingEmail && (
             <Button
               type="submit"
               name="intent"
               value="resend"
-              disabled={emailPending}
+              loading={emailPending} pendingLabel="Sending…"
               variant="ghost"
               className="ml-2"
-            >
-              {emailPending ? "Sending…" : "Resend confirmation"}
-            </Button>
+            >Resend confirmation</Button>
           )}
         </div>
         <Feedback state={emailState} />
@@ -278,9 +263,7 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
           />
         </FieldRow>
         <div>
-          <Button type="submit" disabled={passwordPending}>
-            {passwordPending ? "Saving…" : "Change password"}
-          </Button>
+          <Button type="submit" loading={passwordPending} pendingLabel="Saving…">Change password</Button>
         </div>
         <Feedback state={passwordState} />
         </fieldset>

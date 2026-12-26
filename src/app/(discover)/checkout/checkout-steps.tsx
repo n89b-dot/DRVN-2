@@ -707,14 +707,13 @@ export function CheckoutSteps({
           <Button
             type="submit"
             variant="live"
-            disabled={pending || ratesPending || paymentHref !== null}
+            // Busy from the press until the payment page opens: the button
+            // keeps its fill and says what it is doing.
+            loading={pending || ratesPending || paymentHref !== null}
+            pendingLabel={pending || ratesPending ? "Saving…" : "Opening your payment…"}
             className="w-full"
           >
-            {pending || ratesPending
-              ? "Saving…"
-              : paymentHref
-              ? "Opening your payment…"
-              : needsRates && !ratesReady
+            {needsRates && !ratesReady
                 ? "Get shipping rates"
                 : `Continue to payment${needsRates && ratesReady ? ` — ${liveTotal}` : ""}`}
           </Button>

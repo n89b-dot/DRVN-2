@@ -271,7 +271,9 @@ export async function deleteCar(
   // Deleting an already-absent id is the desired state after a response was
   // lost. RLS still prevents this call from changing anybody else's car.
   revalidatePath("/garage");
-  return { ok: "Car deleted.", href: "/garage" };
+  // The Garage says "Car deleted" at its top, as My listings does for a
+  // deleted listing (DESIGN.md, "Saying it worked").
+  return { ok: "Car deleted.", href: "/garage?deleted=1" };
 }
 
 export type ModItemInput = {

@@ -233,13 +233,14 @@ export function PurchaseActions({
       <Button
         variant="live"
         size="l"
-        disabled={pending}
+        loading={pending}
+        pendingLabel="Processing…"
         onClick={runBuyNow}
         className="w-full"
         data-buy-now=""
         data-stood-down={buybarHidden ? undefined : "true"}
       >
-        {pending ? "Processing…" : "Buy now"}
+        Buy now
       </Button>
       <div className={cx("grid gap-2", (myOffer || offerable) && "grid-cols-2")}>
         {cartState?.ok ? (
@@ -249,7 +250,9 @@ export function PurchaseActions({
         ) : (
           <Button
             className="w-full"
-            disabled={pending || cartPending}
+            loading={cartPending}
+            pendingLabel="Adding…"
+            disabled={pending}
             onClick={() =>
               startCartTransition(async () => {
                 const fd = new FormData();
@@ -265,7 +268,7 @@ export function PurchaseActions({
               })
             }
           >
-            {cartPending ? "Adding…" : "Add to cart"}
+            Add to cart
           </Button>
         )}
         {myOffer ? (
@@ -385,9 +388,9 @@ export function PurchaseActions({
             <DialogActions>
               {/* The dialog's own corner Close dismisses it; a second Close
                   beside Send read as a duplicate. */}
-              <Button type="submit" variant="live" disabled={offerPending} className="flex-1">
+              <Button type="submit" variant="live" loading={offerPending} pendingLabel="Sending…" className="flex-1">
                 {/* Says the amount it will send, once one is typed. */}
-                {offerPending ? "Sending…" : offerCents != null ? `Send offer of ${formatPrice(offerCents)}` : "Send offer"}
+                {offerCents != null ? `Send offer of ${formatPrice(offerCents)}` : "Send offer"}
               </Button>
             </DialogActions>
           </form>
@@ -407,9 +410,7 @@ export function PurchaseActions({
         total={formatPrice(priceCents)}
         ship={deliveryLabel({ shipping_mode: shippingMode, shipping_cents: shippingCents })}
       >
-        <Button variant="live" disabled={pending} onClick={runBuyNow} className="min-w-0 flex-1">
-          {pending ? "Processing…" : "Buy now"}
-        </Button>
+        <Button variant="live" loading={pending} pendingLabel="Processing…" onClick={runBuyNow} className="min-w-0 flex-1">Buy now</Button>
         {/* R-audit-buybar: one live offer per part, here as in the page — a
             buyer who already has one is taken to it, never into a second. */}
         {myOffer ? (

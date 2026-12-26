@@ -111,9 +111,7 @@ export function SavedCardPay({
         </FieldError>
       )}
 
-      <Button variant="live" type="submit" disabled={pending || !selected} className="w-full">
-        {pending ? "Confirming…" : `Pay ${total}`}
-      </Button>
+      <Button variant="live" type="submit" loading={pending} pendingLabel="Confirming…" disabled={!selected} className="w-full">{`Pay ${total}`}</Button>
     </form>
   );
 }

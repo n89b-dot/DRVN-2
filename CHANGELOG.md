@@ -1,8 +1,10 @@
 # Changelog
 
-## 2026-12-26 — Every form marks a bad field the same way
+## 2026-12-26 — Every form marks a bad field the same way, says "it worked" one of two ways, and Edit listing warns before you leave
 
-Neil's rulings of 26 December on doing one job one way (`docs/decisions/interaction-consistency.md`). This part: a missing or wrong field.
+Neil's rulings of 26 December on doing one job one way (`docs/decisions/interaction-consistency.md`). This part: a missing or wrong field, saying that something worked, a button while it works, and leaving a form with changes not saved.
+
+**A missing or wrong field**
 - **Before.** Sign-up, the sell form and a counter-offer said what was wrong in DRVN's own red line under the field. Sign-in, checkout, Settings, the first offer and the rest left it to the browser, whose bubble looks different in Chrome, Safari and Firefox and says "Please fill out this field".
 - **Now.** Every form says it the same way. Press the button with something missing or wrong and nothing is sent: each problem shows in red words under its own field, the field takes a thin red ring, and the page moves to the first one with the cursor in it. A field's line goes when you change that field. The browser's bubble is never shown.
 - **The words say what to do,** one sentence per problem, and they are the sentence the server already used for the same problem where it had one. Sign-in: "Enter your email address.", "That doesn't look like an email address.", "Enter your password." Checkout: "Add an email so we can send your order confirmation.", "Confirm you're 18 or over to continue.", "Full name is required.", "Address line 1 is required.", "City is required.", "State is required for an address in this country.", "ZIP code is required." An offer with nothing typed: "Enter a valid offer amount." A new password: "New password must be at least 8 characters.", "Those passwords don't match." Deleting your account: "Type DELETE to confirm."
@@ -13,6 +15,21 @@ Neil's rulings of 26 December on doing one job one way (`docs/decisions/interact
 - **On the sell form a field's line now goes when you change that field.** Before, it stayed until the next press of Publish. The list at the top shrinks with it.
 - **Unchanged.** What each form asks for, and what the server refuses. Every field keeps its keyboard and its autofill, and a screen reader still hears "required". Sign-up's and choosing a handle's 18 or over box still says its reason in the grey line under the box. Stripe draws the card fields and says its own errors. Two staff forms on the agent page keep the browser's bubble: their fields are drawn by the page and handed to the form.
 - **Where.** `useFieldErrors` in `src/components/ui/use-field-errors.ts` is the one way: a form spreads its `form` props and gives each field its `error`. `AddressFields` takes `errors` and `addressWords` gives its sentences; `ConfirmDialog` and `MessageComposer` take `validation`; `CountedField` and a `Checkbox` show an `error`. `DESIGN.md` has the rule under "Validation", and `src/app/browser-bubble.test.ts` refuses a form left to the browser.
+**Saying it worked**
+- **Before.** "It worked" had six looks: a green chip with a tick, a green chip with no tick, green words, a grey line, a toast at the foot of the screen, and a banner at the top of the next page. Which one you got depended on who built the form.
+- **Now there are two, and one rule chooses.** If you stay on the page, a green chip with a tick shows beside the button you pressed. If the action takes you to another page, one line at the top of that page says so.
+- **Now a tick beside the button.** Changing your password or email in Settings, the shop settings, a dispute's actions, a return's actions, a pickup's actions, sending a report, posting a review, an offer's accept, decline, counter and withdraw, a message to a seller, blocking someone, stopping your agent, sending the confirmation email again, and a build line saved from the Garage. Most of these were a chip with no tick; the last two were green words.
+- **A saved or removed card** said so in a toast that left after three seconds. It now shows "Card saved" or "Card removed" as the same chip under "+ Add a card", and stays.
+- **Deleting a car** took you to the Garage and said nothing. The Garage now says "Car deleted" at its top, as My listings says "Listing deleted".
+- **The share button** draws the tick beside "Link copied".
+- **Unchanged.** The lines at the top of a page you land on ("Listing deleted", "Draft saved", "Order placed", "Payment received", "Payouts are set up") were already one look. A switch that saves as you change it still says "Saved" in the line under its group. The toast stays for one failure, a quick add to the cart from a card, and in the staff console.
+
+**A button while it works**
+- **Before.** A black button went grey while its work was in flight on most forms, because the page switched it off. It looked like it could not be pressed, at the moment it was doing what you asked.
+- **Now a busy button keeps its colour and says what it is doing.** "Sign in" stays black and reads "Signing in…". The same for Buy now, Add to cart, Send offer, Pay, Continue to payment, Save card, Publish, Save draft, Import listing, Open dispute, Offer this refund, Send report, Leave review, the password and email forms, a dialog's confirm button and the rest. A grey button stays grey at full strength, not faded.
+- **Only a button that cannot be pressed is grey or faded:** Sign in before the page is ready, Pay with no card chosen, Publish while photos are still going up.
+- **Where.** `ResultNote` is the tick beside a button and `ActionFooter` shows the same chip in a save row; `Alert` with `tone="ok"` is the line at the top of a page. `Button` with `loading` and `pendingLabel` is the busy button, and `.btn[aria-busy="true"]` in `src/app/styles/04-actions-rows.css` keeps its fill. `DESIGN.md` has the rule under "Saying it worked", and `src/components/ui/saying-it-worked.test.tsx` holds it.
+
 ## 2026-12-26 — On a phone the part page draws one Buy now at a time
 
 - **Before.** While the phone's buy bar was up, the page's own Buy now was still drawn under it. At 390 by 844 the page opened with a 10px slice of that button showing between the buy bar and the bottom bar, which read as a cut-off button. Once the bottom bar had slid away, the top of the button could also show over the buy bar's top edge.

@@ -105,8 +105,8 @@ export function LoginForm({
           className="max-w-none"
           error={errors.password ?? state.error}
         />
-        <Button type="submit" variant="live" disabled={!ready || pending} className="w-full">
-          {pending ? "Signing in…" : "Sign in"}
+        <Button type="submit" variant="live" loading={pending} pendingLabel="Signing in…" disabled={!ready} className="w-full">
+          Sign in
         </Button>
       </form>
 

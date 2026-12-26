@@ -5,10 +5,15 @@ import { AnimatePresence, motion } from "motion/react";
 import { cx } from "@/lib/format";
 import { springs, transitions } from "@/lib/motion";
 
+import { Icon } from "./icons";
+
 /**
- * Action outcome line — ok chip or error text, `role="alert"`. The
- * `state.error ? field__err : chip chip--ok` idiom copy-pasted across the
- * commerce forms.
+ * How an action went, said beside its button: the error in red words
+ * (`role="alert"`), or "it worked" as the green chip with a tick
+ * (`role="status"`), the same chip an `ActionFooter` shows in its save row.
+ * This is the look for an action that leaves you on the page (DESIGN.md,
+ * "Saying it worked"); an action that takes you to another page says so in
+ * an `Alert` at the top of that page instead.
  *
  * Motion gives the note presence: it rises in when a result lands and fades
  * out when the state clears, instead of popping — cause (the action) and
@@ -31,7 +36,7 @@ export function ResultNote({
         <motion.p
           // Error → ok (or back) crossfades rather than morphing one chip.
           key={error ? "error" : "ok"}
-          role="alert"
+          role={error ? "alert" : "status"}
           aria-live="polite"
           className={cx(error ? "field__err" : "chip chip--ok", className)}
           initial={{ opacity: 0, y: 6 }}
@@ -42,6 +47,8 @@ export function ResultNote({
           }}
           exit={{ opacity: 0, transition: transitions.fast }}
         >
+          {/* Tick (DESIGN.md, Movement): done, said where the work is. */}
+          {!error && <Icon name="check" className="tick" />}
           {error ?? ok}
         </motion.p>
       )}

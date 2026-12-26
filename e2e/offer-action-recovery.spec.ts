@@ -71,7 +71,7 @@ test.describe("offer decision interruption recovery", () => {
     await expect(page.getByRole("main").getByRole("alert").filter({ hasText: "Retry to check the saved result" })).toBeVisible();
     await expect(page.getByLabel("Your counter")).toHaveValue("90.00");
     await page.getByRole("button", { name: /send counter/i }).click();
-    await expect(page.getByRole("main").getByRole("alert").filter({ hasText: "Counter sent" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("status").filter({ hasText: "Counter sent" })).toBeVisible();
     const saved = await fixtureAdmin().from("offers").select("status,counter_amount_cents").eq("id", row.id).single();
     expect(saved.data).toEqual({ status: "countered", counter_amount_cents: 9000 });
   });
@@ -88,7 +88,7 @@ test.describe("offer decision interruption recovery", () => {
     // buttons it came from rather than flashing before the page settles.
     // The open offer's own state, not the same chip on its row in the list beside it.
     await expect(page.getByRole("region", { name: /^Offer on / }).getByText("Declined", { exact: true })).toBeVisible();
-    await expect(page.getByRole("main").getByRole("alert").filter({ hasText: "Offer declined" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("status").filter({ hasText: "Offer declined" })).toBeVisible();
   });
 
   test("withdraw retry remains safe after the first request committed", async ({ page }) => {
@@ -119,7 +119,7 @@ test.describe("offer decision interruption recovery", () => {
     await page.getByRole("main").getByRole("button", { name: /accept \$80/i }).click();
     await question.getByRole("button", { name: "Accept $80", exact: true }).click();
     await expect(page.getByRole("main").getByRole("link", { name: /^Order [0-9A-F]{8} →$/ })).toBeVisible();
-    await expect(page.getByRole("main").getByRole("alert").filter({ hasText: "Offer accepted" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("status").filter({ hasText: "Offer accepted" })).toBeVisible();
     const orders = await fixtureAdmin().from("orders").select("id").eq("origin_offer_id", row.id);
     expect(orders.data).toHaveLength(1);
   });

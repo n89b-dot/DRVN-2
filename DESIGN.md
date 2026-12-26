@@ -222,6 +222,15 @@ The six categories each have one solid shape, and they are the only solid icons;
 - **A field keeps what it is.** `required`, `type`, `inputMode` and `autoComplete` stay on the field, so a screen reader hears "required", a phone shows the right keyboard and autofill works. The form is `noValidate` and `useFieldErrors` (`src/components/ui/use-field-errors.ts`) reads the same rules. Every form uses it; `src/app/browser-bubble.test.ts` refuses a form that is left to the browser.
 - **A refused save keeps what was typed.**
 
+## Saying it worked
+
+"It worked" has two looks, and one rule chooses between them: where you are when it is said.
+
+- **You stay on the page: a tick beside the button.** A green chip with a tick that draws itself, and the words ("Profile saved", "Counter sent"). `ActionFooter` shows it in a save row; `ResultNote` shows it beside any other button. It stops being shown when what it says is no longer true: a form that is changed again loses its "Saved".
+- **You land on another page: one line at the top of that page.** `Alert` with `tone="ok"` and a ✓, above the page's content: "Listing deleted", "Car deleted", "Draft saved", "Order placed". The action sends a flag in the address (`?deleted=1`) and the page it lands on draws the line. A sentence under it is for what happens next, and only when the person needs it.
+- **No third look.** No toast, no green words without a tick, no plain grey line. A switch that saves as you change it is the one exception: it has no button to stand beside, so it says "Saved" in the line under its group. Not yet moved: the staff console's dialogs still say it in a toast.
+- **A busy button keeps its fill.** While its work is in flight a button says what it is doing ("Saving…") in its own colour: black stays black, grey stays grey. `Button` does this with `loading` and `pendingLabel`. Only a button that cannot be pressed is grey or faded, so never switch a button off to show that it is working.
+
 ## Movement
 
 DRVN should feel good to use, so things move when you touch them. Movement answers the person: it shows what changed and where it went.

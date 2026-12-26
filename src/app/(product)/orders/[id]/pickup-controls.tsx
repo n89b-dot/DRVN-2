@@ -6,11 +6,11 @@ import Image from "next/image";
 import { motion } from "motion/react";
 
 import {
-  Badge,
   Button,
   FieldError,
   HiddenField,
   Note,
+  ResultNote,
   TextField,
   UnconfirmedOutcome,
 } from "@/components/ui";
@@ -34,22 +34,9 @@ import {
 const READY_UNCONFIRMED = "Couldn't confirm whether the order was marked ready. Reload to check before trying again.";
 const HANDOFF_UNCONFIRMED = "Couldn't confirm the hand-off. Reload to check whether the order completed before trying again.";
 
+/** How the action went, beside its button (DESIGN.md, "Saying it worked"). */
 function Feedback({ state }: { state: PickupState }) {
-  if (state.error) {
-    return (
-      <FieldError aria-live="polite">
-        {state.error}
-      </FieldError>
-    );
-  }
-  if (state.ok) {
-    return (
-      <Badge as="p" tone="ok" role="status" aria-live="polite">
-        {state.ok}
-      </Badge>
-    );
-  }
-  return null;
+  return <ResultNote error={state.error} ok={state.ok} />;
 }
 
 const READY_FOR_PICKUP_NOTE =

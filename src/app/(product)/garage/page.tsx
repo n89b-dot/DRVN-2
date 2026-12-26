@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { CarHead } from "@/components/commerce";
 import {
+  Alert,
   ButtonLink,
   EmptyState,
   Foot,
@@ -39,9 +40,10 @@ export const metadata = { title: "Garage - DRVN" };
 export default async function GaragePage({
   searchParams,
 }: {
-  searchParams: Promise<{ car?: string; view?: string; add?: string }>;
+  /** `deleted` is set by deleting a car, which lands here. */
+  searchParams: Promise<{ car?: string; view?: string; add?: string; deleted?: string }>;
 }) {
-  const { car: carParam, view } = await searchParams;
+  const { car: carParam, view, deleted } = await searchParams;
   const supabase = await createClient();
   const user = await getViewer();
 
@@ -81,6 +83,8 @@ export default async function GaragePage({
             </PageSub>
           )}
         </header>
+
+        {deleted && <Alert tone="ok" ico="✓" title="Car deleted" role="status" className="mb-4" />}
 
         {sheets.length > 0 ? (
           <ul className="garagecards" aria-label="Your cars">

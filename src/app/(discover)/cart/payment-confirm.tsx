@@ -195,9 +195,7 @@ function ConfirmInner({
           {error}
         </FieldError>
       )}
-      <Button variant="live" type="submit" disabled={submitting || !stripe} className="w-full">
-        {submitting ? "Confirming…" : `Pay ${total}`}
-      </Button>
+      <Button variant="live" type="submit" loading={submitting} pendingLabel="Confirming…" disabled={!stripe} className="w-full">{`Pay ${total}`}</Button>
       <FieldHint>
         The parts are held for you while you pay. Card details go straight to Stripe — DRVN never
         sees them.

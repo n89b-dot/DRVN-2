@@ -298,8 +298,8 @@ export function ActionDialog({
                   Reload to see what happened
                 </Button>
               ) : (
-                <Button type="submit" variant="live" disabled={pending || done} className={pending ? "opacity-60" : undefined}>
-                  {pending ? "Working…" : submitLabel}
+                <Button type="submit" variant="live" loading={pending} pendingLabel="Working…" disabled={done}>
+                  {submitLabel}
                 </Button>
               )}
             </DialogActions>
