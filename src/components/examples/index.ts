@@ -5,6 +5,7 @@ import * as AccountRowList from "./account-row-list.examples";
 import * as ActionDialog from "./action-dialog.examples";
 import * as ActionFooter from "./action-footer.examples";
 import * as ActiveFilterChip from "./active-filter-chip.examples";
+import * as AddressFields from "./address-fields.examples";
 import * as AgentHeader from "./agent-header.examples";
 import * as AgentResultCard from "./agent-result-card.examples";
 import * as Alert from "./alert.examples";
@@ -185,6 +186,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ActionDialog,
   ActionFooter,
   ActiveFilterChip,
+  AddressFields,
   AgentHeader,
   AgentResultCard,
   Alert,

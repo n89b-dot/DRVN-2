@@ -109,10 +109,10 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     await expect(page).toHaveURL(/\/checkout/);
 
     // Checkout collects a delivery address.
-    await page.getByLabel(/^name/i).fill("E2E Buyer");
-    await page.getByLabel(/^address$/i).fill("1 Test Street");
+    await page.getByLabel(/^full name$/i).fill("E2E Buyer");
+    await page.getByLabel(/^address line 1$/i).fill("1 Test Street");
     await page.getByLabel(/city/i).fill("Testville");
-    await page.getByLabel(/postcode/i).fill("TE5 7ST");
+    await page.getByLabel(/zip code/i).fill("TE5 7ST");
     // Country is a structured select storing ISO codes (0028).
     await page.getByLabel(/country/i).selectOption({ label: "United Kingdom" });
     // Stub mode settles inline: the address submit completes the purchase and
@@ -132,7 +132,7 @@ test.describe.serial("golden path (R-password: fixture accounts take a random pa
     });
     await page.getByRole("button", { name: /continue to payment|confirm and pay/i }).click();
     await expect(page.getByRole("main").getByRole("alert")).toContainText("We couldn't confirm checkout");
-    await expect(page.getByLabel(/^address$/i)).toHaveValue("1 Test Street");
+    await expect(page.getByLabel(/^address line 1$/i)).toHaveValue("1 Test Street");
     await page.getByRole("button", { name: /continue to payment|confirm and pay/i }).click();
 
     await page.waitForURL(/\/orders/, { timeout: 60_000 });

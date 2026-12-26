@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-26 — One profile form and one address form
+
+Neil's rulings of 26 December on doing one job one way (`docs/decisions/interaction-consistency.md`). This part: editing your profile, and typing an address.
+- **Before, the profile.** "Edit profile" on the Profile page and Profile in Settings were two forms, and neither had every field. Your photo could be changed only in the first; your country and store note only in the second.
+- **Now, the profile.** There is one form with every field, in one order: photo, display name, headline, location, country, store note, website, Instagram, YouTube. "Edit profile" opens it in its dialog and Settings shows the same form on the page. The photo can be changed in both. Fields that may be left empty say "optional" in both. Each place keeps how it looked: the dialog's fields run its full width and its result shows above Save; in Settings a field keeps its width and the result shows in the save row. What you typed stays when a save is refused, in both.
+- **Before, an address.** Checkout asked for Name, Address, City, Postcode, Country, then "State / province / region". The ship-from address in Settings asked for Name, Street address, "Apt, suite, unit", City, "State / region", Postal code, Country. Checkout wanted a state for the United States, Canada and Australia. Settings never did.
+- **Now, an address.** Both ask the same way, in the words and order of a US address: Full name, Address line 1, Address line 2, City, State, ZIP code, Country. A state is required for an address in the United States, Canada or Australia and optional anywhere else, in both places, and the server checks it too. The line under State says which: "Required for an address in this country." or "Add it if your address uses one." A phone's autofill finds every field, and the ZIP code opens the number pad while the country is the United States.
+- **What is refused, and how.** A US, Canadian or Australian address with no state: "State is required for an address in this country." No ZIP code: "ZIP code is required." A ZIP or postal code over 20 characters is refused. The shape of a ZIP code is not checked, since postal codes differ by country.
+- **Unchanged.** Which countries can be chosen (the same list as before in both places), checkout's email and phone, its steps, totals, holds and payment, and the ship-from form's company, phone and handling time. No field got smaller. A ship-from address saved earlier with no state is asked for one the next time it is saved.
+- **Where.** `AddressFields` in `src/components/commerce` draws the address in both places; `src/lib/geo/address.ts` holds the one rule, and the form, the checkout, the rates request and the ship-from save all ask it. `ProfileForm` in `src/features/profile` is the one profile form; `updateProfile` no longer asks which form sent the save.
+
 ## 2026-12-26 — Money is read the way it is written, in one money field
 
 Neil's rulings of 26 December on doing one job one way (`docs/decisions/interaction-consistency.md`). This is the first part: typing money.

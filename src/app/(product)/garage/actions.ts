@@ -629,6 +629,12 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
   if (!revision || Number.isNaN(Date.parse(revision))) {
     return { error: "This form didn't load your profile, so it can't save it. Reload the page and try again." };
   }
+  // There is one profile form, and it sends every field. A save without the
+  // country or the store note is not from it (a page left open since before
+  // there was one form), and writing it would blank both.
+  if (!formData.has("country") || !formData.has("store_note")) {
+    return { error: "This form is out of date. Reload the page and try again." };
+  }
 
   const displayName = String(formData.get("display_name") ?? "").trim();
   if (!displayName) return { error: "Display name is required." };
@@ -658,36 +664,27 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
     previousAvatarUrl = current?.avatar_url ?? null;
   }
 
-  // Settings carries the country; the profile editor doesn't. Only write it
-  // when the submitting form holds it, so the shorter form can't blank it.
-  // Settings no longer asks for a region (PRD 2026-12 §8): one a member
+  // The form no longer asks for a region (PRD 2026-12 §8): one a member
   // entered earlier is kept, and cleared only when they change the country
   // it belonged to (profiles_region_needs_country).
-  let place: { country: string | null; region?: null } | null = null;
-  if (formData.has("country")) {
-    const country = String(formData.get("country") ?? "").trim() || null;
-    if (country && !isKnownPlace(country)) {
-      return { error: "Pick a country from the list." };
-    }
-    // A lookup that failed is not a changed country: stop, rather than
-    // clear a region the member never touched.
-    const { data: stored, error: storedError } = await supabase
-      .from("profiles")
-      .select("country")
-      .eq("id", user.id)
-      .maybeSingle();
-    place = placeWrite(storedError ? undefined : stored, country);
-    if (!place) return { error: "Couldn't save your settings. Try again." };
+  const country = String(formData.get("country") ?? "").trim() || null;
+  if (country && !isKnownPlace(country)) {
+    return { error: "Pick a country from the list." };
   }
+  // A lookup that failed is not a changed country: stop, rather than
+  // clear a region the member never touched.
+  const { data: stored, error: storedError } = await supabase
+    .from("profiles")
+    .select("country")
+    .eq("id", user.id)
+    .maybeSingle();
+  const place = placeWrite(storedError ? undefined : stored, country);
+  if (!place) return { error: "Couldn't save your profile. Try again." };
 
   // P-8: one line above the parts grid. Voice, not policy — the database
-  // caps it at 180. Written only by a form that carries it, like the rest.
-  let storeNote: { store_note: string | null } | null = null;
-  if (formData.has("store_note")) {
-    const note = String(formData.get("store_note") ?? "").replace(/\s+/g, " ").trim();
-    if (note.length > 180) return { error: "Keep the store note under 180 characters." };
-    storeNote = { store_note: note || null };
-  }
+  // caps it at 180.
+  const note = String(formData.get("store_note") ?? "").replace(/\s+/g, " ").trim();
+  if (note.length > 180) return { error: "Keep the store note under 180 characters." };
 
   const { data: written, error } = await supabase
     .from("profiles")
@@ -696,8 +693,8 @@ export async function updateProfile(_prev: ActionState, formData: FormData): Pro
       headline: String(formData.get("headline") ?? "").trim() || null,
       location: String(formData.get("location") ?? "").trim() || null,
       links,
-      ...(place ?? {}),
-      ...(storeNote ?? {}),
+      ...place,
+      store_note: note || null,
       ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
     })
     .eq("id", user.id)

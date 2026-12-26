@@ -191,6 +191,7 @@ function checkoutForm(includeAddress = true) {
     form.set("ship_name", "Buyer One");
     form.set("ship_line1", "10 Main Street");
     form.set("ship_city", "Detroit");
+    form.set("ship_state", "MI");
     form.set("ship_postcode", "48201");
     form.set("ship_country", "US");
   }
@@ -302,6 +303,7 @@ function cartCheckoutForm(line1 = "10 Main Street", basket = PAGE_PARTS) {
   form.set("ship_name", "Buyer One");
   form.set("ship_line1", line1);
   form.set("ship_city", "Detroit");
+  form.set("ship_state", "MI");
   form.set("ship_postcode", "48201");
   form.set("ship_country", "US");
   return form;
@@ -317,7 +319,7 @@ function durableCartAttempt(line1 = "10 Main Street", quoteId?: string) {
     city: "Detroit",
     postcode: "48201",
     country: "US",
-    state: null,
+    state: "MI",
     phone: null,
     isCollection: false,
   };
@@ -559,7 +561,7 @@ it("N85: a guest's lapsed attempt is not replayed either", async () => {
   const form = cartCheckoutForm();
   form.set("email", "guest@example.test");
   form.set("age_confirmed", "yes");
-  const shipping = { name: "Buyer One", line1: "10 Main Street", line2: null, city: "Detroit", postcode: "48201", country: "US", state: null, phone: null, isCollection: false };
+  const shipping = { name: "Buyer One", line1: "10 Main Street", line2: null, city: "Detroit", postcode: "48201", country: "US", state: "MI", phone: null, isCollection: false };
   const lapsedKey = createHash("sha256")
     .update(JSON.stringify(["guest:browser-1", FORM_KEY, shipping, ["55555555-5555-4555-8555-0000000000a1"]]))
     .digest("hex");
@@ -1185,7 +1187,7 @@ it("guest checkout records the 18+ confirmation against the guest account before
 // purchase_begin refuses against the attempt's fingerprint.
 it("guest DRVN checkout resumes after a reload: replays the frozen fulfilment, never a re-plan of reserved lines", async () => {
   asGuest();
-  const shipping = { name: "Buyer One", line1: "10 Main Street", line2: null, city: "Detroit", postcode: "48201", country: "US", state: null, phone: null, isCollection: false };
+  const shipping = { name: "Buyer One", line1: "10 Main Street", line2: null, city: "Detroit", postcode: "48201", country: "US", state: "MI", phone: null, isCollection: false };
   const guestKey = createHash("sha256")
     .update(JSON.stringify(["guest:device-1", FORM_KEY, shipping, ["55555555-5555-4555-8555-0000000000a1"]]))
     .digest("hex");
@@ -1558,7 +1560,7 @@ it("review finding 10: a restart buys what the checkout reserved, never a part i
 
 it("review finding 10: a guest retry after reservation still finds its attempt and buys its own basket", async () => {
   asGuest();
-  const shipping = { name: "Buyer One", line1: "10 Main Street", line2: null, city: "Detroit", postcode: "48201", country: "US", state: null, phone: null, isCollection: false };
+  const shipping = { name: "Buyer One", line1: "10 Main Street", line2: null, city: "Detroit", postcode: "48201", country: "US", state: "MI", phone: null, isCollection: false };
   // The cart still lists both parts; only the first was reserved.
   mocks.cartIds.mockResolvedValue(["55555555-5555-4555-8555-0000000000a1", "55555555-5555-4555-8555-0000000000a2"]);
   const guestKey = createHash("sha256")
@@ -1883,4 +1885,29 @@ it("a part the first buyer paid for in time is sold to them, not taken", async (
 
   expect(result.error).toContain("Your basket changed");
   expect(mocks.purchaseBegin).not.toHaveBeenCalled();
+});
+
+// One address form: the checkout holds a delivery address to the rule the
+// form shows (src/lib/geo/address.ts), and does not take the page's word.
+it("one address rule: a US delivery address with no state is refused, and nothing is reserved", async () => {
+  mocks.cartIds.mockResolvedValue([SHOWN]);
+  const form = cartCheckoutForm(undefined, [SHOWN]);
+  form.delete("ship_state");
+
+  const result = await checkoutCart({}, form);
+
+  expect(result.error).toBe("State is required for an address in this country.");
+  expect(mocks.purchaseBegin).not.toHaveBeenCalled();
+});
+
+it("one address rule: a delivery address in a country with no states is not asked for one", async () => {
+  mocks.cartIds.mockResolvedValue([SHOWN]);
+  const form = cartCheckoutForm(undefined, [SHOWN]);
+  form.delete("ship_state");
+  form.set("ship_country", "GB");
+  form.set("ship_postcode", "M1 3HE");
+
+  const result = await checkoutCart({}, form);
+
+  expect(result.error ?? "").not.toContain("State is required");
 });
