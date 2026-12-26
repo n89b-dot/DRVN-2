@@ -10,9 +10,14 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   tables: {} as Record<string, { data: unknown; error: unknown; count?: number }>,
+  // What a read of several rows answers, where it differs from the one-row read of the same table.
+  lists: {} as Record<string, { data: unknown; error: unknown }>,
   filters: {} as Record<string, unknown[][]>,
   offers: vi.fn(),
   questions: vi.fn(),
+  listingOffers: vi.fn(),
+  // What Selling hands the one row for a seller's own part.
+  rows: [] as { row: Record<string, unknown>; as?: string; more?: { props: Record<string, unknown> }; now: number; timeZone: string }[],
 }));
 
 function query(table: string) {
@@ -27,11 +32,12 @@ function query(table: string) {
   }
   const result = () => mocks.tables[table] ?? { data: [], error: null };
   builder.maybeSingle = async () => result();
-  builder.then = (resolve: (value: unknown) => unknown) => Promise.resolve(result()).then(resolve);
+  builder.then = (resolve: (value: unknown) => unknown) => Promise.resolve(mocks.lists[table] ?? result()).then(resolve);
   return builder;
 }
 
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
@@ -46,12 +52,16 @@ vi.mock("@/lib/supabase/page-context", () => ({
 vi.mock("@/lib/shell-counts", () => ({ readOfferAttentionByRole: async () => mocks.offers(), loadAgentNeedsCount: async () => 0 }));
 vi.mock("@/lib/payments/ledger", () => ({ getSellerLedger: async () => ({ status: "failed" }) }));
 vi.mock("@/lib/payments/connect", () => ({ getPayoutSetupState: async () => "ready" }));
-vi.mock("@/lib/seller-page-reads", () => ({ liveViewTotal: async () => 0 }));
+vi.mock("@/lib/seller-page-reads", () => ({ liveViewTotal: async () => 0, offersForListings: async () => mocks.listingOffers() }));
 vi.mock("@/lib/agent/beta", () => ({ agentTabOpen: async () => false }));
 vi.mock("@/features/agent/open-agent-button", () => ({ OpenAgentButton: () => null }));
+vi.mock("@/features/listings/listing-more", () => ({ ListingMore: () => null }));
 vi.mock("@/lib/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/components/commerce", () => ({
-  ListingRow: () => null,
+  ListingRow: (props: (typeof mocks.rows)[number]) => {
+    mocks.rows.push(props);
+    return <li data-part={String(props.row.id)} />;
+  },
   CarPill: ({ href, car }: { href: string; car: { make: string } }) => <a href={href} data-car={car.make}>{car.make}</a>,
 }));
 
@@ -74,8 +84,11 @@ beforeEach(() => {
     profiles: { data: { main_car_id: null, main_car: null }, error: null },
     orders: { data: null, error: null, count: 1 },
   };
+  mocks.lists = {};
+  mocks.rows = [];
   mocks.offers.mockReturnValue({ received: 3, made: 0 });
   mocks.questions.mockReturnValue(2);
+  mocks.listingOffers.mockReturnValue({ rows: [], error: null });
 });
 
 it("review finding 19: an older main car leads, then the newest, six in all", async () => {
@@ -155,4 +168,50 @@ it("second review finding 21: a side that couldn't be read is named, and the oth
   const html = await render();
   expect(html).toContain("<strong>counteroffers.</strong>");
   expect(html).not.toContain("is waiting on you.");
+});
+
+/** A part as Selling reads it, with its questions and their answers. */
+const listing = (id: string, status: string, over: Record<string, unknown> = {}) => ({
+  id, title: `Part ${id}`, price_cents: 189500, status, reserved_until: null, view_count: 40, updated_at: "2026-12-16T10:00:00+00:00",
+  source_car_id: null, shipping_cents: 8500, shipping_mode: "flat", allows_collection: true, listing_images: [], listing_questions: [], ...over,
+});
+
+it("Your parts are My listings' rows: a part with an offer waiting is Under offer on Selling too", async () => {
+  mocks.tables.listings = {
+    data: [listing("p1", "active", { listing_questions: [{ id: "q1", parent_id: null }, { id: "q2", parent_id: null }, { id: "a1", parent_id: "q1" }] }), listing("p2", "draft")],
+    error: null,
+  };
+  mocks.tables.saves = { data: null, error: null, count: 3 };
+  mocks.listingOffers.mockReturnValue({
+    rows: [{ id: "o1", listing_id: "p1", buyer_id: "b1", amount_cents: 165000, counter_amount_cents: null, status: "open", expires_at: new Date(Date.now() + 3_600_000).toISOString(), created_at: "2026-12-16T09:00:00Z" }],
+    error: null,
+  });
+  mocks.lists.profiles = { data: [{ id: "b1", display_name: "Lena Park", username: "lena" }], error: null };
+  const { listingState } = await vi.importActual<typeof import("@/components/commerce")>("@/components/commerce");
+
+  const html = await render();
+  // Each part is a list item, and the column names of the old row are gone.
+  expect([...html.matchAll(/data-part="([^"]+)"/g)].map((m) => m[1])).toEqual(["p1", "p2"]);
+  expect(html).not.toContain("Source car");
+
+  const [offered, draft] = mocks.rows;
+  // The same facts My listings says: the offer and who made it, views, watchers, questions, how it ships.
+  expect(offered.row).toMatchObject({
+    id: "p1", status: "active", priceCents: 189500, views: 40, watchers: 3, unansweredQuestions: 1, hasOffers: true,
+    topOffer: { cents: 165000, buyer: "Lena Park" }, delivery: "+ $85 shipping · Pickup available",
+  });
+  expect(listingState(offered.row as { status: string; topOffer: { cents: number; buyer: string } })).toEqual({ words: "Under offer", tone: "info" });
+  expect(draft.row).toMatchObject({ id: "p2", status: "draft", hasOffers: false, topOffer: null });
+  // The same More, given the part's version so Publish makes live what the row shows.
+  for (const shown of [offered, draft]) {
+    expect(shown.as).toBe("li");
+    expect(shown.timeZone).toBe("UTC");
+    expect(shown.more?.props).toMatchObject({ id: shown.row.id, title: shown.row.title, status: shown.row.status, hasOffers: shown.row.hasOffers, version: "2026-12-16T10:00:00+00:00" });
+  }
+});
+
+it("a held part past its time is for sale again on its row, as My listings says it", async () => {
+  mocks.tables.listings = { data: [listing("p1", "reserved", { reserved_until: "2026-01-01T00:00:00Z" })], error: null };
+  await render();
+  expect(mocks.rows[0].row.status).toBe("active");
 });

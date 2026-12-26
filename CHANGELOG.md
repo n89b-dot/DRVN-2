@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-26 — A seller's own part is one row with one set of state names
+
+Neil's rulings of 26 December, on two places where the same job was done more than one way.
+- **Before.** Selling, My listings and the garage each drew your own part with a different row. A withdrawn part read "Archived" on Selling and "Withdrawn" on My listings. Reserved and Sold changed colour between the two pages, and only My listings said "Under offer". Selling's row was one link with nothing to press; My listings' had Edit and More.
+- **One set of names.** Live, Under offer, Draft, Paused, Reserved, Sold, Withdrawn and Removed by DRVN, each in one colour, are My listings' words and colours. Selling and the garage now use them too. One function says them (`listingState`), and the other list of names is deleted.
+- **One row.** Selling's Your parts and My listings draw the same row: the photo, the title with the asking price, the state, one line of facts (the top offer and who made it, when it ends, views, watchers, questions to answer), how it ships, and the car it came off. Under them are the same buttons for the same state on both pages: See the offer, Edit, See the order, Read the notice, and the round More with Pause, Relist, Publish, Mark sold, Withdraw and Delete.
+- **A tap** on the photo or the title opens the part. A draft opens its editor, from either page.
+- **What each page gains.** Selling gains the facts, "Under offer", the buttons and More, and its column names are gone. My listings gains the line that says how a part ships, while the part is for sale or can go back on sale.
+- **Spacing.** Every gap is 4, 8, 12 or 16px. On a phone the price goes under the title, so a long title has the row's width and stops at two lines. The photo is 16px from the words. Buttons wrap under one another before they push More off the row. A car's name wraps.
+- **The garage** keeps a read-only form of the same row for a car's Parts for sale: the part, its price and its state as one link. A live part now says "Live" there.
+- **Where.** The row is `ListingRow` and its words are in `listing-state.ts`, both in `src/components/commerce`. The More and the one read behind a row (`sellerListingRows`) are in `src/features/listings`, used by both pages. Selling reads the offers, watchers and questions for its six parts, which it did not before. The old `.stockrow` styles and My listings' own row are deleted. No change to the database.
+- **Tests.** `listing-row.test.tsx` draws every state, a draft's way to its editor, the buttons for each state and the read-only form. `listing-state.test.ts` holds the names and colours. `seller-rows.test.ts` and the two pages' tests hold that both pages hand the row the same facts.
+
 ## 2026-12-26 — Home starts with three tabs, your cars open under one of them, and categories say their full names
 
 Neil's rulings of 26 December, settled on a running preview.

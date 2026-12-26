@@ -1,113 +1,152 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
-import { Badge, Media, MEDIA_SIZES, RowMeta, RowTitle } from "@/components/ui";
+import { ButtonLink, ObjectRow, TextLink } from "@/components/ui";
+import { formatPrice } from "@/lib/marketplace/taxonomy";
 
-import { StatusChip, type StatusTone } from "./order-status";
+import { listingFacts, listingOffersLink, listingState, type ListingRowData } from "./listing-state";
+import { StatusChip } from "./order-status";
+
+/** What the read-only row draws: the part, its price and its state. */
+export type ListingRowSummary = Pick<ListingRowData, "id" | "title" | "cover" | "status" | "priceCents"> &
+  Partial<Pick<ListingRowData, "topOffer" | "delivery" | "sourceCar">>;
+
+/** The states a part is, or can be put back, for sale in: how it ships is said. */
+const SHIPS_SAID = new Set(["active", "draft", "paused", "reserved"]);
+/** The states with a round More. Reserved, sold and removed parts have none:
+ *  their order, or moderation, decides them. */
+const HAS_MORE = new Set(["active", "paused", "archived", "draft"]);
 
 /**
- * A seller's listing as a dense ledger row — cover plate, truncated title,
- * price, a state chip when it is not live (Sold, Reserved…) — linking to the part sheet. The row used by the
- * profile shopfront and the car sheet's "parts off this car" list, which
- * previously carried two byte-identical hand-rolled copies (both with raw
- * `<img>` tags that bypassed image optimization).
+ * A seller's own part as a row: the one row for it on Selling and on My
+ * listings (Neil's ruling of 26 December 2026), and read-only in the garage.
  *
- * For the marketplace/browse representation of a listing use `ListingCard`;
- * this row is for a *seller-scoped* list where provenance is already known.
+ * The photo, the title with the asking price, its state in a word (the one
+ * set of names, `listingState`), one line of facts (the top offer and who
+ * made it, when it ends, views, watchers, questions), how it ships and the
+ * car it came off. Under them the row's buttons, the same for a state on
+ * every page: See the offer, Edit, See the order, Read the notice, and the
+ * round More the page gives it.
  *
- * `form="stock"` is the seller's own stock (Selling's Your parts, My
- * Listings): a white row of its own, the photo (or the no-photo mark), the
- * title with how it ships, the car it came off, the price, and its state
- * always said (Live, Draft, Paused, Reserved, Sold). On a phone it stacks:
- * the photo beside the title, the price and state under it, the car last.
+ * A tap on the photo or the title opens the part; a draft opens its editor.
+ * A part DRVN removed opens nothing.
+ *
+ * `readOnly` draws the part, its price and its state as one link, with no
+ * facts and no actions: a list that shows a seller's parts without managing
+ * them (a car's Parts for sale in the garage).
+ *
+ * The page reads the part and gives the More its actions; this row only
+ * draws them.
  */
-export type ListingRowData = {
-  id: string;
-  title: string;
-  /** Preformatted price string. */
-  price: string;
-  cover: string | null;
-  status: string;
-  /** Stock form: how it ships ("+ $85 shipping · Pickup available"). */
-  delivery?: string | null;
-  /** Stock form: the seller's car it came off ("2024 Lotus Emira"). */
-  sourceCar?: string | null;
-};
+export function ListingRow(
+  props: { as?: "div" | "li" } & (
+    | {
+        row: ListingRowData;
+        /** The time the facts are said against ("ends in 5 hours"). */
+        now: number;
+        timeZone: string;
+        /** The row's round More, with its actions (the page's ListingMore).
+         *  Drawn only in the states that have one. */
+        more?: ReactNode;
+        readOnly?: false;
+      }
+    | { row: ListingRowSummary; readOnly: true; now?: never; timeZone?: never; more?: never }
+  ),
+) {
+  const { row } = props;
+  const state = listingState(row);
+  const removed = row.status === "removed";
+  const open = removed ? undefined : row.status === "draft" ? `/listings/${row.id}/edit` : `/listings/${row.id}`;
+  const facts = props.readOnly ? null : listingFacts(props.row, props.now, props.timeZone);
+  const offers = props.readOnly ? null : listingOffersLink(props.row);
+  const sale = props.readOnly ? null : props.row.sale;
+  const editable = row.status === "active" || row.status === "draft" || row.status === "paused";
 
-/** A stock row's state as a dot and a word, as Offers draws a state: green
- *  while it is for sale, blue while it is held for a buyer, grey otherwise. */
-const STATE: Record<string, { label: string; tone: StatusTone }> = {
-  active: { label: "Live", tone: "ok" },
-  draft: { label: "Draft", tone: "quiet" },
-  paused: { label: "Paused", tone: "quiet" },
-  reserved: { label: "Reserved", tone: "info" },
-  sold: { label: "Sold", tone: "quiet" },
-  archived: { label: "Archived", tone: "quiet" },
-};
+  const title = (
+    <span className="listingrow__head">
+      {open && !props.readOnly ? (
+        <Link href={open} className="listingrow__title">
+          {row.title}
+        </Link>
+      ) : (
+        <span className="listingrow__title">{row.title}</span>
+      )}
+      <span className="listingrow__price">{formatPrice(row.priceCents)}</span>
+    </span>
+  );
 
-function stateOf(status: string) {
-  return STATE[status] ?? { label: status.charAt(0).toUpperCase() + status.slice(1), tone: "quiet" as const };
-}
-
-export function ListingRow({
-  listing,
-  showStatus = true,
-  form = "ledger",
-}: {
-  listing: ListingRowData;
-  /** A state chip for rows that aren't live (Sold, Reserved, Paused). A
-   *  list that should never show one (Home's recommendations) passes false. */
-  showStatus?: boolean;
-  /** `ledger`: a dense row in a RowList. `stock`: the seller's own part as a
-   *  white row of its own, with how it ships, its car and its state. */
-  form?: "ledger" | "stock";
-}) {
-  if (form === "stock") {
-    const state = stateOf(listing.status);
-    return (
-      <Link href={`/listings/${listing.id}`} className="stockrow">
-        <span className="stockrow__img">
-          {/* No photo, or one that fails to load, shows the no-photo mark. */}
-          <Media src={listing.cover ?? undefined} alt="" className="h-full w-full" sizes={MEDIA_SIZES.row} fallback="part" />
-        </span>
-        <span className="stockrow__part">
-          <RowTitle as="span" className="block">{listing.title}</RowTitle>
-          {listing.delivery ? <RowMeta as="span" className="block">{listing.delivery}</RowMeta> : null}
-        </span>
-        {listing.sourceCar ? (
-          <RowMeta as="span" className="stockrow__car">From your {listing.sourceCar}</RowMeta>
-        ) : null}
-        <span className="stockrow__price">{listing.price}</span>
-        <span className="stockrow__state">
-          <StatusChip tone={state.tone}>{state.label}</StatusChip>
-        </span>
-      </Link>
-    );
-  }
-  const live = listing.status === "active";
-  return (
-    <Link href={`/listings/${listing.id}`} className="order">
-      <span className="order__img">
-        <Media
-          src={listing.cover ?? undefined}
-          alt={listing.title}
-          className="h-full w-full"
-          sizes={MEDIA_SIZES.row}
-        />
+  const meta = (
+    <span className="listingrow__lines">
+      <span>
+        <StatusChip tone={state.tone}>{state.words}</StatusChip>
       </span>
-      <span className="min-w-0">
-        <RowTitle as="span" className="block truncate">{listing.title}</RowTitle>
-        <RowMeta as="span" className="block">{listing.price}</RowMeta>
-      </span>
-      {/* Only an exception earns a chip. Every row in these lists is for sale,
-          so a red "Live" on each one read as an alert and said nothing;
-          Sold / Reserved / Paused are the states worth pointing at. */}
-      {showStatus && !live && (
-        <span className="order__actions">
-          <Badge tone="spent">
-            {listing.status === "sold" ? "Sold" : listing.status.charAt(0).toUpperCase() + listing.status.slice(1)}
-          </Badge>
+      {facts && (facts.offer || facts.facts.length > 0) && (
+        <span>
+          {facts.offer && (
+            <>
+              Top offer <b className="font-semibold text-ink">{facts.offer.cents}</b> from {facts.offer.buyer}
+              {facts.facts.length ? " · " : ""}
+            </>
+          )}
+          {facts.facts.join(" · ")}
         </span>
       )}
-    </Link>
+      {row.delivery && SHIPS_SAID.has(row.status) && <span>{row.delivery}</span>}
+      {row.sourceCar && (
+        <span>
+          From your{" "}
+          {/* One link to a row: where the row itself is the link, the car is words. */}
+          {props.readOnly ? (
+            row.sourceCar.title
+          ) : (
+            <TextLink tone="inline" href={`/cars/${row.sourceCar.slug}`}>
+              {row.sourceCar.title}
+            </TextLink>
+          )}
+        </span>
+      )}
+    </span>
+  );
+
+  if (props.readOnly) {
+    return <ObjectRow href={open} className="listingrow" itemKey={row.id} media={{ src: row.cover ?? undefined, alt: "" }} title={title} meta={meta} />;
+  }
+
+  const buttons = [
+    offers ? (
+      <ButtonLink key="offer" href={offers.href}>
+        {offers.label}
+      </ButtonLink>
+    ) : null,
+    editable ? (
+      <ButtonLink key="edit" href={`/listings/${row.id}/edit`}>
+        Edit
+      </ButtonLink>
+    ) : null,
+    row.status === "sold" && sale && sale !== "unread" ? (
+      <ButtonLink key="order" href={`/orders/${sale.orderId}`}>
+        See the order
+      </ButtonLink>
+    ) : null,
+    removed ? (
+      <ButtonLink key="notice" href="/notifications">
+        Read the notice
+      </ButtonLink>
+    ) : null,
+  ].filter(Boolean);
+  const more = HAS_MORE.has(row.status) ? props.more : undefined;
+
+  return (
+    <ObjectRow
+      as={props.as ?? "div"}
+      className="listingrow"
+      itemKey={row.id}
+      media={{ src: row.cover ?? undefined, alt: row.title }}
+      mediaHref={open}
+      title={title}
+      meta={meta}
+      below={buttons.length > 0 ? <span className="listingrow__actions">{buttons}</span> : undefined}
+      more={more ?? undefined}
+    />
   );
 }

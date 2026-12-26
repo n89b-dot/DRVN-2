@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { StatusChip } from "@/components/commerce";
+import { ListingRow } from "@/components/commerce";
 import {
   Alert,
   Block,
@@ -13,7 +13,6 @@ import {
   Foot,
   Menu,
   Narrowing,
-  ObjectRow,
   PageFrame,
   PageHead,
   Pagination,
@@ -22,17 +21,16 @@ import {
   SectionLabel,
   SellingNav,
   Statement,
-  TextLink,
 } from "@/components/ui";
 import type { SellerListingStat, SellerRegisterTally } from "@/lib/database.types";
-import { formatPrice } from "@/lib/payments/fee";
-import { offersForListings } from "@/lib/seller-page-reads";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
 import { VIEWER_TZ_COOKIE, validTimeZone } from "@/lib/viewer-timezone";
 import { reportError } from "@/lib/monitoring";
 
-import { ListingMore } from "./listing-more";
-import { listingFacts, listingOffersLink, listingState, questionAlert, sourceCarOf, topLiveOffer, type Asked, type ListingRowData } from "./listing-view";
+import { ListingMore } from "@/features/listings/listing-more";
+import { sellerListingRows } from "@/features/listings/seller-rows";
+
+import { questionAlert, type Asked } from "./listing-view";
 
 export const metadata = { title: "My listings - DRVN" };
 
@@ -86,11 +84,9 @@ const TALLY_FIELD: Record<Register, keyof SellerRegisterTally> = {
   sold: "sold_count",
 };
 
-/** An order that bought the part: not one that never paid. */
-const BOUGHT = ["paid", "shipped", "delivered", "completed", "disputed", "refunded"];
-
 /**
- * My listings (7.2b): every part the seller has listed, one row each. A row
+ * My listings (7.2b): every part the seller has listed, one row each: the
+ * one row for a seller's own part (ListingRow), as Selling draws it too. It
  * says its state in a word, one line of facts (the top offer and who made
  * it, when it ends, views and watchers), then Edit and the round More.
  * Filtering, sorting and paging happen in the `seller_listing_stats` and
@@ -157,78 +153,10 @@ export default async function SellerListingsPage({
     clampedPage = 1;
   }
 
-  const listingIds = stats.map((s) => s.id);
-  const soldIds = stats.filter((s) => s.status === "sold").map((s) => s.id);
-  // The member's own cars these parts came off: named to them, as theirs.
-  const carIds = [...new Set(stats.map((s) => s.source_car_id).filter((id): id is string => Boolean(id)))];
-  const [offersRes, salesRes, carsRes] = await Promise.all([
-    // Every offer on these listings, not the first 1,000 (N718).
-    offersForListings(supabase, listingIds),
-    soldIds.length
-      ? supabase
-          // rows-bounded: the orders of the sold listings on this page (50 at most), one or two each
-          .from("order_items")
-          .select("listing_id, price_cents, orders!inner(id, created_at, status)").in("listing_id", soldIds)
-      : Promise.resolve({ data: [], error: null }),
-    carIds.length
-      ? supabase.from("cars").select("id, year, make, model, slug").in("id", carIds).eq("owner_id", user.id).limit(carIds.length)
-      : Promise.resolve({ data: [] as { id: string; year: number | null; make: string | null; model: string | null; slug: string }[], error: null }),
-  ]);
-  if (offersRes.error) reportError("[listings] offers failed to load", offersRes.error);
-  if (salesRes.error) reportError("[listings] sales failed to load", salesRes.error);
-  if (carsRes.error) reportError("[listings] source cars failed to load", carsRes.error);
-  const carById = new Map((carsRes.data ?? []).map((car) => [car.id, car]));
-  const offers = offersRes.rows ?? [];
-
-  const buyerIds = [...new Set(offers.map((o) => o.buyer_id))];
-  const { data: buyers } = buyerIds.length
-    ? await supabase.from("profiles").select("id, display_name, username").in("id", buyerIds)
-    : { data: [] };
-  const buyerById = new Map((buyers ?? []).map((b) => [b.id, b]));
-  const buyerName = (id: string) => {
-    const b = buyerById.get(id);
-    return b?.display_name ?? (b?.username ? `@${b.username}` : "a buyer");
-  };
-
-  // The newest order that bought each sold listing.
-  const saleByListing = new Map<string, ListingRowData["sale"]>();
-  for (const item of salesRes.data ?? []) {
-    const order = Array.isArray(item.orders) ? item.orders[0] : item.orders;
-    if (!item.listing_id || !order || !BOUGHT.includes(order.status)) continue;
-    const known = saleByListing.get(item.listing_id);
-    if (!known || known.at < order.created_at) saleByListing.set(item.listing_id, { orderId: order.id, at: order.created_at, cents: item.price_cents });
-  }
-
+  // What each row says: the offers, sales, cars and delivery behind this
+  // page of parts, read the one way Selling reads them too.
   const nowMs = new Date().getTime();
-  const rows: ListingRowData[] = stats.map((s) => {
-    const mine = offers.filter((o) => o.listing_id === s.id);
-    // The amount, the buyer and the end all from one offer. When the offers
-    // couldn't be read, the database's top amount is said without a buyer
-    // or a deadline it can't vouch for.
-    const top = offersRes.error ? null : topLiveOffer(mine, nowMs);
-    return {
-      id: s.id,
-      title: s.title,
-      cover: s.cover_url,
-      status: s.status,
-      priceCents: s.price_cents,
-      views: s.view_count ?? 0,
-      watchers: s.watch_count ?? 0,
-      topOffer: top
-        ? { cents: top.counter_amount_cents ?? top.amount_cents, buyer: buyerName(top.buyer_id) }
-        : offersRes.error && s.top_offer_cents !== null
-          ? { cents: s.top_offer_cents, buyer: "a buyer" }
-          : null,
-      expiresAt: top?.expires_at ?? null,
-      hasOffers: offersRes.error ? null : mine.length > 0,
-      // From the same read as the title, price and status the row shows:
-      // Publish and Relist make live that version or nothing (round 9).
-      version: s.updated_at ?? null,
-      unansweredQuestions: s.unanswered_questions ?? 0,
-      sale: salesRes.error ? "unread" : (saleByListing.get(s.id) ?? null),
-      sourceCar: sourceCarOf(s.source_car_id ? carById.get(s.source_car_id) : null),
-    };
-  });
+  const rows = await sellerListingRows(supabase, user.id, stats, nowMs, "listings");
 
   const chips = REGISTERS.filter((r) => r.always || tally(r.key) > 0 || r.key === register);
   const pageFrom = (clampedPage - 1) * PAGE_SIZE;
@@ -334,7 +262,14 @@ export default async function SellerListingsPage({
             ) : (
               <RowList as="ul">
                 {rows.map((row) => (
-                  <ListingRow key={row.id} row={row} now={nowMs} timeZone={timeZone} />
+                  <ListingRow
+                    key={row.id}
+                    as="li"
+                    row={row}
+                    now={nowMs}
+                    timeZone={timeZone}
+                    more={<ListingMore id={row.id} title={row.title} status={row.status} hasOffers={row.hasOffers} version={row.version} />}
+                  />
                 ))}
               </RowList>
             )}
@@ -382,75 +317,4 @@ async function questionsWaiting(supabase: Awaited<ReturnType<typeof getPageClien
     byListing.set(q.listing_id, entry);
   }
   return [...byListing.values()];
-}
-
-function ListingRow({ row, now, timeZone }: { row: ListingRowData; now: number; timeZone: string }) {
-  const state = listingState(row);
-  const { offer, facts } = listingFacts(row, now, timeZone);
-  const editable = row.status === "active" || row.status === "draft" || row.status === "paused";
-  const open = row.status === "draft" ? `/listings/${row.id}/edit` : `/listings/${row.id}`;
-  const offers = listingOffersLink(row);
-  const buttons = [
-    offers ? (
-      <ButtonLink key="offer" href={offers.href}>
-        {offers.label}
-      </ButtonLink>
-    ) : null,
-    editable ? (
-      <ButtonLink key="edit" href={`/listings/${row.id}/edit`}>
-        Edit
-      </ButtonLink>
-    ) : null,
-    row.status === "sold" && row.sale && row.sale !== "unread" ? (
-      <ButtonLink key="order" href={`/orders/${row.sale.orderId}`}>
-        See the order
-      </ButtonLink>
-    ) : null,
-    row.status === "removed" ? (
-      <ButtonLink key="notice" href="/notifications">
-        Read the notice
-      </ButtonLink>
-    ) : null,
-  ].filter(Boolean);
-  const more = row.status === "active" || row.status === "paused" || row.status === "archived" || row.status === "draft";
-  return (
-    <ObjectRow
-      as="li"
-      itemKey={row.id}
-      media={{ src: row.cover ?? undefined, alt: row.title }}
-      mediaHref={row.status === "removed" ? undefined : open}
-      title={
-        <span className="flex items-start justify-between gap-4">
-          {row.status === "removed" ? <span className="line-clamp-2">{row.title}</span> : <Link href={open} className="line-clamp-2">{row.title}</Link>}
-          <span className="shrink-0 tabular-nums">{formatPrice(row.priceCents)}</span>
-        </span>
-      }
-      meta={
-        <>
-          <span className="block">
-            <StatusChip tone={state.tone}>{state.words}</StatusChip>
-          </span>
-          <span className="block">
-            {offer && (
-              <>
-                Top offer <b className="font-semibold text-ink">{offer.cents}</b> from {offer.buyer}
-                {facts.length ? " · " : ""}
-              </>
-            )}
-            {facts.join(" · ")}
-          </span>
-          {row.sourceCar && (
-            <span className="block">
-              From your{" "}
-              <TextLink tone="inline" href={`/cars/${row.sourceCar.slug}`}>
-                {row.sourceCar.title}
-              </TextLink>
-            </span>
-          )}
-        </>
-      }
-      below={buttons.length > 0 ? buttons : undefined}
-      more={more ? <ListingMore id={row.id} title={row.title} status={row.status} hasOffers={row.hasOffers} version={row.version} /> : undefined}
-    />
-  );
 }

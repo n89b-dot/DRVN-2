@@ -23,7 +23,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
 vi.mock("@/lib/monitoring", () => ({ reportError: () => {} }));
 vi.mock("@/lib/seller-page-reads", () => ({ offersForListings: async () => ({ rows: [], error: null }) }));
-vi.mock("./listing-more", () => ({
+vi.mock("@/features/listings/listing-more", () => ({
   ListingMore: (props: { id: string; version: string | null }) => {
     shown.more.push({ id: props.id, version: props.version });
     return null;
@@ -77,6 +77,17 @@ describe("My listings (round 9, finding 8)", () => {
     const html = renderToStaticMarkup(await ListingsPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain("Old title the seller sees");
     expect(shown.more).toEqual([{ id: "l1", version: "2026-12-17T09:00:00+00:00" }]);
+  });
+});
+
+describe("My listings draws the one row for a seller's own part", () => {
+  it("is the shared row in a list, and a draft opens its editor from its photo and its title", async () => {
+    const html = renderToStaticMarkup(await ListingsPage({ searchParams: Promise.resolve({}) }));
+    expect(html).toContain('<li class="order listingrow" data-testid="object-row" data-key="l1">');
+    expect(html.match(/<a href="\/listings\/l1\/edit">/g)).toHaveLength(3); // the photo, the title and Edit
+    expect(html).not.toContain('href="/listings/l1"');
+    expect(html).toContain('<span class="said__now">Draft</span>');
+    expect(html).toContain("Not public");
   });
 });
 

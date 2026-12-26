@@ -5,7 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 
 import { ConfirmDialog, FieldError, Icon, Menu, ResultNote, TextLink, type MenuItem } from "@/components/ui";
 
-import { deleteListing, setListingStatus, withdrawListing } from "../sell/actions";
+import { deleteListing, setListingStatus, withdrawListing } from "@/app/(product)/sell/actions";
 
 const LOST = "Couldn’t confirm the change. Try again to check the same request.";
 
@@ -22,7 +22,8 @@ function said<T>(action: (previous: T, data: FormData) => Promise<T>) {
 }
 
 /**
- * A listing's round More on My listings (7.2b): what a seller can do to it
+ * A listing's round More on a seller's own row, on Selling and My listings
+ * alike (7.2b): what a seller can do to it
  * besides Edit, each row saying what it does. Pause, Relist and Publish
  * happen on the tap; Mark sold, Withdraw and Delete ask first.
  *

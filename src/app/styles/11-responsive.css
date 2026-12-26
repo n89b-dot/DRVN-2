@@ -124,6 +124,12 @@
     justify-content: flex-start;
     margin: 0;
   }
+  /* A seller's own part (ListingRow): the photo's own width (64px), then
+     the words, with nothing held back for a column the row never fills.
+     The photo is 16px from the words, as it is on a wide screen. */
+  .listingrow {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
   /* Text-only rows (no thumbnail) — without this the text span falls into
      the 44px image column and wraps one word per line. */
   .order:not(:has(.order__img)) {

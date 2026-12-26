@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ status: vi.fn(), withdraw: vi.fn(), del: vi.fn() }));
 vi.mock("next/navigation", () => ({ unstable_rethrow: () => {} }));
-vi.mock("../sell/actions", () => ({ setListingStatus: mocks.status, withdrawListing: mocks.withdraw, deleteListing: mocks.del }));
+vi.mock("@/app/(product)/sell/actions", () => ({ setListingStatus: mocks.status, withdrawListing: mocks.withdraw, deleteListing: mocks.del }));
 
 const { ListingMore } = await import("./listing-more");
 

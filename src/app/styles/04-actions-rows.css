@@ -134,7 +134,6 @@
      (98.5%) and springs back. Only the row's own link: never a button
      beside it. */
   a.order:active,
-  a.stockrow:active,
   a.settingrow:active,
   a.noticerow:active {
     scale: var(--press-scale-row);
@@ -356,104 +355,61 @@
       width: 92px;
     }
   }
-  /* ---------- stock rows: the seller's own parts (ListingRow stock) ----------
-     Each part a white row of its own, not a ruled line in a tile. On a phone
-     the photo sits beside the title, the price and state under it, the car
-     last; from 901px one line, the same columns on every row. */
-  .stockrow {
-    display: grid;
-    grid-template-columns: 68px minmax(0, 1fr) auto;
-    grid-template-areas:
-      "img part part"
-      "img price state"
-      ". car car";
+  /* ---------- listingrow: a seller's own part (ListingRow) ----------
+     An ObjectRow whose words are laid out here. The title has the asking
+     price at its right, or under it where the row is too narrow for both
+     (a phone, a narrow column). Then the state, the facts, how it ships
+     and the car, 4px apart. The photo sits level with the title however
+     many lines the row runs to. */
+  .listingrow {
+    align-items: flex-start;
+  }
+  .listingrow .order__img {
+    align-self: flex-start;
+  }
+  .listingrow__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
     gap: 4px 16px;
-    align-items: center;
-    padding: 12px 16px 12px 12px;
-    border-radius: var(--r-block);
-    background: var(--raised);
-    transition:
-      background var(--t-fade-out) ease,
-      scale var(--t-press-back) var(--ease-spring);
   }
-  /* The part's photo square, as the drawing has it. */
-  .stockrow__img {
-    grid-area: img;
-    align-self: start;
-    width: 68px;
-    aspect-ratio: 1;
-    border-radius: var(--radius-field);
+  /* Two lines at most, and a word longer than the row breaks. Once the
+     title has less than 224px beside the price, the price goes under it. */
+  .listingrow__title {
+    flex: 1 1 224px;
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    background: var(--canvas-3);
+    overflow-wrap: anywhere;
   }
-  .stockrow__part {
-    grid-area: part;
-    min-width: 0;
-  }
-  .stockrow__part .order__meta {
-    margin-top: 4px;
-  }
-  .stockrow:hover .order__name {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .stockrow__car {
-    grid-area: car;
-    min-width: 0;
-    margin: 0;
-  }
-  .stockrow__price {
-    grid-area: price;
-    font-size: var(--text-price-22);
-    font-weight: 600;
-    line-height: 1.1;
+  .listingrow__price {
+    flex: none;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.04em;
   }
-  /* The column names over the stock rows, from 901px only: the rows'
-     own columns, in the small grey type. */
-  .stockhead {
-    display: none;
+  .listingrow__lines {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
   }
-  .stockrow__state {
-    grid-area: state;
-    justify-self: end;
+  /* A car's name is ordinary text that wraps (DESIGN.md). */
+  .listingrow__lines > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
-  @media (min-width: 901px) {
-    .stockrow,
-    .stockhead {
-      grid-template-columns: 76px minmax(0, 2fr) minmax(0, 1fr) 7rem 6rem;
-      grid-template-areas: "img part car price state";
-      gap: 0 16px;
-      padding: 12px 24px 12px 12px;
-    }
-    .stockhead {
-      display: grid;
-      padding-block: 0;
-      font-size: var(--text-small);
-      line-height: var(--text-small--line-height);
-      font-weight: 500;
-      color: var(--ink-3);
-    }
-    .stockhead > :nth-child(1) {
-      grid-column: 2;
-    }
-    .stockhead > :nth-child(3) {
-      text-align: right;
-    }
-    .stockrow__img {
-      align-self: center;
-      width: 76px;
-    }
-    .stockrow__price {
-      text-align: right;
-    }
+  /* The row's buttons wrap under one another before they push the round
+     More off the row; More keeps the right end, level with the first. */
+  .listingrow .order__below {
+    align-items: flex-start;
   }
-  @media (min-width: 1181px) {
-    .stockrow,
-    .stockhead {
-      gap: 0 24px;
-    }
+  .listingrow__actions {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
   }
 
   /* ---------- carpill: one of the member's cars as a grey pill (CarPill) ----------
