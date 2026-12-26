@@ -1,3 +1,5 @@
+import { readCents } from "@/lib/money";
+
 import type { ListingAgentLimits, ListingDraft } from "./sell-form";
 import type { SellState } from "./actions";
 
@@ -40,7 +42,7 @@ export function agentSent(formData: FormData): SavedEdit["agent"] {
   const target = String(formData.get("agent_target") ?? "").trim();
   return {
     on: formData.get("agent_on") === "on",
-    targetCents: target ? Math.round(Number(target) * 100) : null,
+    targetCents: target ? readCents(target) : null,
     style: String(formData.get("agent_style") ?? "balanced"),
   };
 }

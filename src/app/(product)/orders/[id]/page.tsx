@@ -46,6 +46,7 @@ import { pickupHandoffState } from "@/lib/domain/pickup-handoff";
 import { returnUnderWay } from "@/lib/domain/return-policy";
 import { fitmentLabel, readCommercialSnapshot } from "@/features/commerce/snapshot";
 import { signEvidenceUrls } from "@/lib/evidence-urls";
+import { FINISH_CHECKOUT, finishCheckoutHref } from "@/lib/finish-checkout";
 import { dayIn, dayTimeIn } from "@/lib/format";
 import { readerTimeZone } from "@/lib/viewer-timezone-server";
 import { formatPrice } from "@/lib/payments/fee";
@@ -61,7 +62,7 @@ import { markNotificationsReadForPage } from "@/lib/notifications-read";
 
 import { ReviewForm } from "../review-form";
 import { UNPROVEN_BUYER_REVIEW_MESSAGE } from "@/features/commerce/review-refusal";
-import { finishCheckoutHref, isLate } from "../next-action";
+import { isLate } from "../next-action";
 import { OrderNext, StatusChip, orderSteps } from "@/components/commerce";
 import { buttonClass } from "@/components/ui";
 import {
@@ -588,7 +589,7 @@ export default async function OrderDetailPage({
           <>
             {top.action === "finish_checkout" && (
               <ButtonLink href={finishCheckoutHref(order)} variant="live">
-                Finish checkout
+                {FINISH_CHECKOUT}
               </ButtonLink>
             )}
             {top.action === "dispatch" && <DispatchForm orderId={id} isCollection={false} />}
@@ -613,7 +614,7 @@ export default async function OrderDetailPage({
               <RefundOfferDialog orderId={id} totalCents={order.total_cents} variant="live" />
             )}
             {top.action === "accept_refund" && order.refund_offer_cents && order.refund_offered_at && (
-              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} offeredAt={order.refund_offered_at} variant="live" />
+              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} offeredAt={order.refund_offered_at} sellerName={counterpartyName} variant="live" />
             )}
             {top.action === "ready_pickup" && <ReadyForPickupButton orderId={id} withNote={false} />}
             {/* Moves still open beside the one to make: grey. */}
@@ -626,7 +627,7 @@ export default async function OrderDetailPage({
               />
             )}
             {top.quiet?.includes("accept_refund") && order.refund_offer_cents && order.refund_offered_at && (
-              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} offeredAt={order.refund_offered_at} />
+              <AcceptRefundButton orderId={id} offerCents={order.refund_offer_cents} offeredAt={order.refund_offered_at} sellerName={counterpartyName} />
             )}
             {top.quiet?.includes("return_jump") && <ButtonLink href="#return">See the return</ButtonLink>}
             {top.quiet?.includes("offer_refund") && <RefundOfferDialog orderId={id} totalCents={order.total_cents} />}
@@ -939,7 +940,16 @@ export default async function OrderDetailPage({
               {isSeller &&
                 ["in_transit", "delivered"].includes(activeReturn.status) && (
                   <div className="mt-3">
-                    <ReturnInspectionPanel returnId={activeReturn.id} />
+                    <ReturnInspectionPanel
+                      returnId={activeReturn.id}
+                      buyerName={counterpartyName}
+                      // What completing the return refunds (returns.ts).
+                      refundCents={
+                        activeReturn.refund_amount_cents == null
+                          ? null
+                          : Math.max(0, activeReturn.refund_amount_cents - activeReturn.label_deduction_cents)
+                      }
+                    />
                   </div>
                 )}
             </Block>

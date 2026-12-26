@@ -1,11 +1,13 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 
 import {
+  AuthIntentDialog,
   Badge,
   Block,
+  Button,
   EmptyState,
   FieldError,
   Message,
@@ -16,6 +18,7 @@ import {
   TileHead,
 } from "@/components/ui";
 import { askQuestion, type CommerceState } from "@/features/commerce/actions";
+import { clearActionFromAddress } from "@/lib/auth-intent";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
 export type QAItem = {
@@ -137,17 +140,28 @@ function Thread({
  * follow up and the seller (or another buyer) can keep answering down the
  * thread. Every message carries a visible timestamp and an `id={q-<id>}`
  * anchor so a link to a specific question or answer resolves directly to it.
+ *
+ * Signed out, "Ask a question" opens the shared auth-intent dialog, which
+ * says why an account is needed and brings the visitor back here with
+ * `?action=ask`. Back and signed in, the question box is in front of them
+ * with the cursor in it. Nothing is asked for them.
  */
 export function QASection({
   listingId,
   items,
   isLoggedIn,
   isSeller,
+  path,
+  resumeAsk = false,
 }: {
   listingId: string;
   items: QAItem[];
   isLoggedIn: boolean;
   isSeller: boolean;
+  /** The part's page: where signing in returns to. */
+  path: string;
+  /** The page was opened with `action=ask`. */
+  resumeAsk?: boolean;
 }) {
   const [state, setState] = useState<CommerceState>({});
   const [pending, startTransition] = useTransition();
@@ -156,6 +170,19 @@ export function QASection({
   const ready = useHydrated();
   const [draft, setDraft] = useState("");
   const [operationId, setOperationId] = useState("");
+  const [askAuth, setAskAuth] = useState(false);
+
+  // Back from signing in to ask: the question box takes the cursor (which
+  // brings it into view) once the page is live and the box can be typed in,
+  // and `?action=ask` comes off the address so a reload doesn't do it again.
+  const askForm = useRef<HTMLFormElement>(null);
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!resumeAsk || !isLoggedIn || isSeller || !ready || resumed.current) return;
+    resumed.current = true;
+    clearActionFromAddress("ask", path);
+    askForm.current?.querySelector<HTMLInputElement>('input[name="body"]')?.focus();
+  }, [resumeAsk, isLoggedIn, isSeller, ready, path]);
 
   // The record is the receipt: the question appears in the thread the moment
   // it's sent, marked "Sending…" until the server revalidates. On failure
@@ -245,6 +272,7 @@ export function QASection({
         <fieldset disabled={!ready} className="contents">
         <MessageComposer
           block
+          formRef={askForm}
           action={(formData) => submit(formData, () => {
             setDraft("");
             setOperationId("");
@@ -263,6 +291,13 @@ export function QASection({
           ghost={false}
         />
         </fieldset>
+      )}
+      {/* Signed out: the way in to asking, where the question box will be. */}
+      {!isLoggedIn && !isSeller && (
+        <div className="mt-6">
+          <Button onClick={() => setAskAuth(true)}>Ask a question</Button>
+          <AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="ask" returnPath={path} />
+        </div>
       )}
       {state.error && (
         <FieldError aria-live="polite" className="mt-2">

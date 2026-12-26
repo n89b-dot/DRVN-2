@@ -44,6 +44,7 @@ import { SELLER_AGENT_HINT } from "@/lib/agent/copy";
 import { cx } from "@/lib/format";
 import { checklistFor, GRADES, type ChecklistAnswer } from "@/lib/marketplace/grading";
 import { CATEGORIES, CONDITIONS } from "@/lib/marketplace/taxonomy";
+import { readCents, unreadMoney } from "@/lib/money";
 import { shotListFor } from "@/lib/marketplace/photo-guide";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import { useUploadQueue } from "@/lib/use-upload-queue";
@@ -397,10 +398,10 @@ function SellFormFields({
   // P-9: a seller default, applied to the FORM only. The listing keeps its
   // own offer_floor_cents, so changing the setting later never alters what
   // a live listing already accepts — that would be a silent repricing.
-  const suggestedFloorAt = (asking: string) =>
-    defaultOfferFloorPct && asking && Number(asking) > 0
-      ? money(Math.round((Number(asking) * 100 * defaultOfferFloorPct) / 100))
-      : "";
+  const suggestedFloorAt = (asking: string) => {
+    const askingCents = readCents(asking);
+    return defaultOfferFloorPct && askingCents ? money(Math.round((askingCents * defaultOfferFloorPct) / 100)) : "";
+  };
   // "Let DRVN handle offers" (A3a). While it's on, the minimum and its
   // show toggle move into the agent block: one number, the listing's own.
   const [agentOn, setAgentOn] = useState(Boolean(listingAgent));
@@ -505,9 +506,10 @@ function SellFormFields({
     if (!categoryValue) errors.category = "Pick a category.";
 
     const priceRaw = String(formData.get("price") ?? "").trim();
-    const priceCents = Math.round(Number(priceRaw) * 100);
-    if (!priceRaw || !Number.isFinite(priceCents) || priceCents < 0) {
-      errors.price = "Enter a valid price.";
+    // Read as the server reads it ("$1,250", "1,250.50"); text that isn't an
+    // amount is told why.
+    if (readCents(priceRaw) === null) {
+      errors.price = unreadMoney("Enter a valid price.", priceRaw);
     }
 
     if (usedNeedsGrade && grade && !attestAccurate) {
@@ -646,8 +648,8 @@ function SellFormFields({
   // "0.00" is the blank default, not a decision — only a real price (or a
   // non-flat mode) counts as shipping decided, matching the "$0 shipping"
   // line in Before you publish.
-  const shippingDecided = shippingMode !== "flat" || Number(shipping) > 0;
-  const priceSet = price.trim() !== "" && Number.isFinite(Number(price)) && Number(price) > 0;
+  const shippingDecided = shippingMode !== "flat" || (readCents(shipping) ?? 0) > 0;
+  const priceSet = (readCents(price) ?? 0) > 0;
   // The band over the form: a section's name turns black once it is in.
   const sections = [
     { id: "sell-sec-photos", label: "Photos", done: images.length > 0 },

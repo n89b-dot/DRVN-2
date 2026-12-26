@@ -135,6 +135,35 @@ describe("createListing refusals (N72)", () => {
   });
 });
 
+describe("a listing's amounts are read the way they are written", () => {
+  const saved = () => state.calls.find((call) => call.name === "save_listing_creation")?.args.p_listing as Record<string, unknown>;
+
+  it("reads a dollar sign, a comma and cents in the price, shipping and lowest offer", async () => {
+    await expect(createListing({}, form({ price: "$1,250.50", shipping: "1,000", offer_floor: "$1,100" }))).rejects.toThrow(`redirect /listings/${LISTING}`);
+    expect(saved()).toMatchObject({ price_cents: 125050, shipping_cents: 100000, offer_floor_cents: 110000 });
+  });
+
+  it("refuses text that isn't an amount, saying which field and why, before claiming anything", async () => {
+    const comma = "A comma only marks thousands, as in 1,250. For cents, use a point, as in 12.50.";
+    expect(await createListing({}, form({ price: "12,50" }))).toEqual({ error: `Enter a valid price. ${comma}` });
+    expect(await createListing({}, form({ price: "" }))).toEqual({ error: "Enter a valid price." });
+    expect(await createListing({}, form({ price: "-5" }))).toEqual({ error: "Enter a valid price. An amount can't be less than zero." });
+    expect(await createListing({}, form({ shipping: "1,2,3" }))).toEqual({ error: `Enter a valid shipping cost. ${comma}` });
+    expect(await createListing({}, form({ offer_floor: "9.999" }))).toEqual({ error: "Enter a valid lowest offer. Cents are two figures, as in 12.50." });
+    expect(names()).toEqual([]);
+  });
+
+  it("reads an agent's target the same way, and refuses one that isn't an amount", async () => {
+    const agent = { offer_floor: "600", agent_present: "1", agent_stamp: "none", agent_on: "on", agent_style: "balanced", agent_ack: "on" };
+    expect(await createListing({}, form({ ...agent, agent_target: "8,50" }))).toEqual({
+      error: "Enter a valid target. A comma only marks thousands, as in 1,250. For cents, use a point, as in 12.50.",
+    });
+    state.saved = { listing_version: CREATED };
+    await expect(createListing({}, form({ ...agent, price: "1,900", agent_target: "$1,850" }))).rejects.toThrow(`redirect /listings/${LISTING}`);
+    expect(state.agent.mock.calls[0][0]).toMatchObject({ targetCents: 185000 });
+  });
+});
+
 describe("a new listing's agent step (second review, findings 2 and 4)", () => {
   const withAgent = () => form({
     offer_floor: "600", agent_present: "1", agent_stamp: "none", agent_on: "on", agent_target: "850", agent_style: "balanced", agent_ack: "on",

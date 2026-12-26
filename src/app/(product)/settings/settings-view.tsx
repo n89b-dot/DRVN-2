@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-import { Alert, Button, EmptyState, FieldHint, Foot, PageFrame, PageHead, SplitView, Statement } from "@/components/ui";
+import { Alert, Button, EmptyState, FieldHint, Foot, PageFrame, PageHead, SplitView, Statement, TextLink } from "@/components/ui";
+import { ProfileForm } from "@/features/profile/profile-form";
 import { BlockButton } from "@/features/social/block-button";
-import { COUNTRIES } from "@/lib/geo/countries";
 import { integratedShippingEnabled } from "@/lib/shipping/provider";
 
 import { logout } from "@/app/(auth)/actions";
@@ -16,7 +16,6 @@ import { NotificationSwitches } from "./notification-switches";
 import { OfferFloorForm } from "./offer-floor-form";
 import { PasswordSection } from "./password-section";
 import { PaymentMethods } from "./payment-methods";
-import { ProfileForm } from "./profile-form";
 import type { Read, SettingsData } from "./settings-data";
 import { SETTING_TITLES, type SettingKey } from "./settings-keys";
 import { SettingsList } from "./settings-list";
@@ -43,11 +42,22 @@ function Pane({ open, data }: { open: SettingKey; data: SettingsData }): ReactNo
     case "account":
       return <PasswordSection currentEmail={data.profile.email} proof={data.proof} />;
     case "profile":
-      return <ProfileForm profile={data.profile} />;
+      // The one profile form: "Edit profile" on the Profile page opens the same one.
+      return (
+        <>
+          {data.profile.username ? (
+            <p>
+              <TextLink tone="quiet" href={`/u/${data.profile.username}`}>
+                See your profile as others do →
+              </TextLink>
+            </p>
+          ) : null}
+          <ProfileForm place="page" userId={data.profile.id} profile={data.profile} />
+        </>
+      );
     case "shipping":
       return loaded(data.fulfillment, "shipping address", (f) => (
         <ShippingSection
-          countries={COUNTRIES}
           integratedShipping={integratedShippingEnabled()}
           initial={
             f

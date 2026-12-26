@@ -7,6 +7,7 @@ import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { abuseIdentity } from "@/lib/abuse-identity";
+import { addressProblem } from "@/lib/geo/address";
 import { getCartIds, MAX_CART_ITEMS, removeCartIds, setCartIds } from "@/lib/cart";
 import { guestCheckoutIdentity, isPlausibleEmail, setGuestReceipt } from "@/lib/guest-checkout";
 import { resolveGuestBuyer, sendOrderAccessLink } from "./guest-buyer";
@@ -801,8 +802,13 @@ function readShipping(formData: FormData): { shipping?: ShippingDetails; error?:
   const country = String(formData.get("ship_country") ?? "").trim();
 
   if (!name || !line1 || !city || !postcode || !country) {
-    return { error: "Add a delivery name, address, city, postcode and country." };
+    return { error: "Add a delivery name, address, city, ZIP code and country." };
   }
+  // The address form's own rule for the state and ZIP code, held here too:
+  // the page asks for them, and the server does not take its word.
+  const state = String(formData.get("ship_state") ?? "").trim() || null;
+  const problem = addressProblem({ country, state, postalCode: postcode });
+  if (problem) return { error: problem };
 
   return {
     shipping: {
@@ -812,7 +818,7 @@ function readShipping(formData: FormData): { shipping?: ShippingDetails; error?:
       city,
       postcode,
       country,
-      state: String(formData.get("ship_state") ?? "").trim() || null,
+      state,
       phone: String(formData.get("ship_phone") ?? "").trim() || null,
       isCollection: false,
     },

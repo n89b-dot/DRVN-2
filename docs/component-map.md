@@ -9,7 +9,7 @@ Which component to use for what. Find the job you need, open the component, and 
 - **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [AuthFrame](#authframe), [AuthHead](#authhead), [AuthOr](#author), [ColumnWall](#columnwall), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [Lead](#lead), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [Narrowing](#narrowing), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Prose](#prose), [Said](#said), [SectionLabel](#sectionlabel), [SharedPhoto](#sharedphoto), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [Wordmark](#wordmark)
 - **let a person move around: a menu, tabs, filters, steps, pages of results:** [BottomNav](#bottomnav), [Breadcrumb](#breadcrumb), [CarBand](#carband), [CategoryTiles](#categorytiles), [ChosenPiece](#chosenpiece), [CurrentFilter](#currentfilter), [CursorPagination](#cursorpagination), [FilterButton](#filterbutton), [FilterCount](#filtercount), [FilterGroup](#filtergroup), [FilterLabel](#filterlabel), [FilterLink](#filterlink), [Finder](#finder), [FormSectionNav](#formsectionnav), [Pagination](#pagination), [Ruler](#ruler), [ScrollActiveIntoView](#scrollactiveintoview), [SellingNav](#sellingnav), [SettingGroup](#settinggroup), [SettingRow](#settingrow), [SheetTabs](#sheettabs), [Stepper](#stepper)
 - **let a person do something: a button or a link:** [Button](#button), [ButtonLink](#buttonlink), [Disclosure](#disclosure), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [Pressable](#pressable), [ShareButton](#sharebutton), [TextLink](#textlink)
-- **ask for input: a field, a choice, a save row:** [ActionFooter](#actionfooter), [CarPicker](#carpicker), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [CountedField](#countedfield), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FieldSuccess](#fieldsuccess), [FormField](#formfield), [FormSection](#formsection), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PasswordField](#passwordfield), [PlainInput](#plaininput), [PlainSelect](#plainselect), [PlainTextArea](#plaintextarea), [Radio](#radio), [SearchField](#searchfield), [Select](#select), [SuggestingSearchField](#suggestingsearchfield), [SwitchRow](#switchrow), [TextArea](#textarea), [TextField](#textfield), [ValidationSummary](#validationsummary)
+- **ask for input: a field, a choice, a save row:** [ActionFooter](#actionfooter), [AddressFields](#addressfields), [CarPicker](#carpicker), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [CountedField](#countedfield), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FieldSuccess](#fieldsuccess), [FormField](#formfield), [FormSection](#formsection), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PasswordField](#passwordfield), [PlainInput](#plaininput), [PlainSelect](#plainselect), [PlainTextArea](#plaintextarea), [Radio](#radio), [SearchField](#searchfield), [Select](#select), [SuggestingSearchField](#suggestingsearchfield), [SwitchRow](#switchrow), [TextArea](#textarea), [TextField](#textfield), [ValidationSummary](#validationsummary)
 - **show a part, a car or an order as a card or a row:** [AccountRowList](#accountrowlist), [Block](#block), [CarHead](#carhead), [ListingRow](#listingrow), [NoticeRow](#noticerow), [ObjectRow](#objectrow), [Panel](#panel), [PartCard](#partcard), [PartGrid](#partgrid), [RowList](#rowlist), [RowMeta](#rowmeta), [RowTitle](#rowtitle), [StatementBlock](#statementblock), [VehicleCard](#vehiclecard), [VehicleList](#vehiclelist)
 - **show a figure, a rating, a labelled value or a status:** [ActiveFilterChip](#activefilterchip), [Badge](#badge), [DataRow](#datarow), [DataTable](#datatable), [FactGrid](#factgrid), [FactLine](#factline), [FactText](#facttext), [KeyValueTable](#keyvaluetable), [LiveDim](#livedim), [MetricCard](#metriccard), [QueueRow](#queuerow), [RatingStars](#ratingstars), [Readout](#readout), [RollingFigure](#rollingfigure), [StatusChip](#statuschip), [SummaryLine](#summaryline)
 - **tell a person what happened, that there is nothing here, or that it is loading:** [Alert](#alert), [DangerPanel](#dangerpanel), [EmptyState](#emptystate), [Note](#note), [PageProblem](#pageproblem), [ResultNote](#resultnote), [SkeletonCardGrid](#skeletoncardgrid), [SkeletonPage](#skeletonpage), [SkeletonPdp](#skeletonpdp), [SkeletonRows](#skeletonrows), [SkeletonTable](#skeletontable), [Toast](#toast), [UnconfirmedOutcome](#unconfirmedoutcome)
@@ -458,7 +458,7 @@ Things a person presses.
 - **Job:** The canonical action — `.btn` variants plus a defined loading state. Every variant is a 44px pill in the control type, sentence case as written, and gives under a press. `live` is the black pill, the next thing to press; `default` is grey; `ghost` is outlined; `destructive` is a grey pill whose words say what ends (red is never a button); `quiet` has no fill until hovered. Inside the panel the pills turn over with it. `size="s"` is a 32px pill in the small type whose invisible edge keeps a 40px reach, for an action beside larger words that must not outweigh them (Clear beside Home's sentence). `size="l"` is a 56px pill with its words a step up, for a page's one main action (Buy now, an offer's Accept). Only the pill variants have `s` and `l`: the types refuse `quiet` with them, whose recipe is not positioned.
 - **Use it for:** Every button. One `live` action — one black pill — to a view; the rest are grey. Where a component takes a class for its own trigger (ConfirmDialog `triggerClassName`), pass `buttonClass(variant, className, size)`.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [ActionDialog](#actiondialog), [CarPicker](#carpicker), [ChatComposer](#chatcomposer), [CheckoutSteps](#checkoutsteps), [ConversationComposer](#conversationcomposer), [ImportFlow](#importflow), [OfferDecision](#offerdecision), [ReportButton](#reportbutton), [SellForm](#sellform), [ShareButton](#sharebutton), [ThreadView](#threadview); pages `/`, `/admin`, `/admin-verify`, `/admin/agent`, `/admin/audit`, `/admin/cases`, `/admin/orders`, `/admin/settings`, `/cart`, `/checkout`, `/copyright`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/login/reset`, `/marketplace`, `/notifications`, `/onboarding`, `/onboarding frame`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/payouts`, `/profile`, `/sell`, `/settings`, `/signup`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/commerce/add-to-car.tsx`, `src/features/commerce/cart-remove-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/garage/car-identity-fields.tsx`, `src/features/marketplace/retrieval-error.tsx`, `src/features/marketplace/sentence-filters.tsx`, `src/features/marketplace/vehicle-control.tsx`, `src/features/social/block-button.tsx`, `src/features/social/remove-button.tsx`
+- **Used by:** components [ActionDialog](#actiondialog), [CarPicker](#carpicker), [ChatComposer](#chatcomposer), [CheckoutSteps](#checkoutsteps), [ConversationComposer](#conversationcomposer), [ImportFlow](#importflow), [OfferDecision](#offerdecision), [ProfileForm](#profileform), [ReportButton](#reportbutton), [SellForm](#sellform), [ShareButton](#sharebutton), [ThreadView](#threadview); pages `/`, `/admin`, `/admin-verify`, `/admin/agent`, `/admin/audit`, `/admin/cases`, `/admin/orders`, `/admin/settings`, `/cart`, `/checkout`, `/copyright`, `/garage`, `/garage/[id]/edit`, `/home`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/login/reset`, `/marketplace`, `/notifications`, `/onboarding`, `/onboarding frame`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/payouts`, `/profile`, `/sell`, `/settings`, `/signup`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/commerce/add-to-car.tsx`, `src/features/commerce/cart-remove-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/garage/car-identity-fields.tsx`, `src/features/marketplace/retrieval-error.tsx`, `src/features/marketplace/sentence-filters.tsx`, `src/features/marketplace/vehicle-control.tsx`, `src/features/social/block-button.tsx`, `src/features/social/remove-button.tsx`
 - **Import:** `@/components/ui` (Actions)
 
 ### ButtonLink
@@ -466,7 +466,7 @@ Things a person presses.
 - **Job:** The action contract as a real link. The same variants and sizes as Button: `size="s"` for the pills only.
 - **Use it for:** CTAs that navigate — keeps middle-click/new-tab semantics.
 - **Built from:** no other shared component
-- **Used by:** components [AppShell](#appshell), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [GarageCarCard](#garagecarcard), [ListingRow](#listingrow), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileBody](#profilebody); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login/reset`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding/car`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/profile`, `/saved`, `/selling`, `/settings`, `/signup`, `/u/[username]`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/agent-panel.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/marketplace/results.tsx`
+- **Used by:** components [AppShell](#appshell), [AuthIntentDialog](#authintentdialog), [CheckoutSteps](#checkoutsteps), [GarageCarCard](#garagecarcard), [ListingRow](#listingrow), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileBody](#profilebody); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent`, `/agent`, `/cars/[slug]`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/home`, `/listings`, `/listings/[id]`, `/listings/[id]/edit`, `/login/reset`, `/messages`, `/messages/[id]`, `/notifications`, `/offers`, `/offers/[id]`, `/onboarding/car`, `/order-placed`, `/orders`, `/orders/[id]`, `/orders/[id]/checkout`, `/payouts`, `/profile`, `/saved`, `/selling`, `/settings`, `/signup`, `/u/[username]`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/agent-panel.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/ask-agent-button.tsx`, `src/features/agent/open-agent-button.tsx`, `src/features/marketplace/results.tsx`
 - **Import:** `@/components/ui` (Actions)
 
 ### Disclosure
@@ -533,8 +533,17 @@ Fields, choices, and the save row under a form.
 - **Use it for:** Form commit rows. `floating` for a long form whose commit would be screens away (list a part, edit a listing).
 - **Not for:** A floating footer beside a MobileActionBar on the same form: one commit, one bar.
 - **Built from:** [Badge](#badge), [FieldError](#fielderror), [Icon](#icon)
-- **Used by:** components [SellForm](#sellform); pages `/garage/[id]/edit`, `/settings`
+- **Used by:** components [ProfileForm](#profileform), [SellForm](#sellform); pages `/garage/[id]/edit`, `/settings`
 - **Import:** `@/components/ui` (Forms)
+
+### AddressFields
+
+- **Job:** The one way to type an address, in the words and order of a US address: Full name, Address line 1, Address line 2, City, State, ZIP code, Country. A state is required where `stateRequired` says so (`src/lib/geo/address.ts`: the United States, Canada, Australia) and optional elsewhere; the server-side readers ask the same file. Each field carries the `autocomplete` token a phone fills it from. It draws fields only: the form, its button and its errors are the caller's, and `names` are the names the caller's action reads.
+- **Use it for:** Anywhere an address is typed: the delivery address at checkout, the ship-from address in Settings. `names.company` adds an optional Company beside the name; leaving `names.name` out asks for no name; `nameOnly` asks for the name alone (someone collecting in person). The caller's own fields (an email, a phone) go before or after it.
+- **Not for:** Writing address fields by hand, or a second rule for when a state is needed. A profile's country alone (a Select).
+- **Built from:** [FieldRow](#fieldrow), [HiddenField](#hiddenfield), [Select](#select), [TextField](#textfield)
+- **Used by:** components [CheckoutSteps](#checkoutsteps); pages `/settings`
+- **Import:** `@/components/commerce` (Forms)
 
 ### CarPicker
 
@@ -576,7 +585,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** An error under a control or a form that the labelled fields do not draw for you.
 - **Not for:** A field's own error — pass `error`. A line that is always there and changes between a note and an error — FormStatus.
 - **Built from:** no other shared component
-- **Used by:** components [ActionDialog](#actiondialog), [ActionFooter](#actionfooter), [CarPicker](#carpicker), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [ConfirmDialog](#confirmdialog), [FieldGroup](#fieldgroup), [FollowButton](#followbutton), [FormField](#formfield), [ReportButton](#reportbutton), [SaveButton](#savebutton), [SellForm](#sellform), [SwitchRow](#switchrow), [UnconfirmedOutcome](#unconfirmedoutcome), [ValidationSummary](#validationsummary); pages `/`, `/admin-verify`, `/admin/agent`, `/admin/cases`, `/admin/settings`, `/cart`, `/checkout`, `/docs/components`, `/garage`, `/garage/[id]/edit`, `/listings/[id]`, `/notifications`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/payouts`, `/saved`, `/settings`, `/signup`; also `src/features/commerce/add-to-car.tsx`, `src/features/listings/listing-more.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`, `src/features/social/remove-button.tsx`
+- **Used by:** components [ActionDialog](#actiondialog), [ActionFooter](#actionfooter), [CarPicker](#carpicker), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [ConfirmDialog](#confirmdialog), [FieldGroup](#fieldgroup), [FollowButton](#followbutton), [FormField](#formfield), [ProfileForm](#profileform), [ReportButton](#reportbutton), [SaveButton](#savebutton), [SellForm](#sellform), [SwitchRow](#switchrow), [UnconfirmedOutcome](#unconfirmedoutcome), [ValidationSummary](#validationsummary); pages `/`, `/admin-verify`, `/admin/agent`, `/admin/cases`, `/admin/settings`, `/cart`, `/checkout`, `/docs/components`, `/garage`, `/garage/[id]/edit`, `/listings/[id]`, `/notifications`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/payouts`, `/saved`, `/settings`, `/signup`; also `src/features/commerce/add-to-car.tsx`, `src/features/listings/listing-more.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`, `src/features/social/remove-button.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### FieldGroup
@@ -603,7 +612,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** Short fields that belong together (city and postcode, first and last name).
 - **Not for:** Fields that each need the full width.
 - **Built from:** no other shared component
-- **Used by:** components [CheckoutSteps](#checkoutsteps), [SellForm](#sellform); pages `/admin/agent`, `/orders/[id]`, `/settings`
+- **Used by:** components [AddressFields](#addressfields), [SellForm](#sellform); pages `/admin/agent`, `/orders/[id]`, `/settings`
 - **Import:** `@/components/ui` (Forms)
 
 ### FieldSuccess
@@ -620,7 +629,7 @@ Fields, choices, and the save row under a form.
 - **Job:** Labelled field wrapper — label, hint, error (role=alert), ok, and `status`: a stable polite live region for checks that run against the value ("Checking…", "✓ Available"); aria wiring for all of them.
 - **Use it for:** Custom controls the family doesn't cover (wire aria via fieldDescribedBy).
 - **Built from:** [FieldError](#fielderror), [FieldHint](#fieldhint), [FieldSuccess](#fieldsuccess)
-- **Used by:** components [CarPicker](#carpicker), [PasswordField](#passwordfield), [Select](#select), [TextArea](#textarea), [TextField](#textfield); pages `/marketplace`, `/profile`; also `src/features/garage/car-identity-fields.tsx`
+- **Used by:** components [CarPicker](#carpicker), [PasswordField](#passwordfield), [ProfileForm](#profileform), [Select](#select), [TextArea](#textarea), [TextField](#textfield); pages `/marketplace`; also `src/features/garage/car-identity-fields.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### FormSection
@@ -646,7 +655,7 @@ Fields, choices, and the save row under a form.
 - **Job:** A value a form sends that nobody sees or edits (an id, a key).
 - **Use it for:** Every hidden input.
 - **Built from:** no other shared component
-- **Used by:** components [ActionDialog](#actiondialog), [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [ReportButton](#reportbutton), [SellForm](#sellform); pages `/admin/agent`, `/admin/audit`, `/admin/cars`, `/admin/cases`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/users`, `/checkout`, `/garage/[id]/edit`, `/login`, `/marketplace`, `/onboarding`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/profile`, `/sell`, `/settings`, `/signup`; also `src/features/commerce/cart-remove-button.tsx`, `src/features/garage/car-identity-fields.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/vehicle-filter-field.tsx`, `src/features/social/block-button.tsx`, `src/features/social/remove-button.tsx`
+- **Used by:** components [ActionDialog](#actiondialog), [AddressFields](#addressfields), [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [ProfileForm](#profileform), [ReportButton](#reportbutton), [SellForm](#sellform); pages `/admin/agent`, `/admin/audit`, `/admin/cars`, `/admin/cases`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/users`, `/checkout`, `/garage/[id]/edit`, `/login`, `/marketplace`, `/onboarding`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/sell`, `/signup`; also `src/features/commerce/cart-remove-button.tsx`, `src/features/garage/car-identity-fields.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/vehicle-filter-field.tsx`, `src/features/social/block-button.tsx`, `src/features/social/remove-button.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### PasswordField
@@ -663,7 +672,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** An input inside a layout the labelled fields cannot take: a row of three short inputs, a checkbox drawn inside its own label, a file picker behind a button.
 - **Not for:** A field with a label above it — TextField, Checkbox, Radio. Never pass the field look's class by hand.
 - **Built from:** no other shared component
-- **Used by:** components [CheckoutSteps](#checkoutsteps); pages `/admin/audit`, `/admin/cases`, `/admin/orders`, `/admin/reports`, `/cart`, `/checkout`, `/garage/[id]/edit`, `/marketplace`, `/orders/[id]`, `/profile`, `/settings`; also `src/features/garage/car-identity-fields.tsx`
+- **Used by:** components [CheckoutSteps](#checkoutsteps), [ProfileForm](#profileform); pages `/admin/audit`, `/admin/cases`, `/admin/orders`, `/admin/reports`, `/cart`, `/checkout`, `/garage/[id]/edit`, `/marketplace`, `/orders/[id]`, `/settings`; also `src/features/garage/car-identity-fields.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### PlainSelect
@@ -705,7 +714,7 @@ Fields, choices, and the save row under a form.
 - **Job:** Native select in the field contract (platform picker on compact).
 - **Use it for:** Enumerated choices.
 - **Built from:** [FormField](#formfield)
-- **Used by:** components [ActionDialog](#actiondialog), [CheckoutSteps](#checkoutsteps), [ReportButton](#reportbutton); pages `/garage`, `/marketplace`, `/orders/[id]`, `/settings`; also `src/features/marketplace/vehicle-control.tsx`
+- **Used by:** components [ActionDialog](#actiondialog), [AddressFields](#addressfields), [ProfileForm](#profileform), [ReportButton](#reportbutton); pages `/garage`, `/marketplace`, `/orders/[id]`, `/settings`; also `src/features/marketplace/vehicle-control.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### SuggestingSearchField
@@ -736,10 +745,10 @@ Fields, choices, and the save row under a form.
 
 ### TextField
 
-- **Job:** Text input in the field contract; mono prefix support ($, PN). `money`: the one large amount on a form, "$" in the second tone and the figures at a statement's size.
-- **Use it for:** Every text input. `money` for an asking price, once to a form.
+- **Job:** Text input in the field contract; mono prefix support ($, PN). `money`: the one large amount on a form, "$" in the second tone and the figures at a statement's size. A `$` field (either kind) always holds text and asks for the decimal keypad, so an amount is typed as it is written ("1,250").
+- **Use it for:** Every text input. `money` for a form's main amount (an asking price, an offer, a counter-offer), once to a form; `prefix="$"` for a smaller amount beside it. Read what is typed with `readCents` from `@/lib/money`, in the browser and on the server.
 - **Built from:** [FormField](#formfield)
-- **Used by:** components [ActionDialog](#actiondialog), [CarPicker](#carpicker), [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [OfferDecision](#offerdecision), [SellForm](#sellform); pages `/admin-verify`, `/admin/agent`, `/copyright`, `/garage/[id]/edit`, `/listings/[id]`, `/login`, `/login/forgot`, `/marketplace`, `/onboarding`, `/orders/[id]`, `/profile`, `/sell`, `/settings`, `/signup`; also `src/features/commerce/cancel-order.tsx`
+- **Used by:** components [ActionDialog](#actiondialog), [AddressFields](#addressfields), [CarPicker](#carpicker), [CheckoutSteps](#checkoutsteps), [ImportFlow](#importflow), [OfferDecision](#offerdecision), [ProfileForm](#profileform), [SellForm](#sellform); pages `/admin-verify`, `/admin/agent`, `/copyright`, `/garage/[id]/edit`, `/listings/[id]`, `/login`, `/login/forgot`, `/marketplace`, `/onboarding`, `/orders/[id]`, `/sell`, `/settings`, `/signup`; also `src/features/commerce/cancel-order.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### ValidationSummary
@@ -1085,7 +1094,7 @@ What a person is told after an action, when there is nothing to show, and while 
 - **Job:** Action outcome line — ok chip or error text, role=alert. Motion-driven enter/exit presence.
 - **Use it for:** useActionState results next to a form.
 - **Built from:** no other shared component
-- **Used by:** components [ConversationComposer](#conversationcomposer), [OfferDecision](#offerdecision); pages `/garage`, `/listings`, `/listings/[id]`, `/orders/[id]`, `/profile`, `/settings`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/stop-buyer-agent.tsx`, `src/features/agent/stop-notice.tsx`, `src/features/commerce/cart-remove-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/listings/listing-more.tsx`, `src/features/marketplace/sentence-filters.tsx`, `src/features/social/block-button.tsx`
+- **Used by:** components [ConversationComposer](#conversationcomposer), [OfferDecision](#offerdecision), [ProfileForm](#profileform); pages `/garage`, `/listings`, `/listings/[id]`, `/orders/[id]`, `/settings`; also `src/features/agent/agent-chat.tsx`, `src/features/agent/approval-actions.tsx`, `src/features/agent/stop-buyer-agent.tsx`, `src/features/agent/stop-notice.tsx`, `src/features/commerce/cart-remove-button.tsx`, `src/features/commerce/message-seller.tsx`, `src/features/listings/listing-more.tsx`, `src/features/marketplace/sentence-filters.tsx`, `src/features/social/block-button.tsx`
 - **Import:** `@/components/ui` (Notes and loading)
 
 ### SkeletonCardGrid
@@ -1161,15 +1170,15 @@ Things that open over the page.
 
 ### AuthIntentDialog
 
-- **Job:** Signed-out interception — explains the action in its own words (save, like, follow, offer, sell; `subject` says whether it is about a part or a build) and routes to sign in or join with the intent carried through.
-- **Use it for:** Any engagement control a guest can press.
+- **Job:** Signed-out interception — explains the action in its own words (save, like, follow, offer, sell, message, ask, report; `subject` says whether it is about a part or a build) and routes to sign in or join with the intent carried through. Back and signed in, a save, like or follow is done; an offer, message, question or report opens ready and is never sent for the visitor.
+- **Use it for:** Any control a guest can press that needs an account. Never a bare link to /login.
 - **Built from:** [ButtonLink](#buttonlink), [Dialog](#dialog), [DialogActions](#dialogactions), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [Note](#note), [SectionLabel](#sectionlabel)
-- **Used by:** components [FollowButton](#followbutton), [SaveButton](#savebutton); pages `/listings/[id]`; also `src/features/marketplace/save-search-button.tsx`
+- **Used by:** components [FollowButton](#followbutton), [ReportButton](#reportbutton), [SaveButton](#savebutton); pages `/listings/[id]`; also `src/features/commerce/message-seller.tsx`, `src/features/marketplace/save-search-button.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
 ### BottomSheet
 
-- **Job:** Compact bottom sheet; keeps children mounted; dissolves inline ≥ its breakpoint. On phones it adds a quiet dismiss word (`closeLabel`, default Done) under the content; pass `closeLabel={null}` when the content already ends in its own Done/Cancel so the two never stack. With `title` it has a head instead: the name and a round × that closes it.
+- **Job:** Compact bottom sheet; keeps children mounted; dissolves inline ≥ its breakpoint. Every sheet has the same head: its name (`title`) and a round × that closes it. The ×, the scrim and Escape all call `onClose`, so a draft is discarded the same way by each; the content adds no Done or Cancel of its own.
 - **Use it for:** Compact-width pickers and refinements.
 - **Built from:** [Icon](#icon)
 - **Used by:** components [FinderRefineSheet](#finderrefinesheet); pages `/marketplace`; also `src/features/marketplace/vehicle-control.tsx`
@@ -1180,12 +1189,12 @@ Things that open over the page.
 - **Job:** Destructive confirmation with optional type-to-confirm gate. Opens from its own button, or from elsewhere with `open` and `onOpenChange` (a row of a Menu), drawing no button then.
 - **Use it for:** Deletes and irreversible actions.
 - **Built from:** [Dialog](#dialog), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FieldError](#fielderror), [SectionLabel](#sectionlabel)
-- **Used by:** pages `/garage/[id]/edit`, `/listings`, `/orders/[id]`, `/settings`; also `src/features/agent/clear-agent-chat.tsx`, `src/features/agent/stop-buyer-agent.tsx`, `src/features/commerce/cancel-order.tsx`, `src/features/listings/listing-more.tsx`, `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [OfferDecision](#offerdecision); pages `/garage/[id]/edit`, `/listings`, `/orders/[id]`, `/settings`; also `src/features/agent/clear-agent-chat.tsx`, `src/features/agent/stop-buyer-agent.tsx`, `src/features/commerce/cancel-order.tsx`, `src/features/listings/listing-more.tsx`, `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
 ### Dialog
 
-- **Job:** The sheet dialog — focus management, escape/backdrop dismissal, and a quiet Close in the panel's top-right corner (`.dialogbox__close`), never on the scrim below it.
+- **Job:** The dialog: it opens in the centre of the screen at every width, with focus management, escape/backdrop dismissal, and a quiet Close in the panel's top-right corner (`.dialogbox__close`), never on the scrim below it. That Close is its one way out: the content adds no second button that only closes it. `align="end"` is only for a panel that has to sit at the foot of the screen.
 - **Use it for:** Modal editing/confirmation surfaces.
 - **Not for:** Laying out the panel by hand — put DialogPanel inside it, and DialogActions at its foot.
 - **Built from:** no other shared component
@@ -1198,7 +1207,7 @@ Things that open over the page.
 - **Use it for:** The confirm and cancel row of a DialogPanel.
 - **Not for:** A form's save row on a page — that is ActionFooter.
 - **Built from:** no other shared component
-- **Used by:** components [ActionDialog](#actiondialog), [AuthIntentDialog](#authintentdialog); pages `/garage`, `/garage/[id]/edit`, `/listings/[id]`, `/orders/[id]`, `/profile`, `/settings`; also `src/features/social/block-button.tsx`
+- **Used by:** components [ActionDialog](#actiondialog), [AuthIntentDialog](#authintentdialog), [ProfileForm](#profileform); pages `/garage`, `/garage/[id]/edit`, `/listings/[id]`, `/settings`; also `src/features/social/block-button.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
 ### DialogPanel
@@ -1221,7 +1230,7 @@ Things that open over the page.
 
 ### FinderRefineSheet
 
-- **Job:** Finder filters in a sheet at every width; optional onDismiss discards drafts and labels the close action Cancel. `actions` renders one footer row inside the sheet (quiet Reset left, Apply right) — pass it instead of stacking full-width buttons, and the sheet adds no extra Cancel. `trigger={false}` leaves the Filters button to the page (a row of its own, such as the Marketplace's sticky row), which opens the sheet through `open` and `onOpenChange`.
+- **Job:** Finder filters in a sheet at every width, under the sheet's head: its name (`label`) and a round ×. Optional onDismiss discards drafts when it is closed without Apply. `actions` renders one footer row inside the sheet (quiet Reset left, Apply right) — pass it instead of stacking full-width buttons. `trigger={false}` leaves the Filters button to the page (a row of its own, such as the Marketplace's sticky row), which opens the sheet through `open` and `onOpenChange`.
 - **Use it for:** Finder filtering — a sliders-icon trigger ("Filters" label ≥640px, icon-only on compact) with a live count, opening the refinement sheet (bottom sheet on compact, centered dialog wider).
 - **Built from:** [BottomSheet](#bottomsheet), [Icon](#icon)
 - **Used by:** pages `/marketplace`
@@ -1595,7 +1604,7 @@ A member's profile and the people they follow.
 - **Job:** A person: their photo, or the first letter of their name when they have none (one rule everywhere, `initialOf`), always in a circle. Sizes xs 24 · s 32 · sm 40 · md 48 · ml 56 · lg 64 · xl 88. Decorative unless `alt` is given, since a name usually stands beside it.
 - **Use it for:** Every member's face. A part's photo goes through Media as a rounded square.
 - **Built from:** [Media](#media)
-- **Used by:** components [AccountRowList](#accountrowlist), [AppShell](#appshell), [CarHead](#carhead), [ConversationHead](#conversationhead), [ConversationRow](#conversationrow), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileHeader](#profileheader); pages `/listings/[id]`, `/profile`
+- **Used by:** components [AccountRowList](#accountrowlist), [AppShell](#appshell), [CarHead](#carhead), [ConversationHead](#conversationhead), [ConversationRow](#conversationrow), [LivesheetBar](#livesheetbar), [PartCard](#partcard), [ProfileForm](#profileform), [ProfileHeader](#profileheader); pages `/listings/[id]`
 - **Import:** `@/components/ui` (Members)
 
 ### ProfileHeader
@@ -1623,7 +1632,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 - **Job:** The checkout workflow (shipping → payment), shared by cart and order checkout.
 - **Use it for:** Feature-owned; the Stepper and field primitives inside it are the reusable parts.
-- **Built from:** [Block](#block), [Button](#button), [ButtonLink](#buttonlink), [Checkbox](#checkbox), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PlainInput](#plaininput), [RowList](#rowlist), [RowMeta](#rowmeta), [RowTitle](#rowtitle), [SectionLabel](#sectionlabel), [Select](#select), [Stepper](#stepper), [SummaryLine](#summaryline), [TextField](#textfield), [TextLink](#textlink), [TileHead](#tilehead)
+- **Built from:** [AddressFields](#addressfields), [Block](#block), [Button](#button), [ButtonLink](#buttonlink), [Checkbox](#checkbox), [FieldHint](#fieldhint), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PlainInput](#plaininput), [RowList](#rowlist), [RowMeta](#rowmeta), [RowTitle](#rowtitle), [SectionLabel](#sectionlabel), [Stepper](#stepper), [SummaryLine](#summaryline), [TextField](#textfield), [TextLink](#textlink), [TileHead](#tilehead)
 - **Used by:** pages `/checkout`, `/orders/[id]/checkout`
 - **Import:** `@/app/(discover)/checkout/checkout-steps` (Buying and selling)
 
@@ -1637,7 +1646,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 ### FollowButton
 
-- **Job:** Follow toggle with configurable labels. `primary`: the page's one black button, black until followed and grey after (a profile's head); without it, grey until followed (a row).
+- **Job:** Follow toggle with configurable labels. `primary`: the page's one black button, black until followed and grey after (a profile's head); without it, grey until followed (a row). Signed out it opens AuthIntentDialog, and the follow is made once the visitor is back and signed in (`resumeFollow`).
 - **Use it for:** A member's profile (`primary`) and rows that suggest a member to follow. Only a member can be followed, not a car.
 - **Built from:** [AuthIntentDialog](#authintentdialog), [FieldError](#fielderror), [Icon](#icon), [Pressable](#pressable)
 - **Used by:** pages `/home`, `/u/[username]`
@@ -1673,7 +1682,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 - **Job:** Accept · Counter · Pass / Accept counter · Withdraw for a live offer, by side and status. A seller never sees Accept on their own counter. `amountShown={false}` leaves the card's amount out where the page already leads with it; the buttons keep theirs ("Accept $1,300").
 - **Use it for:** The offer page and the conversation — the same decision wherever the offer is discussed.
-- **Built from:** [Button](#button), [OfferCard](#offercard), [ResultNote](#resultnote), [Ruler](#ruler), [TextField](#textfield)
+- **Built from:** [Button](#button), [ConfirmDialog](#confirmdialog), [OfferCard](#offercard), [ResultNote](#resultnote), [Ruler](#ruler), [TextField](#textfield)
 - **Used by:** components [ThreadView](#threadview); pages `/offers/[id]`
 - **Import:** `@/features/commerce/offer-decision` (Buying and selling)
 
@@ -1685,11 +1694,20 @@ Workflows that live with their page and are not shared. Listed so you find them 
 - **Used by:** pages `/profile`, `/u/[username]`
 - **Import:** `@/components/profile/profile-body` (Members)
 
+### ProfileForm
+
+- **Job:** The one profile form, wired to `updateProfile`: the photo, display name, headline, location, country, store note and the three links, in that order. `place="dialog"` runs every field the dialog's width and says the result in the dialog's foot; `place="page"` keeps a field's cap and says it in the save row. What is typed outlasts a refused save.
+- **Use it for:** "Edit profile" on the Profile page (in a Dialog) and Settings → Profile (on the page). Both show the same fields and send the same post.
+- **Not for:** A second form that edits a profile, or one with some of the fields: `updateProfile` refuses a post that leaves the country or the store note out.
+- **Built from:** [ActionFooter](#actionfooter), [Avatar](#avatar), [Button](#button), [DialogActions](#dialogactions), [FieldError](#fielderror), [FormField](#formfield), [HiddenField](#hiddenfield), [PlainInput](#plaininput), [ResultNote](#resultnote), [Select](#select), [TextField](#textfield)
+- **Used by:** pages `/profile`, `/settings`
+- **Import:** `@/features/profile/profile-form` (Members)
+
 ### ReportButton
 
-- **Job:** A quiet "Report …" link that opens the report dialog (reason + detail) and files to the admin review queue. Subjects: listing, user, car — the wording follows the subject ("Report this listing", "Report this build"). Guests get the sign-in explanation instead.
+- **Job:** A quiet "Report …" link that opens the report dialog (reason + detail) and files to the admin review queue. Subjects: listing, user, car — the wording follows the subject ("Report this listing", "Report this build"). Guests get the sign-in explanation (AuthIntentDialog) instead; back and signed in (`resume`), the report dialog is open, never sent for them.
 - **Use it for:** Listing pages, profiles, build pages and a conversation header. Never on the viewer's own content.
-- **Built from:** [Badge](#badge), [Button](#button), [Dialog](#dialog), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FieldError](#fielderror), [FieldHint](#fieldhint), [HiddenField](#hiddenfield), [Select](#select), [TextArea](#textarea), [TextLink](#textlink)
+- **Built from:** [AuthIntentDialog](#authintentdialog), [Badge](#badge), [Button](#button), [Dialog](#dialog), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FieldError](#fielderror), [FieldHint](#fieldhint), [HiddenField](#hiddenfield), [Select](#select), [TextArea](#textarea), [TextLink](#textlink)
 - **Used by:** pages `/cars/[slug]`, `/listings/[id]`, `/messages/[id]`, `/u/[username]`
 - **Import:** `@/features/moderation/report-button` (Members)
 

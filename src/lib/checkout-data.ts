@@ -3,6 +3,7 @@ import type { Json } from "@/lib/database.types";
 import { getCartIds, MAX_CART_ITEMS } from "@/lib/cart";
 import { cartCheckoutRequestKey } from "@/lib/checkout-key";
 import { holdLapsed, statusNow } from "@/lib/checkout-hold";
+import { finishCheckoutHref } from "@/lib/finish-checkout";
 import { readGuestReceiptForOrder, readGuestReceipts } from "@/lib/guest-checkout";
 import { sellersNotTakingPayment } from "@/lib/payments/connect";
 import { platformFeeCents } from "@/lib/payments/fee";
@@ -405,11 +406,7 @@ export async function loadOwnCheckoutHolds(userId: string | null): Promise<Map<s
     // A cart checkout is finished by its order, so the link opens that one
     // whatever else is in the cart. A member's works on any device; a
     // guest's, only with this browser's receipt for it.
-    const href = kind === "offer"
-      ? `/orders/${order.id}/checkout`
-      : userId
-        ? `/checkout?order=${order.id}`
-        : `/checkout?guestOrder=${order.id}`;
+    const href = finishCheckoutHref(order, userId ? "member" : "guest");
     for (const item of order.order_items ?? []) {
       if (!item.listing_id || holds.has(item.listing_id)) continue;
       const listing = Array.isArray(item.listings) ? item.listings[0] : item.listings;

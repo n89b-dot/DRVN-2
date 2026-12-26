@@ -295,7 +295,7 @@ export default async function CarPage({
           foot: Manage at the top already opens the Garage. */}
       {!isOwner && (
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
-          <ReportButton subjectType="car" subjectId={car.id} subjectLabel="this car" triggerLabel="Report this car" isLoggedIn={Boolean(user)} />
+          <ReportButton subjectType="car" subjectId={car.id} subjectLabel="this car" triggerLabel="Report this car" isLoggedIn={Boolean(user)} path={path} resume={action === "report"} />
           {owner?.username && <TextLink tone="quiet" href={profileHref(owner.username, "parts")}>{firstName(owner.display_name, owner.username)}&apos;s shop →</TextLink>}
         </div>
       )}

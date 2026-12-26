@@ -1,5 +1,6 @@
 import "server-only";
 
+import { ADDRESS_LIMITS, addressProblem } from "@/lib/geo/address";
 import { COUNTRIES } from "@/lib/geo/countries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SellerFulfillmentProfile } from "@/lib/database.types";
@@ -41,17 +42,22 @@ function cleanLine(value: FormDataEntryValue | null, max: number): string | null
 export function readFulfillmentFields(
   formData: FormData
 ): { fields: FulfillmentFields } | { error: string } {
-  const name = cleanLine(formData.get("ship_from_name"), 80);
-  const street1 = cleanLine(formData.get("street1"), 120);
-  const city = cleanLine(formData.get("city"), 80);
-  const postal = cleanLine(formData.get("postal_code"), 20);
+  const name = cleanLine(formData.get("ship_from_name"), ADDRESS_LIMITS.name);
+  const street1 = cleanLine(formData.get("street1"), ADDRESS_LIMITS.line);
+  const city = cleanLine(formData.get("city"), ADDRESS_LIMITS.city);
+  const postal = cleanLine(formData.get("postal_code"), ADDRESS_LIMITS.postalCode);
   const country = cleanLine(formData.get("country"), 2)?.toUpperCase() ?? null;
 
-  if (!name) return { error: "Ship-from name is required." };
-  if (!street1) return { error: "Street address is required." };
+  if (!name) return { error: "Full name is required." };
+  if (!street1) return { error: "Address line 1 is required." };
   if (!city) return { error: "City is required." };
-  if (!postal) return { error: "Postal code is required." };
   if (!country || !VALID_COUNTRY.has(country)) return { error: "Pick a country." };
+  // The address form's own rule for the state and ZIP code (the checkout's
+  // delivery address is held to the same one).
+  const state = cleanLine(formData.get("state"), ADDRESS_LIMITS.state);
+  const postalRaw = formData.get("postal_code");
+  const problem = addressProblem({ country, state, postalCode: typeof postalRaw === "string" ? postalRaw : "" });
+  if (problem || !postal) return { error: problem ?? "ZIP code is required." };
 
   const handlingRaw = cleanLine(formData.get("default_handling_days"), 4);
   const handling = handlingRaw ? Number(handlingRaw) : 2;
@@ -62,11 +68,11 @@ export function readFulfillmentFields(
   return {
     fields: {
       ship_from_name: name,
-      company: cleanLine(formData.get("company"), 80),
+      company: cleanLine(formData.get("company"), ADDRESS_LIMITS.company),
       street1,
-      street2: cleanLine(formData.get("street2"), 120),
+      street2: cleanLine(formData.get("street2"), ADDRESS_LIMITS.line),
       city,
-      state: cleanLine(formData.get("state"), 40),
+      state,
       postal_code: postal,
       country,
       phone: cleanLine(formData.get("phone"), 30),

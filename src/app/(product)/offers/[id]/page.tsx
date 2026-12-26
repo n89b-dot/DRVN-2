@@ -21,6 +21,7 @@ import {
   TextLink,
   TileHead,
 } from "@/components/ui";
+import { FINISH_CHECKOUT, finishCheckoutHref } from "@/lib/finish-checkout";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPageClient, getViewer } from "@/lib/supabase/page-context";
@@ -35,6 +36,7 @@ import { showAskAgent } from "@/lib/agent/show-ask";
 import { PRICE_ROUND_COLUMNS, agentPriceLine, type PriceRound } from "@/features/commerce/agent-price";
 import { CancelOrder } from "@/features/commerce/cancel-order";
 import { OfferDecision } from "@/features/commerce/offer-decision";
+import { loadBuyerOffersLeft } from "@/features/commerce/offers-left";
 import { offerHistoryFromRounds, type HistoryMandate, type OfferRound } from "@/features/commerce/offer-history";
 
 import { OffersHead } from "../offers-head";
@@ -110,7 +112,7 @@ export default async function OfferThreadPage({
     { data: counterparty },
     { data: rawMessages },
     { data: rounds },
-    { count: buyerOffersUsed },
+    buyerOffersLeft,
     { data: ownMandate },
     list,
     { data: sourceCar },
@@ -143,15 +145,10 @@ export default async function OfferThreadPage({
         .select(PRICE_ROUND_COLUMNS)
         .eq("offer_id", id)
         .order("round_no"),
-      // The buyer's offers on this part, across every thread: 3 in all,
-      // counter-backs and below-minimum attempts included.
-      supabase
-        .from("offer_rounds")
-        .select("id", { count: "exact", head: true })
-        .eq("listing_id", listing.id)
-        .eq("buyer_id", offer.buyer_id)
-        .eq("actor_role", "buyer")
-        .in("kind", ["offer", "counter", "below_minimum"]),
+      // The buyer's offers left on this part, across every thread: 3 in
+      // all, counter-backs and below-minimum attempts included. The same
+      // reading a conversation's offer card uses.
+      loadBuyerOffersLeft(supabase, offer.buyer_id, [listing.id]),
       // The viewer's own agent limits here (owner-only, A2), for the one-line
       // reasons under their agent's turns, and — while it is live — the
       // buyer's "Stop negotiating for me". The other side's never load.
@@ -393,7 +390,7 @@ export default async function OfferThreadPage({
             counterpartyName={counterpartyName}
             expiresAt={offer.expires_at}
             round={offer.round_count}
-            buyerOffersLeft={buyerOffersUsed == null ? undefined : Math.max(0, 3 - buyerOffersUsed)}
+            buyerOffersLeft={buyerOffersLeft.get(listing.id)}
             amountShown={false}
             askingCents={listing.price_cents}
             block
@@ -405,8 +402,8 @@ export default async function OfferThreadPage({
         {acceptedOrderId && (
           <div className="flex flex-wrap items-center gap-4">
             {acceptedOrderStatus === "pending" && isBuyer ? (
-              <ButtonLink href={`/orders/${acceptedOrderId}/checkout`} variant="live">
-                Complete checkout →
+              <ButtonLink href={finishCheckoutHref({ id: acceptedOrderId, origin_offer_id: offer.id })} variant="live">
+                {FINISH_CHECKOUT}
               </ButtonLink>
             ) : null}
             <TextLink href={`/orders/${acceptedOrderId}`}>Order {acceptedOrderId.slice(0, 8).toUpperCase()} →</TextLink>

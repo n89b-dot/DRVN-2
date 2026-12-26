@@ -11,7 +11,6 @@ import {
   ButtonLink,
   Checkbox,
   FieldHint,
-  FieldRow,
   FormStatus,
   HiddenField,
   PlainInput,
@@ -19,13 +18,13 @@ import {
   RowMeta,
   RowTitle,
   SectionLabel,
-  Select,
   Stepper,
   SummaryLine,
   TextField,
   TextLink,
   TileHead,
 } from "@/components/ui";
+import { AddressFields } from "@/components/commerce";
 import {
   AGE_CONFIRMATION_FIELD,
   AGE_CONFIRMATION_HINT,
@@ -43,7 +42,7 @@ import {
 import type { CheckoutResume } from "@/lib/checkout-data";
 import type { SavedCard } from "@/lib/payments/customers";
 import { formatPrice } from "@/lib/payments/fee";
-import { COUNTRIES, DEFAULT_COUNTRY_CODE, countryLabel } from "@/lib/geo/countries";
+import { DEFAULT_COUNTRY_CODE, countryLabel } from "@/lib/geo/countries";
 import { sameOrders } from "@/lib/same-orders";
 
 import { PaymentConfirm } from "../cart/payment-confirm";
@@ -53,9 +52,6 @@ import { SavedCardPay } from "./saved-card-pay";
 /** One line of the order-summary review, shown again before payment so the
  *  buyer sees items + total together, not just an address confirmation. */
 export type ReviewItem = { id: string; title: string; priceLabel: string };
-
-/** Countries where a state/province/region is expected for delivery. */
-const STATE_REQUIRED_COUNTRIES = new Set(["US", "CA", "AU"]);
 
 type Address = {
   name: string;
@@ -311,7 +307,6 @@ export function CheckoutSteps({
     ([listingId]) => !needsRates || !rates.groups.some((group) => group.listingId === listingId)
   );
 
-  const stateRequired = STATE_REQUIRED_COUNTRIES.has(address.country);
   const paymentStep = payable !== null && !editingAddress;
 
   // The address is only fully readable once "Change" has been through the
@@ -619,103 +614,25 @@ export function CheckoutSteps({
               {collection ? "Who's collecting" : "Where it ships"}
             </SectionLabel>
 
-            <TextField
-              id="checkout-ship-name"
-              label="Name"
-              name="ship_name"
-              className="!max-w-none"
-              required
-              autoComplete="name"
-              defaultValue={address.name}
+            {/* The one address form (`AddressFields`): a US address's words
+                and order, and the one rule for when a state is needed. Its
+                country is sent from a hidden field it keeps in state, so a
+                rates submit and the payment submit after it send the same
+                country (the quote's destination is checked against it). */}
+            <AddressFields
+              idPrefix="checkout-ship"
+              names={{
+                name: "ship_name",
+                line1: "ship_line1",
+                line2: "ship_line2",
+                city: "ship_city",
+                state: "ship_state",
+                postalCode: "ship_postcode",
+                country: "ship_country",
+              }}
+              values={{ ...address, postalCode: address.postcode }}
+              nameOnly={collection}
             />
-
-            {!collection && (
-              <>
-                <TextField
-                  id="checkout-ship-line1"
-                  label="Address"
-                  name="ship_line1"
-                  className="!max-w-none"
-                  required
-                  autoComplete="address-line1"
-                  defaultValue={address.line1}
-                />
-                <TextField
-                  id="checkout-ship-line2"
-                  label="Address line 2"
-                  optional
-                  name="ship_line2"
-                  className="!max-w-none"
-                  autoComplete="address-line2"
-                  defaultValue={address.line2}
-                />
-                <FieldRow>
-                  <TextField
-                    id="checkout-ship-city"
-                    label="City"
-                    name="ship_city"
-                    className="!max-w-none"
-                    required
-                    autoComplete="address-level2"
-                    defaultValue={address.city}
-                  />
-                  <TextField
-                    id="checkout-ship-postcode"
-                    label="Postcode"
-                    name="ship_postcode"
-                    className="!max-w-none"
-                    required
-                    autoComplete="postal-code"
-                    defaultValue={address.postcode}
-                  />
-                </FieldRow>
-                <FieldRow>
-                  {/* The country SUBMITS from this state-bound hidden input,
-                      not the select: React's post-action form reset reverts a
-                      select to its first option without a re-sync render, so
-                      a rates submit followed by the payment submit would
-                      silently send a different country than was quoted (the
-                      destination-fingerprint check then refuses the quote).
-                      Browser resets never touch hidden inputs. */}
-                  <HiddenField name="ship_country" value={address.country} />
-                  <Select
-                    id="checkout-ship-country"
-                    label="Country"
-                    className="!max-w-none"
-                    required
-                    autoComplete="country"
-                    // Remount after each rates fetch so the visible selection
-                    // re-syncs to state after the post-action form reset.
-                    key={`country-${rates.groups.length}`}
-                    value={address.country}
-                    onChange={(event) =>
-                      setAddress((prev) => ({ ...prev, country: event.target.value }))
-                    }
-                  >
-                    {COUNTRIES.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </Select>
-                  <TextField
-                    id="checkout-ship-state"
-                    label="State / province / region"
-                    optional={!stateRequired}
-                    name="ship_state"
-                    className="!max-w-none"
-                    required={stateRequired}
-                    autoComplete="address-level1"
-                    defaultValue={address.state}
-                    hint={
-                      stateRequired
-                        ? "Required for delivery to this country."
-                        : "Add it if your address uses one."
-                    }
-                  />
-                </FieldRow>
-              </>
-            )}
 
             <TextField
               id="checkout-ship-phone"

@@ -187,7 +187,7 @@ test.describe("orders pictures (7.1a, 7.1b)", () => {
     await page.locator('input[name="ship_city"]').fill("Reno");
     await page.locator('input[name="ship_postcode"]').fill("89501");
     await page.locator("#checkout-ship-country").selectOption("US");
-    await page.getByLabel(/state \/ province/i).fill("NV");
+    await page.getByLabel(/^state$/i).fill("NV");
     await page.getByRole("button", { name: /continue to payment/i }).first().click();
     await page.waitForURL(/\/order-placed/, { timeout: 30_000 });
     const state = await context.storageState();

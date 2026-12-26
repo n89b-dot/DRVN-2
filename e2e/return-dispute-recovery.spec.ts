@@ -116,10 +116,16 @@ test("dispute and return controls stay retryable after failed Server Action requ
 
     await page.reload();
     await failNextAction();
+    // Refunding the buyer asks first; the question's yes sends the form.
     const receive = page.getByRole("button", { name: /back and as expected/i });
+    const question = page.getByRole("dialog", { name: /^Refund .+\?$/ });
     await receive.click();
+    await expect(question).toContainText("Says the part is back with you and as expected");
+    await question.getByRole("button", { name: /^Refund / }).click();
+    await expect(question).toBeHidden();
     await expect(receive.locator("xpath=ancestor::form").getByRole("alert").filter({ hasText: "Your details are still here" })).toBeVisible();
     await receive.click();
+    await question.getByRole("button", { name: /^Refund / }).click();
     await expect.poll(async () => (await admin.from("returns").select("status").eq("id", returns.data[0].id).single()).data?.status).toBe("completed");
     await expect.poll(async () => (await admin.from("payments").select("refunded_cents").eq("order_id", order.data.id).single()).data?.refunded_cents).toBe(7000);
     await expect.poll(async () => (await admin.from("refund_operations").select("status").eq("requested_by", `return:${returns.data[0].id}`).single()).data?.status).toBe("completed");

@@ -31,7 +31,7 @@ vi.mock("next/navigation", () => ({
   unstable_rethrow: () => {},
 }));
 
-const { OfferDecision, offerWaitsOnReader, parseCents } = await import("./offer-decision");
+const { OfferDecision, offerWaitsOnReader } = await import("./offer-decision");
 
 let root: Root | null = null;
 let host: HTMLDivElement;
@@ -62,10 +62,22 @@ async function flush(fn: () => void) {
   });
 }
 
-const accept = () => {
-  const button = [...host.querySelectorAll("button")].find((b) => /accept \$80/i.test(b.textContent ?? ""));
+/** The card's Accept, which opens the question. */
+const askToAccept = (words: RegExp = /accept \$80/i) => {
+  const button = [...host.querySelectorAll("button")].find((b) => words.test(b.textContent ?? ""));
   if (!button) throw new Error("No accept button");
   act(() => button.click());
+};
+const question = () => host.querySelector<HTMLDialogElement>("dialog[open]");
+const answer = (words: RegExp) => {
+  const button = [...(question()?.querySelectorAll("button") ?? [])].find((b) => words.test(b.textContent ?? ""));
+  if (!button) throw new Error(`No ${words} in the question`);
+  act(() => button.click());
+};
+/** Accept, and say yes to the question it asks. */
+const accept = () => {
+  askToAccept();
+  answer(/^accept \$80$/i);
 };
 const alerts = () => [...host.querySelectorAll('[role="alert"]')].map((n) => n.textContent);
 const accepted = "Offer accepted — the buyer has 24 hours to complete checkout.";
@@ -74,6 +86,13 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   moves.length = 0;
   refresh.mockClear();
+  // jsdom has no modal dialogs; the shared Dialog opens through showModal().
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute("open");
+  };
   host = document.createElement("div");
   document.body.append(host);
 });
@@ -363,16 +382,97 @@ describe("writing a counter", () => {
   });
 });
 
-describe("parseCents (round 9, finding 9)", () => {
-  it("reads a comma only as a thousands mark", () => {
-    expect(parseCents("1,250")).toBe(125000);
-    expect(parseCents("12,500")).toBe(1250000);
-    expect(parseCents("$12,500.50")).toBe(1250050);
-    expect(parseCents("1,250,000")).toBe(125000000);
-    expect(parseCents("1250.5")).toBe(125050);
+describe("accepting an offer asks first", () => {
+  const actions = async () => vi.mocked(await import("./actions"));
+
+  function draw(over: Partial<Parameters<typeof OfferDecision>[0]> = {}) {
+    act(() => {
+      root ??= createRoot(host);
+      root.render(
+        <OfferDecision
+          offerId="00000000-0000-4000-8000-000000000001"
+          status="open"
+          amountCents={8000}
+          counterAmountCents={null}
+          incoming
+          counterpartyName="Lena Park"
+          round={2}
+          askingCents={10000}
+          {...over}
+        />,
+      );
+    });
+  }
+  const press = (words: RegExp) => act(() => [...host.querySelectorAll("button")].find((b) => words.test(b.textContent ?? ""))!.click());
+
+  it("the question closes if the amount changes while it is open, so a yes never answers a different amount", async () => {
+    const { respondToOffer } = await actions();
+    respondToOffer.mockClear();
+    draw();
+    askToAccept();
+    expect(question()!.querySelector("h2")!.textContent).toBe("Accept $80 from Lena Park?");
+    // The buyer sends a new offer while the question is open.
+    draw({ amountCents: 8500, round: 3 });
+    expect(question()).toBeNull();
+    expect(respondToOffer).not.toHaveBeenCalled();
+    // Asking again names the new amount.
+    askToAccept(/accept \$85/i);
+    expect(question()!.querySelector("h2")!.textContent).toBe("Accept $85 from Lena Park?");
   });
 
-  it("refuses a comma anywhere else, never reading 12,50 as 1,250", () => {
-    for (const typed of ["12,50", "1,25", "1,2500", ",250", "1,250,00", "12,5", "1,250.505"]) expect(parseCents(typed), typed).toBeNull();
+  it("a seller's Accept sends nothing until the question is answered, and says what accepting does", async () => {
+    const { respondToOffer } = await actions();
+    respondToOffer.mockClear();
+    draw();
+    expect(question()).toBeNull();
+    askToAccept();
+    expect(respondToOffer).not.toHaveBeenCalled();
+    expect(question()!.querySelector("h2")!.textContent).toBe("Accept $80 from Lena Park?");
+    expect(question()!.textContent).toContain("Holds the part for Lena Park at $80 and gives them 24 hours to check out");
+    expect(question()!.textContent).toContain("You can cancel only until they start checkout");
+    // Its two answers: keep things as they are, or the verb and the amount.
+    expect([...question()!.querySelectorAll(".sheet button")].map((b) => b.textContent)).toEqual(["Not now", "Accept $80"]);
+
+    answer(/^Not now$/);
+    expect(question()).toBeNull();
+    expect(respondToOffer).not.toHaveBeenCalled();
+
+    askToAccept();
+    answer(/^Accept \$80$/);
+    expect(question()).toBeNull();
+    expect(respondToOffer).toHaveBeenCalledTimes(1);
+    const sent = respondToOffer.mock.calls[0][1] as FormData;
+    expect(Object.fromEntries(sent)).toEqual({ offer_id: "00000000-0000-4000-8000-000000000001", round: "2", decision: "accepted" });
+  });
+
+  it("a buyer accepting a counter is asked too, in the buyer's words", async () => {
+    const { acceptCounter } = await actions();
+    acceptCounter.mockClear();
+    draw({ incoming: false, status: "countered", counterAmountCents: 9500, buyerOffersLeft: 2 });
+    askToAccept(/^Accept \$95$/);
+    expect(acceptCounter).not.toHaveBeenCalled();
+    expect(question()!.querySelector("h2")!.textContent).toBe("Accept the $95 counter from Lena Park?");
+    expect(question()!.textContent).toContain("Holds the part for you at $95 and takes you to checkout");
+    expect(question()!.textContent).toContain("You have 24 hours to pay, or the part is released");
+    answer(/^Accept \$95$/);
+    expect(acceptCounter).toHaveBeenCalledTimes(1);
+    expect(Object.fromEntries(acceptCounter.mock.calls[0][1] as FormData)).toEqual({ offer_id: "00000000-0000-4000-8000-000000000001", round: "2" });
+  });
+
+  it("Pass and Withdraw stay one tap", async () => {
+    const { respondToOffer, withdrawOffer } = await actions();
+    respondToOffer.mockClear();
+    withdrawOffer.mockClear();
+    draw();
+    press(/^Pass$/);
+    expect(question()).toBeNull();
+    expect((respondToOffer.mock.calls[0][1] as FormData).get("decision")).toBe("declined");
+
+    act(() => root?.unmount());
+    root = null;
+    draw({ incoming: false });
+    press(/^Withdraw offer$/);
+    expect(question()).toBeNull();
+    expect(withdrawOffer).toHaveBeenCalledTimes(1);
   });
 });

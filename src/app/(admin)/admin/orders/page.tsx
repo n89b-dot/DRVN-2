@@ -2,6 +2,7 @@
 import { getOrderStatusCounts, ORDERS_PAGE_SIZE, searchOrders } from "@/lib/admin/queries";
 import type { OrderStatus } from "@/lib/database.types";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
+import { readCents } from "@/lib/money";
 import { dateSaid, personLabel } from "@/lib/format";
 import { StatusChip } from "@/components/commerce";
 
@@ -60,13 +61,9 @@ export default async function AdminOrdersPage({
   const toIso = to
     ? new Date(Date.parse(`${to}T00:00:00Z`) + 86_400_000).toISOString()
     : undefined;
-  // Dollar inputs; blank or junk = unbounded.
-  const parseAmount = (v?: string) => {
-    const n = Number(v);
-    return v && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : undefined;
-  };
-  const minCents = parseAmount(min);
-  const maxCents = parseAmount(max);
+  // Dollar inputs, read as every typed amount is ("1,250"); blank or junk = unbounded.
+  const minCents = readCents(min) ?? undefined;
+  const maxCents = readCents(max) ?? undefined;
   const [{ rows, hasMore }, counts] = await Promise.all([
     searchOrders({ query: q, status: activeStatus, page, from: fromIso, to: toIso, minCents, maxCents }),
     getOrderStatusCounts({ statuses: STATUSES, from: fromIso, to: toIso }),
@@ -111,11 +108,11 @@ export default async function AdminOrdersPage({
         <label htmlFor="admin-order-min" className="sr-only">
           Minimum total ($)
         </label>
-        <PlainInput id="admin-order-min" type="number" inputMode="decimal" min={0} step="0.01" name="min" defaultValue={min ?? ""} placeholder="Min $" className="max-w-[10ch]" />
+        <PlainInput id="admin-order-min" type="text" inputMode="decimal" name="min" defaultValue={min ?? ""} placeholder="Min $" className="max-w-[10ch]" />
         <label htmlFor="admin-order-max" className="sr-only">
           Maximum total ($)
         </label>
-        <PlainInput id="admin-order-max" type="number" inputMode="decimal" min={0} step="0.01" name="max" defaultValue={max ?? ""} placeholder="Max $" className="max-w-[10ch]" />
+        <PlainInput id="admin-order-max" type="text" inputMode="decimal" name="max" defaultValue={max ?? ""} placeholder="Max $" className="max-w-[10ch]" />
         <Button type="submit">
           Search
         </Button>

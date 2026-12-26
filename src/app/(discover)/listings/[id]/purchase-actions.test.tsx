@@ -109,6 +109,109 @@ it("with no offer yet, the phone bar's Offer opens the offer form as before", ()
   expect(showModal).toHaveBeenCalled();
 });
 
+/**
+ * One money field: the first offer is typed into the large field the asking
+ * price and a counter-offer use, is read as it is written, says its range
+ * under the field, and its button names the amount it will send.
+ */
+describe("the first offer is the one money field", () => {
+  const openOffer = (floor: number | null = null, from: "page" | "bar" = "page") => {
+    act(() => {
+      root ??= createRoot(host);
+      root.render(
+        <PurchaseActions listingId="listing-1" isLoggedIn isOwn={false} isActive paymentsLive={false} priceCents={120000} shippingCents={1500} offerFloorCents={floor} />
+      );
+    });
+    const opener =
+      from === "bar"
+        ? [...buybar().querySelectorAll("button")].find((b) => b.textContent === "Offer")
+        : [...host.querySelectorAll("button")].find((b) => b.textContent === "Make an offer");
+    act(() => opener!.click());
+  };
+  const amount = () => host.querySelector<HTMLInputElement>('input[name="amount"]')!;
+  const type = (value: string) =>
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(amount(), value);
+      amount().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  const sendButton = () => amount().closest("form")!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const send = async () => {
+    await act(async () => {
+      amount().closest("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await Promise.resolve();
+    });
+  };
+  const makeOffer = async () => vi.mocked((await import("@/features/commerce/actions")).makeOffer);
+
+  beforeEach(async () => {
+    (await makeOffer()).mockReset().mockResolvedValue({ ok: "Offer sent — track it in Offers." });
+  });
+
+  it("is the large money field, and holds text so a comma can be typed", () => {
+    openOffer();
+    expect(amount().closest(".ctl__prefix")?.className).toContain("ctl__prefix--money");
+    expect(amount().type).toBe("text");
+    expect(amount().inputMode).toBe("decimal");
+  });
+
+  it("opens from the phone's buy bar onto the same field", () => {
+    openOffer(null, "bar");
+    expect(showModal).toHaveBeenCalled();
+    expect(amount().closest(".ctl__prefix")?.className).toContain("ctl__prefix--money");
+  });
+
+  it("says its range in words under the field: the asking price, and the minimum only when the seller shows it", () => {
+    openOffer();
+    expect(host.textContent).toContain("Up to the asking price of $1,200. You get 3 offers on this part");
+    expect(host.textContent).not.toContain("Offers accepted from");
+    openOffer(90000);
+    expect(host.textContent).toContain("Offers accepted from $900, up to the asking price of $1,200. You get 3 offers on this part");
+  });
+
+  it("names the amount on its button once one is typed, however it is written", () => {
+    openOffer();
+    expect(sendButton().textContent).toBe("Send offer");
+    type("$1,100");
+    expect(sendButton().textContent).toBe("Send offer of $1,100");
+    type("1100.50");
+    expect(sendButton().textContent).toBe("Send offer of $1,100.50");
+    type("12,50");
+    expect(sendButton().textContent).toBe("Send offer");
+    type("0");
+    expect(sendButton().textContent).toBe("Send offer");
+  });
+
+  it("sends an amount written with a dollar sign and a comma", async () => {
+    const sent = await makeOffer();
+    openOffer();
+    type("$1,100");
+    await send();
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect((sent.mock.calls[0][1] as FormData).get("amount")).toBe("$1,100");
+  });
+
+  it("refuses text that isn't an amount with the reason, before anything is sent", async () => {
+    const sent = await makeOffer();
+    openOffer();
+    type("12,50");
+    await send();
+    expect(sent).not.toHaveBeenCalled();
+    expect(host.querySelector('[role="alert"]')?.textContent ?? host.textContent).toContain("A comma only marks thousands, as in 1,250. For cents, use a point, as in 12.50.");
+    // Typing again clears it.
+    type("1,250");
+    expect(host.textContent).not.toContain("A comma only marks thousands");
+  });
+
+  it("refuses an offer above the asking price before anything is sent, in the server's own words", async () => {
+    const sent = await makeOffer();
+    openOffer();
+    type("1,300");
+    await send();
+    expect(sent).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("That's above the asking price — buy it now instead.");
+  });
+});
+
 describe("the buy bar's shipping line (review item 6)", () => {
   it("DRVN Shipping is worked out at checkout, never included", () => {
     render(null, { shippingCents: 0, shippingMode: "drvn" });

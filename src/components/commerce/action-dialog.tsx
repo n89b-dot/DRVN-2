@@ -179,7 +179,7 @@ export function ActionDialog({
         }}>
         {trigger}
       </Pressable>
-      <Dialog open={open} onClose={() => { if (!pending) setOpen(false); }} label={title} align="center">
+      <Dialog open={open} onClose={() => { if (!pending) setOpen(false); }} label={title}>
         <DialogPanel>
           <DialogTitle className="mb-1">{title}</DialogTitle>
           {confirmNote && <p className="mb-3 text-label text-ink-3">{confirmNote}</p>}
@@ -223,10 +223,11 @@ export function ActionDialog({
                     label={f.label}
                     hint={f.hint}
                     name={f.name ?? "amount"}
-                    type="number"
+                    // Text, not a number input: an amount is typed as it is
+                    // written ("1,250"), and the action reads it (src/lib/money.ts).
+                    type="text"
                     inputMode="decimal"
-                    step="0.01"
-                    min="0.01"
+                    autoComplete="off"
                     placeholder="Leave blank for the full amount"
                   />
                 );

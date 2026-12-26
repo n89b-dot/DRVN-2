@@ -15,7 +15,7 @@ function OpenPanel() {
       <Button variant="ghost" onClick={() => setOpen(true)}>
         Open a dialog panel
       </Button>
-      <Dialog open={open} onClose={() => setOpen(false)} label="Pause this listing" align="center">
+      <Dialog open={open} onClose={() => setOpen(false)} label="Pause this listing">
         <DialogPanel>
           <DialogTitle>Pause this listing?</DialogTitle>
           <p className="mt-2 text-ink-3">Buyers stop seeing it until you put it back.</p>

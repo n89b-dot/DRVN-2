@@ -282,6 +282,11 @@ test.describe("Offers (6.4d)", () => {
       const buyer = await signedIn(browser, fixture.buyerEmail, fixture.password);
       await buyer.goto(`/offers/${fixture.counteredId}`);
       await buyer.getByRole("button", { name: "Accept $1,400", exact: true }).click();
+      // Accepting asks first: what it does, then the same words to say yes.
+      const question = buyer.getByRole("dialog", { name: /^Accept the \$1,400 counter from / });
+      await expect(question).toContainText("Holds the part for you at $1,400 and takes you to checkout");
+      await expect(question).toContainText("You have 24 hours to pay, or the part is released");
+      await question.getByRole("button", { name: "Accept $1,400", exact: true }).click();
       await buyer.waitForURL(/\/orders\/[0-9a-f-]+\/checkout/);
       await expect(buyer.getByText("$1,400").first()).toBeVisible();
 

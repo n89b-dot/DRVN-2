@@ -157,7 +157,6 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
                 setSavedToast(true);
                 router.refresh();
               }}
-              onClose={() => setAdding(false)}
             />
           )}
         </DialogPanel>
@@ -169,11 +168,9 @@ export function PaymentMethods({ cards }: { cards: SavedCard[] }) {
 function AddCardForm({
   clientSecret,
   onSaved,
-  onClose,
 }: {
   clientSecret: string;
   onSaved: () => void;
-  onClose: () => void;
 }) {
   const stripePromise = useMemo(
     () => loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""),
@@ -187,12 +184,12 @@ function AddCardForm({
       stripe={stripePromise}
       options={{ clientSecret, appearance: { theme: night ? "night" : "stripe" } }}
     >
-      <AddCardInner onSaved={onSaved} onClose={onClose} />
+      <AddCardInner onSaved={onSaved} />
     </Elements>
   );
 }
 
-function AddCardInner({ onSaved, onClose }: { onSaved: () => void; onClose: () => void }) {
+function AddCardInner({ onSaved }: { onSaved: () => void }) {
   const stripe = useStripe();
   const elements = useElements();
   const [submitting, setSubmitting] = useState(false);
@@ -236,12 +233,10 @@ function AddCardInner({ onSaved, onClose }: { onSaved: () => void; onClose: () =
           {error}
         </FieldError>
       )}
+      {/* The dialog's corner Close is its one way out (DESIGN.md). */}
       <DialogActions>
         <Button variant="live" type="submit" disabled={submitting || !stripe} className="flex-1">
           {submitting ? "Saving…" : "Save card"}
-        </Button>
-        <Button variant="ghost" type="button" onClick={onClose}>
-          Close
         </Button>
       </DialogActions>
     </form>

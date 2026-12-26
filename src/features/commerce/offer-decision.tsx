@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 
 import { OfferCard } from "@/components/commerce";
-import { Button, ResultNote, Ruler, TextField } from "@/components/ui";
+import { Button, ConfirmDialog, ResultNote, Ruler, TextField } from "@/components/ui";
 import { timeLeftSaid } from "@/lib/format";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
+import { readCents, whyNotMoney } from "@/lib/money";
 import { expand } from "@/lib/motion";
 
 import { acceptCounter, counterOffer, respondToOffer, withdrawOffer, type CommerceState } from "./actions";
@@ -31,6 +32,10 @@ export function offerWaitsOnReader(offer: { incoming: boolean; status: string; c
  *   buyer,  countered  → Accept counter · Counter back · Withdraw
  *
  * Once the offer settles, only the result of this visit's move stays.
+ *
+ * Accept asks first, on either side (DESIGN.md, "Dialogs and sheets"): it
+ * holds the part and opens an order, so a slip is not one tap. Counter, Pass
+ * and Withdraw stay one tap.
  *
  * One black button at a time (DESIGN.md): while a counter is being written,
  * it replaces the choices, with Send as the black button and a grey Cancel
@@ -98,6 +103,10 @@ export function OfferDecision({
   const [counterState, takeCounter, takingCounter] = useRecoverableAction<CommerceState>(refreshing(acceptCounter), failure);
   const [backState, counterBack, counteringBack] = useRecoverableAction<CommerceState>(refreshing(counterOffer), failure);
   const [showCounter, setShowCounter] = useState(false);
+  // Accept's question is open, and the amount it was opened on. If the
+  // amount on the card changes while it is open (a new counter arrives),
+  // the question closes: a yes only ever answers the amount it named.
+  const [askedCents, setAskedCents] = useState<number | null>(null);
   const [typed, setTyped] = useState("");
   const [tooFar, setTooFar] = useState<string | null>(null);
   const counterId = useId();
@@ -165,12 +174,13 @@ export function OfferDecision({
   const range = sellerCounter
     ? { low: amountCents, high: askingCents ?? null, lowSaid: "Their offer", highSaid: "Your asking price", highIncluded: true }
     : { low: amountCents, high: counterAmountCents, lowSaid: "Your offer", highSaid: "Their counter", highIncluded: false };
-  const typedCents = parseCents(typed);
+  // Read as every typed amount is (src/lib/money.ts); nothing is not a counter.
+  const typedCents = readCents(typed) || null;
   const at =
     typedCents == null || range.high == null || range.high <= range.low ? null : (typedCents - range.low) / (range.high - range.low);
 
   function check(cents: number | null): string | null {
-    if (cents == null) return typed.includes(",") && /\d/.test(typed) ? COMMA_SAID : "Enter an amount.";
+    if (cents == null) return whyNotMoney(typed) ?? "Enter an amount.";
     if (cents <= range.low) return `A counter goes above ${range.lowSaid.toLowerCase()} of ${formatPrice(range.low)}.`;
     if (range.high != null && (range.highIncluded ? cents > range.high : cents >= range.high)) {
       return sellerCounter
@@ -279,7 +289,7 @@ export function OfferDecision({
           <div className="offercard__choices">
             {sellerCounter && (
               <>
-                <Button size={size} variant="live" loading={responding} pendingLabel="Accepting…" onClick={() => post(respond, { decision: "accepted" })}>
+                <Button size={size} variant="live" loading={responding} pendingLabel="Accepting…" onClick={() => setAskedCents(live)}>
                   Accept {formatPrice(amountCents)}
                 </Button>
                 <Button size={size} aria-expanded={false} data-opens-counter onClick={() => setShowCounter(true)}>
@@ -294,7 +304,7 @@ export function OfferDecision({
             )}
             {!incoming && countered && (
               <>
-                <Button size={size} variant="live" loading={takingCounter} pendingLabel="Confirming…" onClick={() => post(takeCounter, {})}>
+                <Button size={size} variant="live" loading={takingCounter} pendingLabel="Confirming…" onClick={() => setAskedCents(live)}>
                   Accept {formatPrice(counterAmountCents!)}
                 </Button>
                 {canCounter && (
@@ -313,29 +323,46 @@ export function OfferDecision({
         )}
       </div>
 
+      {/* Accepting holds the part and opens an order at this price
+          (offer-actions.ts), so it asks first. The answer closes the
+          question, and the card goes on as it did: the button says it is
+          working and the result is said under the choices. */}
+      {(sellerCounter || (!incoming && countered)) && (
+        <ConfirmDialog
+          open={askedCents === live}
+          onOpenChange={(open) => setAskedCents(open ? live : null)}
+          title={
+            sellerCounter
+              ? `Accept ${formatPrice(live)} from ${counterpartyName}?`
+              : `Accept the ${formatPrice(live)} counter from ${counterpartyName}?`
+          }
+          consequences={
+            sellerCounter
+              ? [
+                  `Holds the part for ${counterpartyName} at ${formatPrice(live)} and gives them 24 hours to check out`,
+                  "You can cancel only until they start checkout",
+                ]
+              : [
+                  `Holds the part for you at ${formatPrice(live)} and takes you to checkout`,
+                  "You have 24 hours to pay, or the part is released",
+                ]
+          }
+          confirmLabel={`Accept ${formatPrice(live)}`}
+          cancelLabel="Not now"
+          onConfirm={() => {
+            setAskedCents(null);
+            if (sellerCounter) post(respond, { decision: "accepted" });
+            else post(takeCounter, {});
+          }}
+        />
+      )}
+
       <ResultNote error={respondState.error} ok={respondState.ok} />
       <ResultNote error={backState.error} ok={backState.ok} />
       <ResultNote error={withdrawState.error} ok={withdrawState.ok} />
       <ResultNote error={counterState.error} ok={counterState.ok} />
     </OfferCard>
   );
-}
-
-/** What a comma that isn't a thousands mark is told. */
-const COMMA_SAID = "A comma only marks thousands, as in 1,250. For cents, use a point, as in 12.50.";
-
-/**
- * An amount typed in dollars ("1,250", "$12,500.50", "1250.5") as cents, or
- * null. A comma counts only as a thousands mark, between groups of three
- * digits: "12,50" or "1,25" is refused, never read as 1,250 or 125.
- */
-export function parseCents(typed: string): number | null {
-  const bare = typed.replace(/[$\s]/g, "");
-  if (bare.includes(",") && !/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(bare)) return null;
-  const clean = bare.replace(/,/g, "");
-  if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
-  const cents = Math.round(Number(clean) * 100);
-  return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
 }
 
 /** "in 20 hours", in the words timeLeftSaid uses everywhere; null once passed. */

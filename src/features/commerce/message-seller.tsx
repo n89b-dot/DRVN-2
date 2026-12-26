@@ -1,17 +1,18 @@
 "use client";
 
 import { unstable_rethrow, useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import {
+  AuthIntentDialog,
   Button,
-  ButtonLink,
   Dialog,
   DialogPanel,
   DialogTitle,
   ResultNote,
   TextArea,
 } from "@/components/ui";
+import { clearActionFromAddress } from "@/lib/auth-intent";
 
 import type { CommerceState } from "./action-types";
 import { messageSeller } from "./message-actions";
@@ -19,22 +20,35 @@ import { messageSeller } from "./message-actions";
 /**
  * "Message seller" on a listing (R-directcontact, Neil's ruling: buyers may
  * message sellers). Asks one question in a dialog; the message lands in the
- * conversation with that seller, where they can answer. Signed-out visitors
- * are sent to sign in and back.
+ * conversation with that seller, where they can answer.
+ *
+ * Signed out, the button opens the shared auth-intent dialog, which says why
+ * an account is needed and brings the visitor back here with
+ * `?action=message`. Back and signed in, the message dialog is open and
+ * ready to write in. Nothing is sent for them: a message is the member's
+ * own words.
  */
 export function MessageSellerButton({
   listingId,
   sellerName,
   isLoggedIn,
-  loginHref,
+  path,
+  resume = false,
 }: {
   listingId: string;
   sellerName: string;
   isLoggedIn: boolean;
-  loginHref: string;
+  /** The part's page: where signing in returns to. */
+  path: string;
+  /** The page was opened with `action=message`. */
+  resume?: boolean;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  // Back from signing in, the dialog is open on first render (state from
+  // props, as Make an offer does it). Only for a signed-in member: a stale
+  // link can't put a visitor in a form they can't send.
+  const [open, setOpen] = useState(() => resume && isLoggedIn);
+  const [askAuth, setAskAuth] = useState(false);
   const [body, setBody] = useState("");
   const [state, setState] = useState<CommerceState>({});
   const [pending, setPending] = useState(false);
@@ -43,11 +57,23 @@ export function MessageSellerButton({
   const messageId = useRef<string | null>(null);
   const [, startTransition] = useTransition();
 
+  // `?action=message` comes off the address once, so a reload (or a shared
+  // link) doesn't open the dialog again.
+  const cleared = useRef(false);
+  useEffect(() => {
+    if (!resume || !isLoggedIn || cleared.current) return;
+    cleared.current = true;
+    clearActionFromAddress("message", path);
+  }, [resume, isLoggedIn, path]);
+
   if (!isLoggedIn) {
     return (
-      <ButtonLink href={loginHref}>
-        Message seller
-      </ButtonLink>
+      <>
+        <Button onClick={() => setAskAuth(true)}>
+          Message seller
+        </Button>
+        <AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="message" returnPath={path} />
+      </>
     );
   }
 
@@ -83,7 +109,7 @@ export function MessageSellerButton({
       <Button onClick={() => setOpen(true)}>
         Message seller
       </Button>
-      <Dialog open={open} onClose={() => setOpen(false)} label={`Message ${sellerName}`} align="center">
+      <Dialog open={open} onClose={() => setOpen(false)} label={`Message ${sellerName}`}>
         <DialogPanel className="text-left">
           <DialogTitle>Message {sellerName}</DialogTitle>
           <form

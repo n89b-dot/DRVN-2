@@ -60,7 +60,7 @@ export type ShippingDetails = {
   postcode: string;
   /** ISO 3166-1 alpha-2 code on new orders; see src/lib/geo/countries.ts. */
   country: string;
-  /** State / province / region — optional except client-side for US/CA/AU. */
+  /** The state: required in the US, Canada and Australia (`stateRequired`, src/lib/geo/address.ts), optional elsewhere. */
   state: string | null;
   phone: string | null;
   isCollection: boolean;

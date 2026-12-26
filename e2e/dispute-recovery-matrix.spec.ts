@@ -61,10 +61,16 @@ test("dispute open, escalation and settlement recover from local request failure
 
     await page.goto(`/orders/${settleOrder}`);
     await page.route(`**/orders/${settleOrder}`, route => route.abort("failed"), { times: 1 });
-    const accept = page.getByRole("button", { name: /accept \$25 refund/i });
+    // Accepting a refund asks first; the question's yes sends the form.
+    const accept = page.getByRole("main").getByRole("button", { name: /accept \$25 refund/i });
+    const question = page.getByRole("dialog", { name: /^Accept the \$25 refund from / });
     await accept.click();
+    await expect(question).toContainText("Closes the dispute for good: you can't open another on this order");
+    await question.getByRole("button", { name: "Accept $25 refund", exact: true }).click();
+    await expect(question).toBeHidden();
     await expect(accept.locator("xpath=ancestor::form").getByRole("alert").filter({ hasText: "Your details are still here" })).toBeVisible();
     await accept.click();
+    await question.getByRole("button", { name: "Accept $25 refund", exact: true }).click();
     await expect(page.getByText(/\$25 refunded/)).toBeVisible();
     await expect.poll(async () => (await admin.from("payments").select("refunded_cents").eq("order_id", settleOrder).single()).data?.refunded_cents).toBe(2500);
   } finally {

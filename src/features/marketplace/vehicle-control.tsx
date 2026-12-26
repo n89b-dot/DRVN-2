@@ -59,13 +59,12 @@ export function VehicleControl({ filters, selection, garage }: { filters: Listin
       )}
       {!selection && <FilterButton onClick={() => setOpen(true)}>{filters.vehicle ? "Change vehicle" : "Choose vehicle"}</FilterButton>}
       {filters.vehicle && <FilterButton onClick={() => choose()}>Clear vehicle</FilterButton>}
-      <BottomSheet open={open} onClose={close} closeLabel="Cancel" label="Choose a vehicle" align="center">
+      <BottomSheet open={open} onClose={close} label="Choose a vehicle" title="Choose a vehicle" align="center">
         <form key={draftKey} className="grid gap-4" onSubmit={event => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
           choose(String(data.get("vehicle") ?? ""), String(data.get("vyear") ?? ""));
         }}>
-          <h2 className="text-section">Choose a vehicle</h2>
           <p className="text-body text-ink-3">See seller-stated matches and parts from similar builds. Always confirm compatibility before buying.</p>
           {garage.length > 0 && <Select id="vehicle-garage" label="Your garage" fieldClassName="!mb-0" className="w-full max-w-none" defaultValue="" onChange={event => {
             const car = garage[Number(event.currentTarget.value)];

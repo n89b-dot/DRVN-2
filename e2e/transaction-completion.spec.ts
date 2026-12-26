@@ -31,14 +31,14 @@ test.describe.configure({ mode: "serial" });
 test.setTimeout(180_000);
 
 async function fillCheckoutAddress(page: Page) {
-  await page.getByLabel(/^name$/i).fill("E2E Buyer");
-  await page.getByLabel(/^address$/i).fill("1 Test Street");
+  await page.getByLabel(/^full name$/i).fill("E2E Buyer");
+  await page.getByLabel(/^address line 1$/i).fill("1 Test Street");
   await page.getByLabel(/^city$/i).fill("Reno");
-  await page.getByLabel(/postcode/i).fill("89501");
+  await page.getByLabel(/zip code/i).fill("89501");
   // The country SUBMITS via a state-bound hidden input; the visible select
   // is addressed by id (it deliberately carries no name — see checkout-steps).
   await page.locator("#checkout-ship-country").selectOption("US");
-  await page.getByLabel(/state \/ province/i).fill("NV");
+  await page.getByLabel(/^state$/i).fill("NV");
 }
 
 /** Buys the listing at `listingPath` and returns the order path. Assumes the
@@ -59,7 +59,7 @@ async function buyListing(
   await expect(page).toHaveURL(/\/checkout/);
   if (opts.collection) {
     await page.getByLabel(/collecting in person/i).check();
-    await page.getByLabel(/^name$/i).fill("E2E Buyer");
+    await page.getByLabel(/^full name$/i).fill("E2E Buyer");
   } else {
     await fillCheckoutAddress(page);
   }
@@ -138,10 +138,13 @@ async function dispatchOrder(page: Page, tracking: string) {
  * the only honest signal is page content. Clicks `button` (when present)
  * until `done` finds its target, reloading periodically.
  */
-async function clickUntil(page: Page, button: RegExp, done: () => Promise<boolean>) {
+async function clickUntil(page: Page, button: RegExp, done: () => Promise<boolean>, yes: RegExp = button) {
   for (let attempt = 0; attempt < 24; attempt++) {
     if (await done().catch(() => false)) return;
-    const trigger = page.getByRole("button", { name: button }).first();
+    // An action that asks first (a refund, a return's refund): once its
+    // question is open, the press that counts is the question's yes.
+    const answer = page.getByRole("dialog").getByRole("button", { name: yes }).first();
+    const trigger = (await answer.isVisible().catch(() => false)) ? answer : page.getByRole("button", { name: button }).first();
     if (await trigger.isVisible().catch(() => false)) {
       await trigger.click().catch(() => {});
     }
@@ -230,11 +233,13 @@ test("Flow A — DRVN Shipping: rates → label → webhook delivery", async ({ 
 
   // Seller ship-from profile (stub provider verifies instantly).
   await seller.goto("/settings/shipping");
-  await seller.getByLabel(/^name$/i).fill("E2E Seller");
-  await seller.getByLabel(/street address/i).fill("2 Seller Way");
+  await seller.getByLabel(/^full name$/i).fill("E2E Seller");
+  await seller.getByLabel(/^address line 1$/i).fill("2 Seller Way");
   await seller.getByLabel(/^city$/i).fill("Boise");
-  await seller.getByLabel(/postal code/i).fill("83702");
-  await seller.locator('select[name="country"]').selectOption("US");
+  await seller.getByLabel(/zip code/i).fill("83702");
+  await seller.locator("#ship-from-country").selectOption("US");
+  // A US address needs its state, here as at checkout.
+  await seller.getByLabel(/^state$/i).fill("ID");
   await seller.getByRole("button", { name: /save shipping details/i }).click();
   await expect(seller.getByText(/saved and verified/i)).toBeVisible({ timeout: 15_000 });
 
@@ -395,11 +400,13 @@ test("Flow E — return for refund: item travels back before money", async ({ br
   await enableSellerPayouts(s.username);
   // Return labels rate from the seller's ship-from profile.
   await seller.goto("/settings/shipping");
-  await seller.getByLabel(/^name$/i).fill("E2E Seller E");
-  await seller.getByLabel(/street address/i).fill("3 Seller Way");
+  await seller.getByLabel(/^full name$/i).fill("E2E Seller E");
+  await seller.getByLabel(/^address line 1$/i).fill("3 Seller Way");
   await seller.getByLabel(/^city$/i).fill("Boise");
-  await seller.getByLabel(/postal code/i).fill("83702");
-  await seller.locator('select[name="country"]').selectOption("US");
+  await seller.getByLabel(/zip code/i).fill("83702");
+  await seller.locator("#ship-from-country").selectOption("US");
+  // A US address needs its state, here as at checkout.
+  await seller.getByLabel(/^state$/i).fill("ID");
   await seller.getByRole("button", { name: /save shipping details/i }).click();
   await expect(seller.getByText(/saved and verified/i)).toBeVisible({ timeout: 15_000 });
   await signUp(buyer, b);
@@ -443,8 +450,11 @@ test("Flow E — return for refund: item travels back before money", async ({ br
   // Seller: it's back — the agreed refund (item + original shipping = the
   // whole payment) executes now, closing the order as refunded.
   await seller.goto(orderPath);
-  await clickUntil(seller, /back and as expected — refund the buyer/i, () =>
-    seller.getByText(/refunded/i).first().isVisible()
+  await clickUntil(
+    seller,
+    /back and as expected — refund the buyer/i,
+    () => seller.getByText(/refunded/i).first().isVisible(),
+    /^Refund /,
   );
 
   await buyer.goto(orderPath);
