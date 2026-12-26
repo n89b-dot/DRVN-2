@@ -17,6 +17,7 @@ import {
   PageHead,
   Statement,
   PhotoGrid,
+  PhotoSet,
   PhotoTile,
   RatingStars,
   RowList,
@@ -776,18 +777,24 @@ export default async function OrderDetailPage({
               {signedEvidence.length > 0 && (
                 <div className="mt-3">
                   <SectionLabel>Photos on this case</SectionLabel>
-                  <PhotoGrid className="!mt-1">
-                    {signedEvidence.map((e) => (
-                      <PhotoTile key={e.id} href={e.url}>
-                        <Media
-                          src={e.url}
-                          alt={e.note ?? "Dispute evidence photo"}
-                          className="h-full w-full"
-                          role="row"
-                        />
-                      </PhotoTile>
-                    ))}
-                  </PhotoGrid>
+                  {/* The photos on this case are one set in the viewer. */}
+                  <PhotoSet
+                    images={signedEvidence.map((e) => ({ url: e.url, alt: e.note ?? "Dispute evidence photo" }))}
+                    label="Dispute evidence"
+                  >
+                    <PhotoGrid className="!mt-1">
+                      {signedEvidence.map((e, index) => (
+                        <PhotoTile key={e.id} view={index}>
+                          <Media
+                            src={e.url}
+                            alt={e.note ?? "Dispute evidence photo"}
+                            className="h-full w-full"
+                            role="row"
+                          />
+                        </PhotoTile>
+                      ))}
+                    </PhotoGrid>
+                  </PhotoSet>
                 </div>
               )}
               <div className="mt-3">
@@ -1043,22 +1050,28 @@ export default async function OrderDetailPage({
                           <SectionLabel>
                             Photos at purchase
                           </SectionLabel>
-                          <PhotoGrid className="!mt-1">
-                            {photos.map((p, idx) => (
-                              <PhotoTile key={`${item.id}-${idx}`} href={p.url}>
-                                <Media
-                                  src={p.url}
-                                  alt={
-                                    p.alt ??
-                                    item.title ??
-                                    "Listing photo at purchase"
-                                  }
-                                  className="h-full w-full"
-                                  role="row"
-                                />
-                              </PhotoTile>
-                            ))}
-                          </PhotoGrid>
+                          {/* This part's photos at purchase are one set in the viewer. */}
+                          <PhotoSet
+                            images={photos.map((p) => ({ url: p.url, alt: p.alt ?? item.title ?? "Listing photo at purchase" }))}
+                            label="Photos at purchase"
+                          >
+                            <PhotoGrid className="!mt-1">
+                              {photos.map((p, idx) => (
+                                <PhotoTile key={`${item.id}-${idx}`} view={idx}>
+                                  <Media
+                                    src={p.url}
+                                    alt={
+                                      p.alt ??
+                                      item.title ??
+                                      "Listing photo at purchase"
+                                    }
+                                    className="h-full w-full"
+                                    role="row"
+                                  />
+                                </PhotoTile>
+                              ))}
+                            </PhotoGrid>
+                          </PhotoSet>
                         </div>
                       )}
                     </div>

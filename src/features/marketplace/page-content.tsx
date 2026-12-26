@@ -10,6 +10,8 @@ import {
   SkeletonCardGrid,
   Statement,
 } from "@/components/ui";
+import { brandForFilter } from "@/lib/marketplace/brands";
+import { liveBrands } from "@/lib/marketplace/live-brands";
 import { fetchListings } from "@/lib/marketplace/query";
 import { CATEGORY_REDIRECTS, categoryHref, hasMarketplaceSearch, marketplaceHref, marketplacePath, normalizeMarketplaceState, type RawMarketplaceParams } from "@/lib/marketplace/state";
 import { getCategory } from "@/lib/marketplace/taxonomy";
@@ -50,7 +52,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
       : null;
   const category = resolvedCategory;
   const leafSlug = missing === subcategorySlug ? undefined : subcategorySlug;
-  const filters = normalizeMarketplaceState({
+  let filters = normalizeMarketplaceState({
     ...raw,
     ...(category ? { category: category.slug, subcategory: leafSlug ?? raw.subcategory } : {}),
   });
@@ -89,8 +91,14 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
   // Both counts are the same for every shopper, so they come through a
   // one-minute cache instead of being grouped on every view.
   const countsClient = createPublicClient({ maxAge: 60, kinds: ["listings"] });
-  const brandPromise = Promise.resolve(countsClient.rpc("marketplace_brand_counts"))
-    .then(({ data, error }) => (error ? [] : ((data ?? []) as { brand: string; total: number }[])));
+  const brandPromise = liveBrands();
+  // A typed brand is asked for in the spelling parts are listed under:
+  // "ohlins" finds what is listed as "Öhlins" (brandForFilter). The field
+  // then shows that spelling. Only a view filtered by brand waits for the
+  // list before it reads its parts.
+  if (filters.brand) {
+    filters = { ...filters, brand: brandForFilter(filters.brand, (await brandPromise).map((row) => row.brand)) };
+  }
   // Read only where it is used: an unfiltered view's total.
   const categoryCounts = () => Promise.resolve(countsClient.rpc("marketplace_category_counts")).then(categoryResult => categoryResult.error ? undefined : (categoryResult.data ?? []).reduce<Record<string, number>>((counts, row) => {
     counts[row.category] = (counts[row.category] ?? 0) + Number(row.total);

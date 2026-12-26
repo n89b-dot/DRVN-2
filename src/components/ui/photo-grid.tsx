@@ -2,6 +2,8 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 
+import { PhotoSetButton } from "./photo-set";
+
 /**
  * Photos as a grid of small 4:3 tiles: the evidence on an order, the photos
  * of a car or a part being edited.
@@ -38,20 +40,21 @@ export function PhotoGrid({
 type TileOwn = { editing?: boolean; className?: string; children?: ReactNode };
 
 /**
- * One photo in a PhotoGrid. With `href` it is a link that opens the full
- * photo in a new tab; `as="span"` sits inline (a photo about to be attached).
+ * One photo in a PhotoGrid. With `view` it opens in the full-screen viewer,
+ * as that number in the PhotoSet around the grid (never a link to a new
+ * tab); `as="span"` sits inline (a photo about to be attached).
  */
 export function PhotoTile(
   props:
-    | (TileOwn & { href: string } & Omit<ComponentPropsWithoutRef<"a">, "href" | "className" | "children">)
-    | (TileOwn & { href?: undefined; as?: "div" | "span" } & Omit<ComponentPropsWithoutRef<"div">, "className" | "children">)
+    | (TileOwn & { view: number; title?: string })
+    | (TileOwn & { view?: undefined; as?: "div" | "span" } & Omit<ComponentPropsWithoutRef<"div">, "className" | "children">)
 ) {
-  if (props.href !== undefined) {
-    const { editing, className, children, href, ...rest } = props;
+  if (props.view !== undefined) {
+    const { editing, className, children, view, title } = props;
     return (
-      <a href={href} target="_blank" rel="noreferrer" {...rest} className={photoTileClass(editing, className)}>
+      <PhotoSetButton index={view} title={title} className={photoTileClass(editing, className)}>
         {children}
-      </a>
+      </PhotoSetButton>
     );
   }
   const { editing, className, children, as: Tag = "div", ...rest } = props;

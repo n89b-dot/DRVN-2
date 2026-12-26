@@ -119,6 +119,7 @@ import * as PhotoActionBar from "./photo-action-bar.examples";
 import * as PhotoAction from "./photo-action.examples";
 import * as PhotoGrid from "./photo-grid.examples";
 import * as PhotoImage from "./photo-image.examples";
+import * as PhotoSet from "./photo-set.examples";
 import * as PhotoTag from "./photo-tag.examples";
 import * as PhotoTile from "./photo-tile.examples";
 import * as PlainInput from "./plain-input.examples";
@@ -128,6 +129,8 @@ import * as Pressable from "./pressable.examples";
 import * as ProfileHeader from "./profile-header.examples";
 import * as Prose from "./prose.examples";
 import * as QueueRow from "./queue-row.examples";
+import * as QueuedPhotoFailures from "./queued-photo-failures.examples";
+import * as QueuedPhotoTile from "./queued-photo-tile.examples";
 import * as Radio from "./radio.examples";
 import * as RatingStars from "./rating-stars.examples";
 import * as Readout from "./readout.examples";
@@ -163,6 +166,7 @@ import * as Statement from "./statement.examples";
 import * as StatusChip from "./status-chip.examples";
 import * as Stepper from "./stepper.examples";
 import * as SuggestingSearchField from "./suggesting-search-field.examples";
+import * as SuggestionList from "./suggestion-list.examples";
 import * as SummaryLine from "./summary-line.examples";
 import * as SwitchRow from "./switch-row.examples";
 import * as TextArea from "./text-area.examples";
@@ -299,6 +303,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   PhotoAction,
   PhotoGrid,
   PhotoImage,
+  PhotoSet,
   PhotoTag,
   PhotoTile,
   PlainInput,
@@ -308,6 +313,8 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ProfileHeader,
   Prose,
   QueueRow,
+  QueuedPhotoFailures,
+  QueuedPhotoTile,
   Radio,
   RatingStars,
   Readout,
@@ -343,6 +350,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   StatusChip,
   Stepper,
   SuggestingSearchField,
+  SuggestionList,
   SummaryLine,
   SwitchRow,
   TextArea,

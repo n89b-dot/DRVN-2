@@ -40,6 +40,7 @@ import { listingState } from "../../listing-view";
 import { reportError } from "@/lib/monitoring";
 import { statusNow } from "@/lib/checkout-hold";
 import { carTitle } from "@/lib/vehicles/label";
+import { liveBrandNames } from "@/lib/marketplace/live-brands";
 
 /** The orders that count as the part's sale, as My listings reads them. */
 const BOUGHT = ["paid", "shipped", "delivered", "completed", "disputed", "refunded"];
@@ -305,6 +306,7 @@ export default async function EditListingPage({
             : null,
           cars: cars ?? [],
           userId: user.id,
+          brands: await liveBrandNames(),
           drvnShipping: {
             enabled: integratedShippingEnabled(),
             profileReady: fulfillmentProfileReady(

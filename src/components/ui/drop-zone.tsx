@@ -11,6 +11,10 @@ import { cx } from "@/lib/format";
  * the pointer crosses the zone's own children (dragleave fires on every
  * child crossing — the relatedTarget guard is the fix), and exposes a real
  * busy state to assistive tech instead of silently ignoring activation.
+ *
+ * `limits` is the line that says, before a photo is chosen, how many photos
+ * this uploader takes and the types and size it accepts (`photoLimitsLine`
+ * in src/lib/photo-limits.ts): the same wording under every uploader.
  */
 export function DropZone({
   onFiles,
@@ -20,6 +24,7 @@ export function DropZone({
   title,
   busyTitle = "Uploading…",
   body,
+  limits,
   className,
 }: {
   onFiles: (files: FileList) => void;
@@ -29,7 +34,10 @@ export function DropZone({
   multiple?: boolean;
   title: string;
   busyTitle?: string;
-  body: string;
+  /** What makes a good photo here, or what to do. */
+  body?: string;
+  /** How many, which types, how large: said up front. */
+  limits?: string;
   className?: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -87,7 +95,8 @@ export function DropZone({
           {busy ? "…" : "+"}
         </span>
         <h4>{busy ? busyTitle : title}</h4>
-        <p>{body}</p>
+        {body && <p>{body}</p>}
+        {limits && <p>{limits}</p>}
       </div>
     </>
   );

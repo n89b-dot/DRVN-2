@@ -15,18 +15,22 @@ import {
   Badge,
   Button,
   ConfirmDialog,
+  DropZone,
   FieldError,
   HiddenField,
   PhotoAction,
   PhotoTile,
   PlainInput,
+  QueuedPhotoFailures,
+  QueuedPhotoTile,
   Select,
   TextArea,
   TextField,
 } from "@/components/ui";
 import { cx } from "@/lib/format";
 import { formatPrice } from "@/lib/payments/fee";
-import { uploadFailureMessage, uploadImages } from "@/lib/media-upload";
+import { PHOTO_LIMITS, photoLimitsLine } from "@/lib/photo-limits";
+import { useUploadQueue } from "@/lib/use-upload-queue";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 
 function Result({ state }: { state: CommerceState }) {
@@ -247,25 +251,35 @@ export function EscalateDisputeButton({ orderId }: { orderId: string }) {
 }
 
 /** Either party. Uploads a photo into the dispute-evidence bucket, then
- *  records it against the dispute. Mirrors the sell form's upload flow. */
+ *  records it against the dispute. The photo goes up through the upload
+ *  queue, as on the sell form: it shows at once with its own progress, and
+ *  a failure has its own Retry. One photo at a time, each with its note. */
 export function DisputeEvidenceForm({ orderId, userId }: { orderId: string; userId: string }) {
   const [state, action, pending] = useRecoverableAction<CommerceState>(addDisputeEvidence);
   // dispute-evidence is private (0027) — the object has no fetchable public
-  // URL, so `path` (submitted as `url`) is the bare storage path and
-  // `previewUrl` is a local blob: URL for the pre-submit thumbnail only.
+  // URL, so `path` (submitted as `url`) is the bare storage path and the
+  // queue's local preview is the pre-submit thumbnail.
   const [path, setPath] = useState<string | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
   const [clearedFor, setClearedFor] = useState<CommerceState | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  // Evidence keeps its original bytes (no re-encode) and Storage only takes
+  // it at `<uploader>/<order>/<file>` while this order is disputed
+  // (20261107203000). uploadImages ledgers it, so a photo never attached is
+  // reclaimed after 48h.
+  const queue = useUploadQueue({
+    bucket: "dispute-evidence",
+    pathPrefix: `${userId}/${orderId}`,
+    maxBytes: PHOTO_LIMITS.evidence.maxBytes,
+    normalize: false,
+    onUploaded: (photo) => setPath(photo.path),
+  });
+  // The one photo in hand: on its way up, failed, or ready to attach. A
+  // photo already attached stays in the queue's list and is passed over.
+  const [attached, setAttached] = useState<string[]>([]);
+  const photo = queue.items.find((item) => !attached.includes(item.id));
 
   function clearStaged() {
     setPath(null);
-    setPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return null;
-    });
+    if (photo) queue.remove(photo.id);
   }
 
   // A successful attach clears the staged photo so the next one can follow —
@@ -273,43 +287,19 @@ export function DisputeEvidenceForm({ orderId, userId }: { orderId: string; user
   // an effect.
   if (state.ok && state !== clearedFor) {
     setClearedFor(state);
-    clearStaged();
-  }
-
-  async function handleFile(files: FileList | null) {
-    const file = files?.[0];
-    if (!file) return;
-    setUploadError(null);
-    setUploading(true);
-    try {
-      // Evidence keeps its original bytes (no re-encode) and Storage only
-      // takes it at `<uploader>/<order>/<file>` while this order is disputed
-      // (20261107203000). uploadImages ledgers it, so a photo never attached
-      // is reclaimed after 48h.
-      const { uploaded, failed } = await uploadImages({
-        files: [file],
-        bucket: "dispute-evidence",
-        pathPrefix: `${userId}/${orderId}`,
-      });
-      if (failed.length) return setUploadError(uploadFailureMessage(failed));
-      setPath(uploaded[0].path);
-      setPreviewUrl(URL.createObjectURL(file));
-    } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
-    }
+    setPath(null);
+    if (photo) setAttached((ids) => [...ids, photo.id]);
   }
 
   return (
     <form onSubmit={(event) => { event.preventDefault(); void action(new FormData(event.currentTarget)); }} className="grid gap-2">
       <HiddenField name="order_id" value={orderId} />
       <HiddenField name="url" value={path ?? ""} />
-      <PlainInput ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => handleFile(e.target.files)} />
-      {path ? (
+      {photo && path && photo.status === "done" ? (
         <>
           <PhotoTile as="span" className="self-start">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {previewUrl && <img src={previewUrl} alt="Evidence photo, ready to attach" />}
+            <img src={photo.previewUrl} alt="Evidence photo, ready to attach" />
             <PhotoAction onClick={() => clearStaged()} aria-label="Remove photo">
               ✕
             </PhotoAction>
@@ -319,15 +309,18 @@ export function DisputeEvidenceForm({ orderId, userId }: { orderId: string; user
             {pending ? "Attaching…" : "Attach to the dispute"}
           </Button>
         </>
+      ) : photo ? (
+        <>
+          <QueuedPhotoTile photo={photo} as="span" className="self-start" />
+          <QueuedPhotoFailures photos={[photo]} onRetry={queue.retry} onRemove={queue.remove} />
+        </>
       ) : (
-        <Button variant="ghost" type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="justify-self-start">
-          {uploading ? "Uploading…" : "+ Add a photo"}
-        </Button>
-      )}
-      {uploadError && (
-        <FieldError aria-live="polite">
-          {uploadError}
-        </FieldError>
+        <DropZone
+          onFiles={(files) => queue.addFiles([files[0]])}
+          multiple={false}
+          title="Add a photo"
+          limits={photoLimitsLine("evidence")}
+        />
       )}
       <Result state={state} />
     </form>

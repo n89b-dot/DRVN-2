@@ -302,3 +302,24 @@ describe("an open form and its version stay together (second review, finding 3)"
     expect(button("Save changes")).toBeUndefined();
   });
 });
+
+describe("the brand field (Neil's rulings of 26 December 2026)", () => {
+  it("suggests the brands with parts for sale, and still takes any other", async () => {
+    await act(async () => {
+      root ??= createRoot(host);
+      root.render(<SellForm cars={[]} userId="00000000-0000-4000-8000-000000000001" brands={["Öhlins", "KW"]} {...OFF} />);
+    });
+    const brand = field("sell-brand");
+    const list = host.querySelector<HTMLDataListElement>(`datalist[id="${brand.getAttribute("list")}"]`)!;
+    expect([...list.querySelectorAll("option")].map((option) => option.value)).toEqual(["Öhlins", "KW"]);
+    // Free text: nothing restricts the field to the list.
+    expect(brand.tagName).toBe("INPUT");
+    expect(brand.getAttribute("type") ?? "text").toBe("text");
+  });
+
+  it("says what photos it takes before one is chosen", async () => {
+    await read(OFF);
+    expect(host.querySelector("#sell-photos .drop")!.textContent).toContain("Up to 12 photos. JPEG, PNG or WebP, 4 MB each. A larger photo is made smaller first.");
+  });
+});
+

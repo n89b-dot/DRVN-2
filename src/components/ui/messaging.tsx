@@ -1,6 +1,7 @@
 import type { ChangeEventHandler, ReactNode, Ref } from "react";
 
 import { cx } from "@/lib/format";
+import { PhotoSet, PhotoSetButton } from "./photo-set";
 import { SectionLabel } from "./section-label";
 
 /**
@@ -251,7 +252,8 @@ export function MessageBubble({
   sent = false,
 }: {
   children?: ReactNode;
-  /** Already-resolved (signed) image URLs; each opens full size. */
+  /** Already-resolved (signed) image URLs; each opens in the viewer, with
+   *  the message's other photos as its set. */
   photos?: string[];
   photoAlt?: string;
   /** Send (DESIGN.md, Movement): the member's own message, sent while they
@@ -263,16 +265,20 @@ export function MessageBubble({
   return (
     <div className={cx("bubble", hasPhotos && "bubble--photos", sent && "is-sent")}>
       {hasPhotos && (
-        <div className="bubble__photos">
-          {photos!.map((src, i) => (
-            <a key={src} href={src} target="_blank" rel="noreferrer" className="bubble__photo">
-              {/* Signed private-bucket URLs expire; next/image would cache
-                  them past their lifetime, so these stay plain <img>. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={`${photoAlt} ${i + 1}`} loading="lazy" />
-            </a>
-          ))}
-        </div>
+        // The photos of this one message are the viewer's set: a photo opens
+        // over the conversation, never in a new tab.
+        <PhotoSet images={photos!.map((src, i) => ({ url: src, alt: `${photoAlt} ${i + 1}` }))} label={photoAlt}>
+          <div className="bubble__photos">
+            {photos!.map((src, i) => (
+              <PhotoSetButton key={src} index={i} className="bubble__photo">
+                {/* Signed private-bucket URLs expire; next/image would cache
+                    them past their lifetime, so these stay plain <img>. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt="" loading="lazy" />
+              </PhotoSetButton>
+            ))}
+          </div>
+        </PhotoSet>
       )}
       {children !== undefined && children !== null && children !== "" &&
         (hasPhotos ? <span className="bubble__text">{children}</span> : children)}

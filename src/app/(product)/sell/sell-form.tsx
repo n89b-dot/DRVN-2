@@ -28,11 +28,13 @@ import {
   PhotoActionBar,
   photoGridClass,
   PhotoTag,
-  PhotoTile,
   photoTileClass,
+  QueuedPhotoFailures,
+  QueuedPhotoTile,
   Radio,
   SectionLabel,
   Statement,
+  SuggestionList,
   SwitchRow,
   TextArea,
   TextField,
@@ -47,6 +49,7 @@ import { CATEGORIES, CONDITIONS } from "@/lib/marketplace/taxonomy";
 import { readCents, unreadMoney } from "@/lib/money";
 import { shotListFor } from "@/lib/marketplace/photo-guide";
 import { useHydrated } from "@/lib/hooks/useHydrated";
+import { PHOTO_LIMITS, photoLimitReached, photoLimitsLine } from "@/lib/photo-limits";
 import { useUploadQueue } from "@/lib/use-upload-queue";
 import { photoSize } from "@/lib/photo-shape";
 import { SortableGrid, SortableItem } from "@/components/ui";
@@ -111,7 +114,7 @@ export type ListingAgentLimits = {
 };
 
 /** The most photos a listing holds (the server keeps no more). */
-const MAX_PHOTOS = 12;
+const MAX_PHOTOS = PHOTO_LIMITS.listing.max;
 
 const AGENT_STYLE_HINT: Record<ListingAgentLimits["style"], string> = {
   firm: "Firm holds near your target and moves in small steps.",
@@ -232,6 +235,9 @@ type SellFormProps = {
   /** Photos that arrive after the form is drawn (a kept copy's, loaded on a
    *  second try): added after the ones already there, twelve at most. */
   morePhotos?: GalleryImage[];
+  /** The brands with parts for sale, suggested as the seller types one. Any
+   *  other brand is still taken. */
+  brands?: readonly string[];
 };
 
 /**
@@ -297,6 +303,7 @@ function SellFormFields({
   notice,
   holding = false,
   morePhotos,
+  brands = [],
   said,
   onWork,
   onReload,
@@ -601,7 +608,7 @@ function SellFormFields({
     if (!files?.length) return;
     const room = Math.max(0, MAX_PHOTOS - images.length - pendingUploads.length);
     const taken = Array.from(files).slice(0, room);
-    setPhotoNote(taken.length < files.length ? "A listing takes up to 12 photos." : null);
+    setPhotoNote(taken.length < files.length ? photoLimitReached("listing") : null);
     if (taken.length) {
       edited();
       queue.addFiles(taken);
@@ -1047,32 +1054,14 @@ function SellFormFields({
                   </SortableItem>
                 ))}
                 {pendingUploads.map((item) => (
-                  <PhotoTile key={item.id}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={item.previewUrl} alt="" className="h-full w-full object-cover opacity-75" />
-                    <PhotoTag>{item.status === "failed" ? "Failed" : "Uploading…"}</PhotoTag>
-                  </PhotoTile>
+                  <QueuedPhotoTile key={item.id} photo={item} />
                 ))}
               </SortableGrid>
             )}
 
             {/* Failed uploads say why, with their own retry — beside the grid
                 rather than squeezed under a 100px tile. */}
-            {pendingUploads
-              .filter((item) => item.status === "failed")
-              .map((item) => (
-                <FieldError key={item.id} className="flex-wrap">
-                  <span>{item.error}</span>
-                  {item.retryable && (
-                    <TextLink onClick={() => queue.retry(item.id)}>
-                      Retry
-                    </TextLink>
-                  )}
-                  <TextLink onClick={() => queue.remove(item.id)}>
-                    Remove
-                  </TextLink>
-                </FieldError>
-              ))}
+            <QueuedPhotoFailures photos={pendingUploads} onRetry={queue.retry} onRemove={queue.remove} />
 
             {editingAlt !== null &&
               (() => {
@@ -1103,6 +1092,7 @@ function SellFormFields({
                     ? `${images.length} of ${MAX_PHOTOS} added. Show the actual part, from a few angles.`
                     : "Show the actual part, from a few angles."
                 }
+                limits={photoLimitsLine("listing")}
               />
             )}
             {/* Suggested shots: a prompt, never a requirement — one photo
@@ -1190,9 +1180,11 @@ function SellFormFields({
               maxLength={120}
               defaultValue={listing?.brand ?? prefill?.brand ?? ""}
               placeholder="e.g. Öhlins"
+              list="sell-brands"
               className="max-w-none"
               hint="Who made it. Buyers filter by this more than anything else."
             />
+            <SuggestionList id="sell-brands" options={brands} />
           <TextField
             id="sell-part_number"
             name="part_number"

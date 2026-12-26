@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-26 — Photos upload and open the same way everywhere, and a brand is suggested and matched loosely
+
+Neil's rulings of 26 December on doing one job one way (`docs/decisions/interaction-consistency.md`): adding photos, enlarging a photo, and naming a brand.
+- **Adding photos works as it does on the sell form, in a car's gallery and in a dispute.** Each photo shows at once, dimmed, with "Uploading…" on its corner. A photo that fails says why on its own line, with its own Retry and Remove; the others carry on. Before, a car's photos showed nothing until the whole batch was up and had one Retry for all of them, and a dispute had a plain button that only said "Uploading…".
+- **The limits are said before a photo is chosen,** in one wording, from the limits the code and the database already hold. A listing: "Up to 12 photos. JPEG, PNG or WebP, 4 MB each. A larger photo is made smaller first." A car: the same with 48. Dispute evidence: "Up to 8 photos. JPEG, PNG or WebP, 10 MB each." Evidence is kept as taken, so its line promises no shrinking.
+- **A photo can be dropped on all three.** A dispute's "+ Add a photo" button is now the same drop zone as the other two. It still takes one photo at a time, because each has its own note.
+- **A car's gallery takes what fits.** Choosing more photos than the 48 it holds adds the first that fit and says "A car takes up to 48 photos.", as the sell form does at 12.
+- **Enlarging a photo opens the viewer, everywhere.** A photo in a message, in a dispute's evidence and under "Photos at purchase" opened the image file in a new browser tab. Each now opens the full-screen viewer over the page, with the other photos of its message or its set, arrows and a counter when there is more than one. Escape or the × closes it and you are back where you were. Staff see evidence the same way.
+- **A brand is suggested as you type it.** The sell form's Brand field and a build line's Brand field now offer the brands that have parts for sale, as the Marketplace's filter does. Any other brand can still be typed.
+- **A brand is saved in the spelling DRVN already has.** "ohlins", "ÖHLINS" and " Öhlins " are all saved as "Öhlins" when that is how it is listed, on a new listing, an edited one and a build line. A brand nobody has listed is saved as typed. "Ohlins Racing" is a different name and is left alone.
+- **The Marketplace's brand filter matches the same way.** Typing "ohlins" finds the parts listed as "Öhlins", and the field then shows that spelling.
+- **Not yet matched.** Parts already saved under a second spelling of one brand still sit under their own spelling, and both spellings are still suggested. Putting them together needs a change to the database, which this does not make.
+- **Unchanged.** The photo button in a message. The cover and reorder controls on a car's photos and on a listing's, which are waiting on a ruling of their own. The profile photo. No change to the database.
+- **Where.** The queue is `useUploadQueue` (`src/lib/use-upload-queue.ts`); `QueuedPhotoTile` and `QueuedPhotoFailures` draw a photo on its way up, and the limits and their wording are `src/lib/photo-limits.ts`. `PhotoSet` (`src/components/ui/photo-set.tsx`) opens the viewer for photos outside a gallery, and `PhotoTile` takes `view` in place of a link. Brand matching is `src/lib/marketplace/brands.ts`, the list of brands is `src/lib/marketplace/live-brands.ts`, and `SuggestionList` draws it under all three fields.
+
 ## 2026-12-26 — Dialogs open in the centre, every sheet has an ×, and four money actions ask first
 
 Neil's rulings of 26 December on doing one job one way (`docs/decisions/interaction-consistency.md`): where a dialog opens, how a sheet or dialog closes, and which actions ask "are you sure?".

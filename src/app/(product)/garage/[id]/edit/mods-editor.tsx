@@ -18,6 +18,7 @@ import {
   PlainInput,
   PlainSelect,
   PlainTextArea,
+  SuggestionList,
   Pressable,
   SectionLabel,
   TextField,
@@ -36,6 +37,7 @@ import {
   type ModCategory,
 } from "@/lib/mods/parse";
 import { modTypeByKey, modTypeFor, PICK_LIST, stockLineLabel, type ModType } from "@/lib/mods/stock-parts";
+import { snapBrand } from "@/lib/marketplace/brands";
 
 import {
   confirmLostModSave,
@@ -48,6 +50,9 @@ import type { Half } from "./car-save";
 import { useUnsavedGuard } from "./use-unsaved";
 
 /** A save whose answer was lost: it may have gone through. */
+/** The id of the one brand list every line's Brand field suggests from. */
+const brandListId = "mod-brands";
+
 const LOST = "We couldn't confirm the save. Your changes are still here; save again and it won't be saved twice.";
 
 /** What the page's one Save asks of what's on the car. */
@@ -264,8 +269,13 @@ export function ModsEditor({
   timeZone,
   handle,
   onDirty,
+  brands = [],
 }: {
   carId: string;
+  /** The brands with parts for sale: suggested as a brand is typed, and the
+   *  spelling a typed brand is saved in (`snapBrand`). Any other brand is
+   *  still taken, as typed. */
+  brands?: readonly string[];
   /** The reader's zone, readerTimeZone()'s answer passed from the page, so
    *  "Off since" draws the same day on the server and in the browser. */
   timeZone: string | null;
@@ -572,10 +582,13 @@ export function ModsEditor({
     // dropped rather than saved as a nameless part.
     const dropped = new Set(rowsToSave.filter(isEmptyRow).map((r) => r.key));
     const kept = rowsToSave.filter((r) => !dropped.has(r.key));
+    // A brand is saved in the spelling DRVN already has for it ("ohlins" as
+    // "Öhlins"); a brand nobody has listed is saved as typed.
+    const savedBrand = new Map(kept.map((r) => [r.key, snapBrand(r.brand, brands)]));
     const items: ModItemInput[] = kept.map((r, i) => ({
       id: r.id ?? r.key,
       group_label: r.group_label,
-      brand: r.brand.trim() || null,
+      brand: savedBrand.get(r.key) || null,
       product: r.product.trim() || null,
       part_number: r.part_number.trim() || null,
       category: r.category,
@@ -625,16 +638,20 @@ export function ModsEditor({
           // A part that just came off gets its date now, so the row reads
           // "Off since …" instead of still promising to come off.
           const today = new Date().toISOString();
+          // A line shows the brand as it was saved, unless it was typed in
+          // again while the save was on its way.
+          const typedBrand = new Map(kept.map((r) => [r.key, r.brand]));
           setRows((current) =>
             current
               .filter((row) => !dropped.has(row.key))
               .map((row) => ({
                 ...row,
                 id: row.id ?? row.key,
+                brand: row.brand === typedBrand.get(row.key) ? (savedBrand.get(row.key) ?? row.brand) : row.brand,
                 removed_at: row.status === "removed" ? (row.removed_at ?? today) : row.removed_at,
               }))
           );
-          setSavedSnap(snapshot(kept));
+          setSavedSnap(snapshot(kept.map((r) => ({ ...r, brand: savedBrand.get(r.key) ?? r.brand }))));
           setReplaced(null);
         }
         return result.error ?? null;
@@ -664,6 +681,8 @@ export function ModsEditor({
 
   return (
     <Block as="section" id="mods" aria-label="What's on it" className="scroll-mt-24">
+      {/* One list of brands for every line's Brand field. */}
+      <SuggestionList id={brandListId} options={brands} />
       <fieldset disabled={!ready} className="contents">
       <TileHead as="h2" label="What's on it" end={<Button onClick={() => setShowPaste((s) => !s)}>
           Paste a list
@@ -821,7 +840,7 @@ export function ModsEditor({
               <label htmlFor={`${row.key}-brand`} className="modrow__lab">
                 Brand
               </label>
-              <PlainInput id={`${row.key}-brand`} value={row.brand} onChange={(e) => updateRow(row.key, { brand: e.target.value })} placeholder="Brand" className="w-full shrink-0 sm:w-[110px]" />
+              <PlainInput id={`${row.key}-brand`} value={row.brand} onChange={(e) => updateRow(row.key, { brand: e.target.value })} placeholder="Brand" list={brandListId} className="w-full shrink-0 sm:w-[110px]" />
               <label htmlFor={`${row.key}-product`} className="modrow__lab">
                 Product
               </label>

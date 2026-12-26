@@ -33,7 +33,7 @@ vi.mock("@/lib/media-staging", () => ({ deleteStagedIfUnconsumed: vi.fn(async ()
 const { useUploadQueue } = await import("./use-upload-queue");
 
 type Queue = ReturnType<typeof useUploadQueue>;
-type Props = { pathPrefix?: string; target?: string; onUploaded?: (item: { id: string; url: string }) => void };
+type Props = { pathPrefix?: string; target?: string; onUploaded?: Parameters<typeof useUploadQueue>[0]["onUploaded"] };
 
 let root: Root | null = null;
 let latest: Queue;
@@ -144,7 +144,7 @@ describe("useUploadQueue", () => {
     act(() => latest.addFiles([file("a.png")]));
     await settle(() => calls[0].resolve(ok(calls[0], "https://cdn.test/a")));
     expect(onUploaded).toHaveBeenCalledTimes(1);
-    expect(onUploaded).toHaveBeenCalledWith({ id: latest.items[0].id, url: "https://cdn.test/a" });
+    expect(onUploaded).toHaveBeenCalledWith({ id: latest.items[0].id, url: "https://cdn.test/a", path: "a.png" });
     expect(latest.items[0]).toMatchObject({ status: "done", url: "https://cdn.test/a" });
     expect(latest.uploading).toBe(false);
   });
@@ -268,6 +268,68 @@ describe("useUploadQueue", () => {
     act(() => latest.remove(latest.items[0].id));
     await settle(() => calls[0].resolve(ok(calls[0])));
     expect(onUploaded).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(4);
+  });
+});
+
+describe("a consumer that saves each photo as it lands (a car's gallery)", () => {
+  it("keeps the photo uploading until it is saved, then marks it done", async () => {
+    let saved!: () => void;
+    const onUploaded = vi.fn(() => new Promise<void>((resolve) => (saved = resolve)));
+    render({ onUploaded });
+    act(() => latest.addFiles([file("a.png")]));
+    await settle(() => calls[0].resolve(ok(calls[0])));
+    // Up, but not saved yet: still on its way as far as the person can see.
+    expect(statuses()).toEqual(["a.png:uploading"]);
+    expect(latest.uploading).toBe(true);
+    await settle(() => saved());
+    expect(latest.items[0]).toMatchObject({ status: "done", url: "https://cdn.test/a.png" });
+    expect(latest.uploading).toBe(false);
+  });
+
+  it("a refusal is that photo's own failure, in the consumer's words", async () => {
+    const onUploaded = vi.fn(async () => ({ error: "Couldn't save the gallery change." }));
+    render({ onUploaded });
+    act(() => latest.addFiles([file("a.png"), file("b.png")]));
+    await settle(() => calls[0].resolve(ok(calls[0])));
+    expect(latest.items[0]).toMatchObject({ status: "failed", error: "Couldn't save the gallery change.", retryable: true });
+    // The other photo is untouched.
+    expect(latest.items[1].status).toBe("uploading");
+  });
+
+  it("Retry hands the same upload over again: the bytes are not sent twice", async () => {
+    const answers: (void | { error: string })[] = [{ error: "The save wasn't confirmed." }, undefined];
+    const onUploaded = vi.fn(async () => answers.shift());
+    render({ onUploaded });
+    act(() => latest.addFiles([file("a.png")]));
+    await settle(() => calls[0].resolve(ok(calls[0], "https://cdn.test/first")));
+    expect(latest.items[0].status).toBe("failed");
+
+    await settle(() => latest.retry(latest.items[0].id));
+    expect(calls).toHaveLength(1);
+    expect(onUploaded).toHaveBeenCalledTimes(2);
+    expect(onUploaded).toHaveBeenLastCalledWith(expect.objectContaining({ url: "https://cdn.test/first" }));
+    expect(latest.items[0]).toMatchObject({ status: "done", url: "https://cdn.test/first" });
+  });
+
+  it("a photo that failed to upload is sent again on Retry", async () => {
+    render({ onUploaded: vi.fn(async () => {}) });
+    act(() => latest.addFiles([file("a.png")]));
+    await settle(() => calls[0].resolve({ uploaded: [], failed: [{ file: calls[0].file, reason: "a.png failed to upload.", retryable: true }] }));
+    expect(latest.items[0]).toMatchObject({ status: "failed", error: "a.png failed to upload." });
+    act(() => latest.retry(latest.items[0].id));
+    expect(calls).toHaveLength(2);
+  });
+
+  it("gives the slot back only once the photo is saved", async () => {
+    let saved!: () => void;
+    const onUploaded = vi.fn(() => new Promise<void>((resolve) => (saved = resolve)));
+    render({ onUploaded });
+    act(() => latest.addFiles(["a", "b", "c", "d"].map((n) => file(`${n}.png`))));
+    await settle(() => calls[0].resolve(ok(calls[0])));
+    // a is still being saved: its slot is held, d has not started.
+    expect(calls).toHaveLength(3);
+    await settle(() => saved());
     expect(calls).toHaveLength(4);
   });
 });

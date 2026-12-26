@@ -120,6 +120,8 @@ export { SettingRow, SettingGroup } from "./setting-row";
 export { NoticeRow } from "./notice-row";
 export { PhotoAction, PhotoActionBar, photoActionClass } from "./photo-actions";
 export { PhotoGrid, PhotoTile, PhotoTag, photoGridClass, photoTileClass } from "./photo-grid";
+export { PhotoSet } from "./photo-set";
+export { QueuedPhotoTile, QueuedPhotoFailures, type QueuedPhoto } from "./queued-photo";
 export { PageFrame, FormPage, SplitView } from "./page-frame";
 export {
   MessageThread,
@@ -144,3 +146,4 @@ export {
   SkeletonPage,
   type SkeletonShape,
 } from "./skeleton";
+export { SuggestionList } from "./suggestion-list";
