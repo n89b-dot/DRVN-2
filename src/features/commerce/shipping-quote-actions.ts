@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 
 import { abuseIdentity } from "@/lib/abuse-identity";
 import { getCartIds } from "@/lib/cart";
+import { addressProblem } from "@/lib/geo/address";
 import { reportError } from "@/lib/monitoring";
 import { RATE_LIMITS, allowAction, rateLimitMessage } from "@/lib/rate-limit";
 import { getShippingProvider, integratedShippingEnabled } from "@/lib/shipping/provider";
@@ -80,6 +81,10 @@ export async function quoteCartShipping(
   if (!line1 || !city || !postcode || !country) {
     return { groups: [], error: "Add the delivery address first — rates depend on it." };
   }
+  // The same rule the address form and the checkout itself hold it to.
+  const state = String(formData.get("ship_state") ?? "").trim() || null;
+  const problem = addressProblem({ country, state, postalCode: postcode });
+  if (problem) return { groups: [], error: problem };
 
   // A quote needs a checkout to belong to (N96): the parts this form shows
   // (second review, finding 6), kept to the visitor's own cart, and only
@@ -117,7 +122,7 @@ export async function quoteCartShipping(
     street1: line1,
     street2: String(formData.get("ship_line2") ?? "").trim() || null,
     city,
-    state: String(formData.get("ship_state") ?? "").trim() || null,
+    state,
     postalCode: postcode,
     country,
     phone: String(formData.get("ship_phone") ?? "").trim() || null,

@@ -1,86 +1,16 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useState } from "react";
 
-import {
-  Avatar,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogPanel,
-  DialogTitle,
-  FormField,
-  HiddenField,
-  PlainInput,
-  ResultNote,
-  TextField,
-} from "@/components/ui";
-import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
-import { uploadImages } from "@/lib/media-upload";
+import { Button, Dialog, DialogPanel, DialogTitle } from "@/components/ui";
+import { ProfileForm, type ProfileFormValues } from "@/features/profile/profile-form";
 
-import { updateProfile, type ActionState } from "../garage/actions";
-
-type ProfileLink = { label: string; url: string };
-
-export function ProfileEditor({
-  userId,
-  revision,
-  profile,
-}: {
-  userId: string;
-  /** The loaded profile's updated_at: a save is refused over any other. */
-  revision: string;
-  profile: {
-    display_name: string;
-    headline: string;
-    location: string;
-    avatar_url: string | null;
-    links: ProfileLink[];
-  };
-}) {
+/**
+ * "Edit profile" on the Profile page: the one profile form, the same one
+ * Settings shows, in a dialog.
+ */
+export function ProfileEditor({ userId, profile }: { userId: string; profile: ProfileFormValues }) {
   const [open, setOpen] = useState(false);
-  // A lost response keeps the dialog and says so; saving again is safe.
-  const [state, action, pending] = useRecoverableAction<ActionState>(updateProfile);
-
-  const [submitted, setSubmitted] = useState(false);
-  const saved = submitted && !pending && !state.error;
-
-  const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url);
-  const [avatarError, setAvatarError] = useState<string | null>(null);
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const avatarFileRef = useRef<HTMLInputElement>(null);
-
-  async function handleAvatarFile(files: FileList | null) {
-    const file = files?.[0];
-    if (!file) return;
-    setAvatarError(null);
-    setUploadingAvatar(true);
-    try {
-      const { uploaded, failed } = await uploadImages({
-        files: [file],
-        bucket: "avatars",
-        pathPrefix: userId,
-        maxBytes: 2 * 1024 * 1024,
-      });
-      if (failed.length) {
-        setAvatarError(failed[0].reason);
-        return;
-      }
-      if (uploaded[0]) {
-        setAvatarUrl(uploaded[0].url);
-        setSubmitted(false);
-      }
-    } catch {
-      setAvatarError("The photo upload was interrupted. Try again.");
-    } finally {
-      setUploadingAvatar(false);
-      if (avatarFileRef.current) avatarFileRef.current.value = "";
-    }
-  }
-
-  const linkValue = (label: string) => profile.links.find((l) => l.label === label)?.url ?? "";
-  const idBase = useId();
-  const fid = (name: string) => `${idBase}-${name}`;
 
   return (
     <>
@@ -89,56 +19,12 @@ export function ProfileEditor({
       </Button>
 
       {/* Shared Dialog primitive: dialog role, Escape, focus trap, scroll
-          lock — the hand-rolled sheetwrap had none of the four. */}
+          lock. The panel is at most 85% of the screen's height and scrolls
+          inside itself, so the whole form is reachable on a small phone. */}
       <Dialog open={open} onClose={() => setOpen(false)} label="Profile details">
         <DialogPanel className="max-h-[85vh] overflow-y-auto text-left">
-            <DialogTitle>Profile details</DialogTitle>
-            <form
-              action={(fd) => {
-                setSubmitted(true);
-                return action(fd);
-              }}
-              onChange={() => setSubmitted(false)}
-              className="mt-4"
-            >
-              <HiddenField name="avatar_url" value={avatarUrl ?? ""} />
-              <HiddenField name="profile_revision" value={state.revision ?? revision} />
-              <FormField id={fid("avatar")} label="Avatar" error={avatarError}>
-                <div className="flex items-center gap-4">
-                  <Avatar size="lg" src={avatarUrl} alt="Your avatar" name={profile.display_name} />
-                  <Button
-                    variant="ghost"
-                    onClick={() => avatarFileRef.current?.click()}
-                    loading={uploadingAvatar}
-                    pendingLabel="Uploading…"
-                  >
-                    Change photo
-                  </Button>
-                  <PlainInput id={fid("avatar")} ref={avatarFileRef} type="file" accept="image/*" hidden onChange={(e) => handleAvatarFile(e.target.files)} />
-                </div>
-              </FormField>
-              <TextField id={fid("display_name")} label="Display name" name="display_name" defaultValue={profile.display_name} required className="max-w-none" />
-              <TextField
-                id={fid("headline")}
-                label="Headline"
-                name="headline"
-                defaultValue={profile.headline}
-                placeholder="e.g. B9 S4 owner, slowly going single-turbo"
-                className="max-w-none"
-              />
-              <TextField id={fid("location")} label="Location" name="location" defaultValue={profile.location} className="max-w-none" />
-              <TextField id={fid("link_website")} label="Website" name="link_website" defaultValue={linkValue("website")} placeholder="https://…" className="max-w-none" />
-              <TextField id={fid("link_instagram")} label="Instagram" name="link_instagram" defaultValue={linkValue("instagram")} placeholder="https://instagram.com/…" className="max-w-none" />
-              <TextField id={fid("link_youtube")} label="YouTube" name="link_youtube" defaultValue={linkValue("youtube")} placeholder="https://youtube.com/…" className="max-w-none" />
-              <ResultNote error={state.error} ok={saved ? "Profile saved" : null} />
-              {/* Dialog primitive already appends its own Close button below —
-                  a second one here duplicated it. */}
-              <DialogActions>
-                <Button type="submit" variant="live" loading={pending} pendingLabel="Saving…" className="flex-1">
-                  Save profile
-                </Button>
-              </DialogActions>
-            </form>
+          <DialogTitle>Profile details</DialogTitle>
+          <ProfileForm place="dialog" userId={userId} profile={profile} />
         </DialogPanel>
       </Dialog>
     </>

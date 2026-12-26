@@ -26,6 +26,8 @@ const failed = { ok: false } as const;
 type ProfileLink = { label: string; url: string };
 
 export type SettingsProfile = {
+  /** The member's id: their photo uploads go into a folder of that name. */
+  id: string;
   email: string;
   username: string;
   display_name: string;
@@ -33,6 +35,7 @@ export type SettingsProfile = {
   location: string;
   country: string | null;
   store_note: string | null;
+  avatar_url: string | null;
   links: ProfileLink[];
   profile_type: string | null;
   /** The loaded profile's updated_at: a save is refused over any other. */
@@ -116,7 +119,7 @@ export async function loadSettings(supabase: Client, user: { id: string; email?:
   ] = await Promise.all([
     supabase
       .from("profiles")
-      .select("username, display_name, headline, location, country, store_note, links, profile_type, updated_at")
+      .select("username, display_name, headline, location, country, store_note, avatar_url, links, profile_type, updated_at")
       .eq("id", user.id)
       .single(),
     readPayouts(user.id),
@@ -160,6 +163,7 @@ export async function loadSettings(supabase: Client, user: { id: string; email?:
 
   return {
     profile: {
+      id: user.id,
       email: user.email ?? "",
       username: profile.username ?? "",
       display_name: profile.display_name ?? "",
@@ -167,6 +171,7 @@ export async function loadSettings(supabase: Client, user: { id: string; email?:
       location: profile.location ?? "",
       country: profile.country ?? null,
       store_note: profile.store_note ?? null,
+      avatar_url: profile.avatar_url ?? null,
       links: (Array.isArray(profile.links) ? profile.links : []) as ProfileLink[],
       profile_type: profile.profile_type ?? null,
       revision: profile.updated_at,

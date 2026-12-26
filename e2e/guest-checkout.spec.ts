@@ -63,7 +63,7 @@ async function fillCheckout(page: Page, email: string | null) {
   // required. The visible select is addressed by id (it submits through a
   // state-bound hidden input — see checkout-steps).
   await page.locator("#checkout-ship-country").selectOption("US");
-  await page.getByLabel(/state \/ province/i).fill("NV");
+  await page.getByLabel(/^state$/i).fill("NV");
   await page.getByRole("button", { name: /continue to payment/i }).first().click();
 }
 
@@ -228,7 +228,7 @@ test.describe.serial("guest checkout", () => {
     await page.locator('input[name="ship_city"]').fill("Reno");
     await page.locator('input[name="ship_postcode"]').fill("89501");
     await page.locator("#checkout-ship-country").selectOption("US");
-    await page.getByLabel(/state \/ province/i).fill("NV");
+    await page.getByLabel(/^state$/i).fill("NV");
     await page.getByRole("button", { name: /continue to payment/i }).first().click();
 
     await expect(page.getByText(/email doesn't look right/i)).toBeVisible();

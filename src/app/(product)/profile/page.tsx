@@ -40,7 +40,7 @@ export default async function ProfilePage({
   // One parallel round: these were four steps in a row (profile → view →
   // banner cars → for-sale count), with the view itself seven deep.
   const [{ data: profile, error: profileError }, view, { data: bannerCars }, partsForSale] = await Promise.all([
-    supabase.from("profiles").select("id, username, display_name, headline, location, links, avatar_url, profile_type, payouts_enabled, main_car_id, store_note, created_at, updated_at").eq("id", user!.id).single(),
+    supabase.from("profiles").select("id, username, display_name, headline, location, country, links, avatar_url, profile_type, payouts_enabled, main_car_id, store_note, created_at, updated_at").eq("id", user!.id).single(),
     loadProfileView(supabase, user!.id, { publicOnly: false, reviewsPage: parsePageParam(reviewsPageParam) }),
     // Same banner the public page shows (P-1) — public cars only, so what you
     // see here is what a visitor sees.
@@ -98,13 +98,15 @@ export default async function ProfilePage({
           <>
             <ProfileEditor
               userId={user!.id}
-              revision={profile.updated_at}
               profile={{
                 display_name: profile?.display_name ?? "",
                 headline: profile?.headline ?? "",
                 location: profile?.location ?? "",
+                country: profile?.country ?? null,
+                store_note: profile?.store_note ?? null,
                 avatar_url: profile?.avatar_url ?? null,
                 links,
+                revision: profile.updated_at,
               }}
             />
             {/* Small, so the three sit on one row on a phone, as drawn. */}

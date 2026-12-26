@@ -56,11 +56,6 @@ const ALLOWED: { from: string; to: string; why: string }[] = [
     why: "Profile/account server actions currently live in garage/actions.ts (actions, not UI).",
   },
   {
-    from: "(product)/profile",
-    to: "(product)/garage",
-    why: "Same account-actions module as settings.",
-  },
-  {
     from: "(product)/listings",
     to: "(product)/garage",
     why: "Garage mods editor and listings share sell/garage server actions.",

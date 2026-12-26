@@ -362,10 +362,10 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
     await expect(page).toHaveURL(/\/checkout/);
     await assertNoHorizontalOverflow(page);
 
-    await page.getByLabel(/^name/i).fill("E2E MX Buyer");
-    await page.getByLabel(/^address$/i).fill("1 Matrix Street");
+    await page.getByLabel(/^full name$/i).fill("E2E MX Buyer");
+    await page.getByLabel(/^address line 1$/i).fill("1 Matrix Street");
     await page.getByLabel(/city/i).fill("Testville");
-    await page.getByLabel(/postcode/i).fill("TE5 7MX");
+    await page.getByLabel(/zip code/i).fill("TE5 7MX");
     await page.getByLabel(/country/i).selectOption({ label: "United Kingdom" });
     await page.getByRole("button", { name: /continue to payment|confirm and pay/i }).click();
 
@@ -389,8 +389,8 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
       await expect(page.getByRole("link", { name: /edit cart/i })).toHaveCount(1);
       // Editing returns with every field retained.
       await page.getByRole("button", { name: /^edit$/i }).click();
-      await expect(page.getByLabel(/^address$/i)).toHaveValue("1 Matrix Street");
-      await expect(page.getByLabel(/postcode/i)).toHaveValue("TE5 7MX");
+      await expect(page.getByLabel(/^address line 1$/i)).toHaveValue("1 Matrix Street");
+      await expect(page.getByLabel(/zip code/i)).toHaveValue("TE5 7MX");
     } else if (outcome === "order") {
       // Stub path: the order exists — orders triage leads with next action
       // and the thread composer is conversation-native (SYS-08).

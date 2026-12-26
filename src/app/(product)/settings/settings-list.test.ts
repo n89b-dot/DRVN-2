@@ -7,6 +7,7 @@ import type { SettingsData } from "./settings-data";
 
 const base: SettingsData = {
   profile: {
+    id: "member-1",
     email: "member@example.com",
     username: "apexdriver",
     display_name: "Apex Driver",
@@ -14,6 +15,7 @@ const base: SettingsData = {
     location: "Oakland, CA",
     country: "US",
     store_note: null,
+    avatar_url: null,
     links: [],
     profile_type: "member",
     revision: "2026-12-17T10:00:00+00:00",
