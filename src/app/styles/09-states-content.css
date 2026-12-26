@@ -2623,16 +2623,91 @@
     padding-bottom: 24px;
   }
 
-  /* CarBand: your cars as a row of soft tabs, on a Ruler (DESIGN.md, "Band").
-     A car is its full name on two lines, the year and make over the model.
-     Grey until chosen; the black piece (`.chosen-piece`) slides under the
-     chosen one, as in the filters below it. */
-  .carband__in {
+  /* CarBand: whose parts, as three tabs in one grey pill on a Ruler, with the
+     member's cars in a row that opens under them (DESIGN.md, "Band"). The
+     black piece (`.chosen-piece`) slides under the chosen tab and the chosen
+     car, as in the filters below. */
+  .carband__tabs {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+  }
+  .carband__tab {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    min-height: 48px;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+    font-weight: var(--text-control--font-weight);
+    color: var(--ink-2);
+    transition:
+      transform var(--t-press-back) var(--ease-spring),
+      color var(--t-fade-out) var(--ease-fade);
+  }
+  .carband__tab:hover {
+    color: var(--ink);
+  }
+  .carband__tab:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
+  .carband__tab[aria-current="true"] {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .has-piece > .carband__tab[aria-current="true"] {
+    z-index: 3;
+    background: transparent;
+  }
+  /* The cars' row opens to its height and closes to nothing, edge to edge so
+     a long row scrolls off the screen. Closed, it is hidden from everyone. */
+  .carband__fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    opacity: 0;
+    margin-inline: calc(var(--gutter, 0px) * -1);
+    transition:
+      grid-template-rows var(--t-unfold) var(--ease-settle),
+      opacity var(--t-fade) var(--ease-fade),
+      visibility 0s var(--t-unfold);
+  }
+  .carband__fold[data-open] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 0s;
+  }
+  .carband__clip {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .carband__cars {
     position: relative;
     isolation: isolate;
     display: flex;
     align-items: center;
     gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 8px var(--gutter, 0px) 4px;
+    scroll-padding-inline: var(--gutter, 0px);
+  }
+  .carband__cars::-webkit-scrollbar {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .carband__ruler {
+      max-width: 496px; /* the tabs' 480 and the ruler's own 8 each side */
+    }
   }
   .carband__who {
     position: relative;
@@ -2640,10 +2715,11 @@
     flex: none;
     display: inline-flex;
     align-items: center;
-    min-height: 56px;
+    gap: 12px;
+    min-height: 64px;
     max-width: 288px;
-    padding: 4px 20px;
-    border-radius: calc(var(--radius-field) + 8px);
+    padding: 8px 24px 8px 8px;
+    border-radius: var(--radius-pill);
     background: var(--canvas-2);
     color: var(--ink);
     text-align: start;
@@ -2651,6 +2727,13 @@
       transform var(--t-press-back) var(--ease-spring),
       background var(--t-fade-out) var(--ease-fade),
       color var(--t-fade-out) var(--ease-fade);
+  }
+  /* Always 3:2, the shape "Frame the cover" previews for Home. */
+  .carband__img {
+    flex: none;
+    width: 72px;
+    height: 48px;
+    border-radius: var(--radius-pill);
   }
   .carband__who:hover {
     background: var(--canvas-3);
@@ -2672,8 +2755,7 @@
     min-width: 0;
   }
   .carband__make,
-  .carband__model,
-  .carband__word {
+  .carband__model {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2695,12 +2777,6 @@
     letter-spacing: var(--text-price--letter-spacing);
     font-weight: var(--text-price--font-weight);
   }
-  .carband__word {
-    font-size: var(--text-section);
-    line-height: var(--text-section--line-height);
-    letter-spacing: var(--text-section--letter-spacing);
-    font-weight: var(--text-section--font-weight);
-  }
   .carband__who[aria-current="true"] .carband__make,
   .carband__who[aria-current="true"] .carband__model {
     overflow: visible;
@@ -2708,8 +2784,12 @@
     white-space: normal;
   }
   @media (min-width: 768px) {
+    .carband__img {
+      width: 84px;
+      height: 56px;
+    }
     .carband__who {
-      min-height: 64px;
+      min-height: 72px;
       max-width: 320px;
     }
     .carband__make {
@@ -2719,10 +2799,6 @@
     .carband__model {
       font-size: var(--text-section);
       line-height: var(--text-section--line-height);
-    }
-    .carband__word {
-      font-size: var(--text-title);
-      line-height: var(--text-title--line-height);
     }
   }
 

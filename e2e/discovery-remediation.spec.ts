@@ -1433,7 +1433,7 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         await route.continue().catch(() => {});
       });
       const band = page.getByRole("group", { name: "Whose parts to show" });
-      await band.getByRole("link", { name: carName }).click();
+      await band.getByRole("link", { name: "My car", exact: true }).click();
       await expect(
         band.getByRole("link", { name: carName }),
         "the car is chosen at once",
@@ -1932,13 +1932,15 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         page
           .getByRole("group", { name: "Whose parts to show" })
           .getByRole("link"),
-      ).toHaveCount(8);
+      ).toHaveText(["All parts", "My cars", "Following"]);
       await page.mouse.wheel(0, 700);
       const whose = page.getByRole("button", { name: /whose parts/i });
       await expect(whose).toBeVisible();
       await whose.click();
       const menu = page.getByRole("menu", { name: /whose parts/i });
       await expect(menu).toBeVisible();
+      // All parts, the six cars, Following.
+      await expect(menu.getByRole("menuitemradio")).toHaveCount(8);
       const last = menu.getByRole("menuitemradio").last();
       await expect(last).toHaveText("Following");
       await last.scrollIntoViewIfNeeded();

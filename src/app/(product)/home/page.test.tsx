@@ -166,7 +166,15 @@ describe("Home, as a member sees it (H-15 to H-21)", () => {
     expect(html).toMatch(/<script nonce="nonce-of-this-request">[^<]*drvnEarlyTap/);
   });
 
-  it("the sentence calls a kind by the bar's word, said naturally (round 9)", async () => {
+  it("each kind's button says its full name, once, at every width (Neil, 26 December 2026)", async () => {
+    const html = await render();
+    const start = html.indexOf('aria-label="What kind of part"');
+    const row = html.slice(start, html.indexOf("</a></div>", start));
+    const names = row.split("</a>").map((link) => text(link.slice(link.indexOf("<a")))).filter(Boolean);
+    expect(names).toEqual(CATEGORIES.map((c) => c.label.replace(/&/g, "&amp;")));
+  });
+
+  it("the sentence calls a kind by one word, said naturally (round 9)", async () => {
     state.params = { cat: "brakes-suspension" };
     const html = await render();
     const heading = html.slice(html.indexOf("<h1"), html.indexOf("</h1>") + 5);

@@ -153,6 +153,11 @@ async function signedIn(browser: Browser, baseURL: string, width: number, motion
 }
 
 const band = (page: Page) => page.getByRole("group", { name: "Whose parts to show" });
+/** The tab the member's cars open under. It goes to the newest car, or the
+ *  one last chosen on this page. */
+const MINE = "My cars";
+const newest = longer[1];
+const newestName = `${newest.year} ${newest.make} ${newest.model}`;
 
 /** Where the band sits on the page, as laid out: a slide in progress (a
  *  transform) does not count, only where it has been put. */
@@ -175,15 +180,15 @@ const settled = (page: Page) =>
 
 const kinds = (page: Page) => page.getByRole("group", { name: "What kind of part" });
 
-/** The six kinds: their full names, the one word a narrow bar uses, and
+/** The six kinds: their full names, as their buttons say them at every width, and
  *  how the sentence says it ("Brake parts"). */
 const KINDS = [
-  { slug: "performance", label: "Performance", short: "Performance", word: "Performance" },
-  { slug: "engine", label: "Engine", short: "Engine", word: "Engine" },
-  { slug: "exterior-body", label: "Exterior & Body", short: "Exterior", word: "Exterior" },
-  { slug: "interior-lighting", label: "Interior & Lighting", short: "Interior", word: "Interior" },
-  { slug: "brakes-suspension", label: "Brakes & Suspension", short: "Brakes", word: "Brake" },
-  { slug: "wheels-tires", label: "Wheels & Tires", short: "Wheels", word: "Wheel" },
+  { slug: "performance", label: "Performance", word: "Performance" },
+  { slug: "engine", label: "Engine", word: "Engine" },
+  { slug: "exterior-body", label: "Exterior & Body", word: "Exterior" },
+  { slug: "interior-lighting", label: "Interior & Lighting", word: "Interior" },
+  { slug: "brakes-suspension", label: "Brakes & Suspension", word: "Brake" },
+  { slug: "wheels-tires", label: "Wheels & Tires", word: "Wheel" },
 ];
 
 /** Every frame from now: the heading's words, where the band is on the
@@ -234,7 +239,7 @@ async function tap(page: Page, { where, name }: Tap, final: RegExp) {
 }
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const kindName = (kind: (typeof KINDS)[number]) => new RegExp(`^(?:${escape(kind.short)}|${escape(kind.label)})$`);
+const kindName = (kind: (typeof KINDS)[number]) => new RegExp(`^${escape(kind.label)}$`);
 
 for (const width of [360, 390, 430, 768, 1440]) {
   test(`at ${width} wide, each tap changes the sentence once, and the band stays put while the words fit the head (round 9)`, async ({ browser }, testInfo) => {
@@ -252,16 +257,18 @@ for (const width of [360, 390, 430, 768, 1440]) {
       const forSale = (kind: (typeof KINDS)[number]) => new RegExp(`^(?:${escape(kind.word)} parts for sale|No ${escape(kind.word)} parts for sale right now)$`);
       // A step with a third part is a preview: those words first, then the server's.
       const steps: [Tap, RegExp, string?][] = [
+        // My cars first: the cars are in a row that opens under it.
+        [{ where: "whose", name: MINE, final: /./ }, new RegExp(`${escape(newestName)}$`)],
         [{ where: "whose", name: short, final: /./ }, new RegExp(`^4 parts for your ${escape(short)}$`)],
         [{ where: "whose", name: long, final: /./ }, new RegExp(`^1 part for your ${escape(long)}$`)],
         // Every kind for the long name: one with a count, and its part on
         // screen already (a preview), the rest with none. Those are dimmed while the car is chosen, so each is chosen on All
-        // parts and the car after it.
+        // parts and the car after it, which My cars goes back to.
         [{ where: "kind", name: kindName(engine), final: /./ }, forLong(engine), `Engine parts for your ${long}`],
         ...KINDS.filter((kind) => kind !== engine).flatMap((kind, i): [Tap, RegExp][] => [
           [{ where: "whose", name: "All parts", final: /./ }, forSale(i === 0 ? engine : KINDS.filter((k) => k !== engine)[i - 1])],
           [{ where: "kind", name: kindName(kind), final: /./ }, forSale(kind)],
-          [{ where: "whose", name: long, final: /./ }, forLong(kind)],
+          [{ where: "whose", name: MINE, final: /./ }, forLong(kind)],
         ]),
         [{ where: "whose", name: "Following", final: /./ }, /^You follow no one yet$/],
         [{ where: "whose", name: "All parts", final: /./ }, forSale(KINDS[5])],
@@ -299,7 +306,7 @@ for (const width of [360, 390, 430, 768, 1440]) {
  * engines, 19 December 2026.) None of these waits for the page to be live.
  */
 const EARLY = [
-  { what: "a car", from: "/home", tap: (page: Page) => band(page).getByRole("link", { name: long, exact: true }), to: `/home?whose=car%3Agenesis-${stamp}`, says: long },
+  { what: "My cars", from: "/home", tap: (page: Page) => band(page).getByRole("link", { name: MINE, exact: true }), to: `/home?whose=car%3A${newest.slug}`, says: newestName },
   { what: "a category", from: "/home", tap: (page: Page) => kinds(page).getByRole("link", { name: kindName(KINDS[1]) }), to: "/home?cat=engine", says: "Engine" },
   { what: "Clear", from: "/home?cat=engine", tap: (page: Page) => page.getByRole("link", { name: "Clear", exact: true }), to: "/home", says: "" },
 ];
@@ -461,7 +468,7 @@ test("an early tap still loading its page gives way to the next tap: the last on
     await live(page);
     const known = await page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => /\/_next\/static\/.*\.js$/.test(name)));
     await page.goto("/cart");
-    const car = `/home?whose=car%3Agenesis-${stamp}`;
+    const car = `/home?whose=car%3A${newest.slug}`;
     // The first tap's page is held until the second tap is made.
     const first = await hold(page, (url) => url.pathname + url.search === car);
     let start: () => void = () => {};
@@ -517,6 +524,11 @@ test("no choice is read ahead: not in view, under the pointer, focused or touche
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
   const { context, page } = await signedIn(browser, baseURL, 390);
   try {
+    // The cars are open, so theirs are tried too.
+    await band(page).getByRole("link", { name: MINE, exact: true }).click();
+    await expect(page).toHaveURL(/whose=car/);
+    await expect(band(page).getByRole("link")).toHaveCount(7);
+    await page.waitForLoadState("networkidle");
     const asked: string[] = [];
     page.on("request", (request) => {
       const url = new URL(request.url());
@@ -551,6 +563,7 @@ test("a kind the shop has none of is dimmed and does nothing, by pointer or keyb
     const pill = (kind: (typeof KINDS)[number]) => kinds(page).getByRole("link", { name: kindName(kind) });
     const types = page.getByRole("group", { name: "Which Engine part" });
     const empty = types.getByRole("link", { name: none.name });
+    await band(page).getByRole("link", { name: MINE, exact: true }).click();
     await band(page).getByRole("link", { name: long, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(new RegExp(`^1 part for your ${escape(long)}$`));
     await pill(KINDS[1]).click();
@@ -600,7 +613,7 @@ test("several quick taps end in one change, to the last (round 9)", async ({ bro
       await route.continue().catch(() => {});
     });
     await record(page);
-    for (const name of [short, long, "Following"]) {
+    for (const name of [MINE, long, "Following"]) {
       const button = band(page).getByRole("link", { name, exact: true });
       await button.click();
       await expect(button, "chosen at once").toHaveAttribute("aria-current", "true");
@@ -620,11 +633,11 @@ test("several quick taps end in one change, to the last (round 9)", async ({ bro
 });
 
 /**
- * The ticks under the band are a slider (Neil, 24 December 2026). One stroke
- * across the screen passes every choice, lit as it goes; the parts change
+ * The ticks under the tabs are a slider (Neil, 24 December 2026). One stroke
+ * across the screen passes every tab, lit as it goes; the parts change
  * once, when it is let go.
  */
-test("the ruler is slid from All parts to Following: each choice lights as it passes, and one is asked for", async ({ browser }, testInfo) => {
+test("the ruler is slid from All parts to Following: each tab lights as it passes, and one is asked for", async ({ browser }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
   const { context, page } = await signedIn(browser, baseURL, 390);
   try {
@@ -635,22 +648,50 @@ test("the ruler is slid from All parts to Following: each choice lights as it pa
       const url = new URL(request.url());
       if (url.pathname === "/home" && request.headers()["rsc"]) asked.push(url.searchParams.get("whose") ?? "all");
     });
-    const chosen = band(page).locator('[aria-current="true"]');
-    // The ticks are the 32px under the band.
-    const row = (await band(page).boundingBox())!;
+    const lit = async (name: string) => expect(band(page).getByRole("link", { name, exact: true }), `${name} is lit`).toHaveAttribute("aria-current", "true");
+    // The ticks are the 32px under the tabs.
+    const row = (await band(page).getByRole("link", { name: MINE, exact: true }).boundingBox())!;
     const y = row.y + row.height + 20;
     await page.mouse.move(60, y);
     await page.mouse.down();
     await page.mouse.move(200, y, { steps: 10 });
-    await expect(chosen, "a car on the way is lit").toHaveText(/\d{4} /);
-    await page.mouse.move(385, y, { steps: 10 });
-    await expect(chosen).toHaveText("Following");
+    await lit(MINE);
+    await expect(band(page).getByRole("link"), "the cars open only when it is let go").toHaveCount(3);
+    await page.mouse.move(340, y, { steps: 10 });
+    await lit("Following");
     expect(asked, "nothing is asked for while it is held").toEqual([]);
     await page.mouse.up();
     await expect(page).toHaveURL(/\/home\?whose=following$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("You follow no one yet");
-    await expect(chosen).toHaveText("Following");
+    await lit("Following");
     expect([...new Set(asked)]).toEqual(["following"]);
+  } finally {
+    await context.close();
+  }
+});
+
+/** Three tabs, and the cars under one of them (PRD H-15; Neil, 26 December 2026). */
+test("My cars opens the row of cars and goes back to the last one; All parts closes it", async ({ browser }, testInfo) => {
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const { context, page } = await signedIn(browser, baseURL, 390);
+  try {
+    const links = band(page).getByRole("link");
+    const tab = (name: string) => band(page).getByRole("link", { name, exact: true });
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(links).toHaveText(["All parts", MINE, "Following"]);
+    await tab(MINE).click();
+    await expect(heading).toContainText(newestName);
+    await expect(links).toHaveCount(7);
+    await tab(long).click();
+    await expect(heading).toContainText(long);
+    // The car chosen is whole on the screen, wherever it was in the row.
+    await expect.poll(async () => { const box = (await tab(long).boundingBox())!; return box.x >= 0 && box.x + box.width <= 390; }).toBe(true);
+    await tab("All parts").click();
+    await expect(heading).toHaveText("Shop all parts for sale");
+    await expect(links, "closed").toHaveCount(3);
+    await tab(MINE).click();
+    await expect(heading, "the car last looked at").toContainText(long);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "the page never scrolls sideways").toBeLessThanOrEqual(0);
   } finally {
     await context.close();
   }

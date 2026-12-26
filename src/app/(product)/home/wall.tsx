@@ -724,8 +724,7 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
                   unavailable={!kindLit(present, chosen, c.slug)}
                 >
                   <CategoryShape category={c.slug} className="wallbar__shape" />
-                  <span className="wallbar__short">{KIND_SHORT[c.slug] ?? c.label}</span>
-                  <span className="wallbar__full">{c.label}</span>
+                  {c.label}
                   {chosen && <Icon name="close" className="wallbar__x" />}
                 </FilterLink>
               );
@@ -753,7 +752,7 @@ export function WallBar({ cars }: { cars: VehicleSummary[] }) {
                         selected={chosen}
                         unavailable={!kindLit(present, chosen, category.slug, s.slug)}
                       >
-                        {/* One word on a phone, as the kinds are ("Turbos"). */}
+                        {/* A short name on a phone ("Turbos"); the kinds above are always in full. */}
                         <span className="wallbar__short">{s.short ?? s.label}</span>
                         <span className="wallbar__full">{s.label}</span>
                         {chosen && <Icon name="close" className="wallbar__x" />}

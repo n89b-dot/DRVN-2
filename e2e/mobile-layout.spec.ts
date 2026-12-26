@@ -89,15 +89,18 @@ test.describe.serial("mobile layout @ 375x812", () => {
     expect(footBottom, "Foot must clear the sticky buybar").toBeLessThanOrEqual(barTop + 1);
   });
 
-  test("home: whose-parts band is one row of big enough targets, and scrolls in its own row", async ({ page }) => {
+  test("home: whose parts is three tabs, and the cars under them, all big enough targets, and nothing scrolls the page sideways", async ({ page }) => {
     await signIn(page, seller);
     await page.goto("/home");
     const band = page.getByRole("group", { name: "Whose parts to show" });
     await expect(band).toBeVisible();
-    const sizes = await band.getByRole("link").evaluateAll((links) => links.map((b) => b.getBoundingClientRect().height));
-    // All parts, each car, Following.
-    expect(sizes.length).toBeGreaterThanOrEqual(3);
-    for (const height of sizes) expect(height).toBeGreaterThanOrEqual(48);
+    await expect(band.getByRole("link")).toHaveText(["All parts", /^My cars?$/, "Following"]);
+    await band.getByRole("link", { name: /^My cars?$/ }).click();
+    await expect(band.getByRole("link", { name: carName })).toBeVisible();
+    // The row under them has opened to its height.
+    for (const link of await band.getByRole("link").all()) {
+      await expect.poll(async () => (await link.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, "Home must not scroll sideways").toBeLessThanOrEqual(0);
   });

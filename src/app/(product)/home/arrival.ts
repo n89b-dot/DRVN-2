@@ -2,8 +2,8 @@ import { playLoose } from "@/lib/motion/movement";
 
 /**
  * Arriving on Home (the drawing's home.js; round 9, 25): once, and short.
- * The needle comes in from the edge to the chosen whose, the people and cars
- * along the band slide in, and the categories are dealt out one after
+ * The needle comes in from the edge to the chosen whose, the tabs fade up, the
+ * cars slide in where their row is open, and the categories are dealt out one after
  * another; the wall then rises (ColumnWall `enter`). Never after a Back or a
  * tap, and with reduce motion on it is all still.
  *
@@ -29,10 +29,14 @@ export function arriveHome(scope: ParentNode = document): void {
       easing: settle,
       fill: "backwards",
     });
-  const whos = [...scope.querySelectorAll<HTMLElement>(".wallhead .carband__who")];
+  // The tabs only fade: moved sideways they would lengthen the Ruler's row,
+  // which would then read as having more past its end.
+  const tabs = scope.querySelector<HTMLElement>(".wallhead .carband__tabs");
+  if (tabs) playLoose(tabs, [{ opacity: 0 }, { opacity: 1 }], { duration: 560, delay: 40, easing: settle, fill: "backwards" });
+  const whos = [...scope.querySelectorAll<HTMLElement>(".wallhead [data-open] .carband__who")];
   whos.forEach(slideIn);
   // The black under the chosen one comes in with it.
-  const piece = scope.querySelector<HTMLElement>(".wallhead .has-piece > .chosen-piece");
+  const piece = scope.querySelector<HTMLElement>(".wallhead [data-open] .carband__cars > .chosen-piece");
   if (piece) slideIn(piece, whos.findIndex((who) => who.getAttribute("aria-current") === "true"));
   // The first row of the bar: the categories.
   const categories = scope.querySelector<HTMLElement>(".wallbar__rows > *");

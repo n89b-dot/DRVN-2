@@ -422,7 +422,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     status: "active",
     description:
       "A row of ticks with the red needle, under a row of choices, marking the chosen one. The needle swings to a new choice on the shared spring; the ticks beside it stand taller.",
-    use: "Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars). With `at`, a gauge between two ends (an offer's counter). With `slide`, the ticks are a slider too: for a short row that says what is on the page (your cars on Home), answered when it is let go.",
+    use: "Wrapped around a row of choices whose chosen one carries `aria-pressed`, `aria-selected`, `aria-checked` or `aria-current` (chips, tabs, your cars). With `at`, a gauge between two ends (an offer's counter). With `slide`, the ticks are a slider too: for a short row that says what is on the page (whose parts on Home), answered when it is let go.",
     avoid: "More than one needle in view, a row with no chosen state, or a progress bar or a count. Red is a mark, never a surface: nothing else on the row is red.",
     states: ["a choice chosen (needle)", "nothing chosen (ticks only)", "no choices (draws nothing)", "sweep: no choices, the needle runs along the ticks and back while something is read (Import); still in the middle with reduced movement", "gauge (`at`): no choices, the needle at a fraction between two ends the words beside it name (a counter between their offer and your asking price)", "slide: held, the needle follows the finger, the ticks rise in a wave round it and the row moves so one stroke passes every choice; a press alone takes the choice above it; up and down still scrolls the page"],
     a11y: "The ticks and the needle are hidden from screen readers; the choices say what is chosen. A `sweep` is hidden too: say what is being read in words beside it. `slide` is an extra for a finger or a mouse, never the only way: each choice stays a link or a button. The row keeps room on every side for a choice's whole focus ring. A plain cut with reduce motion on.",
@@ -2230,12 +2230,12 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "navigation",
     status: "active",
     description:
-      "Your cars as a row of grey tabs on a Ruler (DESIGN.md, \"Band\"): All parts, each car by its full name, then Following. A name is two lines, the year and make over the model, with no photo; All parts and Following are one larger line. The black piece slides to the chosen one (ChosenPiece), and the ruler can be slid: the tab it passes is lit, the one it is let go on is chosen.",
+      "Whose parts, as three equal tabs in one grey pill on a Ruler (DESIGN.md, \"Band\"): All parts, My cars, Following. The member's cars open in a row under it only while My cars is chosen, each its own photo and its full name on two lines, the year and make over the model. My cars goes to the car last looked at, or the first. The black piece slides to the chosen tab and the chosen car (ChosenPiece), and the ruler can be slid: the tab it passes is lit, the one it is let go on is chosen.",
     use: "Home's first step, whose parts the wall shows (PRD H-15). Each choice is a link: the caller gives its address (`hrefFor`) and answers a plain press in place (`onChoose`), keeps the choice (`all`, `car:<slug>`, `following`) and reads the wall.",
     avoid: "Filters or categories (FilterGroup), tabs between pages, or anywhere but Home. Never a count of parts.",
-    states: ["All parts chosen", "a car chosen", "Following chosen", "no cars (All parts and Following)", "a long name", "the ruler being slid"],
-    a11y: "A labelled group of links, the chosen one `aria-current`. Left and Right move between choices; Tab reaches each. A plain cut with reduce motion on.",
-    responsive: "Scrolls sideways when wider than the screen, with the next choice showing; the Ruler keeps the chosen one in view. The chosen car's long name wraps onto the lines it needs and is never cut; the others keep to two lines. 56px tall on a phone, 64px and larger words from 768px.",
+    states: ["All parts chosen (the cars closed)", "a car chosen (the cars open)", "Following chosen", "one car (My car)", "no cars (All parts and Following)", "a car with no photo", "a long name", "the ruler being slid"],
+    a11y: "A labelled group of links, the chosen tab and the chosen car `aria-current`. Left and Right move between choices; Tab reaches each. Closed, the cars' row is hidden from the keyboard and screen readers. A plain cut with reduce motion on.",
+    responsive: "The tabs are the page's width on a phone and 480px from 768px. The cars' row scrolls sideways, edge to edge, and brings the chosen car to its middle. The chosen car's long name wraps onto the lines it needs and is never cut; the others keep to two lines. A car is 64px tall on a phone, 72px with larger words from 768px.",
     cssRecipe: ".carband",
   },
   {

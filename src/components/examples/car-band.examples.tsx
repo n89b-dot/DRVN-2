@@ -16,18 +16,23 @@ function Band({ cars, start }: { cars: VehicleSummary[]; start: CarBandChoice })
 }
 
 export const Default: Example = {
-  name: "Two cars, one chosen: black, the rest grey. Slide along the ticks to go through them",
+  name: "My cars chosen: the cars open under the tabs. Slide along the ticks to go through the tabs",
   render: () => <Band cars={[CARS.golfR, CARS.mr2]} start={`car:${CARS.golfR.slug}`} />,
 };
 
 export const LongName: Example = {
-  name: "A long name chosen: it is never cut, and the band scrolls",
+  name: "A long name chosen: it is never cut, and the row scrolls",
   render: () => <Band cars={[CARS.golfR, CARS.giulia, CARS.mr2]} start={`car:${CARS.giulia.slug}`} />,
 };
 
 export const AllParts: Example = {
-  name: "All parts chosen",
+  name: "All parts chosen: the cars are closed",
   render: () => <Band cars={[CARS.golfR, CARS.mr2]} start="all" />,
+};
+
+export const OneCar: Example = {
+  name: "One car: the tab says My car",
+  render: () => <Band cars={[CARS.golfR]} start={`car:${CARS.golfR.slug}`} />,
 };
 
 export const NoCars: Example = {

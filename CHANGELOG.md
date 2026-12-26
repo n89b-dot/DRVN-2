@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-26 — Home starts with three tabs, your cars open under one of them, and categories say their full names
+
+Neil's rulings of 26 December, settled on a running preview.
+- **Three tabs.** Whose parts Home shows is one grey bar with All parts, My cars and Following, as wide as the page on a phone. It replaces one long row that held All parts, every car and Following, where the last of them were off the screen.
+- **Your cars** open in a row under the bar only while My cars is chosen. Pressing My cars goes straight to a car, the one last looked at while Home has been open, or else the main car. With one car the tab says My car; with none it is not there. Every tab and every car is still a link to its own address.
+- **A car has its photo again,** beside its full name, in a pill with round ends. The photo keeps its 3:2 shape, so a car is not cropped to a circle. This takes back the ruling of 24 December that Home's cars have no photo. "Frame the cover" previews the Home shape again.
+- **The ruler** is now under the three tabs and slides between them. It works as it did.
+- **The six categories say their full names on every screen:** Performance, Engine, Exterior & Body, Interior & Lighting, Brakes & Suspension, Wheels & Tires. Below 1280px they were shortened to one word, and "Brakes" hid the suspension parts. The row slides sideways where they do not fit.
+- **Documents.** The PRD (H-15), `DESIGN.md` (photos, spacing, movement, "Band"), the product overview and the component docs say so. The reasons, and what was tried, are in `docs/decisions/home-whose-tabs.md`.
+
 ## 2026-12-26 — The part page's buy bar shows whenever the page's own Buy now is not whole on screen
 
 Neil's instruction of 26 December, after the bottom bar came back to the part page.
@@ -18,6 +28,7 @@ Neil's ruling of 25 December: the product definition (PRD N-7) is right and the 
 - **Only the reader's own scrolling slides the bar away.** A conversation opens on its newest message by scrolling itself, which used to count as a scroll down, so the bar would have been away each time one opened. The bar now waits for a touch, the wheel or a key on the page before it answers to scrolling. Going back to a page that restores where you were keeps the bar for the same reason.
 - **Where.** The rules are in `src/app/styles/02-shell.css` (the phone block): the stylesheet takes the bar away for the component's `hidden` and nothing else. `bottomNavHiddenOn` in `nav-routes.ts` no longer lists an open conversation. `BottomNav` gained the reader's-own-scroll rule. No new component.
 - **Tests.** `bottom-nav-stand-down.test.tsx` reads the rules from the stylesheet and holds them against the pages' markup; `bottom-nav-slide-away.test.tsx` holds the scrolling rule; the Messages browser test now expects the bar on an open conversation with the reply box above it.
+
 ## 2026-12-24 — Home's cars are names with no photo, the ruler under them slides, and a chosen part type can be let go
 
 Neil's rulings of 24 December, settled on a running preview after trying larger, round and growing photos.
@@ -249,9 +260,11 @@ The old offer paths still work until the new app runs everywhere; a later step r
 ## 2026-10-17 — Every offer move is recorded (negotiation v2, step one)
 
 Offers gain a history of moves. `offer_rounds` keeps one row per move: the opening offer, a counter, accept, decline, withdraw or expiry. Each proposal's minimum at the time is kept privately in `offer_round_terms`. Today's offer code is unchanged; a trigger records its moves, and a backfill rebuilds the history of every existing offer. The offer page now reads its history from the rounds, falling back to the old reading if they can't be read. Members' exports include their rounds (contract `2026-10-17.v7`). The design for the rest of negotiation v2 is `docs/decisions/negotiation-v2.md`.
+
 ## 2026-10-17 — The agent's data rules
 
 `docs/decisions/agent-data-rules.md` sets out what the agent will keep and for how long, what a member's export includes, and what account deletion removes, table by table, before A2 creates the tables. It also gives the exact allow-list of what may reach the AI model provider: never addresses, phone numbers, emails, payment details, VINs, or anyone's price limits. It covers redaction of card numbers, VINs and contact details too. Draft privacy and terms wording waits there for the release that turns the agent on. Neil ruled the open points on 17 Oct: 12 months for chat, records, finished tasks and ended limits, 30 days for jobs, admin reads of agent chat only for abuse or dispute cases, and zero data retention requested from the provider. The legal checklist and data inventory gain matching items.
+
 ## 2026-10-17 — Row security checks "who is this?" once per query
 
 Postgres ran `auth.uid()` once per row in 88 of the 115 row-security policies, and `is_admin()`, a table read, in 34 of them. Migration `20261017140000` wraps each call in `(select …)`, so it runs once per query. Who can read or write what is unchanged: every policy is its original apart from the wrapping, and all SQL guards pass. The new `rls_initplan_guard.sql` keeps new policies in this form. It clears the advisor's `auth_rls_initplan` warnings and keeps commerce reads cheap as rows grow.
