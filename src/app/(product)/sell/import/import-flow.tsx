@@ -26,6 +26,7 @@ import {
   TextArea,
   TextField,
   TextLink,
+  useFieldErrors,
 } from "@/components/ui";
 import type { ImportProgress } from "@/lib/listing-import/engine";
 
@@ -78,6 +79,7 @@ export function ImportFlow({
   attested,
   resumeImportId,
   initialUrl = null,
+  urlRefused = false,
   startInPaste = false,
 }: {
   /** Content-rights acknowledgement already on file for this account. */
@@ -86,6 +88,9 @@ export function ImportFlow({
   resumeImportId: string | null;
   /** A link handed over from List a part (`?url=`): it fills the field, and nothing is read until Import listing. */
   initialUrl?: string | null;
+  /** What was typed on List a part was not a link the import takes: said
+   *  under the field until something is typed. */
+  urlRefused?: boolean;
   /** Open on the paste form (`?paste=1`). */
   startInPaste?: boolean;
 }) {
@@ -198,12 +203,21 @@ export function ImportFlow({
     if (progress?.status === "failed" || fatal) errorRef.current?.focus();
   }, [progress?.status, fatal]);
 
+  const [refusedShown, setRefusedShown] = useState(urlRefused);
+  // The box must be ticked to go on: left empty, it says so on its own line
+  // (DESIGN.md, "Validation"). One form is on screen at a time.
+  const attest = useFieldErrors({
+    words: { attest_ownership: "Tick this to confirm the listing is yours to use." },
+  });
   const attestField = !attested && (
     <Checkbox
+      id="import-attest"
       name="attest_ownership"
       label="This is my own listing — or content I have permission to use."
       hint="Asked once; remembered on your account."
       required
+      error={attest.errors.attest_ownership}
+      fieldClassName="!mb-0"
     />
   );
 
@@ -222,7 +236,7 @@ export function ImportFlow({
 
         <Block className="flex flex-col gap-4">
           {!pasteOpen && !pasteRequired && (
-            <form action={urlAction} className="flex flex-col gap-3">
+            <form action={urlAction} {...attest.form} className="flex flex-col gap-3">
               <TextField
                 id="import-url"
                 name="source_url"
@@ -233,14 +247,13 @@ export function ImportFlow({
                 autoComplete="off"
                 className="max-w-none"
                 defaultValue={initialUrl ?? undefined}
-                error={urlState?.error}
+                onInput={() => setRefusedShown(false)}
+                error={urlState?.error ?? (refusedShown ? "That doesn't look like a link. Start it with https://" : undefined)}
               />
               {attestField}
               <div className="flex flex-wrap items-center gap-3">
                 {/* The page's one action: the large pill, across the block on a phone. */}
-                <Button type="submit" variant="live" size="l" disabled={urlPending} className="max-[700px]:w-full">
-                  {urlPending ? "Starting…" : "Import listing"}
-                </Button>
+                <Button type="submit" variant="live" size="l" loading={urlPending} pendingLabel="Starting…" className="max-[700px]:w-full">Import listing</Button>
                 <TextLink onClick={() => setPasteOpen(true)}>
                   Paste your listing&apos;s text instead →
                 </TextLink>
@@ -249,7 +262,7 @@ export function ImportFlow({
           )}
 
           {(pasteOpen || pasteRequired) && (
-            <form action={pasteAction} className="flex flex-col gap-3">
+            <form action={pasteAction} {...attest.form} className="flex flex-col gap-3">
               {pasteRequired && (
                 <>
                   <Alert
@@ -277,9 +290,7 @@ export function ImportFlow({
               />
               {attestField}
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" variant="live" size="l" disabled={pastePending} className="max-[700px]:w-full">
-                  {pastePending ? "Starting…" : "Build my listing"}
-                </Button>
+                <Button type="submit" variant="live" size="l" loading={pastePending} pendingLabel="Starting…" className="max-[700px]:w-full">Build my listing</Button>
                 {!pasteRequired && (
                   <TextLink onClick={() => setPasteOpen(false)}>
                     ← Back to the link
@@ -365,9 +376,7 @@ export function ImportFlow({
               hint="Same import — the link stays attached, nothing starts over."
             />
             <div>
-              <Button type="submit" variant="live" disabled={fallbackPending}>
-                {fallbackPending ? "Continuing…" : "Finish the import"}
-              </Button>
+              <Button type="submit" variant="live" loading={fallbackPending} pendingLabel="Continuing…">Finish the import</Button>
             </div>
           </Block>
         )}

@@ -3,7 +3,7 @@
 import { useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, useUnsavedGuard } from "@/components/ui";
 
 import { SellForm } from "../../../sell/sell-form";
 
@@ -19,6 +19,9 @@ export function EditListingForm({ form }: { form: ComponentProps<typeof SellForm
   const router = useRouter();
   const [last, setLast] = useState(form);
   const [unsaved, setUnsaved] = useState(false);
+  // Leaving with changes not saved asks first, as Edit car does. Nothing
+  // changed, or everything saved, and it does not ask.
+  useUnsavedGuard(unsaved);
   if (form && form !== last) setLast(form);
   const drawn = form ?? last;
   if (!drawn) return null;

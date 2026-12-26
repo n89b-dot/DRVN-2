@@ -53,6 +53,28 @@ describe("what a part fits", () => {
     expect(count.mock.calls.map(([n]) => n)).toEqual([0, 1]);
   });
 
+  it("says a row was changed when its model is swapped for another, and not when it is only drawn", async () => {
+    const edit = vi.fn();
+    const count = vi.fn();
+    await draw({ initial: [FOCUS], onEdit: edit, onCountChange: count });
+    expect(edit).not.toHaveBeenCalled();
+    await press("Focus, change the model");
+    await press("Focus RS");
+    expect(posts()[0]).toMatchObject({ model: "Focus RS", catalog_model_id: 11 });
+    // The count never moved, so the count alone would have missed it.
+    expect(count.mock.calls.map(([n]) => n)).toEqual([1]);
+    expect(edit).toHaveBeenCalled();
+  });
+
+  it("does not call a row with only its make an edit: nothing posted has changed", async () => {
+    const edit = vi.fn();
+    await draw({ initial: [FOCUS], onEdit: edit });
+    await press("+ Add a car it fits");
+    await press("Ford");
+    expect(posts()).toEqual([FOCUS]);
+    expect(edit).not.toHaveBeenCalled();
+  });
+
   it("offers the car the part came off once, with its year, and takes a row away", async () => {
     await draw({ initial: [], suggestion: { make: "Ford", model: "Focus", year: 2014, label: "2014 Ford Focus", catalog_make_id: 1, catalog_model_id: 10 } });
     await press("+ Add the 2014 Ford Focus");

@@ -10,6 +10,8 @@ import {
   TextArea,
   TextField,
   TileHead,
+  moveToFirstError,
+  readFieldErrors,
 } from "@/components/ui";
 import { CarIdentityFields } from "@/features/garage/car-identity-fields";
 import type { Car } from "@/lib/database.types";
@@ -52,6 +54,14 @@ export function CarDetailsForm({
   useImperativeHandle(handle, () => ({
     async save(): Promise<DetailsHalf> {
       if (!form.current) return null;
+      // A field that is wrong says so on its own line (a year the picker
+      // refuses), and nothing is sent.
+      const wrong = readFieldErrors(form.current);
+      const first = Object.values(wrong)[0];
+      if (first) {
+        moveToFirstError(form.current, wrong);
+        return { error: first };
+      }
       const data = new FormData(form.current);
       const submitted = revision.current;
       let result: Awaited<ReturnType<typeof updateCar>>;
@@ -94,6 +104,7 @@ export function CarDetailsForm({
         ref={form}
         id="car-details"
         className="flex flex-col gap-4"
+        noValidate
         onChange={changed}
         onSubmit={(event) => event.preventDefault()}
       >

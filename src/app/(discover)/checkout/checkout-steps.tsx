@@ -23,12 +23,14 @@ import {
   TextField,
   TextLink,
   TileHead,
+  useFieldErrors,
 } from "@/components/ui";
-import { AddressFields } from "@/components/commerce";
+import { AddressFields, addressWords, type AddressFieldNames } from "@/components/commerce";
 import {
   AGE_CONFIRMATION_FIELD,
   AGE_CONFIRMATION_HINT,
   AGE_CONFIRMATION_LABEL,
+  AGE_CONFIRMATION_REQUIRED,
   AGE_CONFIRMATION_VALUE,
 } from "@/lib/age-confirmation";
 import { useHydrated } from "@/lib/hooks/useHydrated";
@@ -208,6 +210,9 @@ export function CheckoutSteps({
   // Kept across "Change address", which remounts the form.
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const errorId = useId();
+  // A missing or wrong field says so on its own line (DESIGN.md,
+  // "Validation"), before anything is sent.
+  const fields = useFieldErrors({ words: CHECKOUT_WORDS });
 
   // DRVN Shipping (0053): the address submit fetches rates first; payment
   // waits for a service pick. Rates are server-held — the radios carry only
@@ -463,6 +468,7 @@ export function CheckoutSteps({
           <Block>{steps}</Block>
           <Block
             as="form"
+            {...fields.form}
             action={(fd) => {
               // Every field, not just the three the summary line shows — so
               // pressing Change again re-renders the form fully pre-filled
@@ -528,10 +534,12 @@ export function CheckoutSteps({
                 type="email"
                 className="!max-w-none"
                 required
+                maxLength={254}
                 autoComplete="email"
                 placeholder="you@somewhere"
                 defaultValue={email}
                 onChange={(event) => setEmail(event.target.value)}
+                error={fields.errors.email}
                 hint={
                   <>
                     Your receipt, dispatch updates and a link to track the order. No password
@@ -552,6 +560,7 @@ export function CheckoutSteps({
                 onChange={(event) => setAgeConfirmed(event.target.checked)}
                 label={AGE_CONFIRMATION_LABEL}
                 hint={AGE_CONFIRMATION_HINT}
+                error={fields.errors[AGE_CONFIRMATION_FIELD]}
               />
             </fieldset>
           )}
@@ -621,17 +630,10 @@ export function CheckoutSteps({
                 country (the quote's destination is checked against it). */}
             <AddressFields
               idPrefix="checkout-ship"
-              names={{
-                name: "ship_name",
-                line1: "ship_line1",
-                line2: "ship_line2",
-                city: "ship_city",
-                state: "ship_state",
-                postalCode: "ship_postcode",
-                country: "ship_country",
-              }}
+              names={SHIP_NAMES}
               values={{ ...address, postalCode: address.postcode }}
               nameOnly={collection}
+              errors={fields.errors}
             />
 
             <TextField
@@ -706,14 +708,13 @@ export function CheckoutSteps({
           <Button
             type="submit"
             variant="live"
-            disabled={pending || ratesPending || paymentHref !== null}
+            // Busy from the press until the payment page opens: the button
+            // keeps its fill and says what it is doing.
+            loading={pending || ratesPending || paymentHref !== null}
+            pendingLabel={pending || ratesPending ? "Saving…" : "Opening your payment…"}
             className="w-full"
           >
-            {pending || ratesPending
-              ? "Saving…"
-              : paymentHref
-              ? "Opening your payment…"
-              : needsRates && !ratesReady
+            {needsRates && !ratesReady
                 ? "Get shipping rates"
                 : `Continue to payment${needsRates && ratesReady ? ` — ${liveTotal}` : ""}`}
           </Button>
@@ -737,6 +738,26 @@ export function CheckoutSteps({
     </div>
   );
 }
+
+/** The names checkout posts an address under. */
+const SHIP_NAMES: AddressFieldNames = {
+  name: "ship_name",
+  line1: "ship_line1",
+  line2: "ship_line2",
+  city: "ship_city",
+  state: "ship_state",
+  postalCode: "ship_postcode",
+  country: "ship_country",
+};
+
+/** Checkout's own sentences, by field name. The email's is the server's. */
+const CHECKOUT_WORDS = {
+  // The second is the server's own sentence for an address it will not
+  // take, said under the field before anything is sent.
+  email: { missing: "Add an email so we can send your order confirmation.", wrong: "That email doesn't look right." },
+  [AGE_CONFIRMATION_FIELD]: AGE_CONFIRMATION_REQUIRED,
+  ...addressWords(SHIP_NAMES),
+};
 
 /** A guest's way to change a held checkout: let it go, and check out again. */
 function StartAgain({ orderId }: { orderId: string }) {

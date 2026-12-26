@@ -6,12 +6,12 @@ import { submitReview, type CommerceState } from "@/features/commerce/actions";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import {
-  Badge,
   Button,
   FieldError,
   FieldHint,
   HiddenField,
   Pressable,
+  ResultNote,
   SectionLabel,
   TextArea,
 } from "@/components/ui";
@@ -40,7 +40,7 @@ export function ReviewForm({
   const bodyId = useId();
 
   if (state.ok) {
-    return <Badge tone="ok" role="status">Review posted — thanks</Badge>;
+    return <ResultNote ok="Review posted — thanks" />;
   }
 
   const trimmed = body.trim();
@@ -88,9 +88,7 @@ export function ReviewForm({
         }
       />
 
-      <Button type="submit" variant="live" disabled={pending || !canSubmit} className="w-fit">
-        {pending ? "Posting…" : "Leave review"}
-      </Button>
+      <Button type="submit" variant="live" loading={pending} pendingLabel="Posting…" disabled={!canSubmit} className="w-fit">Leave review</Button>
 
       {state.error && (
         <FieldError aria-live="polite">

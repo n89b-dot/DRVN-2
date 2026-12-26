@@ -15,6 +15,7 @@ import {
   ResultNote,
   Select,
   TextField,
+  useFieldErrors,
 } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { COUNTRIES } from "@/lib/geo/regions";
@@ -75,6 +76,8 @@ export function ProfileForm({
     link_instagram: linkOf(profile.links, "instagram"),
     link_youtube: linkOf(profile.links, "youtube"),
   }));
+  // The server's own sentence, under the field before the round trip.
+  const fields = useFieldErrors({ words: { display_name: "Display name is required." } });
   const idBase = useId();
   const id = (name: string) => `${idBase}-${name}`;
   const field = (name: keyof typeof draft) => ({
@@ -132,6 +135,7 @@ export function ProfileForm({
 
   return (
     <form
+      {...fields.form}
       action={(fd) => {
         setSubmitted(true);
         return action(fd);
@@ -149,7 +153,7 @@ export function ProfileForm({
           <PlainInput id={id("avatar")} ref={avatarFileRef} type="file" accept="image/*" hidden onChange={(e) => handleAvatarFile(e.target.files)} />
         </div>
       </FormField>
-      <TextField className={wide} label="Display name" required {...field("display_name")} />
+      <TextField className={wide} label="Display name" required error={fields.errors.display_name} {...field("display_name")} />
       <TextField className={wide} label="Headline" optional placeholder="e.g. B9 S4 owner, slowly going single-turbo" {...field("headline")} />
       <TextField className={wide} label="Location" optional {...field("location")} />
       <Select className={wide} label="Country" optional {...field("country")}>

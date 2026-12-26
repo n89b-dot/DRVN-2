@@ -22,7 +22,8 @@ vi.mock("next/navigation", () => ({
   },
 }));
 let listing: Record<string, unknown>;
-const ANSWER: Record<string, () => unknown> = { listings: () => listing };
+let photos: Record<string, unknown>[] = [];
+const ANSWER: Record<string, () => unknown> = { listings: () => listing, listing_images: () => photos };
 function query(table: string) {
   const answer = { data: ANSWER[table]?.() ?? [], error: null, count: 0 };
   const chain: unknown = new Proxy(() => chain, {
@@ -45,7 +46,8 @@ vi.mock("@/lib/shipping/provider", () => ({ integratedShippingEnabled: () => fal
 vi.mock("@/lib/agent/beta", () => ({ agentStepOpen: async () => false }));
 vi.mock("@/lib/agent/member-mode", () => ({ loadAgentMode: async () => "act" }));
 vi.mock("../../delete-listing", () => ({ DeleteListing: () => null }));
-vi.mock("../../../sell/actions", () => ({ checkListingEdit: vi.fn(), createListing: vi.fn(), updateListing: vi.fn() }));
+const updateListing = vi.hoisted(() => vi.fn());
+vi.mock("../../../sell/actions", () => ({ checkListingEdit: vi.fn(), createListing: vi.fn(), updateListing }));
 vi.mock("@/lib/media-staging", () => ({ deleteStagedIfUnconsumed: vi.fn(async () => {}) }));
 vi.mock("@/lib/media-upload", () => ({ uploadImages: vi.fn() }));
 
@@ -64,6 +66,8 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
   refresh.mockReset();
+  updateListing.mockReset();
+  photos = [];
 });
 afterEach(() => {
   act(() => root?.unmount());
@@ -139,5 +143,47 @@ describe("an edit open with a suggested price filled in", () => {
     await read("active", 1, { price_cents: 12000 }, { suggest: "8000" });
     expect(description()!.value).toBe("Half an edit.");
     expect(host.textContent).toContain("This listing changed since you opened it");
+  });
+});
+
+/** Would the browser ask before this page is left? Its own prompt opens
+ *  when a `beforeunload` listener prevents the event. */
+function asksBeforeLeaving() {
+  const leaving = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(leaving);
+  return leaving.defaultPrevented;
+}
+
+describe("leaving Edit listing with changes not saved", () => {
+  it("asks first once something has changed, as Edit car does, and not before", async () => {
+    await read("active", 0);
+    expect(asksBeforeLeaving()).toBe(false);
+    await type("Half an edit.");
+    expect(asksBeforeLeaving()).toBe(true);
+  });
+
+  it("does not ask after the changes are saved", async () => {
+    // A listing on the market has a photo; a save is refused without one.
+    photos = [{ url: "https://example.com/turbo.jpg", alt: null, width: 1200, height: 900 }];
+    await read("active", 0);
+    await type("Shaft play in spec. Comes with the oil lines.");
+    expect(asksBeforeLeaving()).toBe(true);
+    updateListing.mockResolvedValue({ ok: "Changes saved.", outcome: "saved", version: "2026-12-19T10:05:00.000001+00:00" });
+    await act(async () => {
+      host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    expect(updateListing).toHaveBeenCalledTimes(1);
+    expect(asksBeforeLeaving()).toBe(false);
+    // The next change is new work, so it asks again.
+    await type("Shaft play in spec. Comes with the oil lines and the gasket.");
+    expect(asksBeforeLeaving()).toBe(true);
+  });
+
+  it("stops asking once the page is gone", async () => {
+    await read("active", 0);
+    await type("Half an edit.");
+    act(() => root?.unmount());
+    root = null;
+    expect(asksBeforeLeaving()).toBe(false);
   });
 });

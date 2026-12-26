@@ -68,9 +68,9 @@ export function PasswordField({
           type={revealed ? "text" : "password"}
           className="ctl w-full !max-w-none !pr-10"
           aria-invalid={error ? true : undefined}
-          aria-describedby={fieldDescribedBy(id, { hint, error, ok })}
           required={required}
           {...rest}
+          aria-describedby={fieldDescribedBy(id, { hint, error, ok }, rest["aria-describedby"])}
         />
         <button
           type="button"

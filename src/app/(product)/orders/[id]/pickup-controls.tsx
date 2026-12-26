@@ -6,13 +6,14 @@ import Image from "next/image";
 import { motion } from "motion/react";
 
 import {
-  Badge,
   Button,
   FieldError,
   HiddenField,
   Note,
+  ResultNote,
   TextField,
   UnconfirmedOutcome,
+  useFieldErrors,
 } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import { springs, transitions } from "@/lib/motion";
@@ -34,22 +35,9 @@ import {
 const READY_UNCONFIRMED = "Couldn't confirm whether the order was marked ready. Reload to check before trying again.";
 const HANDOFF_UNCONFIRMED = "Couldn't confirm the hand-off. Reload to check whether the order completed before trying again.";
 
+/** How the action went, beside its button (DESIGN.md, "Saying it worked"). */
 function Feedback({ state }: { state: PickupState }) {
-  if (state.error) {
-    return (
-      <FieldError aria-live="polite">
-        {state.error}
-      </FieldError>
-    );
-  }
-  if (state.ok) {
-    return (
-      <Badge as="p" tone="ok" role="status" aria-live="polite">
-        {state.ok}
-      </Badge>
-    );
-  }
-  return null;
+  return <ResultNote error={state.error} ok={state.ok} />;
 }
 
 const READY_FOR_PICKUP_NOTE =
@@ -95,9 +83,17 @@ export function RedeemPickupForm({
   byCode?: boolean;
 }) {
   const [state, action, pending] = useRecoverableAction<PickupState>(redeemPickup, HANDOFF_UNCONFIRMED);
+  // A typed code is six figures (spaces and dashes are dropped, as the
+  // server drops them): anything else is said under the field, unsent.
+  const fields = useFieldErrors({
+    check: (data) =>
+      initialToken || String(data.get("code") ?? "").replace(/\D/g, "").length === 6
+        ? {}
+        : { code: "Enter the buyer's six-digit code." },
+  });
   if (state.error === HANDOFF_UNCONFIRMED) return <UnconfirmedOutcome>{HANDOFF_UNCONFIRMED}</UnconfirmedOutcome>;
   return (
-    <form action={action} className="grid gap-3">
+    <form action={action} {...fields.form} className="grid gap-3">
       <HiddenField name="order_id" value={orderId} />
       {initialToken ? (
         <>
@@ -118,6 +114,7 @@ export function RedeemPickupForm({
           className="!max-w-none"
           fieldClassName="!mb-0"
           hint="On the buyer's Pickup Pass, under the QR."
+          error={fields.errors.code}
         />
       )}
       <Button type="submit" variant={byCode ? "default" : "live"} loading={pending} pendingLabel="Confirming…">

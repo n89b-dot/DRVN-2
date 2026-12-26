@@ -12,6 +12,7 @@ import {
   FieldHint,
   Icon,
   TextLink,
+  useFieldErrors,
 } from "@/components/ui";
 import { CarIdentityFields } from "@/features/garage/car-identity-fields";
 
@@ -26,6 +27,8 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [state, action, pending] = useActionState<ActionState, FormData>(createCar, {});
+  // A year the picker refuses is said on its own line, not in a bubble.
+  const { form } = useFieldErrors();
 
   return (
     <>
@@ -39,7 +42,7 @@ export function AddCarForm({ quiet = false }: { quiet?: boolean } = {}) {
           <DialogTitle>Add a car</DialogTitle>
           <FieldHint className="mt-1">Photos and what&rsquo;s on it come next.</FieldHint>
 
-          <form action={action} className="mt-4">
+          <form action={action} {...form} className="mt-4">
             <CarIdentityFields startOpen onReady={setReady} />
 
             {state.error && (

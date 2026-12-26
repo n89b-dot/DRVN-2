@@ -8,6 +8,7 @@ import {
   Button,
   FieldError,
   HiddenField,
+  Icon,
   PlainInput,
   PlainSelect,
   TextLink,
@@ -117,6 +118,8 @@ export function CaseControls({
       )}
       {(claimState?.ok || editState?.ok) && (
         <Badge tone="ok" role="status" aria-live="polite">
+          {/* The tick every "it worked" has (DESIGN.md, "Saying it worked"). */}
+          <Icon name="check" className="tick" />
           {editState?.ok ?? claimState?.ok}
         </Badge>
       )}

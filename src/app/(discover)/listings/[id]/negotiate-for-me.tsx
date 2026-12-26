@@ -72,7 +72,9 @@ export function NegotiateForMe({
   if (state.ok) return <ResultNote ok={state.ok} />;
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
+    // Start stays off until the amount reads and the box is ticked, so there
+    // is nothing for the browser to refuse: its bubble is switched off.
+    <form noValidate onSubmit={submit} className="flex flex-col gap-3">
       <FieldGroup legend="Your max covers">
         <span className="flex flex-wrap gap-x-4" role="radiogroup" aria-label="Your max covers">
           <Radio name={`${id}-basis`} value="item" label="Item" checked={basis === "item"} onChange={() => setBasis("item")} />

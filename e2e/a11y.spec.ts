@@ -97,8 +97,8 @@ test("keyboard-only signup order and announced authentication error", async ({ p
     "password follows email in the tab order"
   ).toHaveCount(1);
 
-  // Native signup constraints are announced by the browser. Exercise the
-  // application's server-auth failure and live region through login.
+  // A missing or wrong field is said by the form itself, before anything is
+  // sent. Exercise the server's own refusal and its live region through login.
   await page.goto("/login");
   await page.getByLabel(/^email$/i).fill(`missing-${Date.now()}@example.test`);
   await page.getByLabel(/^password$/i).fill("valid-but-incorrect-password");

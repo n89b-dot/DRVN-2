@@ -1,5 +1,57 @@
 # Changelog
 
+## 2026-12-26 — Every form marks a bad field the same way, says "it worked" one of two ways, and Edit listing warns before you leave
+
+Neil's rulings of 26 December on doing one job one way (`docs/decisions/interaction-consistency.md`). This part: a missing or wrong field, saying that something worked, a button while it works, and leaving a form with changes not saved.
+
+**A missing or wrong field**
+- **Before.** Sign-up, the sell form and a counter-offer said what was wrong in DRVN's own red line under the field. Sign-in, checkout, Settings, the first offer and the rest left it to the browser, whose bubble looks different in Chrome, Safari and Firefox and says "Please fill out this field".
+- **Now.** Every form says it the same way. Press the button with something missing or wrong and nothing is sent: each problem shows in red words under its own field, the field takes a thin red ring, and the page moves to the first one with the cursor in it. A field's line goes when you change that field. The browser's bubble is never shown.
+- **The words say what to do,** one sentence per problem, and they are the sentence the server already used for the same problem where it had one. Sign-in: "Enter your email address.", "That doesn't look like an email address.", "Enter your password." Checkout: "Add an email so we can send your order confirmation.", "Confirm you're 18 or over to continue.", "Full name is required.", "Address line 1 is required.", "City is required.", "State is required for an address in this country.", "ZIP code is required." An offer with nothing typed: "Enter a valid offer amount." A new password: "New password must be at least 8 characters.", "Those passwords don't match." Deleting your account: "Type DELETE to confirm."
+- **An email is read the same in every browser.** One with no dot after the at sign passed in some and not in others. It is now refused everywhere, as sign-up already did.
+- **Where it now shows.** Sign-in, forgotten password and new password, choosing a handle, checkout, the profile form, the ship-from address, the email and password forms in Settings, the lowest-offer setting, deleting your account, the first offer, the question box on a part, opening a dispute, a problem with a return, the carrier and tracking number when you mark an order dispatched, the copyright notice, the ownership box on an import, the Marketplace's price filter, a year in the car picker (adding a car, editing one, choosing a vehicle), and every staff dialog that asks for a reason. Sign-up, the sell form and the counter-offer say the same words as before, through the same shared code as the rest.
+- **The Marketplace's price filter** said a wrong price in the browser's bubble. It now says it under the two price boxes: "Maximum price must be at least the minimum price."
+- **A refused save keeps what you typed in the ship-from address.** Before, pressing Save with an address the carrier could not find emptied every box but Country. Now everything stays as typed.
+- **On the sell form a field's line now goes when you change that field.** Before, it stayed until the next press of Publish. The list at the top shrinks with it.
+- **Unchanged.** What each form asks for, and what the server refuses. Every field keeps its keyboard and its autofill, and a screen reader still hears "required". Sign-up's and choosing a handle's 18 or over box still says its reason in the grey line under the box. Stripe draws the card fields and says its own errors. Two staff forms on the agent page keep the browser's bubble: their fields are drawn by the page and handed to the form.
+- **Where.** `useFieldErrors` in `src/components/ui/use-field-errors.ts` is the one way: a form spreads its `form` props and gives each field its `error`. `AddressFields` takes `errors` and `addressWords` gives its sentences; `ConfirmDialog` and `MessageComposer` take `validation`; `CountedField` and a `Checkbox` show an `error`. `DESIGN.md` has the rule under "Validation", and `src/app/browser-bubble.test.ts` refuses a form left to the browser.
+**Saying it worked**
+- **Before.** "It worked" had six looks: a green chip with a tick, a green chip with no tick, green words, a grey line, a toast at the foot of the screen, and a banner at the top of the next page. Which one you got depended on who built the form.
+- **Now there are two, and one rule chooses.** If you stay on the page, a green chip with a tick shows beside the button you pressed. If the action takes you to another page, one line at the top of that page says so.
+- **Now a tick beside the button.** Changing your password or email in Settings, the shop settings, a dispute's actions, a return's actions, a pickup's actions, sending a report, posting a review, an offer's accept, decline, counter and withdraw, a message to a seller, blocking someone, stopping your agent, sending the confirmation email again, and a build line saved from the Garage. Most of these were a chip with no tick; the last two were green words.
+- **A saved or removed card** said so in a toast that left after three seconds. It now shows "Card saved" or "Card removed" as the same chip under "+ Add a card", and stays.
+- **Deleting a car** took you to the Garage and said nothing. The Garage now says "Car deleted" at its top, as My listings says "Listing deleted".
+- **The share button** draws the tick beside "Link copied".
+- **Unchanged.** The lines at the top of a page you land on ("Listing deleted", "Draft saved", "Order placed", "Payment received", "Payouts are set up") were already one look. A switch that saves as you change it still says "Saved" in the line under its group. The toast stays for one failure, a quick add to the cart from a card, and in the staff console.
+
+**A button while it works**
+- **Before.** A black button went grey while its work was in flight on most forms, because the page switched it off. It looked like it could not be pressed, at the moment it was doing what you asked.
+- **Now a busy button keeps its colour and says what it is doing.** "Sign in" stays black and reads "Signing in…". The same for Buy now, Add to cart, Send offer, Pay, Continue to payment, Save card, Publish, Save draft, Import listing, Open dispute, Offer this refund, Send report, Leave review, the password and email forms, a dialog's confirm button and the rest. A grey button stays grey at full strength, not faded.
+- **Only a button that cannot be pressed is grey or faded:** Sign in before the page is ready, Pay with no card chosen, Publish while photos are still going up.
+- **Where.** `ResultNote` is the tick beside a button and `ActionFooter` shows the same chip in a save row; `Alert` with `tone="ok"` is the line at the top of a page. `Button` with `loading` and `pendingLabel` is the busy button, and `.btn[aria-busy="true"]` in `src/app/styles/04-actions-rows.css` keeps its fill. `DESIGN.md` has the rule under "Saying it worked", and `src/components/ui/saying-it-worked.test.tsx` holds it.
+
+**Leaving a form with changes not saved**
+- **Before.** Edit car asked before you left with changes not saved. Edit listing did not: close the tab or reload halfway through and the changes were gone.
+- **Now Edit listing asks too, the same way.** Change anything, then close the tab, reload or go to another address, and the browser asks whether to leave. It is the browser's own prompt, as on Edit car. It does not ask when nothing has changed, and it does not ask after Save changes has worked.
+- **Not covered, on either page.** A link inside DRVN and the Back button do not load a new page, so the browser has no prompt for them and the changes are lost without a question. Edit car has always worked this way; asking there too needs a ruling of its own.
+- **Unchanged.** A new listing keeps what you typed and brings it back, so it has no prompt. The short forms in Settings have none.
+- **Where.** `useUnsavedGuard` moved from the car's edit folder to `src/components/ui/use-unsaved-guard.ts`. Edit car, the build editor and `EditListingForm` call it; there is no other copy.
+
+
+**Found in review and fixed in the same change**
+- **Edit listing's leave warning** missed one edit: swapping the model on a car the part already fits. The number of cars stayed the same, so nothing was marked as changed. Any change to a fitment row now counts.
+- **A password made only of spaces** was told "Enter your password." and could not sign in. A password is now read exactly as typed.
+- **An email with an empty part after the at sign** ("a@.example.com") was sent on and refused below the form. It is now refused under the field. Checkout uses the server's own words there: "That email doesn't look right."
+- **An offer of 0** was sent to the server. It now says "Enter a valid offer amount." under the field.
+- **A pickup code** left empty or short was sent to the server. It now says "Enter the buyer's six-digit code." under the field.
+- **A link typed on List a part that is not a link** was dropped without a word on the import page. The import page now says "That doesn't look like a link. Start it with https://" under its field.
+- **The copyright notice's two tick boxes** showed their problem in grey. They now show it in red, as every field does.
+- **The price filter with two different problems** said only the first. It now says both: "Minimum: … Maximum: …".
+- **The reset-link form** said it was sent in a grey line. It now says it with the tick, beside the button, in the same words as before. A refusal there is read out as an alert.
+- **A long "it worked" sentence** was held on one line and could run off a phone's edge. It now wraps; a short one looks as it did.
+- **A card saved while another was being removed** could show "Card removed" for the save. The newest of the two is now the one said.
+- **The test that keeps the browser's bubble out** checked a file as a whole, so one checked form could cover for a second one beside it. It now checks each form.
+
 ## 2026-12-26 — On a phone the part page draws one Buy now at a time
 
 - **Before.** While the phone's buy bar was up, the page's own Buy now was still drawn under it. At 390 by 844 the page opened with a 10px slice of that button showing between the buy bar and the bottom bar, which read as a cut-off button. Once the bottom bar had slid away, the top of the button could also show over the buy bar's top edge.

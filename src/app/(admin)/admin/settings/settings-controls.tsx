@@ -4,7 +4,7 @@ import { useActionState, useCallback, useRef, useSyncExternalStore } from "react
 
 import { Icon } from "@/components/ui/icons";
 import { adminSendTestAlert } from "@/lib/admin/actions";
-import { Button, FieldError, RowMeta } from "@/components/ui";
+import { Button, FieldError, ResultNote } from "@/components/ui";
 
 /**
  * The two live controls on the Settings page. Everything else there is
@@ -47,10 +47,10 @@ export function TestAlertButton({ configured }: { configured: boolean }) {
   const [state, formAction, pending] = useActionState(adminSendTestAlert, null);
   return (
     <form action={formAction}>
-      <Button type="submit" disabled={!configured || pending} title={configured ? undefined : "Set ADMIN_ALERT_WEBHOOK_URL first"}>
-        {pending ? "Sending…" : "Send test alert"}
+      <Button type="submit" loading={pending} pendingLabel="Sending…" disabled={!configured} title={configured ? undefined : "Set ADMIN_ALERT_WEBHOOK_URL first"}>
+        Send test alert
       </Button>
-      {state?.ok && <RowMeta tone="ok" className="mt-1">{state.ok}</RowMeta>}
+      <ResultNote ok={state?.ok} className="mt-1" />
       {state?.error && <FieldError className="mt-1">{state.error}</FieldError>}
     </form>
   );

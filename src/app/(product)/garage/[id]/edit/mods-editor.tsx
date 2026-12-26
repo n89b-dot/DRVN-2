@@ -13,17 +13,18 @@ import {
   Checkbox,
   FieldError,
   FieldHint,
-  FieldSuccess,
   PhotoImage,
   PlainInput,
   PlainSelect,
   PlainTextArea,
-  SuggestionList,
   Pressable,
+  ResultNote,
   SectionLabel,
+  SuggestionList,
   TextField,
   TextLink,
   TileHead,
+  useUnsavedGuard,
 } from "@/components/ui";
 import type { ModItem, ModOrigin, ModStatus } from "@/lib/database.types";
 import { statusNow } from "@/lib/checkout-hold";
@@ -47,7 +48,6 @@ import {
   type ModItemInput,
 } from "../../actions";
 import type { Half } from "./car-save";
-import { useUnsavedGuard } from "./use-unsaved";
 
 /** A save whose answer was lost: it may have gone through. */
 /** The id of the one brand list every line's Brand field suggests from. */
@@ -1101,11 +1101,7 @@ export function ModsEditor({
           once; what it said is here. "Saved." stops being true as soon as
           the lines change again. */}
       {handle && status?.kind === "error" && <FieldError className="mt-2">{status.message}</FieldError>}
-      {handle && status?.kind === "ok" && !dirty && (
-        <FieldSuccess role="status" className="mt-2 !block">
-          {status.message}
-        </FieldSuccess>
-      )}
+      {handle && <ResultNote ok={status?.kind === "ok" && !dirty ? status.message : null} className="mt-2" />}
       </fieldset>
     </Block>
   );
