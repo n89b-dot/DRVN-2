@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 import { SectionLabel } from "./section-label";
-import { FieldHint } from "./field-message";
+import { FieldError, FieldHint } from "./field-message";
 
 /**
  * Labeled control with a live character counter in the label row ("12 of 160").
@@ -33,6 +33,7 @@ export function CountedField({
   autoComplete,
   autoFocus,
   hint,
+  error,
   className,
 }: {
   id: string;
@@ -49,6 +50,8 @@ export function CountedField({
   /** Optional `.field__hint` line rendered inside the field block, so callers
    *  don't wrap this component in a second `.field` just to attach one. */
   hint?: string;
+  /** What is missing or wrong, under the field (`useFieldErrors`). */
+  error?: ReactNode;
   className?: string;
 }) {
   const [value, setValue] = useState(defaultValue);
@@ -62,12 +65,14 @@ export function CountedField({
     maxLength: max,
     autoComplete,
     autoFocus,
+    "aria-invalid": error ? (true as const) : undefined,
+    "aria-describedby": [error && `${id}-err`, hint && `${id}-hint`].filter(Boolean).join(" ") || undefined,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setValue(e.target.value),
   };
 
   return (
-    <div className="field !mb-0">
+    <div className={cx("field !mb-0", error ? "is-invalid" : undefined)}>
       <span className="field__labelrow">
         <SectionLabel as="label" htmlFor={id}>
           {label}
@@ -81,7 +86,14 @@ export function CountedField({
       ) : (
         <input {...shared} className={cx("ctl max-w-none", className)} />
       )}
-      {hint && <FieldHint as="span">{hint}</FieldHint>}
+      <FieldError as="span" id={`${id}-err`}>
+        {error}
+      </FieldError>
+      {hint && (
+        <FieldHint as="span" id={`${id}-hint`}>
+          {hint}
+        </FieldHint>
+      )}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 
 import { OfferCard } from "@/components/commerce";
-import { Button, ConfirmDialog, ResultNote, Ruler, TextField } from "@/components/ui";
+import { Button, ConfirmDialog, ResultNote, Ruler, TextField, useFieldErrors } from "@/components/ui";
 import { timeLeftSaid } from "@/lib/format";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { readCents, whyNotMoney } from "@/lib/money";
@@ -108,11 +108,45 @@ export function OfferDecision({
   // the question closes: a yes only ever answers the amount it named.
   const [askedCents, setAskedCents] = useState<number | null>(null);
   const [typed, setTyped] = useState("");
-  const [tooFar, setTooFar] = useState<string | null>(null);
   const counterId = useId();
   const box = useRef<HTMLDivElement>(null);
 
   const results = { respond: respondState, back: backState, withdraw: withdrawState, counter: counterState };
+
+  // The counter's two ends, in cents: a seller counters above the buyer's
+  // offer and at most the asking price; a buyer counters back above their
+  // own offer and below the seller's counter.
+  const countered = status === "countered" && counterAmountCents != null;
+  const sellerCounter = incoming && !countered;
+  const range = sellerCounter
+    ? { low: amountCents, high: askingCents ?? null, lowSaid: "Their offer", highSaid: "Your asking price", highIncluded: true }
+    : { low: amountCents, high: counterAmountCents, lowSaid: "Your offer", highSaid: "Their counter", highIncluded: false };
+  // Read as every typed amount is (src/lib/money.ts); nothing is not a counter.
+  const typedCents = readCents(typed) || null;
+  const at =
+    typedCents == null || range.high == null || range.high <= range.low ? null : (typedCents - range.low) / (range.high - range.low);
+
+  function check(cents: number | null): string | null {
+    if (cents == null) return whyNotMoney(typed) ?? "Enter an amount.";
+    if (cents <= range.low) return `A counter goes above ${range.lowSaid.toLowerCase()} of ${formatPrice(range.low)}.`;
+    if (range.high != null && (range.highIncluded ? cents > range.high : cents >= range.high)) {
+      return sellerCounter
+        ? `A counter can never be above your asking price of ${formatPrice(range.high)}.`
+        : `A counter-offer goes below their counter of ${formatPrice(range.high)}. To take it, accept.`;
+    }
+    return null;
+  }
+
+  // The shared way a form says a field is wrong (DESIGN.md, "Validation"):
+  // the reason under the amount, the cursor back in it, gone when it changes.
+  const counterFields = useFieldErrors({
+    check: () => {
+      const problem = check(typedCents);
+      return problem ? { counter_amount: problem } : {};
+    },
+  });
+  const tooFar = counterFields.errors.counter_amount;
+
 
   // A move that settles the offer returns with the settled page (the action
   // revalidates it, then the refresh above), so the status prop can flip in
@@ -135,7 +169,6 @@ export function OfferDecision({
     );
   }
 
-  const countered = status === "countered" && counterAmountCents != null;
   const live = countered ? counterAmountCents! : amountCents;
   const move = offerWaitsOnReader({ incoming, status, counterAmountCents });
   const expires = expiresAt ? expiryLabel(expiresAt) : null;
@@ -167,34 +200,11 @@ export function OfferDecision({
     action(data);
   }
 
-  // The counter's two ends, in cents: a seller counters above the buyer's
-  // offer and at most the asking price; a buyer counters back above their
-  // own offer and below the seller's counter.
-  const sellerCounter = incoming && !countered;
-  const range = sellerCounter
-    ? { low: amountCents, high: askingCents ?? null, lowSaid: "Their offer", highSaid: "Your asking price", highIncluded: true }
-    : { low: amountCents, high: counterAmountCents, lowSaid: "Your offer", highSaid: "Their counter", highIncluded: false };
-  // Read as every typed amount is (src/lib/money.ts); nothing is not a counter.
-  const typedCents = readCents(typed) || null;
-  const at =
-    typedCents == null || range.high == null || range.high <= range.low ? null : (typedCents - range.low) / (range.high - range.low);
-
-  function check(cents: number | null): string | null {
-    if (cents == null) return whyNotMoney(typed) ?? "Enter an amount.";
-    if (cents <= range.low) return `A counter goes above ${range.lowSaid.toLowerCase()} of ${formatPrice(range.low)}.`;
-    if (range.high != null && (range.highIncluded ? cents > range.high : cents >= range.high)) {
-      return sellerCounter
-        ? `A counter can never be above your asking price of ${formatPrice(range.high)}.`
-        : `A counter-offer goes below their counter of ${formatPrice(range.high)}. To take it, accept.`;
-    }
-    return null;
-  }
-
   // Cancel goes back to the choices, with focus on the button that opened it.
   function closeCounter() {
     setShowCounter(false);
     setTyped("");
-    setTooFar(null);
+    counterFields.show({});
     requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("[data-opens-counter]")?.focus());
   }
 
@@ -205,12 +215,10 @@ export function OfferDecision({
       initial="collapsed"
       animate="expanded"
       className="offercounter"
-      noValidate
+      {...counterFields.form}
       onSubmit={(event) => {
         event.preventDefault();
-        const problem = check(typedCents);
-        setTooFar(problem);
-        if (problem) return;
+        if (counterFields.refuses(event)) return;
         const data = new FormData(event.currentTarget);
         data.set("offer_id", offerId);
         data.set("round", String(round));
@@ -234,11 +242,8 @@ export function OfferDecision({
         required
         money
         value={typed}
-        onChange={(event) => {
-          setTyped(event.target.value);
-          if (tooFar) setTooFar(null);
-        }}
-        error={tooFar ?? undefined}
+        onChange={(event) => setTyped(event.target.value)}
+        error={tooFar}
         autoFocus
       />
       <div className="offercounter__range">

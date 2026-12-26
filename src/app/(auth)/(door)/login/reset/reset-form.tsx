@@ -2,15 +2,23 @@
 
 import { useActionState, useId } from "react";
 
-import { Button, FormStatus, PasswordField } from "@/components/ui";
+import { Button, FormStatus, PasswordField, useFieldErrors } from "@/components/ui";
 import { updatePassword, type AuthState } from "@/app/(auth)/actions";
 
 export function ResetForm() {
   const [state, formAction, pending] = useActionState<AuthState, FormData>(updatePassword, {});
   const errorId = useId();
+  const { errors, form } = useFieldErrors({
+    words: {
+      password: { missing: "Choose a new password.", short: "Password must be at least 8 characters." },
+      confirm: "Type the new password again.",
+    },
+    // The server's own sentence, said before the round trip.
+    check: (data) => (data.get("confirm") && data.get("password") !== data.get("confirm") ? { confirm: "Those passwords don't match." } : {}),
+  });
 
   return (
-    <form action={formAction} className="grid gap-4">
+    <form action={formAction} {...form} className="grid gap-4">
       <PasswordField
         id="reset-password"
         label="New password"
@@ -20,6 +28,7 @@ export function ResetForm() {
         autoComplete="new-password"
         className="!max-w-none"
         aria-describedby={errorId}
+        error={errors.password}
       />
 
       <PasswordField
@@ -27,10 +36,10 @@ export function ResetForm() {
         label="Confirm it"
         name="confirm"
         required
-        minLength={8}
         autoComplete="new-password"
         className="!max-w-none"
         aria-describedby={errorId}
+        error={errors.confirm}
       />
 
       <Button type="submit" variant="live" disabled={pending}>

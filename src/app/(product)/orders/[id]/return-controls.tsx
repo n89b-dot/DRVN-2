@@ -15,6 +15,7 @@ import {
   TextArea,
   TextField,
   TextLink,
+  useFieldErrors,
 } from "@/components/ui";
 import { useRecoverableAction } from "@/features/commerce/use-recoverable-action";
 import {
@@ -176,6 +177,8 @@ export function ReturnInspectionPanel({
 }) {
   const [confirmState, confirmAction, confirmPending] = useRecoverableAction<ReturnState>(confirmReturnReceived);
   const [problemState, problemAction, problemPending] = useRecoverableAction<ReturnState>(reportReturnProblem);
+  // The server's own sentence, under the field before the round trip.
+  const problemFields = useFieldErrors({ words: { note: "Describe what's wrong with what came back." } });
   const [asking, setAsking] = useState(false);
   const confirmForm = useRef<HTMLFormElement>(null);
   const amount = refundCents ? formatPrice(refundCents) : null;
@@ -209,7 +212,7 @@ export function ReturnInspectionPanel({
       </form>
 
       <Disclosure summary="Wrong item, damaged, or not what you sent?">
-        <form onSubmit={(event) => { event.preventDefault(); void problemAction(new FormData(event.currentTarget)); }} className="mt-3 grid gap-2">
+        <form {...problemFields.form} onSubmit={(event) => { event.preventDefault(); if (problemFields.refuses(event)) return; void problemAction(new FormData(event.currentTarget)); }} className="mt-3 grid gap-2">
           <HiddenField name="return_id" value={returnId} />
           <TextArea
             id={`ret-problem-${returnId}`}
@@ -217,6 +220,7 @@ export function ReturnInspectionPanel({
             name="note"
             rows={3}
             required
+            error={problemFields.errors.note}
             className="!max-w-none"
             fieldClassName="!mb-0"
             hint="Add photos to the dispute evidence above too — DRVN reviews before any refund moves."

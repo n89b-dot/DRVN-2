@@ -156,7 +156,9 @@ export function ReportButton({
             Goes straight to DRVN&apos;s review queue. The {SUBJECT_WORDS[subjectType].owner}{" "}
             isn&apos;t told who reported.
           </FieldHint>
-          <form onSubmit={(event) => { event.preventDefault(); void submit(new FormData(event.currentTarget)); }} className="mt-4 flex flex-col gap-3">
+          {/* The reason always holds a choice, so nothing here can be left
+              empty: the browser's bubble is switched off. */}
+          <form noValidate onSubmit={(event) => { event.preventDefault(); void submit(new FormData(event.currentTarget)); }} className="mt-4 flex flex-col gap-3">
             <HiddenField name="subject_type" value={subjectType} />
             <HiddenField name="subject_id" value={subjectId} />
             {context && <HiddenField name="context" value={context} />}

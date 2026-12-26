@@ -115,6 +115,7 @@ export { Block } from "./block";
 export { Pressable } from "./pressable";
 export { PlainInput, PlainSelect, PlainTextArea, HiddenField } from "./plain-controls";
 export { FieldHint, FieldError, FieldSuccess, FormStatus } from "./field-message";
+export { useFieldErrors, readFieldErrors, moveToFirstError, type FieldErrors, type FieldProblem, type FieldValidation, type FieldWords } from "./use-field-errors";
 export { SwitchRow } from "./switch-row";
 export { SettingRow, SettingGroup } from "./setting-row";
 export { NoticeRow } from "./notice-row";

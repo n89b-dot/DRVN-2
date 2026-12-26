@@ -18,6 +18,8 @@ import {
   SuggestionList,
   TextField,
   TileHead,
+  useFieldErrors,
+  type FieldErrors,
 } from "@/components/ui";
 import { cx } from "@/lib/format";
 import { refinementCount } from "@/lib/marketplace/state";
@@ -78,35 +80,32 @@ export function FilterBar({
   const formRef = useRef<HTMLFormElement>(null);
   const [refineOpen, setRefineOpen] = useState(false);
   const activeCount = refinementCount(filters);
+  // Prices are read as every typed amount is ("1,250", "$500"): a price that
+  // isn't an amount is told why under the pair, and so is a maximum under
+  // the minimum (DESIGN.md, "Validation").
+  const fields = useFieldErrors({
+    check: (data) => {
+      const typed = { min: String(data.get("min") ?? ""), max: String(data.get("max") ?? "") };
+      const found: FieldErrors = {};
+      for (const name of ["min", "max"] as const) {
+        const why = whyNotMoney(typed[name]);
+        if (why) found[name] = why;
+      }
+      const low = readCents(typed.min);
+      const high = readCents(typed.max);
+      if (!found.min && !found.max && low !== null && high !== null && low > high) {
+        found.max = "Maximum price must be at least the minimum price.";
+      }
+      return found;
+    },
+  });
+  const priceError = fields.errors.min ?? fields.errors.max;
 
   return (
     // next/form: a search or a filter changes the page in place (no reload),
     // so the results can dim while they load and the parts that stay glide
     // (round 9, 26). Before the page's code has loaded it is a plain GET form.
-    <Form ref={formRef} action={action} className="contents" role="search" data-parts-search onSubmit={event => {
-      const form = event.currentTarget;
-      const min = form.elements.namedItem("min") as HTMLInputElement;
-      const max = form.elements.namedItem("max") as HTMLInputElement;
-      // Prices are read as every typed amount is ("1,250", "$500"): a price
-      // that isn't an amount is told why, on its own field.
-      for (const field of [min, max]) {
-        const why = whyNotMoney(field.value);
-        if (!why) continue;
-        event.preventDefault();
-        field.setCustomValidity(why);
-        field.reportValidity();
-        return;
-      }
-      const low = readCents(min.value);
-      const high = readCents(max.value);
-      if (low !== null && high !== null && low > high) {
-        event.preventDefault();
-        max.setCustomValidity("Maximum price must be at least the minimum price.");
-        max.reportValidity();
-      }
-    }} onInput={() => {
-      for (const name of ["min", "max"]) (formRef.current?.elements.namedItem(name) as HTMLInputElement | null)?.setCustomValidity("");
-    }}>
+    <Form ref={formRef} action={action} className="contents" role="search" data-parts-search {...fields.form}>
       {["vehicle", "vyear", "ymin", "ymax"].map(key => filters[key] ? <HiddenField key={key} name={key} value={filters[key]} /> : null)}
       {/* The same suggesting field as the bar's (parts, sellers, cars; N-2):
           choosing a suggestion opens it, Enter searches here and keeps the
@@ -150,14 +149,14 @@ export function FilterBar({
                 if (field instanceof HTMLInputElement && field.type === "checkbox") field.checked = false;
                 else if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = "";
               }
-              for (const name of ["min", "max"]) (form?.elements.namedItem(name) as HTMLInputElement | null)?.setCustomValidity("");
+              fields.show({});
             }}>Reset</Button>
             <Button type="submit" variant="live">Apply filters</Button>
           </>
         }
         onDismiss={() => {
           formRef.current?.reset();
-          for (const name of ["min", "max"]) (formRef.current?.elements.namedItem(name) as HTMLInputElement | null)?.setCustomValidity("");
+          fields.show({});
         }}
       >
         {/* Below 1024px the sheet's own head says "Filters", beside its ×. */}
@@ -198,10 +197,10 @@ export function FilterBar({
           {/* The price bounds are one control in two halves, so they travel
               together — left loose they split across a wrap and read as two
               unrelated fields. */}
-          <FormField id="mkt-min" label="Price" className="!mb-0">
+          <FormField id="mkt-min" label="Price" error={priceError} className="!mb-0">
             <span className="flex w-full gap-2">
-              <PlainInput id="mkt-min" name="min" type="text" defaultValue={filters.min ?? ""} placeholder="Min $" inputMode="decimal" autoComplete="off" className="min-w-0 max-w-none flex-1" aria-label="Minimum price" />
-              <PlainInput name="max" type="text" defaultValue={filters.max ?? ""} placeholder="Max $" inputMode="decimal" autoComplete="off" className="min-w-0 max-w-none flex-1" aria-label="Maximum price" />
+              <PlainInput id="mkt-min" name="min" type="text" defaultValue={filters.min ?? ""} placeholder="Min $" inputMode="decimal" autoComplete="off" className="min-w-0 max-w-none flex-1" aria-label="Minimum price" aria-invalid={fields.errors.min ? true : undefined} aria-describedby={fields.errors.min ? "mkt-min-err" : undefined} />
+              <PlainInput name="max" type="text" defaultValue={filters.max ?? ""} placeholder="Max $" inputMode="decimal" autoComplete="off" className="min-w-0 max-w-none flex-1" aria-label="Maximum price" aria-invalid={fields.errors.max ? true : undefined} aria-describedby={fields.errors.max ? "mkt-min-err" : undefined} />
             </span>
           </FormField>
           {showFitToggle && (

@@ -1,7 +1,9 @@
 import type { ChangeEventHandler, ReactNode, Ref } from "react";
 
 import { cx } from "@/lib/format";
+import { FieldError } from "./field-message";
 import { PhotoSet, PhotoSetButton } from "./photo-set";
+import type { FieldValidation } from "./use-field-errors";
 import { SectionLabel } from "./section-label";
 
 /**
@@ -107,6 +109,10 @@ export function Message({
  * The send row (`.composer__row`) — hidden fields, one `.ctl` input, submit.
  * The owning feature supplies the action and pending state (`useActionState`
  * lives with the feature, not here).
+ *
+ * The browser's own "fill this in" bubble is never shown (DESIGN.md,
+ * "Validation"). A row that can be sent empty gets `validation`
+ * (`useFieldErrors().form`) and shows the feature's `error` under the row.
  */
 export function MessageComposer({
   action,
@@ -128,6 +134,8 @@ export function MessageComposer({
   className,
   inputClassName,
   after,
+  validation,
+  error,
 }: {
   action: (formData: FormData) => void;
   formRef?: Ref<HTMLFormElement>;
@@ -154,7 +162,12 @@ export function MessageComposer({
   inputClassName?: string;
   /** Extra controls after the submit — a Cancel jumplink. */
   after?: ReactNode;
+  /** `useFieldErrors().form`: stops an empty send and says why in `error`. */
+  validation?: FieldValidation;
+  /** What is missing, said under the row. */
+  error?: ReactNode;
 }) {
+
   const row = (
     <>
       {hidden &&
@@ -170,6 +183,7 @@ export function MessageComposer({
         maxLength={maxLength}
         autoFocus={autoFocus}
         aria-label={inputLabel}
+        aria-invalid={error ? true : undefined}
         placeholder={placeholder}
         className={cx("ctl max-w-none flex-1", inputClassName)}
       />
@@ -182,14 +196,16 @@ export function MessageComposer({
 
   if (block) {
     return (
-      <form ref={formRef} action={action} className={cx("composer", className)}>
+      <form ref={formRef} action={action} noValidate {...validation} className={cx("composer", className)}>
         <div className="composer__row">{row}</div>
+        {error && <FieldError>{error}</FieldError>}
       </form>
     );
   }
   return (
-    <form ref={formRef} action={action} className={cx("composer__row", className)}>
+    <form ref={formRef} action={action} noValidate {...validation} className={cx("composer__row", className)}>
       {row}
+      {error && <FieldError className="basis-full">{error}</FieldError>}
     </form>
   );
 }

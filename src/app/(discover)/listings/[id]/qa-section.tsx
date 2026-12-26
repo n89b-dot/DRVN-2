@@ -16,6 +16,7 @@ import {
   Note,
   TextLink,
   TileHead,
+  useFieldErrors,
 } from "@/components/ui";
 import { askQuestion, type CommerceState } from "@/features/commerce/actions";
 import { clearActionFromAddress } from "@/lib/auth-intent";
@@ -189,6 +190,8 @@ export function QASection({
   // React reverts the optimistic entry automatically and `state.error`
   // explains what happened — no perceived-loss moment where the composer
   // clears and nothing appears.
+  // An empty question is told so under the box, in the server's words.
+  const askFields = useFieldErrors({ words: { body: "Write something first." } });
   const [optimisticItems, addOptimistic] = useOptimistic<QAItem[], QAItem>(
     items,
     (current, added) => [...current, added]
@@ -283,6 +286,8 @@ export function QASection({
             if (!operationId) setOperationId(crypto.randomUUID());
             setDraft(event.target.value);
           }}
+          validation={askFields.form}
+          error={askFields.errors.body}
           inputLabel="Ask the seller a question"
           placeholder="Ask the seller a question…"
           pending={pending}

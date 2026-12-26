@@ -26,6 +26,7 @@ import {
   Select,
   TextArea,
   TextField,
+  useFieldErrors,
 } from "@/components/ui";
 import { cx } from "@/lib/format";
 import { formatPrice } from "@/lib/payments/fee";
@@ -73,6 +74,8 @@ export function ReportProblemForm({
   const submitting = useRef(false);
   const [open, setOpen] = useState(false);
   const uid = useId();
+  // The server's own sentence, under the field before the round trip.
+  const fields = useFieldErrors({ words: { category: "Pick what went wrong." } });
 
   if (!open) {
     return (
@@ -83,8 +86,9 @@ export function ReportProblemForm({
   }
 
   return (
-    <form className={cx("grid gap-3", className)} onSubmit={async event => {
+    <form className={cx("grid gap-3", className)} {...fields.form} onSubmit={async event => {
       event.preventDefault();
+      if (fields.refuses(event)) return;
       if (submitting.current) return;
       submitting.current = true; setPending(true); setState({});
       const form = new FormData(event.currentTarget);
@@ -108,6 +112,7 @@ export function ReportProblemForm({
         label="What went wrong"
         name="category"
         required
+        error={fields.errors.category}
         defaultValue={categories.length === 1 ? categories[0].value : ""}
         className="!max-w-none"
       >

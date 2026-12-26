@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import {
   Alert,
@@ -16,6 +16,7 @@ import {
   PasswordField,
   TextField,
   TextLink,
+  useFieldErrors,
 } from "@/components/ui";
 import {
   AGE_CONFIRMATION_FIELD,
@@ -37,26 +38,11 @@ export function SignupForm({
   google?: boolean;
 }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signup, {});
-  const [errors, setErrors] = useState<FieldErrors>({});
+  // The shared way a form says a field is missing or wrong (DESIGN.md,
+  // "Validation"): the reason under the field it belongs to, never the
+  // browser's bubble, and the send stops before the server action.
+  const { errors, form } = useFieldErrors({ words: SIGNUP_WORDS });
   const carry = next ? `?next=${encodeURIComponent(next)}` : "";
-
-  // Validation speaks the Livesheet field-error language (the tinted field
-  // plus a line under it), not the browser's bubbles: the form is
-  // noValidate and an empty or malformed submit stops here, before the
-  // server action, with the reason under the field it belongs to.
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    const found = validateSignup(new FormData(event.currentTarget));
-    setErrors(found);
-    if (found.email || found.password || found.age) {
-      event.preventDefault();
-      const first = found.email ? "signup-email" : found.password ? "signup-password" : "signup-age";
-      document.getElementById(first)?.focus();
-    }
-  }
-
-  function clear(field: keyof FieldErrors) {
-    if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
-  }
 
   // 7.2: the confirmation link went out. Its own view, naming the address,
   // held in the page and never in the address bar.
@@ -70,7 +56,7 @@ export function SignupForm({
       />
 
       {/* OS-W31: joining is open; the invitation step is gone. */}
-        <form action={action} onSubmit={onSubmit} noValidate className="grid gap-4">
+        <form action={action} {...form} className="grid gap-4">
           {next && <HiddenField name="next" value={next} />}
           {state.error && !state.field && (
             <Alert tone="live" role="alert" title="Couldn't create your account">
@@ -92,7 +78,6 @@ export function SignupForm({
             className="max-w-none"
             hint="Used for offers, orders and payouts. Never shown publicly."
             error={errors.email ?? (state.field === "email" ? state.error : undefined)}
-            onInput={() => clear("email")}
           />
           <PasswordField
             id="signup-password"
@@ -105,7 +90,6 @@ export function SignupForm({
             className="max-w-none"
             hint="8 or more characters. Length is what really counts."
             error={errors.password ?? (state.field === "password" ? state.error : undefined)}
-            onInput={() => clear("password")}
           />
           {/* R69-age: the Terms require 18+; the action refuses without it. */}
           <Checkbox
@@ -113,14 +97,14 @@ export function SignupForm({
             name={AGE_CONFIRMATION_FIELD}
             value={AGE_CONFIRMATION_VALUE}
             label={AGE_CONFIRMATION_LABEL}
+            required
             hint={
               <span id="signup-age-hint">
-                {(errors.age ?? (state.field === "age" ? state.error : undefined)) || AGE_CONFIRMATION_HINT}
+                {(errors[AGE_CONFIRMATION_FIELD] ?? (state.field === "age" ? state.error : undefined)) || AGE_CONFIRMATION_HINT}
               </span>
             }
             aria-describedby="signup-age-hint"
-            aria-invalid={Boolean(errors.age ?? (state.field === "age" ? state.error : undefined)) || undefined}
-            onChange={() => clear("age")}
+            aria-invalid={Boolean(errors[AGE_CONFIRMATION_FIELD] ?? (state.field === "age" ? state.error : undefined)) || undefined}
           />
           <Button
             type="submit"
@@ -210,17 +194,9 @@ export function CheckEmail({ email, next, carry }: { email: string; next?: strin
   );
 }
 
-type FieldErrors = { email?: string; password?: string; age?: string };
-
-function validateSignup(data: FormData): FieldErrors {
-  const email = String(data.get("email") ?? "").trim();
-  const password = String(data.get("password") ?? "");
-  const errors: FieldErrors = {};
-  if (!email) errors.email = "Enter your email address.";
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    errors.email = "That doesn't look like an email address.";
-  if (!password) errors.password = "Choose a password.";
-  else if (password.length < 8) errors.password = "Use at least 8 characters.";
-  if (data.get(AGE_CONFIRMATION_FIELD) !== AGE_CONFIRMATION_VALUE) errors.age = AGE_CONFIRMATION_REQUIRED;
-  return errors;
-}
+/** Sign-up's own sentences, by field name. */
+const SIGNUP_WORDS = {
+  email: { missing: "Enter your email address.", wrong: "That doesn't look like an email address." },
+  password: { missing: "Choose a password.", short: "Use at least 8 characters." },
+  [AGE_CONFIRMATION_FIELD]: AGE_CONFIRMATION_REQUIRED,
+};

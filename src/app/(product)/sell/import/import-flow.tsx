@@ -26,6 +26,7 @@ import {
   TextArea,
   TextField,
   TextLink,
+  useFieldErrors,
 } from "@/components/ui";
 import type { ImportProgress } from "@/lib/listing-import/engine";
 
@@ -198,12 +199,20 @@ export function ImportFlow({
     if (progress?.status === "failed" || fatal) errorRef.current?.focus();
   }, [progress?.status, fatal]);
 
+  // The box must be ticked to go on: left empty, it says so on its own line
+  // (DESIGN.md, "Validation"). One form is on screen at a time.
+  const attest = useFieldErrors({
+    words: { attest_ownership: "Tick this to confirm the listing is yours to use." },
+  });
   const attestField = !attested && (
     <Checkbox
+      id="import-attest"
       name="attest_ownership"
       label="This is my own listing — or content I have permission to use."
       hint="Asked once; remembered on your account."
       required
+      error={attest.errors.attest_ownership}
+      fieldClassName="!mb-0"
     />
   );
 
@@ -222,7 +231,7 @@ export function ImportFlow({
 
         <Block className="flex flex-col gap-4">
           {!pasteOpen && !pasteRequired && (
-            <form action={urlAction} className="flex flex-col gap-3">
+            <form action={urlAction} {...attest.form} className="flex flex-col gap-3">
               <TextField
                 id="import-url"
                 name="source_url"
@@ -249,7 +258,7 @@ export function ImportFlow({
           )}
 
           {(pasteOpen || pasteRequired) && (
-            <form action={pasteAction} className="flex flex-col gap-3">
+            <form action={pasteAction} {...attest.form} className="flex flex-col gap-3">
               {pasteRequired && (
                 <>
                   <Alert

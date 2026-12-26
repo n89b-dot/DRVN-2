@@ -28,6 +28,7 @@ import {
   PaymentModeNotice,
   TextArea,
   TextField,
+  useFieldErrors,
 } from "@/components/ui";
 import type { AuthIntent } from "@/lib/auth-intent";
 import { cx } from "@/lib/format";
@@ -97,6 +98,16 @@ export function PurchaseActions({
   // Read as every typed amount is ("$1,100", "1,100.50": src/lib/money.ts).
   // Nothing, and zero, are not an offer.
   const offerCents = readCents(offerAmount) || null;
+  // Said under the field before anything is sent, as a counter-offer's is:
+  // nothing typed is asked for an amount (the server's own sentence), text
+  // that isn't an amount is told why, and so is an offer above the asking price.
+  const offerFields = useFieldErrors({
+    words: { amount: "Enter a valid offer amount." },
+    check: () => {
+      const problem = offerCents == null ? whyNotMoney(offerAmount) : offerCents > priceCents ? OFFER_ABOVE_ASKING : null;
+      return problem ? { amount: problem } : {};
+    },
+  });
   const [offerMessage, setOfferMessage] = useState("");
   const [offerMode, setOfferMode] = useState<"offer" | "agent">("offer");
   const offerIdentity = useRef<string | null>(null);
@@ -186,13 +197,7 @@ export function PurchaseActions({
   function submitOffer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (offerPending) return;
-    // Said before anything is sent, as a counter-offer's is: text that isn't
-    // an amount is told why, and so is an offer above the asking price.
-    const problem = offerCents == null ? whyNotMoney(offerAmount) : offerCents > priceCents ? OFFER_ABOVE_ASKING : null;
-    if (problem) {
-      setOfferState({ error: problem });
-      return;
-    }
+    if (offerFields.refuses(event)) return;
     offerIdentity.current ??= crypto.randomUUID();
     const data = new FormData();
     data.set("offer_id", offerIdentity.current);
@@ -340,7 +345,7 @@ export function PurchaseActions({
               />
             </div>
           ) : (
-          <form onSubmit={submitOffer} className="mt-4 flex flex-col gap-3">
+          <form {...offerFields.form} onSubmit={submitOffer} className="mt-4 flex flex-col gap-3">
             {/* The form's one amount, so the large money field, as the
                 asking price and a counter-offer are (DESIGN.md). TextField
                 wires the field-state classes so a rejected amount paints the
@@ -364,7 +369,7 @@ export function PurchaseActions({
                   ? `Offers accepted from ${formatPrice(offerFloorCents)}, up to the asking price of ${formatPrice(priceCents)}.`
                   : `Up to the asking price of ${formatPrice(priceCents)}.`
               } You get 3 offers on this part, counter-offers included. Each turn lasts 72 hours.`}
-              error={offerState.error}
+              error={offerFields.errors.amount ?? offerState.error}
               ok={offerState.ok}
             />
             <TextArea

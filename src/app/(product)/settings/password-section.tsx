@@ -12,6 +12,7 @@ import {
   PasswordField,
   TextField,
   TextLink,
+  useFieldErrors,
 } from "@/components/ui";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
@@ -83,12 +84,29 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordState, setPasswordState] = useState<AccountState>({});
   const [passwordPending, startPasswordTransition] = useTransition();
+  // The server's own sentences, each under its field before the round trip.
+  const emailFields = useFieldErrors({
+    words: {
+      email: { missing: "Enter a valid email address.", wrong: "Enter a valid email address." },
+      current_password: "Enter your password.",
+    },
+  });
+  const passwordFields = useFieldErrors({
+    words: {
+      current_password: "Enter your current password.",
+      password: { missing: "Choose a new password.", short: "New password must be at least 8 characters." },
+      confirm: "Type the new password again.",
+    },
+    check: (data) => (data.get("confirm") && data.get("password") !== data.get("confirm") ? { confirm: "Those passwords don't match." } : {}),
+  });
 
   return (
     <div className="grid gap-6">
       <form
+        {...emailFields.form}
         onSubmit={(event) => {
           event.preventDefault();
+          if (emailFields.refuses(event)) return;
           const formData = new FormData(event.currentTarget);
           const submitter = (event.nativeEvent as SubmitEvent).submitter;
           if (submitter instanceof HTMLButtonElement && submitter.name) {
@@ -127,6 +145,7 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
           className="!max-w-none"
           fieldClassName="!mb-0"
           hint="We'll email the new address to confirm before anything changes."
+          error={emailFields.errors.email}
         />
         {/* N41: moving the sign-in email moves the account, so it asks
             for fresh proof it's the owner. */}
@@ -142,6 +161,7 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
               setEmailState({});
             }}
             needsGoogle={emailState.reauth === "oauth"}
+            error={emailFields.errors.current_password}
           />
         )}
         <div>
@@ -180,8 +200,10 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
         </div>
       ) : (
       <form
+        {...passwordFields.form}
         onSubmit={(event) => {
           event.preventDefault();
+          if (passwordFields.refuses(event)) return;
           const formData = new FormData(event.currentTarget);
           startPasswordTransition(async () => {
             setPasswordState({});
@@ -218,6 +240,7 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
           disabled={passwordPending}
           className="!max-w-none"
           fieldClassName="!mb-0"
+          error={passwordFields.errors.current_password}
         />
         <FieldRow>
           <PasswordField
@@ -235,13 +258,13 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
             disabled={passwordPending}
             className="!max-w-none"
             fieldClassName="!mb-0"
+          error={passwordFields.errors.password}
           />
           <PasswordField
             id="account-confirm-password"
             label="Confirm new password"
             name="confirm"
             required
-            minLength={8}
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(event) => {
@@ -251,6 +274,7 @@ export function PasswordSection({ currentEmail, proof }: { currentEmail: string;
             disabled={passwordPending}
             className="!max-w-none"
             fieldClassName="!mb-0"
+          error={passwordFields.errors.confirm}
           />
         </FieldRow>
         <div>

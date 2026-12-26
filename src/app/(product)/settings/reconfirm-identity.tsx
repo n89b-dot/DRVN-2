@@ -32,6 +32,7 @@ export function ReconfirmIdentity({
   value,
   onChange,
   needsGoogle = false,
+  error: fieldError,
 }: {
   id: string;
   proof: IdentityProof;
@@ -42,6 +43,9 @@ export function ReconfirmIdentity({
   onChange?: (value: string) => void;
   /** The server just refused for want of a fresh Google sign-in. */
   needsGoogle?: boolean;
+  /** The form's line for a password left empty (`useFieldErrors`, under
+   *  the name `current_password`). */
+  error?: string;
 }) {
   const [error, setError] = useState<string | null>(null);
 
@@ -57,6 +61,7 @@ export function ReconfirmIdentity({
         onChange={onChange ? (event) => onChange(event.currentTarget.value) : undefined}
         disabled={disabled}
         hint="To confirm it's you."
+        error={fieldError}
         className="!max-w-none"
         fieldClassName="!mb-0"
       />

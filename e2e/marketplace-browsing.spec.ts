@@ -133,7 +133,9 @@ test("invalid draft prices explain the problem and Cancel restores a usable sear
   const max = sheet.getByLabel("Maximum price", { exact: true });
   await max.fill("1");
   await sheet.getByRole("button", { name: /Apply filters/ }).click();
-  expect(await max.evaluate((element: HTMLInputElement) => element.validationMessage)).toContain("Maximum price");
+  // DRVN's own line under the pair, never the browser's bubble.
+  await expect(sheet.getByText("Maximum price must be at least the minimum price.")).toBeVisible();
+  await expect(max).toHaveAttribute("aria-invalid", "true");
   expect(new URL(page.url()).searchParams.get("max")).toBe("500");
   await page.keyboard.press("Escape");
   // The page's own field: the bar's has the same label and is not drawn at

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Dialog, DialogPanel, DialogTitle } from "./dialog";
 import { SectionLabel } from "./section-label";
 import { FieldError } from "./field-message";
+import type { FieldValidation } from "./use-field-errors";
 
 export type ConfirmDialogProps = {
   title: string;
@@ -37,6 +38,9 @@ export type ConfirmDialogProps = {
   error?: string | null;
   /** Extra fields rendered above the buttons — e.g. a reason input. */
   fields?: React.ReactNode;
+  /** `useFieldErrors().form`, when `fields` holds one that must be filled
+   *  in: an empty one stops the confirm and says so on its own line. */
+  validation?: FieldValidation;
   /** Typed confirmation for the irreversible tier: the confirm button stays
    *  disabled until the user types this exact string (e.g. what the car is called). */
   confirmText?: string;
@@ -67,6 +71,7 @@ export function ConfirmDialog({
   pending = false,
   error,
   fields,
+  validation,
   confirmText,
   open: openFromOutside,
   onOpenChange,
@@ -146,11 +151,20 @@ export function ConfirmDialog({
       )}
       <Dialog open={open} onClose={() => setOpen(false)} label={title}>
         {formAction || onSubmit ? (
-          <form action={formAction} onSubmit={onSubmit ? (event) => {
-            event.preventDefault();
-            if (pending || confirmBlocked) return;
-            void onSubmit(new FormData(event.currentTarget));
-          } : undefined}>
+          <form
+            action={formAction}
+            noValidate={validation?.noValidate}
+            onInput={validation?.onInput}
+            onChange={validation?.onChange}
+            onSubmit={(event) => {
+              // A field left empty stops it here and says so (DESIGN.md, "Validation").
+              validation?.onSubmit(event);
+              if (event.defaultPrevented || !onSubmit) return;
+              event.preventDefault();
+              if (pending || confirmBlocked) return;
+              void onSubmit(new FormData(event.currentTarget));
+            }}
+          >
             {Object.entries(hidden ?? {}).map(([name, value]) => (
               <input key={name} type="hidden" name={name} value={value} />
             ))}

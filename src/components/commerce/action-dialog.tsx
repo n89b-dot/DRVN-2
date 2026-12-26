@@ -17,6 +17,7 @@ import {
   TextArea,
   TextField,
   TextLink,
+  useFieldErrors,
 } from "@/components/ui";
 
 /** What an action answers: done (with the words to say), refused (with the
@@ -122,6 +123,9 @@ export function ActionDialog({
   const requestId = useRef<string | null>(null);
   const idBase = useId();
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const validation = useFieldErrors({
+    words: Object.fromEntries(fields.filter((f) => f.kind === "reason").map((f) => [f.name ?? "reason", "Give a reason."])),
+  });
 
   useEffect(() => {
     // Partial failures (bulk actions) stay open — the admin needs to read
@@ -185,8 +189,11 @@ export function ActionDialog({
           {confirmNote && <p className="mb-3 text-label text-ink-3">{confirmNote}</p>}
 
           <form
+            {...validation.form}
             onSubmit={(event) => {
               event.preventDefault();
+              // A reason left empty says so under its field (DESIGN.md, "Validation").
+              if (validation.refuses(event)) return;
               void submit(new FormData(event.currentTarget));
             }}
             className="grid gap-3"
@@ -206,6 +213,7 @@ export function ActionDialog({
                     label={f.label ?? "Reason (recorded in the audit log)"}
                     name={f.name ?? "reason"}
                     required
+                    error={validation.errors[f.name ?? "reason"]}
                     rows={3}
                     maxLength={f.maxLength ?? 500}
                     placeholder={f.placeholder ?? "Why — visible to other admins forever"}
@@ -233,7 +241,7 @@ export function ActionDialog({
                 );
               }
               return (
-                <Select key={fieldId} id={fieldId} label={f.label} name={f.name} required defaultValue={f.placeholder ? "" : undefined}>
+                <Select key={fieldId} id={fieldId} label={f.label} name={f.name} required error={validation.errors[f.name]} defaultValue={f.placeholder ? "" : undefined}>
                     {f.placeholder && (
                       <option value="" disabled>
                         {f.placeholder}

@@ -11,6 +11,7 @@ import {
   PasswordField,
   TextField,
   TextLink,
+  useFieldErrors,
 } from "@/components/ui";
 import { LOGIN_NOTICES, loginNotice } from "@/lib/auth-errors";
 import { AUTH_SIGN_IN_HEAD, authIntentFromNext } from "@/lib/auth-intent";
@@ -34,6 +35,7 @@ export function LoginForm({
   const ready = useHydrated();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const { errors, form } = useFieldErrors({ words: LOGIN_WORDS });
   // Every route out of this page keeps the destination: the signup swap and
   // the OAuth button used to drop it, so "create an account instead" or
   // "continue with Google" silently abandoned whatever brought you here.
@@ -68,7 +70,7 @@ export function LoginForm({
         </Alert>
       )}
 
-      <form action={action} className="grid gap-4">
+      <form action={action} {...form} className="grid gap-4">
         <HiddenField name="next" value={next ?? "/home"} />
         <TextField
           id="login-email"
@@ -82,6 +84,7 @@ export function LoginForm({
           value={email}
           onChange={(event) => setEmail(event.currentTarget.value)}
           className="max-w-none"
+          error={errors.email}
         />
         <PasswordField
           id="login-password"
@@ -100,7 +103,7 @@ export function LoginForm({
           value={password}
           onChange={(event) => setPassword(event.currentTarget.value)}
           className="max-w-none"
-          error={state.error}
+          error={errors.password ?? state.error}
         />
         <Button type="submit" variant="live" disabled={!ready || pending} className="w-full">
           {pending ? "Signing in…" : "Sign in"}
@@ -120,3 +123,9 @@ export function LoginForm({
     </>
   );
 }
+
+/** Sign-in's own sentences, by field name. */
+const LOGIN_WORDS = {
+  email: { missing: "Enter your email address.", wrong: "That doesn't look like an email address." },
+  password: "Enter your password.",
+};

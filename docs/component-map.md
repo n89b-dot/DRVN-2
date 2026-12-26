@@ -575,7 +575,7 @@ Fields, choices, and the save row under a form.
 
 - **Job:** Controlled input/textarea with a live character counter.
 - **Use it for:** Length-limited titles and bios.
-- **Built from:** [FieldHint](#fieldhint), [SectionLabel](#sectionlabel)
+- **Built from:** [FieldError](#fielderror), [FieldHint](#fieldhint), [SectionLabel](#sectionlabel)
 - **Used by:** pages `/onboarding`
 - **Import:** `@/components/ui` (Forms)
 
@@ -585,7 +585,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** An error under a control or a form that the labelled fields do not draw for you.
 - **Not for:** A field's own error — pass `error`. A line that is always there and changes between a note and an error — FormStatus.
 - **Built from:** no other shared component
-- **Used by:** components [ActionDialog](#actiondialog), [ActionFooter](#actionfooter), [CarPicker](#carpicker), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [ConfirmDialog](#confirmdialog), [FieldGroup](#fieldgroup), [FollowButton](#followbutton), [FormField](#formfield), [ProfileForm](#profileform), [QueuedPhotoFailures](#queuedphotofailures), [ReportButton](#reportbutton), [SaveButton](#savebutton), [SellForm](#sellform), [SwitchRow](#switchrow), [UnconfirmedOutcome](#unconfirmedoutcome), [ValidationSummary](#validationsummary); pages `/`, `/admin-verify`, `/admin/agent`, `/admin/cases`, `/admin/settings`, `/cart`, `/checkout`, `/docs/components`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/notifications`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/payouts`, `/saved`, `/settings`, `/signup`; also `src/features/commerce/add-to-car.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`, `src/features/social/remove-button.tsx`
+- **Used by:** components [ActionDialog](#actiondialog), [ActionFooter](#actionfooter), [CarPicker](#carpicker), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [ConfirmDialog](#confirmdialog), [CountedField](#countedfield), [FieldGroup](#fieldgroup), [FollowButton](#followbutton), [FormField](#formfield), [MessageComposer](#messagecomposer), [ProfileForm](#profileform), [QueuedPhotoFailures](#queuedphotofailures), [ReportButton](#reportbutton), [SaveButton](#savebutton), [SellForm](#sellform), [SwitchRow](#switchrow), [UnconfirmedOutcome](#unconfirmedoutcome), [ValidationSummary](#validationsummary); pages `/`, `/admin-verify`, `/admin/agent`, `/admin/cases`, `/admin/settings`, `/cart`, `/checkout`, `/docs/components`, `/garage`, `/garage/[id]/edit`, `/listings`, `/listings/[id]`, `/notifications`, `/onboarding/car`, `/orders`, `/orders/[id]`, `/payouts`, `/saved`, `/settings`, `/signup`; also `src/features/commerce/add-to-car.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`, `src/features/social/remove-button.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### FieldGroup
@@ -1457,7 +1457,7 @@ Conversations between members.
 - **Job:** The one-line send row — hidden fields, `.ctl` input, submit; block variant for the Q&A ask box.
 - **Use it for:** Q&A ask/reply rows. The owning feature supplies action + pending; `submitDisabled` holds the send back until the row is ready.
 - **Not for:** Replying in a conversation — use ChatComposer (multi-line, photos, pinned).
-- **Built from:** no other shared component
+- **Built from:** [FieldError](#fielderror)
 - **Used by:** pages `/listings/[id]`
 - **Import:** `@/components/ui` (Messages)
 

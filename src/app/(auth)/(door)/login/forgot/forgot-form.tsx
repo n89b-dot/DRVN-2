@@ -2,7 +2,7 @@
 
 import { useActionState, useId, useState } from "react";
 
-import { Button, FormStatus, TextField } from "@/components/ui";
+import { Button, FormStatus, TextField, useFieldErrors } from "@/components/ui";
 import { requestPasswordReset, type AuthState } from "@/app/(auth)/actions";
 
 export function ForgotForm() {
@@ -14,9 +14,11 @@ export function ForgotForm() {
   // Kept across the send, so "Send it again" goes to the same address.
   const [email, setEmail] = useState("");
   const sent = Boolean(state.ok);
+  // The server's own sentence for an empty field, said before the round trip.
+  const { errors, form } = useFieldErrors({ words: { email: "Enter the email address on your account." } });
 
   return (
-    <form action={formAction} className="grid gap-4">
+    <form action={formAction} {...form} className="grid gap-4">
       <TextField
         id="forgot-email"
         label="Email"
@@ -29,6 +31,7 @@ export function ForgotForm() {
         aria-describedby={statusId}
         value={email}
         onChange={(event) => setEmail(event.currentTarget.value)}
+        error={errors.email}
       />
 
       {/* Once sent, the black button goes grey: the way on is in the email. */}

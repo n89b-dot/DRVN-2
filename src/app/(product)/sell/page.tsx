@@ -358,7 +358,9 @@ export default async function SellPage({
           garage, an import or the agent has already chosen. */}
       {!initialValues && (
         <div className="mb-3 grid gap-2 min-[701px]:grid-cols-[1.35fr_1fr] min-[901px]:gap-3">
-          <Block as="form" action="/sell/import" method="get" className="grid content-start gap-3">
+          {/* The link is checked on the import page, which says what is
+              wrong under its own field; the browser's bubble is off here. */}
+          <Block as="form" action="/sell/import" method="get" noValidate className="grid content-start gap-3">
             <div className="grid gap-1">
               <h2 className="text-section font-semibold tracking-tight">Already listed it somewhere else?</h2>
               <p className="text-small text-ink-2">Paste the link and DRVN builds the draft for you to check.</p>
