@@ -180,15 +180,15 @@ const settled = (page: Page) =>
 
 const kinds = (page: Page) => page.getByRole("group", { name: "What kind of part" });
 
-/** The six kinds: their full names, the one word a narrow bar uses, and
+/** The six kinds: their full names, as their buttons say them at every width, and
  *  how the sentence says it ("Brake parts"). */
 const KINDS = [
-  { slug: "performance", label: "Performance", short: "Performance", word: "Performance" },
-  { slug: "engine", label: "Engine", short: "Engine", word: "Engine" },
-  { slug: "exterior-body", label: "Exterior & Body", short: "Exterior", word: "Exterior" },
-  { slug: "interior-lighting", label: "Interior & Lighting", short: "Interior", word: "Interior" },
-  { slug: "brakes-suspension", label: "Brakes & Suspension", short: "Brakes", word: "Brake" },
-  { slug: "wheels-tires", label: "Wheels & Tires", short: "Wheels", word: "Wheel" },
+  { slug: "performance", label: "Performance", word: "Performance" },
+  { slug: "engine", label: "Engine", word: "Engine" },
+  { slug: "exterior-body", label: "Exterior & Body", word: "Exterior" },
+  { slug: "interior-lighting", label: "Interior & Lighting", word: "Interior" },
+  { slug: "brakes-suspension", label: "Brakes & Suspension", word: "Brake" },
+  { slug: "wheels-tires", label: "Wheels & Tires", word: "Wheel" },
 ];
 
 /** Every frame from now: the heading's words, where the band is on the
@@ -239,7 +239,7 @@ async function tap(page: Page, { where, name }: Tap, final: RegExp) {
 }
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const kindName = (kind: (typeof KINDS)[number]) => new RegExp(`^(?:${escape(kind.short)}|${escape(kind.label)})$`);
+const kindName = (kind: (typeof KINDS)[number]) => new RegExp(`^${escape(kind.label)}$`);
 
 for (const width of [360, 390, 430, 768, 1440]) {
   test(`at ${width} wide, each tap changes the sentence once, and the band stays put while the words fit the head (round 9)`, async ({ browser }, testInfo) => {
