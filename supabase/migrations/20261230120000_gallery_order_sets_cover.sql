@@ -17,12 +17,23 @@
 -- raises before anything is written, as before, and leaves the cover alone.
 -- The cover is written only when it changes.
 --
--- Everything else in the function is as it was, to the letter: 'add' (the
--- first photo of an empty gallery becomes the cover), 'delete' (deleting the
--- cover promotes the photo then first) and 'cover', which the app no longer
--- calls and which stays for a caller that has not been updated. The
--- function's signature, its owner and its grants are unchanged (create or
--- replace keeps them), and it still runs as its caller, under row security.
+-- 'cover' stays for an app that has not been updated, which still calls it
+-- after its own 'reorder'. It now writes only when the photo it names is the
+-- first one. Asked for any other photo of the gallery it succeeds and writes
+-- nothing: that request is out of date (another save has put a different
+-- photo first), and writing it would part the cover from the order again. A
+-- photo that is not in the gallery is refused as before. The app after this
+-- change does not call it.
+--
+-- 'add' (the first photo of an empty gallery becomes the cover) and 'delete'
+-- (deleting the cover promotes the photo then first) are as they were, to
+-- the letter. The function's signature, its owner and its grants are
+-- unchanged (create or replace keeps them), and it still runs as its caller,
+-- under row security.
+--
+-- Apply this before the app that relies on it is released: that app makes
+-- the one call, and against the old function its order would save without
+-- its cover.
 --
 -- No row is rewritten by this file. A car whose cover is not its first photo
 -- today keeps that cover until its owner next saves an order.
@@ -104,8 +115,16 @@ begin
   elsif p_operation='cover' then
     select * into photo from public.car_images where car_id=p_car and car_images.url=p_payload->>'url' order by position,id limit 1;
     if not found then raise exception 'Choose a photo from this gallery'; end if;
-    update public.cars set cover_image_url=photo.url where id=p_car;
-    if not found then raise exception 'Cover update was not permitted'; end if;
+    -- The first photo is the cover, and 'reorder' writes it. Only an app from
+    -- before 20261230120000 still asks for a cover, after its own reorder. If
+    -- another save has since put a different photo first, the request is out
+    -- of date: it succeeds and writes nothing, so it cannot part the cover
+    -- from the order.
+    if photo.id=(select i.id from public.car_images i where i.car_id=p_car order by i.position,i.id limit 1)
+      and photo.url is distinct from car.cover_image_url then
+      update public.cars set cover_image_url=photo.url where id=p_car;
+      if not found then raise exception 'Cover update was not permitted'; end if;
+    end if;
   else raise exception 'Unsupported gallery change';
   end if;
   return jsonb_build_object('ok',true,'image',case when p_operation='add' then to_jsonb(photo) else null end,'deleted_url',deleted_url);

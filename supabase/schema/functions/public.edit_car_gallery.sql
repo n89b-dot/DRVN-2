@@ -77,8 +77,16 @@ begin
   elsif p_operation='cover' then
     select * into photo from public.car_images where car_id=p_car and car_images.url=p_payload->>'url' order by position,id limit 1;
     if not found then raise exception 'Choose a photo from this gallery'; end if;
-    update public.cars set cover_image_url=photo.url where id=p_car;
-    if not found then raise exception 'Cover update was not permitted'; end if;
+    -- The first photo is the cover, and 'reorder' writes it. Only an app from
+    -- before 20261230120000 still asks for a cover, after its own reorder. If
+    -- another save has since put a different photo first, the request is out
+    -- of date: it succeeds and writes nothing, so it cannot part the cover
+    -- from the order.
+    if photo.id=(select i.id from public.car_images i where i.car_id=p_car order by i.position,i.id limit 1)
+      and photo.url is distinct from car.cover_image_url then
+      update public.cars set cover_image_url=photo.url where id=p_car;
+      if not found then raise exception 'Cover update was not permitted'; end if;
+    end if;
   else raise exception 'Unsupported gallery change';
   end if;
   return jsonb_build_object('ok',true,'image',case when p_operation='add' then to_jsonb(photo) else null end,'deleted_url',deleted_url);
