@@ -8,7 +8,9 @@
 -- both were still suggested. Neil's ruling of 26 December: merge them, once.
 --
 -- Two spellings are one brand when they differ only by capitals, accents and
--- spaces, exactly as `foldBrand` decides it. "Ohlins Racing" is another name
+-- spaces, as `foldBrand` decides it for Latin, Greek and Cyrillic letters.
+-- (For other scripts `foldBrand` also drops marks this leaves on, so this
+-- merges a little less there, never more.) "Ohlins Racing" is another name
 -- and is left alone. There is still no curated list of brands.
 --
 -- The spelling kept for a brand is the one `snapBrand` already saves new
@@ -24,11 +26,14 @@
 --                         ends. A sold listing's brand is rewritten too: the
 --                         order keeps its own frozen copy of what was bought.
 --   mod_items.brand       every build line.
---   saved_searches.params a saved search's brand, so its alerts go on finding
---                         the parts: the Marketplace matches the brand as
---                         stored, whatever its capitals, and a saved "ohlins"
---                         would stop matching parts now stored as "Öhlins".
---                         The search's own name is the member's and is left.
+--   saved_searches        a saved search's brand (in params), so its alerts
+--                         go on finding the parts: the Marketplace matches
+--                         the brand as stored, whatever its capitals but not
+--                         its accents, and a saved "ohlins" would stop
+--                         matching parts now stored as "Öhlins". DRVN built
+--                         the search's name from its filters, the brand last
+--                         (saved-search-name.ts); where the name still ends
+--                         with the old spelling, it ends with the new one.
 --
 -- What follows by itself, from triggers and jobs already in place:
 --   - each rewritten listing and build line is queued for search again;
@@ -37,14 +42,35 @@
 --   - a merge across an accent changes the key the parts catalogue files a
 --     part number under ("ohlins" to "öhlins"). The rewritten rows are queued
 --     for it, and its next run files the number under the new key, with every
---     rewritten listing and build line. The entry under the old key stays,
---     with no part left under it; this deletes no catalogue entry. A merge
---     of capitals or spaces changes no key.
+--     rewritten listing and build line. A merge of capitals or spaces changes
+--     no key.
+--
+-- Known and left as it is:
+--   - After a merge across an accent the catalogue has two entries for the
+--     part number, the old key's and the new one's. An order keeps the brand
+--     as it was bought, so sales made under the old spelling stay under the
+--     old entry, and price comparables for the merged parts no longer count
+--     them (price_comparables reads the order's own copy). So do part-number
+--     links staff scoped to the old key. Mending that means a catalogue key
+--     that ignores accents, which is its own change.
+--   - A brand with nothing for sale under any spelling is merged to the one
+--     used most in drafts, sold listings and build lines. A new listing only
+--     snaps to a spelling with parts for sale, so the next seller may still
+--     type a second spelling of it.
+--   - A member who saved the same search under two spellings of a brand now
+--     has two searches that are the same. Neither is deleted.
+--   - An editor open on a rewritten listing or build line when this runs is
+--     told once that the row changed, as after any other edit to it.
 --
 -- Deletes nothing and changes no table, function or policy. On a database
 -- with one spelling for every brand, and on an empty one, it changes nothing.
 -- Running it twice changes nothing the second time. A listing's and a build
 -- line's updated_at move, as for any edit.
+--
+-- The working tables are dropped by name at the end, not "on commit": the
+-- migration runner applies the file in one transaction, but CI's guard job
+-- runs it a statement at a time, where "on commit drop" would drop each table
+-- as soon as it was made.
 
 -- `foldBrand`, in SQL: accents off (NFD, then the combining marks), every
 -- run of spaces to one, none at the ends, lower case. A brand that is
@@ -65,7 +91,7 @@ language sql immutable as $$
 $$;
 
 -- The one spelling kept for each brand in use.
-create temp table brand_spelling on commit drop as
+create temp table brand_spelling as
 with used as (
   select l.brand, l.status = 'active' as for_sale from public.listings l where l.brand is not null
   union all
@@ -94,7 +120,7 @@ create unique index on brand_spelling (fold);
 -- Every stored spelling that is not the kept one, and what it becomes. The
 -- rewrites below then find their rows by the stored brand, not by folding
 -- every row again.
-create temp table brand_variant on commit drop as
+create temp table brand_variant as
 select u.brand as was, s.spelling as becomes
 from (
   select l.brand from public.listings l where l.brand is not null
@@ -119,8 +145,18 @@ update public.mod_items m
  where m.brand = v.was;
 
 update public.saved_searches s
-   set params = jsonb_set(s.params, '{brand}', to_jsonb(w.spelling))
+   set params = jsonb_set(s.params, '{brand}', to_jsonb(w.spelling)),
+       name = case
+         when right(s.name, char_length(s.params ->> 'brand')) = (s.params ->> 'brand')
+           then left(left(s.name, char_length(s.name) - char_length(s.params ->> 'brand')) || w.spelling, 120)
+         else s.name
+       end
   from brand_spelling w
  where jsonb_typeof(s.params -> 'brand') = 'string'
    and pg_temp.brand_fold(s.params ->> 'brand') = w.fold
    and (s.params ->> 'brand') <> w.spelling;
+
+drop table pg_temp.brand_variant;
+drop table pg_temp.brand_spelling;
+drop function pg_temp.brand_tidy(text);
+drop function pg_temp.brand_fold(text);
