@@ -203,12 +203,15 @@ export async function GarageCarOverview({
           ) : listings?.length ? (
             <RowList>
               {listings.map((l) => (
+                // The row Selling and My listings draw, read-only: the part,
+                // its price and its state as one link, with nothing to manage.
                 <ListingRow
                   key={l.id}
-                  listing={{
+                  readOnly
+                  row={{
                     id: l.id,
                     title: l.title,
-                    price: formatPrice(l.price_cents),
+                    priceCents: l.price_cents,
                     cover: listingCover.get(l.id) ?? null,
                     status: l.status,
                   }}

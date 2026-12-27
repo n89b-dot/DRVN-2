@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Fragment } from "react";
@@ -19,10 +20,7 @@ import {
 import { CarPill, ListingRow } from "@/components/commerce";
 import { carFocal } from "@/lib/cars/focal";
 import { orderCars, withMainCar } from "@/lib/cars/order";
-import { deliveryLabel } from "@/lib/marketplace/delivery";
-import { formatPrice } from "@/lib/payments/fee";
 import { timeLeftSaid } from "@/lib/format";
-import { carTitle } from "@/lib/vehicles/label";
 import { getSellerLedger } from "@/lib/payments/ledger";
 import { getPayoutSetupState } from "@/lib/payments/connect";
 import { PAYOUT_SETUP_DEADLINE_DAYS } from "@/lib/payments/payout-readiness";
@@ -33,6 +31,9 @@ import { reportError } from "@/lib/monitoring";
 import { statusNow } from "@/lib/checkout-hold";
 import { agentTabOpen } from "@/lib/agent/beta";
 import { OpenAgentButton } from "@/features/agent/open-agent-button";
+import { ListingMore } from "@/features/listings/listing-more";
+import { sellerListingRows, unansweredCount } from "@/features/listings/seller-rows";
+import { VIEWER_TZ_COOKIE, validTimeZone } from "@/lib/viewer-timezone";
 
 import { liveLine, needsYou, stockSaid } from "./statements";
 
@@ -86,7 +87,10 @@ export default async function SellingPage() {
     supabase
       .from("listings")
       .select(
-        "id, title, price_cents, status, reserved_until, shipping_cents, shipping_mode, allows_collection, listing_images(url, position), source_car:cars!listings_source_car_id_fkey(year, make, model)",
+        // A part's questions and their answers ride along (six parts), so
+        // a row can say how many questions wait, as My listings does,
+        // without a read of their own.
+        "id, title, price_cents, status, reserved_until, view_count, updated_at, listing_images(url, position), listing_questions(id, parent_id)",
       )
       .eq("seller_id", user.id)
       .in("status", ["active", "draft", "paused", "reserved"])
@@ -138,16 +142,29 @@ export default async function SellingPage() {
   const drafts = tally?.draft_count ?? 0;
   const stock = stockSaid(tallyFailed ? null : { live, sold: tally?.sold_count ?? 0 });
   if (recentRes.error) reportError("[selling] recent listings failed", recentRes.error);
-  const recent = (recentRes.data ?? []).map((l) => ({
-    id: l.id,
-    title: l.title,
-    price: formatPrice(l.price_cents),
-    status: statusNow(l),
-    cover:
-      [...(l.listing_images ?? [])].sort((a, b) => a.position - b.position)[0]?.url ?? null,
-    delivery: deliveryLabel(l),
-    sourceCar: carTitle(Array.isArray(l.source_car) ? l.source_car[0] : l.source_car) || null,
-  }));
+  // Your parts are My listings' rows: the same offers, facts and actions
+  // behind each, read the one way (sellerListingRows).
+  const nowMs = new Date().getTime();
+  const timeZone = validTimeZone((await cookies()).get(VIEWER_TZ_COOKIE)?.value) ?? "UTC";
+  const recent = await sellerListingRows(
+    supabase,
+    user.id,
+    (recentRes.data ?? []).map((l) => {
+      return {
+        id: l.id,
+        title: l.title,
+        cover_url: [...(l.listing_images ?? [])].sort((a, b) => a.position - b.position)[0]?.url ?? null,
+        status: statusNow(l),
+        price_cents: l.price_cents,
+        view_count: l.view_count,
+        top_offer_cents: null,
+        unanswered_questions: unansweredCount(l.listing_questions ?? []),
+        updated_at: l.updated_at,
+      };
+    }),
+    nowMs,
+    "selling",
+  );
 
   // A failed read leaves the block its words and its link, with no pills.
   if (carsRes.error) reportError("[selling] cars failed to load", carsRes.error);
@@ -339,7 +356,9 @@ export default async function SellingPage() {
       </Deck>
 
       {/* Your parts, the full width of the page: the title on the page
-          itself, then each part a white row of its own. */}
+          itself, then each part a white row of its own. The row is the one
+          My listings draws (ListingRow): the same words, the same tap and
+          the same actions for a state. */}
       {recent.length > 0 && (
         <section className="mb-3 mt-10">
           <TileHead
@@ -347,18 +366,18 @@ export default async function SellingPage() {
             label="Your parts"
             end={<TextLink href="/listings">All listings →</TextLink>}
           />
-          <div className="grid gap-2">
-            {/* The rows' column names, wide only: the rows are links, not a table. */}
-            <div className="stockhead" aria-hidden="true">
-              <span>Part</span>
-              <span>Source car</span>
-              <span>Asking</span>
-              <span>Status</span>
-            </div>
-            {recent.map((listing) => (
-              <ListingRow key={listing.id} listing={listing} form="stock" />
+          <ul className="grid gap-2">
+            {recent.map((row) => (
+              <ListingRow
+                key={row.id}
+                as="li"
+                row={row}
+                now={nowMs}
+                timeZone={timeZone}
+                more={<ListingMore id={row.id} title={row.title} status={row.status} hasOffers={row.hasOffers} offerWaiting={Boolean(row.topOffer)} version={row.version} />}
+              />
             ))}
-          </div>
+          </ul>
         </section>
       )}
 
