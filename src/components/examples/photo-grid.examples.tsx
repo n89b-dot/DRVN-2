@@ -22,11 +22,11 @@ export const Editing: Example = {
   render: () => (
     <div className="max-w-[560px]">
       <PhotoGrid editing coverFirst>
-        <PhotoTile editing>
+        <PhotoTile>
           <PhotoTag>Cover</PhotoTag>
         </PhotoTile>
-        <PhotoTile editing />
-        <PhotoTile editing />
+        <PhotoTile />
+        <PhotoTile />
         <PhotoTile>
           <PhotoTag>Uploading…</PhotoTag>
         </PhotoTile>

@@ -14,6 +14,7 @@ import {
   Deck,
   Disclosure,
   DropZone,
+  EditablePhotos,
   FieldError,
   FieldGroup,
   FieldHint,
@@ -21,14 +22,8 @@ import {
   FormSection,
   FormSectionNav,
   HiddenField,
-  Media,
   Note,
   Panel,
-  PhotoAction,
-  PhotoActionBar,
-  photoGridClass,
-  PhotoTag,
-  photoTileClass,
   QueuedPhotoFailures,
   QueuedPhotoTile,
   Radio,
@@ -52,7 +47,7 @@ import { useHydrated } from "@/lib/hooks/useHydrated";
 import { PHOTO_LIMITS, photoLimitReached, photoLimitsLine } from "@/lib/photo-limits";
 import { useUploadQueue } from "@/lib/use-upload-queue";
 import { photoSize } from "@/lib/photo-shape";
-import { SortableGrid, SortableItem, useFieldErrors } from "@/components/ui";
+import { useFieldErrors } from "@/components/ui";
 import { deleteStagedIfUnconsumed } from "@/lib/media-staging";
 import { isLowConfidence } from "@/lib/mods/parse";
 
@@ -621,28 +616,6 @@ function SellFormFields({
     }
   }
 
-  /** Reorder is a swap with a neighbour; moving index 0 changes the cover. */
-  function moveImage(index: number, direction: -1 | 1) {
-    changeImages((current) => {
-      const target = index + direction;
-      if (target < 0 || target >= current.length) return current;
-      const next = [...current];
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
-  }
-
-  /** Promotes a photo straight to index 0 — the cover slot. */
-  function makeCover(index: number) {
-    changeImages((current) => {
-      if (index <= 0 || index >= current.length) return current;
-      const next = [...current];
-      const [chosen] = next.splice(index, 1);
-      next.unshift(chosen);
-      return next;
-    });
-  }
-
   function removeImage(index: number) {
     // Best-effort storage cleanup for a photo backed out of before saving.
     // The server only deletes when the upload is still staged, unconsumed
@@ -985,70 +958,28 @@ function SellFormFields({
           id="sell-sec-photos"
           step={1}
           title="Photos"
-          hint={
-            issueFor("photos") ??
-            "Up to 12. The first is the cover — drag to reorder (or use the arrows), ★ makes a photo the cover."
-          }
+          hint={issueFor("photos") ?? "Up to 12."}
         >
           <div id="sell-photos" tabIndex={-1} className="flex flex-col gap-3">
             {(images.length > 0 || pendingUploads.length > 0) && (
-              <SortableGrid
-                ids={images.map((img) => img.url)}
+              <EditablePhotos
+                coverLarge
+                photos={images.map((img) => ({ id: img.url, url: img.url, alt: img.alt }))}
                 onReorder={(urls) => {
                   const byUrl = new Map(images.map((img) => [img.url, img]));
                   changeImages(() => urls.flatMap((url) => (byUrl.has(url) ? [byUrl.get(url)!] : [])));
                 }}
-                className={photoGridClass({ editing: true, coverFirst: true }, "!mt-0 m-0 list-none p-0")}
+                onDescribe={(url) => setEditingAlt(editingAlt === url ? null : url)}
+                onDelete={(url) => {
+                  if (editingAlt === url) setEditingAlt(null);
+                  removeImage(images.findIndex((img) => img.url === url));
+                }}
+                className="!mt-0 m-0 list-none p-0"
               >
-                {images.map((img, index) => (
-                  <SortableItem
-                    key={img.url}
-                    id={img.url}
-                    label={`Photo ${index + 1}`}
-                    className={photoTileClass(true)}
-                  >
-                    <Media
-                      src={img.url}
-                      alt={img.alt || `Photo ${index + 1}`}
-                      className="h-full w-full"
-                      role="thumb"
-                    />
-                    {index === 0 && (
-                      <PhotoTag aria-hidden="true">Cover</PhotoTag>
-                    )}
-                    {/* The garage gallery's control bars: reorder + cover on
-                        top, describe + remove below. Visible on hover/focus,
-                        always on touch. */}
-                    <PhotoActionBar>
-                      <PhotoActionBar row="group">
-                        <PhotoAction inBar onClick={() => moveImage(index, -1)} disabled={index === 0} aria-label={`Move photo ${index + 1} earlier`}>
-                          ←
-                        </PhotoAction>
-                        <PhotoAction inBar onClick={() => moveImage(index, 1)} disabled={index === images.length - 1} aria-label={`Move photo ${index + 1} later`}>
-                          →
-                        </PhotoAction>
-                      </PhotoActionBar>
-                      <PhotoAction inBar onClick={() => makeCover(index)} disabled={index === 0} aria-label={index === 0 ? `Photo ${index + 1} is the cover` : `Set photo ${index + 1} as cover`}>
-                        ★
-                      </PhotoAction>
-                    </PhotoActionBar>
-                    <PhotoActionBar row="second">
-                      <PhotoAction inBar onClick={() => setEditingAlt(editingAlt === img.url ? null : img.url)} aria-label={`Describe photo ${index + 1}`} aria-expanded={editingAlt === img.url}>
-                        ✎
-                      </PhotoAction>
-                      <PhotoAction inBar onClick={() => {
-                          if (editingAlt === img.url) setEditingAlt(null);
-                          removeImage(index);
-                        }} aria-label={`Remove photo ${index + 1}`}>
-                        ✕
-                      </PhotoAction>
-                    </PhotoActionBar>
-                  </SortableItem>
-                ))}
                 {pendingUploads.map((item) => (
                   <QueuedPhotoTile key={item.id} photo={item} />
                 ))}
-              </SortableGrid>
+              </EditablePhotos>
             )}
 
             {/* Failed uploads say why, with their own retry — beside the grid

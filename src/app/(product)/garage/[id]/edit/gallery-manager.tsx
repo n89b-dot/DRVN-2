@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 
+import { coverFirst } from "@/lib/cars/cover";
 import { COVER_FRAMES } from "@/lib/cars/focal";
 import type { CarImage } from "@/lib/database.types";
 import { PHOTO_LIMITS, photoLimitReached, photoLimitsLine } from "@/lib/photo-limits";
@@ -15,24 +16,15 @@ import {
   DialogPanel,
   DialogTitle,
   DropZone,
+  EditablePhotos,
   FieldError,
   FieldHint,
-  Media,
-  PhotoAction,
-  PhotoActionBar,
-  photoActionClass,
-  photoGridClass,
   PhotoImage,
-  PhotoTag,
-  PhotoTile,
   PlainInput,
   Pressable,
   QueuedPhotoFailures,
   QueuedPhotoTile,
   SectionLabel,
-  SortableGrid,
-  SortableItem,
-  TextLink,
   TileHead,
 } from "@/components/ui";
 
@@ -41,10 +33,15 @@ import {
   deleteCarImage,
   reorderCarImages,
   setCoverFocal,
-  setCoverImage,
   updateCarImageAlt,
 } from "../../actions";
 
+/**
+ * A car's photos, being edited (ruling of 26 December 2026): the first photo
+ * is the cover. The stored cover is shown first when the editor opens
+ * (`coverFirst`), and every new order is saved with its first photo as the
+ * cover (`reorderCarImages`).
+ */
 export function GalleryManager({
   carId,
   userId,
@@ -68,17 +65,20 @@ export function GalleryManager({
   const pending = transitionPending || mutationPending;
   const mutationBusy = useRef(false);
   const [editingAlt, setEditingAlt] = useState<string | null>(null);
+  /** The photo whose Delete is being confirmed. */
+  const [deleting, setDeleting] = useState<string | null>(null);
 
   // Local order for optimistic drag-and-drop; server order wins on refresh
   // (the render-time "adjust state when props change" pattern).
-  const [ordered, setOrdered] = useState(images);
+  const [ordered, setOrdered] = useState(() => coverFirst(images, coverImageUrl));
   const [prevImages, setPrevImages] = useState(images);
   if (images !== prevImages) {
     setPrevImages(images);
-    setOrdered(images);
+    setOrdered(coverFirst(images, coverImageUrl));
   }
 
-  const currentCoverUrl = coverImageUrl ?? ordered[0]?.url ?? null;
+  const coverUrl = ordered[0]?.url ?? null;
+  const asked = ordered.findIndex((image) => image.id === deleting);
 
   async function mutate(action: () => Promise<{ error?: string }>, after?: () => void) {
     if (mutationBusy.current) return;
@@ -104,12 +104,6 @@ export function GalleryManager({
     startTransition(async () => {
       if (!await mutate(() => reorderCarImages(carId, ids))) setOrdered(previous);
     });
-  }
-
-  function move(index: number, offset: number) {
-    const ids = ordered.map(image => image.id);
-    [ids[index], ids[index + offset]] = [ids[index + offset], ids[index]];
-    saveOrder(ids);
   }
 
   // The upload queue, as on the sell form: each photo shows at once with
@@ -149,106 +143,57 @@ export function GalleryManager({
 
   return (
     <Block as="section" aria-label="Photos">
-      {/* The instructions were the heading, and on a phone they pushed
-          "Frame the cover" into a three-line column beside them. */}
-      <TileHead
-        as="h2"
-        label="Photos"
-        end={
-          currentCoverUrl ? (
-            <TextLink onClick={() => setFraming(true)} press>
-              Frame the cover
-            </TextLink>
-          ) : undefined
-        }
-      />
-      <FieldHint className="-mt-2 mb-3">Drag to reorder. The first is the cover; each photo&apos;s own buttons move it, make it the cover, describe it or delete it.</FieldHint>
+      <TileHead as="h2" label="Photos" />
 
-      {currentCoverUrl && (
+      {coverUrl && (
         <FramingDialog
           open={framing}
           onClose={() => setFraming(false)}
           carId={carId}
-          coverUrl={currentCoverUrl}
+          coverUrl={coverUrl}
           initial={coverFocal ?? { x: null, y: null }}
         />
       )}
+      {/* The app's one confirmation idiom, opened from a photo's menu. */}
+      <ConfirmDialog
+        open={asked >= 0}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null);
+        }}
+        title={`Delete photo ${asked + 1}?`}
+        consequences={[
+          "Removes this photo from the gallery permanently",
+          asked === 0 ? "The next photo becomes the cover" : "Other photos are unaffected",
+        ]}
+        confirmLabel="Delete photo"
+        destructive
+        formAction={async (fd) => {
+          if (await mutate(() => deleteCarImage(fd))) setDeleting(null);
+        }}
+        pending={pending}
+        error={error}
+        hidden={{ image_id: deleting ?? "", car_id: carId }}
+      />
       {error && (
         <FieldError as="div" aria-live="polite" className="mt-3 flex items-center gap-3">
           <span>{error}</span>
         </FieldError>
       )}
       {ordered.length > 0 || queued.length > 0 ? (
-        <SortableGrid
-          ids={ordered.map((image) => image.id)}
+        <EditablePhotos
+          photos={ordered}
           onReorder={saveOrder}
-          className={photoGridClass({ editing: true }, "list-none p-0 m-0")}
+          onDescribe={(id) => setEditingAlt(editingAlt === id ? null : id)}
+          onDelete={setDeleting}
+          onFrameCover={() => setFraming(true)}
+          busy={pending || uploading}
+          below={(image) => (editingAlt === image.id ? <AltEditor image={image} carId={carId} onSaved={() => setEditingAlt(null)} /> : null)}
+          className="m-0 list-none p-0"
         >
-          {ordered.map((image, index) => {
-            const isCover = currentCoverUrl === image.url;
-            return (
-              <SortableItem
-                key={image.id}
-                id={image.id}
-                label={`Photo ${index + 1}`}
-                className="grid content-start gap-2"
-              >
-                {/* The photograph stays clear (G-8): its word and its
-                    controls sit in the row beneath it, shown at every
-                    pointer, and the description is written below that. */}
-                <PhotoTile>
-                  <Media src={image.url} alt={image.alt ?? "Car photo"} className="h-full w-full" role="thumb" />
-                </PhotoTile>
-
-                <PhotoActionBar row="under">
-                  {isCover && <PhotoTag under aria-hidden="true">Cover</PhotoTag>}
-                  <PhotoAction inBar onClick={() => move(index, -1)} disabled={pending || uploading || index === 0} aria-label={`Move photo ${index + 1} earlier`}>
-                    ↑
-                  </PhotoAction>
-                  <PhotoAction inBar onClick={() => move(index, 1)} disabled={pending || uploading || index === ordered.length - 1} aria-label={`Move photo ${index + 1} later`}>
-                    ↓
-                  </PhotoAction>
-                  <PhotoAction inBar onClick={() => {
-                      const fd = new FormData();
-                      fd.set("car_id", carId);
-                      fd.set("url", image.url);
-                      startTransition(async () => { await mutate(() => setCoverImage(fd)); });
-                    }} disabled={pending || uploading || isCover} aria-label={isCover ? `Photo ${index + 1} is the cover` : `Set photo ${index + 1} as cover`}>
-                    ★
-                  </PhotoAction>
-                  <PhotoAction inBar onClick={() => setEditingAlt(editingAlt === image.id ? null : image.id)} aria-label={`Edit description for photo ${index + 1}`}>
-                    ✎
-                  </PhotoAction>
-                  {/* The app's one confirmation idiom. */}
-                  <ConfirmDialog
-                    title={`Delete photo ${index + 1}?`}
-                    consequences={[
-                      "Removes this photo from the gallery permanently",
-                      isCover ? "The next photo becomes the cover" : "Other photos are unaffected",
-                    ]}
-                    confirmLabel="Delete photo"
-                    destructive
-                    formAction={async (fd) => { await mutate(() => deleteCarImage(fd)); }}
-                    pending={pending}
-                    error={error}
-                    triggerDisabled={pending || uploading}
-                    hidden={{ image_id: image.id, car_id: carId }}
-                    triggerClassName={photoActionClass(true)}
-                  >
-                    ✕
-                  </ConfirmDialog>
-                </PhotoActionBar>
-
-                {editingAlt === image.id && (
-                  <AltEditor image={image} carId={carId} onSaved={() => setEditingAlt(null)} />
-                )}
-              </SortableItem>
-            );
-          })}
           {queued.map((item) => (
             <QueuedPhotoTile key={item.id} photo={item} />
           ))}
-        </SortableGrid>
+        </EditablePhotos>
       ) : null}
       <div className="mt-3 grid gap-3 empty:hidden">
         <QueuedPhotoFailures photos={queued} onRetry={queue.retry} onRemove={queue.remove} />

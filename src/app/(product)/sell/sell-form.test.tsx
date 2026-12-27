@@ -102,6 +102,13 @@ async function read(now: Read) {
   });
 }
 const field = <T extends HTMLElement = HTMLInputElement>(id: string) => host.querySelector<T>(`#${id}`)!;
+/** Opens photo n's one control, its menu, and presses a row. */
+async function photoMenu(n: number, label: string) {
+  await act(async () => host.querySelector<HTMLButtonElement>(`#sell-photos button[aria-label^="More for photo ${n}"]`)!.click());
+  const row = [...host.querySelectorAll<HTMLElement>('#sell-photos [role="menuitem"]')].find((item) => item.textContent === label);
+  if (!row) throw new Error(`Photo ${n}'s menu has no "${label}"`);
+  await act(async () => row.click());
+}
 const button = (name: string) => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === name);
 const bar = () => host.querySelector<HTMLElement>("[data-testid=action-footer]")!;
 
@@ -171,7 +178,7 @@ describe("an open form and its version stay together (second review, finding 3)"
 
   it("a photo moved or removed is unsaved work too", async () => {
     await read(OFF);
-    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label^="Remove photo 1"]')!.click());
+    await photoMenu(1, "Delete");
     await read(ON);
     expect(bar().textContent).toContain(SAID_MOVED);
     expect(host.querySelector<HTMLInputElement>('input[name="image_urls"]')!.value).toBe("[]");
@@ -315,6 +322,31 @@ describe("the brand field (Neil's rulings of 26 December 2026)", () => {
     // Free text: nothing restricts the field to the list.
     expect(brand.tagName).toBe("INPUT");
     expect(brand.getAttribute("type") ?? "text").toBe("text");
+  });
+
+  it("the first photo is the cover: Make cover moves a photo to first, and that order is what is saved (Neil's ruling of 26 December 2026)", async () => {
+    const three = ["1", "2", "3"].map((n) => ({ url: `https://example.test/p/${n}.jpg`, alt: `Photo ${n} of the turbo`, width: 1200, height: 900 }));
+    await read({ ...OFF, listing: { ...LISTING, images: three } });
+    const saved = () => (JSON.parse(host.querySelector<HTMLInputElement>('input[name="image_urls"]')!.value) as { url: string }[]).map((img) => img.url.slice(-5));
+    const tiles = () => [...host.querySelectorAll<HTMLElement>('#sell-photos [aria-label^="Photo "]')];
+    expect(tiles().map((tile) => tile.querySelector(".thumb__tag")?.textContent ?? null)).toEqual(["Cover", null, null]);
+    // One control on each photo, and one line under them.
+    for (const tile of tiles()) expect(tile.querySelectorAll("button")).toHaveLength(1);
+    expect(host.querySelector("#sell-photos")!.textContent).toContain("Drag to reorder. The first photo is the cover.");
+    expect(host.querySelector("#sell-sec-photos")!.textContent).not.toContain("★");
+
+    await photoMenu(3, "Make cover");
+    expect(saved()).toEqual(["3.jpg", "1.jpg", "2.jpg"]);
+    expect(tiles()[0].querySelector("img")!.getAttribute("alt")).toBe("Photo 3 of the turbo");
+    expect(tiles()[0].querySelector(".thumb__tag")!.textContent).toBe("Cover");
+
+    await photoMenu(1, "Move later");
+    expect(saved()).toEqual(["1.jpg", "3.jpg", "2.jpg"]);
+
+    // Describe opens the one field under the photos, for that photo.
+    await photoMenu(2, "Describe this photo");
+    expect(host.querySelector('label[for="sell-photo-alt"]')!.textContent).toContain("Describe photo 2");
+    expect(field("sell-photo-alt").value).toBe("Photo 3 of the turbo");
   });
 
   it("says what photos it takes before one is chosen", async () => {

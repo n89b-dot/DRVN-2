@@ -5,7 +5,7 @@ import { buttonClass } from "./button";
 import { FieldError, FieldHint, FieldSuccess, FormStatus } from "./field-message";
 import { FilterButton, FilterCount, FilterGroup, FilterLink } from "./filters";
 import { Checkbox, FieldGroup, FieldRow, TextField } from "./form";
-import { PhotoAction, photoActionClass } from "./photo-actions";
+import { PhotoAction } from "./photo-actions";
 import { PhotoGrid, PhotoTag, PhotoTile, photoGridClass, photoTileClass } from "./photo-grid";
 import { PhotoSet } from "./photo-set";
 import { PlainInput, PlainSelect, PlainTextArea, controlLook } from "./plain-controls";
@@ -103,10 +103,10 @@ describe("filter, photo and quiet danger buttons", () => {
     expect(html(<FilterButton pressed>Fits</FilterButton>)).toContain('aria-pressed="true"');
   });
 
-  it("a photo action is a named button in the corner or in a bar", () => {
-    expect(html(<PhotoAction aria-label="Remove photo">x</PhotoAction>)).toContain('type="button"');
-    expect(photoActionClass(true)).toBe("thumb__x !relative !top-0 !right-0");
-    expect(photoActionClass()).toBe("thumb__x");
+  it("a photo action is a named button in the photo's corner", () => {
+    const out = html(<PhotoAction aria-label="Remove photo">x</PhotoAction>);
+    expect(out).toContain('type="button"');
+    expect(out).toContain("thumb__x");
   });
 
   it("the quiet destructive button is the red text action", () => {
@@ -134,7 +134,7 @@ describe("filter rows and counts", () => {
 describe("photo grid", () => {
   it("draws the grid, its options and its tiles", () => {
     expect(photoGridClass({ editing: true, coverFirst: true }, "m-0")).toBe("thumbs thumbs--edit thumbs--cover m-0");
-    expect(photoTileClass(true)).toBe("thumb group");
+    expect(photoTileClass("w-40")).toBe("thumb w-40");
     expect(html(<PhotoGrid>x</PhotoGrid>)).toBe('<div class="thumbs">x</div>');
     // A photo that opens is the same tile with a clear button over it: the viewer, never a new tab.
     expect(html(<PhotoSet images={[{ url: "/p.jpg", alt: "Scuff on the lip" }]}><PhotoTile view={0}>x</PhotoTile></PhotoSet>)).toBe(

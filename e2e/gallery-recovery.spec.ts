@@ -30,13 +30,20 @@ test("gallery order retries converge and a failed description save keeps the dra
       if (failBeforeCommit) { failBeforeCommit = false; return route.abort("failed"); }
       return route.continue();
     });
-    await gallery.getByRole("button", { name: "Move photo 1 later" }).click();
+    // A photo has one control, its menu (ruling of 26 December 2026).
+    const photoMenu = async (n: number, row: string) => {
+      await gallery.getByRole("button", { name: new RegExp(`^More for photo ${n}\\b`) }).click();
+      await gallery.getByRole("menuitem", { name: row, exact: true }).click();
+    };
+    await photoMenu(1, "Move later");
     await expect(gallery.getByRole("alert")).toContainText("Couldn't confirm");
-    await gallery.getByRole("button", { name: "Move photo 1 later" }).click();
+    await photoMenu(1, "Move later");
     await expect.poll(async () => (await admin.from("car_images").select("id").eq("car_id", car.data.id).order("position")).data?.map(row => row.id)).toEqual([...ids].reverse());
+    // The first photo is the cover: the new order's first photo was saved as the car's cover.
+    await expect.poll(async () => (await admin.from("cars").select("cover_image_url").eq("id", car.data.id).single()).data?.cover_image_url ?? "").toContain(`/${car.data.id}/1.webp`);
     await page.reload();
     await expect(gallery.getByRole("button", { name: /^Photo \d+$/ }).first().getByRole("img")).toHaveAccessibleName("Original photo 1");
-    await gallery.getByRole("button", { name: "Edit description for photo 1" }).click();
+    await photoMenu(1, "Describe this photo");
     const description = gallery.getByRole("textbox", { name: "Photo description" });
     await description.fill("Retained description draft");
     failBeforeCommit = true;

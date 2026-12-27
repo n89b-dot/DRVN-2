@@ -536,16 +536,33 @@ export async function setMainCar(
   return { ok: carId ? "Main car set." : "Main car cleared." };
 }
 
-async function galleryChange(carId: string, operation: string, payload: Record<string, string | string[]>) {
-  const { supabase, user } = await requireUser();
+const GALLERY_NOT_SAVED = "Couldn't save the gallery change. Refresh if the gallery changed, then try again.";
+
+type GalleryClient = Awaited<ReturnType<typeof createClient>>;
+type GalleryResult = { ok: boolean; image?: CarImage; deleted_url?: string | null };
+
+/** One change to a car's gallery, made by the database whole or not at all. */
+async function galleryWrite(supabase: GalleryClient, userId: string, carId: string, operation: string, payload: Record<string, string | string[]>) {
   const client = operation === "add" ? createAdminClient() : supabase;
-  const { data, error } = await client.rpc("edit_car_gallery", { p_car: carId, p_operation: operation, p_payload: operation === "add" ? { ...payload, actor: user.id } : payload });
-  if (error) return { error: "Couldn't save the gallery change. Refresh if the gallery changed, then try again." };
+  const { data, error } = await client.rpc("edit_car_gallery", { p_car: carId, p_operation: operation, p_payload: operation === "add" ? { ...payload, actor: userId } : payload });
+  if (error) return { error: GALLERY_NOT_SAVED };
+  return { result: data as GalleryResult };
+}
+
+/** The pages that draw a car's photos are drawn again. */
+async function galleryChanged(supabase: GalleryClient, carId: string) {
   revalidatePath(`/garage/${carId}/edit`);
   revalidatePath("/garage");
   const { data: car } = await supabase.from("cars").select("slug").eq("id", carId).maybeSingle();
   if (car) revalidatePath(`/cars/${car.slug}`);
-  return { result: data as { ok: boolean; image?: CarImage; deleted_url?: string | null }, userId: user.id };
+}
+
+async function galleryChange(carId: string, operation: string, payload: Record<string, string | string[]>) {
+  const { supabase, user } = await requireUser();
+  const changed = await galleryWrite(supabase, user.id, carId, operation, payload);
+  if (changed.error) return { error: changed.error };
+  await galleryChanged(supabase, carId);
+  return { result: changed.result, userId: user.id };
 }
 
 export async function addCarImage(carId: string, url: string): Promise<ActionState & { image?: CarImage }> {
@@ -569,20 +586,27 @@ export async function deleteCarImage(formData: FormData): Promise<ActionState> {
   return { ok: "Photo deleted" };
 }
 
-export async function setCoverImage(formData: FormData): Promise<ActionState> {
-  const { user } = await requireUser();
-  const carId = String(formData.get("car_id") ?? "");
-  const url = String(formData.get("url") ?? "");
-  if (!carId || !isOwnedStorageUrl(url, user.id)) return { error: "Choose one of your gallery photos." };
-  const changed = await galleryChange(carId, "cover", { url });
-  return changed.error ? { error: changed.error } : { ok: "Cover saved" };
-}
-
-/** The complete desired order makes a retry idempotent, including arrow moves. */
+/**
+ * A car's first photo is its cover (ruling of 26 December 2026): the whole
+ * order is saved, then the photo now first is written as the cover. The
+ * database keeps the two apart (`car_images.position`, `cars.cover_image_url`)
+ * and has no single change for both, so they are two writes: the order first,
+ * because it is the one that can be refused (the gallery changed elsewhere).
+ * Both say the whole of what is wanted, so the same order sent again ends in
+ * the same place, whichever write was lost.
+ */
 export async function reorderCarImages(carId: string, orderedIds: string[]): Promise<ActionState> {
   if (!carId || orderedIds.length > 48) return { error: "Invalid gallery order." };
-  const changed = await galleryChange(carId, "reorder", { ids: orderedIds });
-  return changed.error ? { error: changed.error } : { ok: "Order saved" };
+  const { supabase, user } = await requireUser();
+  const ordered = await galleryWrite(supabase, user.id, carId, "reorder", { ids: orderedIds });
+  if (ordered.error) return { error: ordered.error };
+  let covered: { error?: string } = {};
+  if (orderedIds.length) {
+    const { data: first } = await supabase.from("car_images").select("url").eq("id", orderedIds[0]).eq("car_id", carId).maybeSingle();
+    covered = first ? await galleryWrite(supabase, user.id, carId, "cover", { url: first.url }) : { error: GALLERY_NOT_SAVED };
+  }
+  await galleryChanged(supabase, carId);
+  return covered.error ? { error: covered.error } : { ok: "Order saved" };
 }
 
 /** Cover framing (§S3): stores the 0..1 focal point; the photo is untouched. */

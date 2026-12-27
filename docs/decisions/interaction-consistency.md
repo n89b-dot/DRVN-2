@@ -31,6 +31,7 @@ The look of the pages was already uniform: no page hand-writes a component's mar
 - **"Are you sure?"** Asked when money moves or a step cannot be taken back. Four actions gained the question: accepting an offer, accepting a refund, refunding the buyer on a return, and closing a dispute.
 - **A member's lists.** Orders, Offers, My listings, Saved and Messages switch sides, show a failed load, show "nothing found" and sort the same way. The back link on an order keeps the filters.
 - **Removing from Saved.** A part, a car and a member are all removed by a toggle in place, and a second tap puts them back.
+- **Choosing the cover photo.** Ruled later the same day. Neil rejected the star and the small buttons around it as not intuitive and not practical on a phone, and asked what other apps do. Five selling apps (Whatnot, Vestiaire Collective, eBay, Nextdoor, Depop) put the cover first with a label, reorder by dragging, keep at most one control on a photo, and none uses a star. So the first photo is the cover, on a listing and on a car alike, and says so. A photo is dragged to reorder it, and has one control, a menu that makes the same moves. On a car the star used to mark a cover without moving it, so a car keeps its cover as a field of its own: its editor shows the cover first, and a new order is saved with its first photo as the cover. No car's page changes until its owner reorders.
 
 ## What was left as it is
 
@@ -38,7 +39,6 @@ The look of the pages was already uniform: no page hand-writes a component's mar
 
 ## What was not decided on the day
 
-- **Choosing a cover photo.** Neil rejected the star and the small buttons around it as not intuitive and not practical on a phone, and asked what other apps do. Five selling apps (Whatnot, Vestiaire Collective, eBay, Nextdoor, Depop) put the cover first with a label and none uses a star. A proposal on that pattern was put to him.
 - **"Add to a car" on the order page** (PRD C-1). Neil questioned why it exists. A proposal to hide it for launch was put to him.
 
 ## Why one way
