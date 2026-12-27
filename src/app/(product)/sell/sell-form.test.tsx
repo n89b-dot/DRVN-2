@@ -347,6 +347,8 @@ describe("the brand field (Neil's rulings of 26 December 2026)", () => {
     await photoMenu(2, "Describe this photo");
     expect(host.querySelector('label[for="sell-photo-alt"]')!.textContent).toContain("Describe photo 2");
     expect(field("sell-photo-alt").value).toBe("Photo 3 of the turbo");
+    // The cursor goes to the field, not back to the photo's More.
+    expect(document.activeElement).toBe(field("sell-photo-alt"));
   });
 
   it("says what photos it takes before one is chosen", async () => {

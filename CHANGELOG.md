@@ -8,6 +8,8 @@ Neil's ruling of 26 December, on choosing a cover photo. It follows what other s
 - **Drag to reorder.** On a phone, press and hold a photo, then drag it. A swipe across the photos still scrolls the page. With a mouse it drags as before, and the keyboard still lifts a photo with Space and moves it with the arrows.
 - **One control on each photo:** a round More button. Its menu has Make cover, Move earlier, Move later, Describe this photo and Delete, in that order. A row is left out where it cannot apply: the first photo has no Make cover or Move earlier, and the last has no Move later. The menu does everything a drag does, for anyone who cannot drag.
 - **One line under the photos:** "Drag to reorder. The first photo is the cover."
+- **Only the photo itself lifts.** A key, a press or a hold on a photo's More, on a row of its menu or in a car photo's description field belongs to that control: Enter opens the menu, a space can be typed, and a slow tap on More on a phone is still a tap. Choosing Describe this photo puts the cursor in the field.
+- **A public car's cover follows its order too.** The cover is written under the address the database stores, not the one a browser is given.
 - **On a car, Frame the cover** is in the cover photo's menu. It was a link beside the Photos heading. It works as it did.
 - **A car you already have** keeps the cover it has. Its photos open with the cover shown first. The first time you change the order, the first photo is saved as the cover. Nothing changes on a car's page until then.
 - **Unchanged.** Adding photos: the drop zone, each photo's progress, the limits and how many photos fit. What the description field does. The size and shape of the photos on the page. Deleting a car's photo still asks first.

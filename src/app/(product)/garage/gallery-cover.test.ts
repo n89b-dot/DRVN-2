@@ -70,13 +70,17 @@ describe("saving the order of a car's photos: the saved cover is the first photo
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "Gallery changed. Refresh before reordering" } });
     const result = await reorderCarImages("car-1", ["i2", "i1"]);
     expect(result.error).toContain("Couldn't save the gallery change");
+    expect(result.orderSaved).toBeUndefined();
     expect(writes()).toEqual([["reorder", { ids: ["i2", "i1"] }]]);
   });
 
   it("says so when the cover could not be written, and the same order sent again finishes it", async () => {
     mocks.rpc.mockResolvedValueOnce({ data: { ok: true }, error: null });
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "Cover update was not permitted" } });
-    expect((await reorderCarImages("car-1", ["i2", "i1"])).error).toContain("Couldn't save the gallery change");
+    const result = await reorderCarImages("car-1", ["i2", "i1"]);
+    expect(result.error).toContain("Couldn't save the gallery change");
+    // The order did save, and says so, so the page goes on showing it.
+    expect(result.orderSaved).toBe(true);
     // The order did change, so the pages are drawn again either way.
     expect(mocks.revalidated).toContain("/garage/car-1/edit");
 
@@ -85,6 +89,25 @@ describe("saving the order of a car's photos: the saved cover is the first photo
       ["reorder", { ids: ["i2", "i1"] }],
       ["cover", { url: "https://img.test/first.jpg" }],
     ]);
+  });
+
+  // A read hands back the address a browser is given: a signed link for a
+  // private car, a public copy for a public one. The database compares the
+  // cover with the address it stores, so either would be refused as "not a
+  // photo from this gallery" and the cover would never follow the order.
+  it.each([
+    ["a public car's copy", "https://db.test/storage/v1/object/public/public-car-images/owner/car-1/3.webp"],
+    ["a private car's signed link", "https://db.test/storage/v1/object/sign/car-images/owner/car-1/3.webp?token=abc.def"],
+    ["the stored address itself", "https://db.test/storage/v1/object/public/car-images/owner/car-1/3.webp"],
+  ])("writes the cover under the address the database stores, given %s", async (_what, read) => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://db.test");
+    mocks.firstUrl = read;
+    try {
+      expect(await reorderCarImages("car-1", ["i3", "i1"])).toEqual({ ok: "Order saved" });
+      expect(writes().at(-1)).toEqual(["cover", { url: "https://db.test/storage/v1/object/public/car-images/owner/car-1/3.webp" }]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("there is no other way to choose a cover: the action that marked one without moving it is gone", () => {

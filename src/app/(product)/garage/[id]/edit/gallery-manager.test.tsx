@@ -137,15 +137,29 @@ describe("a car's photos, being edited: the first photo is the cover (Neil's rul
     expect(host.querySelector('[role="alert"]')!.textContent).toContain("Couldn't save the gallery change.");
   });
 
-  it("writes a photo's description below the photo, not over it", async () => {
+  it("keeps the new order on screen when the order saved and only the cover did not", async () => {
+    const { reorderCarImages } = await import("../../actions");
+    vi.mocked(reorderCarImages).mockResolvedValueOnce({ error: "Couldn't save the gallery change.", orderSaved: true } as never);
+    act(() =>
+      root.render(
+        <GalleryManager carId="c1" userId="u1" images={[image(1), image(2)] as never} coverImageUrl="https://img.test/1.jpg" />,
+      ),
+    );
+    await choose(2, "Make cover");
+    expect(shown()).toEqual(["Photo 2 of the car", "Photo 1 of the car"]);
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Couldn't save the gallery change.");
+  });
+
+  it("writes a photo's description below the photo, not over it, and puts the cursor in it", async () => {
     act(() => root.render(<GalleryManager carId="c1" userId="u1" images={[image(1)] as never} coverImageUrl={null} />));
     await choose(1, "Describe this photo");
     const field = host.querySelector<HTMLInputElement>("input#alt-i1")!;
+    expect(document.activeElement).toBe(field);
     expect(field.closest(".thumb")).toBeNull();
     expect(field.closest("li")).toBe(photos()[0]);
   });
 
-  it("Delete asks first, then deletes that photo", async () => {
+  it("Delete asks first, naming that photo, and deletes nothing until it is confirmed", async () => {
     const { deleteCarImage } = await import("../../actions");
     act(() =>
       root.render(

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { coverFirst } from "@/lib/cars/cover";
 import { COVER_FRAMES } from "@/lib/cars/focal";
@@ -102,7 +102,15 @@ export function GalleryManager({
     const byId = new Map(previous.map((image) => [image.id, image]));
     setOrdered(ids.flatMap((id) => byId.has(id) ? [byId.get(id)!] : []));
     startTransition(async () => {
-      if (!await mutate(() => reorderCarImages(carId, ids))) setOrdered(previous);
+      // Put back only an order that was not saved. When the order saved and
+      // the cover did not, the saved order is the one to go on showing.
+      let orderSaved = false;
+      const done = await mutate(async () => {
+        const result = await reorderCarImages(carId, ids);
+        orderSaved = result.orderSaved === true;
+        return result;
+      });
+      if (!done && !orderSaved) setOrdered(previous);
     });
   }
 
@@ -354,6 +362,8 @@ function AltEditor({ image, carId, onSaved }: { image: CarImage; carId: string; 
   const [alt, setAlt] = useState(image.alt ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  // Opened from the photo's menu: the cursor goes to the field.
+  useEffect(() => { document.getElementById(`alt-${image.id}`)?.focus(); }, [image.id]);
   return <form onSubmit={event => {
     event.preventDefault();
     if (pending) return;

@@ -360,6 +360,11 @@ function SellFormFields({
   const [photoNote, setPhotoNote] = useState<string | null>(null);
   /** The photo whose alt-text field is open (one at a time). */
   const [editingAlt, setEditingAlt] = useState<string | null>(null);
+  // "Describe this photo" is chosen from a photo's menu, and the field opens
+  // under the photos: the cursor goes to it, so the next key types into it.
+  useEffect(() => {
+    if (editingAlt !== null) document.getElementById("sell-photo-alt")?.focus();
+  }, [editingAlt]);
   // Kept for the lifetime of this form so a retry after a lost Server Action
   // response addresses the same listing creation request.
   const creationRequestId = useRef<string | null>(null);

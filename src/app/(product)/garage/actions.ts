@@ -1,5 +1,6 @@
 "use server";
 
+import { canonicalPhotoUrl } from "@/lib/photo-urls";
 import { STALE_MOD_SHEET } from "@/lib/mods/sheet-revision";
 import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
@@ -595,7 +596,7 @@ export async function deleteCarImage(formData: FormData): Promise<ActionState> {
  * Both say the whole of what is wanted, so the same order sent again ends in
  * the same place, whichever write was lost.
  */
-export async function reorderCarImages(carId: string, orderedIds: string[]): Promise<ActionState> {
+export async function reorderCarImages(carId: string, orderedIds: string[]): Promise<ActionState & { orderSaved?: boolean }> {
   if (!carId || orderedIds.length > 48) return { error: "Invalid gallery order." };
   const { supabase, user } = await requireUser();
   const ordered = await galleryWrite(supabase, user.id, carId, "reorder", { ids: orderedIds });
@@ -603,10 +604,13 @@ export async function reorderCarImages(carId: string, orderedIds: string[]): Pro
   let covered: { error?: string } = {};
   if (orderedIds.length) {
     const { data: first } = await supabase.from("car_images").select("url").eq("id", orderedIds[0]).eq("car_id", carId).maybeSingle();
-    covered = first ? await galleryWrite(supabase, user.id, carId, "cover", { url: first.url }) : { error: GALLERY_NOT_SAVED };
+    // The read hands back the address a browser is given (a signed link, or
+    // a public car's copy). The database matches the one it stores.
+    covered = first ? await galleryWrite(supabase, user.id, carId, "cover", { url: canonicalPhotoUrl(first.url) }) : { error: GALLERY_NOT_SAVED };
   }
   await galleryChanged(supabase, carId);
-  return covered.error ? { error: covered.error } : { ok: "Order saved" };
+  // The order is saved either way, so the page keeps showing it.
+  return covered.error ? { error: covered.error, orderSaved: true } : { ok: "Order saved" };
 }
 
 /** Cover framing (§S3): stores the 0..1 focal point; the photo is untouched. */
