@@ -11,7 +11,6 @@ import {
   FilterGroup,
   FilterLink,
   Foot,
-  Menu,
   Narrowing,
   PageFrame,
   PageHead,
@@ -20,6 +19,7 @@ import {
   ScrollActiveIntoView,
   SectionLabel,
   SellingNav,
+  SortDropdown,
   Statement,
 } from "@/components/ui";
 import type { SellerListingStat, SellerRegisterTally } from "@/lib/database.types";
@@ -206,7 +206,7 @@ export default async function SellerListingsPage({
 
       {failed ? (
         <Block quiet as="section" aria-label="Your listings">
-          <EmptyState title="We couldn't load your listings just now" action={<ButtonLink href={href({})}>Try again</ButtonLink>}>
+          <EmptyState title="We couldn't load your listings just now" action={<ButtonLink href={href({ page })}>Try again</ButtonLink>}>
             Nothing has changed with them. This page reads them again when you try.
           </EmptyState>
         </Block>
@@ -240,23 +240,17 @@ export default async function SellerListingsPage({
                 </FilterLink>
               ))}
             </FilterGroup>
-            <span className="flex items-center gap-2 text-ink-3">
-              Sort
-              <Menu
-                label={`Sorted by ${SORTS.find((s) => s.key === sort)!.label}. Change the order`}
-                opener={SORTS.find((s) => s.key === sort)!.label}
-                chevron
-                pill
-                form="choice"
-                chosen={sort}
-                items={SORTS.map((s) => ({ key: s.key, label: s.label, href: href({ sort: s.key }) }))}
-              />
-            </span>
+            {/* The dropdown every list a member sorts uses (Saved, the Marketplace). */}
+            <SortDropdown
+              value={sort}
+              busyLabel="Updating your listings…"
+              options={SORTS.map((s) => ({ value: s.key, label: s.label, href: href({ sort: s.key }) }))}
+            />
           </div>
 
           <Narrowing keep="my-listings">
             {rows.length === 0 ? (
-              <EmptyState icon="sell" title={`Nothing ${EMPTY_PHRASE[register]}`} action={<ButtonLink variant="quiet" href="/listings">Show all listings</ButtonLink>}>
+              <EmptyState icon="sell" title={`Nothing ${EMPTY_PHRASE[register]}`} action={<ButtonLink href="/listings">Show all listings</ButtonLink>}>
                 No listings match this filter right now.
               </EmptyState>
             ) : (

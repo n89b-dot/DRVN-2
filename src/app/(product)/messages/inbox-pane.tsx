@@ -143,19 +143,21 @@ export async function InboxPane({
       )}
 
       {inbox.failed ? (
-        <Alert tone="live" title="Couldn't load your conversations">
-          Refresh the page to try again.
-        </Alert>
+        // The block every member list shows for a read that failed, with
+        // its one way to try again (the same search, filter and page).
+        <EmptyState title="We couldn't load your conversations just now" action={<ButtonLink href={`${base}${inboxQuery(params)}`}>Try again</ButtonLink>}>
+          Nothing has changed with them. This page reads them again when you try.
+        </EmptyState>
       ) : brandNew ? (
         <EmptyState
           icon="comment"
           title="No conversations yet"
           action={
             <span className="flex flex-wrap justify-center gap-3">
-              <ButtonLink variant="ghost" href="/marketplace">
+              <ButtonLink href="/marketplace">
                 Browse the marketplace
               </ButtonLink>
-              <ButtonLink variant="ghost" href="/listings">
+              <ButtonLink href="/listings">
                 Your listings
               </ButtonLink>
             </span>
@@ -165,7 +167,12 @@ export async function InboxPane({
           thread per person.
         </EmptyState>
       ) : inbox.rows.length === 0 ? (
-        <EmptyState title={params.filter === "unread" && !params.q ? "All caught up" : "No matches"}>
+        // Nothing found under a search or a filter: the way out is a button,
+        // as on Orders, Offers and My listings.
+        <EmptyState
+          title={params.filter === "unread" && !params.q ? "All caught up" : "No matches"}
+          action={<ButtonLink href={base}>Show all conversations</ButtonLink>}
+        >
           {params.filter === "unread" && !params.q
             ? "Every conversation has been read."
             : "Try a different word or filter."}

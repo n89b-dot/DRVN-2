@@ -71,8 +71,9 @@ export const LongHandle: Example = {
           { id: "member-long-2", username: "lenatts1797474296809", display_name: "Lena Park", avatar_url: null },
         ]}
         action={(account) => (
-          <Button variant="ghost" onClick={() => {}} aria-label={`Unfollow ${account.display_name}`}>
-            Unfollow
+          // As Saved draws a seller already followed: a quiet Following, on.
+          <Button variant="ghost" onClick={() => {}} aria-pressed aria-label={`Following ${account.display_name}`}>
+            Following
           </Button>
         )}
       />

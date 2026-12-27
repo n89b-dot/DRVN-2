@@ -120,11 +120,28 @@ describe("Your orders (7.1b)", () => {
   it("says a read that failed, instead of an empty list", async () => {
     state.orders = { data: null, count: null, error: { message: "timeout" } };
     const html = await render({ view: "sales" });
-    expect(html).toContain("Your orders didn&#x27;t load");
+    // The block every member list shows (B15), with its one way to try again.
+    expect(html).toContain('<div class="undrawn"><h3>We couldn&#x27;t load your orders just now</h3>');
     // It says only what the page knows: the read failed, not the orders.
-    expect(html).toContain("This page couldn&#x27;t read them just now. Your orders themselves aren&#x27;t affected.");
+    expect(html).toContain("Nothing has changed with them. This page reads them again when you try.");
     expect(html).toMatch(/<a[^>]*href="\/orders\?view=sales"[^>]*>Try again<\/a>/);
     expect(html).not.toContain("No sales yet");
+  });
+
+  it("B15: Sales and Purchases are the toggle Offers uses, not a row of chips", async () => {
+    const html = await render({ view: "purchases" });
+    expect(html).toContain('<div class="filters filters--seg filters--hug" role="group" aria-label="Order view">');
+    expect(html).toMatch(/<a class="fbtn" href="\/orders\?view=sales">Sales<\/a><a class="fbtn is-on" aria-current="true" href="\/orders\?view=purchases">Purchases<\/a>/);
+  });
+
+  it("B15: an order opened from a filtered list carries the state and page, so its way back keeps them", async () => {
+    state.orders = { data: [order("o1")], count: 60, error: null };
+    state.counts = { count: 60 };
+    const filtered = await render({ view: "sales", state: "active", page: "2" });
+    expect(filtered).toContain('href="/orders/o1?state=active&amp;page=2"');
+    // The plain list links the plain address.
+    const plain = await render({ view: "sales" });
+    expect(plain).toContain('href="/orders/o1"');
   });
 
   it("names a state's filter in the words its rows use", async () => {

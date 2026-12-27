@@ -159,6 +159,7 @@ import * as SkeletonPage from "./skeleton-page.examples";
 import * as SkeletonPdp from "./skeleton-pdp.examples";
 import * as SkeletonRows from "./skeleton-rows.examples";
 import * as SkeletonTable from "./skeleton-table.examples";
+import * as SortDropdown from "./sort-dropdown.examples";
 import * as SortableGrid from "./sortable-grid.examples";
 import * as SortableItem from "./sortable-item.examples";
 import * as SplitView from "./split-view.examples";
@@ -344,6 +345,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   SkeletonPdp,
   SkeletonRows,
   SkeletonTable,
+  SortDropdown,
   SortableGrid,
   SortableItem,
   SplitView,

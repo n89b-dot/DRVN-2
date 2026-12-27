@@ -53,6 +53,7 @@ export { MEDIA_SIZES } from "./media-sizes";
 export { partPhotoName } from "./shared-photo-name";
 export { Menu, type MenuItem } from "./menu";
 export { Finder, SearchField } from "./finder";
+export { SortDropdown, type SortOption } from "./sort-dropdown";
 export {
   SuggestingSearchField,
   type SearchSuggestGroup,

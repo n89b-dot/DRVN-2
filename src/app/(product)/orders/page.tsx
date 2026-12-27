@@ -45,6 +45,7 @@ import {
   STATE_GROUPS,
 } from "./next-action";
 import { ReceivedButton } from "./[id]/fulfilment";
+import { orderHref } from "./list-link";
 import { reportError } from "@/lib/monitoring";
 import { adjustmentsByOrder } from "@/lib/payments/adjustments";
 import { orderCarry, readSellerCarry } from "@/lib/payments/carry";
@@ -329,7 +330,8 @@ export default async function OrdersPage({
         // straight to checkout (which sends a paid order back here): an
         // accepted offer's own page, or the cart's checkout resumed, as the
         // order's page links it.
-        href={!isSale && order.status === "pending" ? finishCheckoutHref(order) : `/orders/${order.id}`}
+        // The order's page gets the list's filters, so its way back keeps them.
+        href={!isSale && order.status === "pending" ? finishCheckoutHref(order) : orderHref(order.id, params)}
         itemKey={order.id}
         media={{ src: cover, alt: leadTitle }}
       >
@@ -440,7 +442,8 @@ export default async function OrdersPage({
           badge, and duplicating navigation inside page content only made the
           two disagree. */}
 
-      <FilterGroup label="Show" ariaLabel="Order view" stack scroll>
+      {/* Which side: the toggle Offers uses for Received and Made. */}
+      <FilterGroup ariaLabel="Order view" segmented hug>
         {(["sales", "purchases"] as const).map((v) => (
           <FilterLink selected={view === v} key={v} href={withParams("/orders", params, { view: v, page: undefined })}>
             {v === "sales" ? "Sales" : "Purchases"}
@@ -488,17 +491,10 @@ export default async function OrdersPage({
         {ordersError ? (
           // A read that failed is said, not drawn as an empty list: "No sales
           // yet" when there are sales would be wrong about the member's money.
-          <Alert
-            role="alert"
-            title="Your orders didn't load"
-            after={
-              <ButtonLink variant="live" href={withParams("/orders", params, {})}>
-                Try again
-              </ButtonLink>
-            }
-          >
-            This page couldn&apos;t read them just now. Your orders themselves aren&apos;t affected.
-          </Alert>
+          // The block every member list uses, with its one way to try again.
+          <EmptyState title="We couldn't load your orders just now" action={<ButtonLink href={withParams("/orders", params, {})}>Try again</ButtonLink>}>
+            Nothing has changed with them. This page reads them again when you try.
+          </EmptyState>
         ) : rows.length > 0 ? (
           // A white block: the rows are the page's content, not a summary
           // beside it (they had looked grey beside Offers' white).
@@ -545,7 +541,6 @@ export default async function OrdersPage({
             action={
               state || rawStatus ? (
                 <ButtonLink
-                  variant="ghost"
                   href={withParams("/orders", params, {
                     state: undefined,
                     status: undefined,
@@ -555,11 +550,11 @@ export default async function OrdersPage({
                   Show all orders
                 </ButtonLink>
               ) : view === "purchases" ? (
-                <ButtonLink variant="ghost" href="/marketplace">
+                <ButtonLink href="/marketplace">
                   Browse the marketplace
                 </ButtonLink>
               ) : (
-                <ButtonLink variant="ghost" href="/listings">
+                <ButtonLink href="/listings">
                   My listings
                 </ButtonLink>
               )

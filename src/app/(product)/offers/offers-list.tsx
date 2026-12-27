@@ -1,6 +1,6 @@
 import { OfferList, OfferRow, StatusChip } from "@/components/commerce";
 import { AskAgentButton } from "@/features/agent/ask-agent-button";
-import { Alert, ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Narrowing, Pagination, RowMeta, Said, TextLink } from "@/components/ui";
+import { ButtonLink, EmptyState, FilterGroup, FilterLink, Note, Narrowing, Pagination, RowMeta, Said, TextLink } from "@/components/ui";
 import { dayIn, timeLeftSaid } from "@/lib/format";
 import { reportError } from "@/lib/monitoring";
 import { liveAmountCents } from "@/lib/offer-amount";
@@ -337,9 +337,11 @@ export function OffersListPane({
 
       <Narrowing keep="offers">
         {data.failed ? (
-          <Alert tone="live" title="Couldn't load offers">
-            Refresh the page to try again.
-          </Alert>
+          // The block every member list shows for a read that failed, with
+          // its one way to try again (the same side, filters and page).
+          <EmptyState title="We couldn't load your offers just now" action={<ButtonLink href={`${base}${offersQuery(state)}`}>Try again</ButtonLink>}>
+            Nothing has changed with them. This page reads them again when you try.
+          </EmptyState>
         ) : data.items.length > 0 ? (
           <div className="grid gap-2">
             <div className="flex items-center justify-between gap-3">
