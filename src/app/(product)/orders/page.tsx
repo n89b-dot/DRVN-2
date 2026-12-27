@@ -550,11 +550,13 @@ export default async function OrdersPage({
                   Show all orders
                 </ButtonLink>
               ) : view === "purchases" ? (
-                <ButtonLink href="/marketplace">
+                // Nothing here yet: the first step is the page's one black
+                // button, on every list (Neil, 26 December 2026).
+                <ButtonLink variant="live" href="/marketplace">
                   Browse the marketplace
                 </ButtonLink>
               ) : (
-                <ButtonLink href="/listings">
+                <ButtonLink variant="live" href="/listings">
                   My listings
                 </ButtonLink>
               )

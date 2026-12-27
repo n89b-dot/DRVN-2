@@ -42,7 +42,7 @@ type Register = "all" | "live" | "offer" | "draft" | "paused" | "reserved" | "ar
 const REGISTERS: { key: Register; label: string; always: boolean }[] = [
   { key: "all", label: "All", always: true },
   { key: "live", label: "Live", always: true },
-  { key: "offer", label: "Under offer", always: true },
+  { key: "offer", label: "Has offer", always: true },
   { key: "draft", label: "Draft", always: true },
   { key: "paused", label: "Paused", always: true },
   { key: "reserved", label: "Reserved", always: false },
@@ -65,7 +65,7 @@ const PAGE_SIZE = 50;
 const EMPTY_PHRASE: Record<Register, string> = {
   all: "listed yet",
   live: "live",
-  offer: "under offer",
+  offer: "with an offer",
   draft: "in draft",
   paused: "paused",
   reserved: "reserved",

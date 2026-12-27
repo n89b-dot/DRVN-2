@@ -31,12 +31,13 @@ export type ListingRowData = {
  * A seller's part in a word and its colour: the one set of names, on every
  * list a seller has of their own parts (Neil's ruling of 26 December 2026).
  * "Withdrawn", never "Archived" (ruling 16): Withdraw is the one name. A
- * live part with an offer waiting is "Under offer".
+ * live part with an offer waiting is "Has offer" (his word for it, 26
+ * December 2026; it was "Under offer").
  */
 export function listingState(row: Pick<ListingRowData, "status"> & { topOffer?: ListingRowData["topOffer"] }): { words: string; tone: StatusTone } {
   switch (row.status) {
     case "active":
-      return row.topOffer ? { words: "Under offer", tone: "info" } : { words: "Live", tone: "ok" };
+      return row.topOffer ? { words: "Has offer", tone: "info" } : { words: "Live", tone: "ok" };
     case "reserved":
       return { words: "Reserved", tone: "warn" };
     case "sold":

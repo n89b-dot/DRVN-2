@@ -8,6 +8,30 @@ Neil's ruling of 26 December on what the brand change of the same day left open.
 - **Not applied anywhere.** It rewrites what members typed and cannot be undone by another migration, so it waits for Neil's say before it is run on shared dev, staging or production. `supabase/MIGRATIONS.md` has what to back up first.
 - **Left as it is.** A part reserved by a checkout at the moment it runs keeps its spelling. After a merge across an accent, the parts catalogue has two entries for the part number, and sales made under the old spelling stay with the old one, so price comparables for those parts stop counting them until the catalogue's key ignores accents. A brand with nothing for sale can still pick up a second spelling later.
 
+## 2026-12-26 — The first photo is the cover, and each photo has one menu
+
+Neil's ruling of 26 December, on choosing a cover photo. It follows what other selling apps do.
+- **Before.** Every photo you were adding to a listing or managing on a car carried five small buttons: two arrows, a star for the cover, a pencil and a cross. They were hard to hit on a phone. On a listing the star moved the photo to the front. On a car it marked a cover without moving it, so the line "The first is the cover" was not true there.
+- **Where a photo sits decides the cover.** The first photo is the cover, on a listing and on a car alike, and it carries a small Cover label.
+- **Drag to reorder.** On a phone, press and hold a photo, then drag it. A swipe across the photos still scrolls the page. With a mouse it drags as before, and the keyboard still lifts a photo with Space and moves it with the arrows.
+- **One control on each photo:** a round More button. Its menu has Make cover, Move earlier, Move later, Describe this photo and Delete, in that order. A row is left out where it cannot apply: the first photo has no Make cover or Move earlier, and the last has no Move later. The menu does everything a drag does, for anyone who cannot drag.
+- **One line under the photos:** "Drag to reorder. The first photo is the cover."
+- **Only the photo itself lifts.** A key, a press or a hold on a photo's More, on a row of its menu or in a car photo's description field belongs to that control: Enter opens the menu, a space can be typed, and a slow tap on More on a phone is still a tap. Choosing Describe this photo puts the cursor in the field.
+- **A public car's cover follows its order too.** The cover is written under the address the database stores, not the one a browser is given.
+- **On a car, Frame the cover** is in the cover photo's menu. It was a link beside the Photos heading. It works as it did.
+- **A car you already have** keeps the cover it has. Its photos open with the cover shown first. The first time you change the order, the first photo is saved as the cover. Nothing changes on a car's page until then.
+- **Unchanged.** Adding photos: the drop zone, each photo's progress, the limits and how many photos fit. What the description field does. The size and shape of the photos on the page. Deleting a car's photo still asks first.
+- **Removed.** The arrows, star, pencil and cross on a photo, the row of buttons under a car's photo (`PhotoActionBar`), and the action that marked a car's cover without moving it.
+- **Where.** `EditablePhotos` in `src/components/ui/editable-photos.tsx`, used by the sell form and by a car's photos. Press and hold is in `src/components/ui/sortable-grid-impl.tsx`. A car's cover is written when its order is saved, in `reorderCarImages`. `DESIGN.md`, "Shape"; PRD G-8.
+
+## 2026-12-26 — "Has offer" everywhere, a black first step on every empty list, a sold saved part can be taken back, and Add to a car is hidden
+
+Four of Neil's rulings of 26 December, on the places the interaction review left open.
+- **"Has offer".** A live part with an offer waiting was "Under offer" on Selling and My listings, and plain "Live" on a car's Parts for sale in the garage, which never read the offers. It is "Has offer" in all three, his words for it. My listings' filter chip is "Has offer" too, and when it finds nothing it says "Nothing with an offer". The garage's row is still read-only: it says the state and nothing else. If the offers can't be read there, the row says Live and the failure is reported.
+- **The first step on an empty list.** Saved and My listings already had a black first step when there was nothing in them (Browse parts, List a part). Orders, Offers and Messages had the same step in grey. All five are black now: Browse the marketplace on your purchases, the offers you made and Messages; My listings on your sales and the offers you received. Messages' second button (Your listings) stays grey, and so does the way out of an empty filter or search on every list.
+- **A saved part that has sold.** On Saved, letting go of a sold or reserved part removed its bookmark for good, where every other row keeps its button so a second tap takes it back. Its bookmark now stays, emptied, and a second tap saves it again. Anywhere else a sold part's bookmark still only removes.
+- **Add to a car.** The button on a delivered order that put a bought part on one of your cars is hidden for launch. Adding a part belongs where a car is edited, and it will come back from the garage. Nothing was deleted: the code, the action and the link from a mod to its order all stay behind one switch (`src/features/commerce/add-to-car-shown.ts`). The PRD's C-1 moves from the requirements to Parked. A part already added to a car this way keeps its "Bought on DRVN" line in the garage; the order page no longer names the car.
+
 ## 2026-12-26 — The desktop search bar is back to the length it had
 
 - **Before.** The search in the top bar had been made to run the whole way from the wordmark to the links and icons at the right. On a wide screen that made it the heaviest thing at the top of every page.

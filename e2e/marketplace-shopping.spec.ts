@@ -327,6 +327,20 @@ test("sold and unavailable saved parts stay understandable and can be removed", 
   await login(page); await page.goto("/saved");
   await expect(page.getByText(`${prefix} sold part`, { exact: true })).toBeVisible();
   await expect(page.getByText(/^sold$/i).first()).toBeVisible();
+  // C1: a sold part's bookmark stays once it is emptied, as every other row's
+  // does on Saved, so a slip can be taken back with a second tap.
+  const soldSave = { user_id: buyer, target_type: "listing", target_id: sold.data.id };
+  const soldKept = async () => (await admin.from("saves").select("target_id", { count: "exact", head: true }).match(soldSave).throwOnError()).count;
+  const unsaveSold = page.getByRole("button", { name: `Unsave ${prefix} sold part`, exact: true });
+  await expect(unsaveSold).toHaveAttribute("aria-pressed", "true");
+  await unsaveSold.click();
+  const saveSold = page.getByRole("button", { name: `Save ${prefix} sold part`, exact: true });
+  await expect(saveSold, "the bookmark stays, emptied").toHaveAttribute("aria-pressed", "false");
+  await expect.poll(soldKept, "the sold part's save is gone").toBe(0);
+  await expect(page.getByText(`${prefix} sold part`, { exact: true }), "its card stays where it is").toBeVisible();
+  await saveSold.click();
+  await expect(unsaveSold, "a second tap takes it back").toHaveAttribute("aria-pressed", "true");
+  await expect.poll(soldKept, "the sold part is saved again").toBe(1);
   // One line, not a row per gone part; Clear them lets go of them all.
   await expect(page.getByText("1 saved part is no longer for sale.")).toBeVisible();
   await page.getByRole("button", { name: "Clear them" }).click();

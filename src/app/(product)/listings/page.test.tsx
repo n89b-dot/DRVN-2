@@ -118,7 +118,18 @@ describe("My listings sorts with the dropdown every member list uses (B15)", () 
   });
 });
 
-describe("Under offer, with an offer that ended before the sweep (review finding 16)", () => {
+describe("Has offer, with an offer that ended before the sweep (review finding 16)", () => {
+  it("the filter is called Has offer, and says so when it finds nothing (C3)", async () => {
+    shown.tally = { all_count: 3, offer_count: 0 };
+    shown.statsAt = () => [];
+    const html = renderToStaticMarkup(await ListingsPage({ searchParams: Promise.resolve({ register: "offer" }) }));
+    expect(html).toContain("Nothing with an offer");
+    expect(html).toContain("Has offer");
+    expect(html).not.toContain("Under offer");
+    expect(html).not.toContain("under offer");
+    shown.tally = null;
+  });
+
   it("expired offer clamps empty page two to page one", async () => {
     // The tally was read when 51 listings were under offer; by the time the
     // rows were read one offer had ended, so they come to 50 and page two is

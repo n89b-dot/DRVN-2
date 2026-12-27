@@ -8,13 +8,13 @@ Which component to use for what. Find the job you need, open the component, and 
 
 - **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [AuthFrame](#authframe), [AuthHead](#authhead), [AuthOr](#author), [ColumnWall](#columnwall), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [Lead](#lead), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [Narrowing](#narrowing), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Prose](#prose), [Said](#said), [SectionLabel](#sectionlabel), [SharedPhoto](#sharedphoto), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [Wordmark](#wordmark)
 - **let a person move around: a menu, tabs, filters, steps, pages of results:** [BottomNav](#bottomnav), [Breadcrumb](#breadcrumb), [CarBand](#carband), [CategoryTiles](#categorytiles), [ChosenPiece](#chosenpiece), [CurrentFilter](#currentfilter), [CursorPagination](#cursorpagination), [FilterButton](#filterbutton), [FilterCount](#filtercount), [FilterGroup](#filtergroup), [FilterLabel](#filterlabel), [FilterLink](#filterlink), [Finder](#finder), [FormSectionNav](#formsectionnav), [Pagination](#pagination), [Ruler](#ruler), [ScrollActiveIntoView](#scrollactiveintoview), [SellingNav](#sellingnav), [SettingGroup](#settinggroup), [SettingRow](#settingrow), [SheetTabs](#sheettabs), [SortDropdown](#sortdropdown), [Stepper](#stepper)
-- **let a person do something: a button or a link:** [Button](#button), [ButtonLink](#buttonlink), [Disclosure](#disclosure), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [Pressable](#pressable), [ShareButton](#sharebutton), [TextLink](#textlink)
+- **let a person do something: a button or a link:** [Button](#button), [ButtonLink](#buttonlink), [Disclosure](#disclosure), [PhotoAction](#photoaction), [Pressable](#pressable), [ShareButton](#sharebutton), [TextLink](#textlink)
 - **ask for input: a field, a choice, a save row:** [ActionFooter](#actionfooter), [AddressFields](#addressfields), [CarPicker](#carpicker), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [CountedField](#countedfield), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FieldSuccess](#fieldsuccess), [FormField](#formfield), [FormSection](#formsection), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [PasswordField](#passwordfield), [PlainInput](#plaininput), [PlainSelect](#plainselect), [PlainTextArea](#plaintextarea), [Radio](#radio), [SearchField](#searchfield), [Select](#select), [SuggestingSearchField](#suggestingsearchfield), [SuggestionList](#suggestionlist), [SwitchRow](#switchrow), [TextArea](#textarea), [TextField](#textfield), [ValidationSummary](#validationsummary)
 - **show a part, a car or an order as a card or a row:** [AccountRowList](#accountrowlist), [Block](#block), [CarHead](#carhead), [ListingRow](#listingrow), [NoticeRow](#noticerow), [ObjectRow](#objectrow), [Panel](#panel), [PartCard](#partcard), [PartGrid](#partgrid), [RowList](#rowlist), [RowMeta](#rowmeta), [RowTitle](#rowtitle), [StatementBlock](#statementblock), [VehicleCard](#vehiclecard), [VehicleList](#vehiclelist)
 - **show a figure, a rating, a labelled value or a status:** [ActiveFilterChip](#activefilterchip), [Badge](#badge), [DataRow](#datarow), [DataTable](#datatable), [FactGrid](#factgrid), [FactLine](#factline), [FactText](#facttext), [KeyValueTable](#keyvaluetable), [LiveDim](#livedim), [MetricCard](#metriccard), [QueueRow](#queuerow), [RatingStars](#ratingstars), [Readout](#readout), [RollingFigure](#rollingfigure), [StatusChip](#statuschip), [SummaryLine](#summaryline)
 - **tell a person what happened, that there is nothing here, or that it is loading:** [Alert](#alert), [DangerPanel](#dangerpanel), [EmptyState](#emptystate), [Note](#note), [PageProblem](#pageproblem), [ResultNote](#resultnote), [SkeletonCardGrid](#skeletoncardgrid), [SkeletonPage](#skeletonpage), [SkeletonPdp](#skeletonpdp), [SkeletonRows](#skeletonrows), [SkeletonTable](#skeletontable), [Toast](#toast), [UnconfirmedOutcome](#unconfirmedoutcome)
 - **open something over the page: a dialog or a sheet:** [ActionDialog](#actiondialog), [AuthIntentDialog](#authintentdialog), [BottomSheet](#bottomsheet), [ConfirmDialog](#confirmdialog), [Dialog](#dialog), [DialogActions](#dialogactions), [DialogPanel](#dialogpanel), [DialogTitle](#dialogtitle), [FinderRefineSheet](#finderrefinesheet), [Menu](#menu), [MobileActionBar](#mobileactionbar), [SidePanel](#sidepanel), [SidePanelProvider](#sidepanelprovider)
-- **show or upload photos:** [DropZone](#dropzone), [Gallery](#gallery), [GalleryLightbox](#gallerylightbox), [Media](#media), [PhotoGrid](#photogrid), [PhotoImage](#photoimage), [PhotoSet](#photoset), [PhotoTag](#phototag), [PhotoTile](#phototile), [QueuedPhotoFailures](#queuedphotofailures), [QueuedPhotoTile](#queuedphototile), [SortableGrid](#sortablegrid), [SortableItem](#sortableitem), [VehicleGallery](#vehiclegallery)
+- **show or upload photos:** [DropZone](#dropzone), [EditablePhotos](#editablephotos), [Gallery](#gallery), [GalleryLightbox](#gallerylightbox), [Media](#media), [PhotoGrid](#photogrid), [PhotoImage](#photoimage), [PhotoSet](#photoset), [PhotoTag](#phototag), [PhotoTile](#phototile), [QueuedPhotoFailures](#queuedphotofailures), [QueuedPhotoTile](#queuedphototile), [SortableGrid](#sortablegrid), [SortableItem](#sortableitem), [VehicleGallery](#vehiclegallery)
 - **show a conversation or write a message:** [ChatComposer](#chatcomposer), [ConversationHead](#conversationhead), [ConversationRow](#conversationrow), [Message](#message), [MessageBubble](#messagebubble), [MessageComposer](#messagecomposer), [MessageRun](#messagerun), [MessageThread](#messagethread), [ThreadDivider](#threaddivider), [ThreadEvent](#threadevent)
 - **show an offer, an order, a deal or the agent:** [AgentHeader](#agentheader), [AgentResultCard](#agentresultcard), [CarPill](#carpill), [CategoryShape](#categoryshape), [CategoryShapeRow](#categoryshaperow), [ConditionSummary](#conditionsummary), [DealCard](#dealcard), [DealChip](#dealchip), [FitLine](#fitline), [OfferCard](#offercard), [OfferList](#offerlist), [OfferRound](#offerround), [OfferRow](#offerrow), [OrderNext](#ordernext), [PaymentModeNotice](#paymentmodenotice)
 - **show a member, their profile or who they follow:** [Avatar](#avatar), [ProfileHeader](#profileheader), [WebsitePill](#websitepill)
@@ -108,7 +108,7 @@ The frame every page sits in, its heading, and how things arrive on screen.
 - **Job:** The stroke icon set.
 - **Use it for:** Any inline icon; never ad-hoc SVGs.
 - **Built from:** no other shared component
-- **Used by:** components [ActionFooter](#actionfooter), [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [BottomSheet](#bottomsheet), [Button](#button), [CarPicker](#carpicker), [ChatComposer](#chatcomposer), [EmptyState](#emptystate), [FilterButton](#filterbutton), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [FollowButton](#followbutton), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PasswordField](#passwordfield), [ResultNote](#resultnote), [SaveButton](#savebutton), [SearchField](#searchfield), [SettingRow](#settingrow), [SuggestingSearchField](#suggestingsearchfield), [VehicleCard](#vehiclecard); pages `/`, `/admin`, `/admin/cases`, `/admin/settings`, `/garage`, `/home`, `/listings/[id]`, `/marketplace`, `/messages/[id]`; also `src/components/ui/search-clear.tsx`, `src/features/listings/listing-more.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [ActionFooter](#actionfooter), [AppShell](#appshell), [Badge](#badge), [BottomNav](#bottomnav), [BottomSheet](#bottomsheet), [Button](#button), [CarPicker](#carpicker), [ChatComposer](#chatcomposer), [EditablePhotos](#editablephotos), [EmptyState](#emptystate), [FilterButton](#filterbutton), [FinderRefineSheet](#finderrefinesheet), [FitLine](#fitline), [FollowButton](#followbutton), [ListingCartButton](#listingcartbutton), [LivesheetBar](#livesheetbar), [Media](#media), [Menu](#menu), [PasswordField](#passwordfield), [ResultNote](#resultnote), [SaveButton](#savebutton), [SearchField](#searchfield), [SettingRow](#settingrow), [SuggestingSearchField](#suggestingsearchfield), [VehicleCard](#vehiclecard); pages `/`, `/admin`, `/admin/cases`, `/admin/settings`, `/garage`, `/home`, `/listings/[id]`, `/marketplace`, `/messages/[id]`; also `src/components/ui/search-clear.tsx`, `src/features/listings/listing-more.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Page frame)
 
 ### Lead
@@ -489,20 +489,11 @@ Things a person presses.
 
 ### PhotoAction
 
-- **Job:** The small round icon button on a photo being edited: move it, make it the cover, describe it, remove it. A 24px badge with a larger touch area. Alone it sits in the photo's top-right corner; `inBar` puts it in a PhotoActionBar. `photoActionClass(inBar)` gives the class for a component that takes a trigger class.
-- **Use it for:** Every control laid over an editable photo tile.
-- **Not for:** A control beside a photo, not on it — Button.
+- **Job:** The small round icon button on a photo's top-right corner: take away a photo that is about to be sent. A 24px badge with a larger touch area.
+- **Use it for:** The one control on a photo that has not been sent yet (a dispute's evidence).
+- **Not for:** A photo being edited in place, a part's or a car's: it has one control, its menu (EditablePhotos). A control beside a photo, not on it — Button.
 - **Built from:** [Pressable](#pressable)
-- **Used by:** components [SellForm](#sellform); pages `/garage/[id]/edit`, `/orders/[id]`
-- **Import:** `@/components/ui` (Actions)
-
-### PhotoActionBar
-
-- **Job:** A row of PhotoActions. `under` is the row beneath a car's photo, always shown, with the photo's tag first, so nothing sits on the photograph. The others lie over a part's photo, shown on hover and focus and always on a touch screen: `top` runs across the top edge, `second` sits below it on the right, `group` keeps a few together inside a bar.
-- **Use it for:** The controls of a car's photo being edited (`under`); the control rows on an editable part photo tile (the tile needs the `group` class).
-- **Not for:** One action alone in the corner — PhotoAction without a bar. Controls laid over a car's photograph — use `under`.
-- **Built from:** no other shared component
-- **Used by:** components [SellForm](#sellform); pages `/garage/[id]/edit`
+- **Used by:** pages `/orders/[id]`
 - **Import:** `@/components/ui` (Actions)
 
 ### Pressable
@@ -612,7 +603,7 @@ Fields, choices, and the save row under a form.
 - **Use it for:** A hint that sits apart from a labelled field (in a section, under a choice group). The labelled fields draw their own from `hint`.
 - **Not for:** A hint for a TextField, Select, TextArea, FieldGroup or Checkbox — pass `hint`.
 - **Built from:** no other shared component
-- **Used by:** components [CarPicker](#carpicker), [Checkbox](#checkbox), [CheckoutSteps](#checkoutsteps), [ChoiceGroup](#choicegroup), [ConversationComposer](#conversationcomposer), [CountedField](#countedfield), [FieldGroup](#fieldgroup), [FormField](#formfield), [FormSection](#formsection), [ReportButton](#reportbutton), [SellForm](#sellform), [SwitchRow](#switchrow), [ThreadView](#threadview); pages `/account-deletion/[reference]`, `/agent`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/garage/[id]/edit`, `/listings/[id]`, `/notifications`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/saved`, `/sell`, `/settings`, `/signup`; also `src/features/agent/agent-panel.tsx`, `src/features/social/block-button.tsx`
+- **Used by:** components [CarPicker](#carpicker), [Checkbox](#checkbox), [CheckoutSteps](#checkoutsteps), [ChoiceGroup](#choicegroup), [ConversationComposer](#conversationcomposer), [CountedField](#countedfield), [EditablePhotos](#editablephotos), [FieldGroup](#fieldgroup), [FormField](#formfield), [FormSection](#formsection), [ReportButton](#reportbutton), [SellForm](#sellform), [SwitchRow](#switchrow), [ThreadView](#threadview); pages `/account-deletion/[reference]`, `/agent`, `/cart`, `/checkout`, `/email-change`, `/garage`, `/garage/[id]/edit`, `/listings/[id]`, `/notifications`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/saved`, `/sell`, `/settings`, `/signup`; also `src/features/agent/agent-panel.tsx`, `src/features/social/block-button.tsx`
 - **Import:** `@/components/ui` (Forms)
 
 ### FieldRow
@@ -810,7 +801,7 @@ A part, a car or an order shown as a card or a row.
 
 ### ListingRow
 
-- **Job:** A seller's own part as a quiet row: the one row for it on Selling and on My listings. The square photo, the title (two lines at most), the asking price with its state beside it as a dot and a word (Live, Under offer, Draft, Paused, Reserved, Sold, Withdrawn, Removed by DRVN, from `listingState`, the one set of names), and one grey line of news when there is any (the top offer and who made it, when it ends, questions to answer, why a part is off the market). Then at most one button, the thing to do next (`listingStep`: See the offer, Finish listing, See the order, Read the notice), and the round More the page gives it, which holds everything else. It does not say how a part ships or which car it came off. A tap on the photo or the title opens the part; a draft opens its editor. `readOnly` draws the part, its price and its state as one link, with no news and nothing to press.
+- **Job:** A seller's own part as a quiet row: the one row for it on Selling and on My listings. The square photo, the title (two lines at most), the asking price with its state beside it as a dot and a word (Live, Has offer, Draft, Paused, Reserved, Sold, Withdrawn, Removed by DRVN, from `listingState`, the one set of names), and one grey line of news when there is any (the top offer and who made it, when it ends, questions to answer, why a part is off the market). Then at most one button, the thing to do next (`listingStep`: See the offer, Finish listing, See the order, Read the notice), and the round More the page gives it, which holds everything else. It does not say how a part ships or which car it came off. A tap on the photo or the title opens the part; a draft opens its editor. `readOnly` draws the part, its price and its state as one link, with no news and nothing to press.
 - **Use it for:** Every list a seller has of their own parts: My listings (ruled rows in a RowList), Selling's Your parts (each a white row of its own). The page reads the part (`sellerListingRows`) and passes the More with its actions (`ListingMore`: Edit, See its offers, Pause, Relist, Publish, Mark sold, Withdraw, Delete). `readOnly`: a list that shows a seller's parts without managing them (a car's Parts for sale in the garage).
 - **Not for:** Marketplace browsing — that's PartCard. Anyone else's parts. A state word or colour of the page's own: `listingState` is the one set. A second button on the row: the row decides its one step from the state, and anything else goes in More. A line for delivery or the source car.
 - **Built from:** [ButtonLink](#buttonlink), [Media](#media), [RowMeta](#rowmeta), [RowTitle](#rowtitle), [StatusChip](#statuschip)
@@ -1262,7 +1253,7 @@ Things that open over the page.
 - **Use it for:** Home's whose parts once the band has scrolled away; a member's Profile, Report and Block in Messages.
 - **Not for:** A filter with fields and Apply (FilterPopover), or a choice that should stay on screen (FilterGroup).
 - **Built from:** [Icon](#icon)
-- **Used by:** pages `/home`, `/messages/[id]`; also `src/features/listings/listing-more.tsx`, `src/features/marketplace/saved-search-list.tsx`
+- **Used by:** components [EditablePhotos](#editablephotos); pages `/home`, `/messages/[id]`; also `src/features/listings/listing-more.tsx`, `src/features/marketplace/saved-search-list.tsx`
 - **Import:** `@/components/ui` (Dialogs and sheets)
 
 ### MobileActionBar
@@ -1303,6 +1294,15 @@ Member photos, galleries and uploads.
 - **Used by:** components [SellForm](#sellform); pages `/garage/[id]/edit`, `/orders/[id]`
 - **Import:** `@/components/ui` (Photos)
 
+### EditablePhotos
+
+- **Job:** The photos of a part or a car while they are edited. Where a photo sits decides the cover: the first photo is the cover and says so with a small Cover label. A photo is dragged to reorder it (press and hold on a phone), and it carries one control, a round More that opens its menu: Make cover, Move earlier, Move later, Describe this photo, Delete, each left out where it cannot apply. One line under the photos says the rule. `onReorder` hears the whole new order; `onFrameCover` adds Frame the cover to the first photo's menu (a car); `busy` leaves only Describe in the menu; `coverLarge` draws the first photo at twice the size (a part); `below` puts a cell under a photo (a car's description field); children are drawn after the photos in the same grid (photos still uploading).
+- **Use it for:** Wherever a member's own photos are put in order: a listing's photos on the sell form, a car's photos on Manage.
+- **Not for:** A second control on a photo (an arrow, a star, a pencil, a cross): everything goes in the menu. Photos that are only shown — PhotoGrid, Gallery.
+- **Built from:** [FieldHint](#fieldhint), [Icon](#icon), [Media](#media), [Menu](#menu), [PhotoTag](#phototag), [PhotoTile](#phototile), [SortableGrid](#sortablegrid), [SortableItem](#sortableitem)
+- **Used by:** components [SellForm](#sellform); pages `/garage/[id]/edit`
+- **Import:** `@/components/ui` (Photos)
+
 ### Gallery
 
 - **Job:** A part's photos: one photo at the stage radius, framed 4:3, or square when the cover photo's stored size says it is square or upright (`photoShape`, as on the part card), with a "1 / 12" counter in its corner, and under it the thumbnails as a sideways strip on a Ruler (64px squares, the shown one outlined in ink). The photo opens the full-screen lightbox. With `share` (a SharedPhoto name) the part card's photo grows into the photo shown.
@@ -1326,13 +1326,13 @@ Member photos, galleries and uploads.
 - **Use it for:** Every product image. Pick a `role` (hero/card/row/thumb/avatar…).
 - **Not for:** Raw <img> tags anywhere.
 - **Built from:** [Icon](#icon)
-- **Used by:** components [Avatar](#avatar), [CarBand](#carband), [CarHead](#carhead), [CarPill](#carpill), [ChoiceGroup](#choicegroup), [DealCard](#dealcard), [GarageCarCard](#garagecarcard), [ListingRow](#listingrow), [ObjectRow](#objectrow), [OfferRow](#offerrow), [PartCard](#partcard), [ProfileHeader](#profileheader), [SellForm](#sellform), [VehicleCard](#vehiclecard); pages `/garage`, `/garage/[id]/edit`, `/home`, `/orders/[id]`
+- **Used by:** components [Avatar](#avatar), [CarBand](#carband), [CarHead](#carhead), [CarPill](#carpill), [ChoiceGroup](#choicegroup), [DealCard](#dealcard), [EditablePhotos](#editablephotos), [GarageCarCard](#garagecarcard), [ListingRow](#listingrow), [ObjectRow](#objectrow), [OfferRow](#offerrow), [PartCard](#partcard), [ProfileHeader](#profileheader), [VehicleCard](#vehiclecard); pages `/garage`, `/home`, `/orders/[id]`
 - **Import:** `@/components/ui` (Photos)
 
 ### PhotoGrid
 
-- **Job:** Photos as a grid of small 4:3 tiles. `editing` gives each tile room for its PhotoActions (two across on a phone); `coverFirst` draws the first photo at twice the size. `photoGridClass` gives the class to a component that draws the grid (SortableGrid).
-- **Use it for:** Evidence photos on an order or a case; the photos of a car or a part being edited.
+- **Job:** Photos as a grid of small 4:3 tiles. `editing` gives each tile the room a photo being edited needs (two across on a phone); `coverFirst` draws the first photo at twice the size. `photoGridClass` gives the class to a component that draws the grid (EditablePhotos).
+- **Use it for:** Evidence photos on an order or a case. A car's or a part's photos being edited are EditablePhotos, which draws this grid.
 - **Not for:** A part's own gallery — the listing gallery. One large photo — Media.
 - **Built from:** no other shared component
 - **Used by:** pages `/admin/orders/[id]`, `/orders/[id]`
@@ -1358,18 +1358,18 @@ Member photos, galleries and uploads.
 
 ### PhotoTag
 
-- **Job:** The small word on a photo's corner: "Cover", "Uploading…". `under` sets it in the row beneath the photo (PhotoActionBar `under`).
+- **Job:** The small word on a photo's corner: "Cover", "Uploading…".
 - **Use it for:** A state of one photo in a PhotoGrid.
 - **Built from:** no other shared component
-- **Used by:** components [QueuedPhotoTile](#queuedphototile), [SellForm](#sellform); pages `/garage/[id]/edit`
+- **Used by:** components [EditablePhotos](#editablephotos), [QueuedPhotoTile](#queuedphototile)
 - **Import:** `@/components/ui` (Photos)
 
 ### PhotoTile
 
-- **Job:** One photo in a PhotoGrid. With `view` it opens in the full-screen viewer, as that number in the PhotoSet around the grid (never a new browser tab); `as="span"` sits inline; `editing` lets it show its PhotoActionBars. `photoTileClass` gives the class to SortableItem.
+- **Job:** One photo in a PhotoGrid. With `view` it opens in the full-screen viewer, as that number in the PhotoSet around the grid (never a new browser tab); `as="span"` sits inline. `photoTileClass` gives the class to a component that draws the tile itself (EditablePhotos).
 - **Use it for:** Each photo in a PhotoGrid, and a photo about to be attached.
 - **Built from:** no other shared component
-- **Used by:** components [QueuedPhotoTile](#queuedphototile); pages `/admin/orders/[id]`, `/garage/[id]/edit`, `/orders/[id]`
+- **Used by:** components [EditablePhotos](#editablephotos), [QueuedPhotoTile](#queuedphototile); pages `/admin/orders/[id]`, `/orders/[id]`
 - **Import:** `@/components/ui` (Photos)
 
 ### QueuedPhotoFailures
@@ -1392,11 +1392,11 @@ Member photos, galleries and uploads.
 
 ### SortableGrid
 
-- **Job:** Drag-and-drop ordering for photo strips/tile grids (dnd-kit: pointer, touch, keyboard sensors).
-- **Use it for:** Wrap reorderable thumbs; pair with SortableItem per cell. Keep explicit ↑/↓ controls alongside.
+- **Job:** Drag-and-drop ordering for photo strips/tile grids (dnd-kit). A mouse or a pen drags a cell once it has moved 8px; a finger presses and holds, so a swipe still scrolls the page; the keyboard lifts with Space or Enter and moves with the arrows.
+- **Use it for:** Wrap reorderable cells; pair with SortableItem per cell. Keep a way to make the same moves without dragging alongside (a photo's menu, in EditablePhotos).
 - **Not for:** Single-item or fixed-order sets.
 - **Built from:** no other shared component
-- **Used by:** components [SellForm](#sellform); pages `/garage/[id]/edit`
+- **Used by:** components [EditablePhotos](#editablephotos)
 - **Import:** `@/components/ui` (Photos)
 
 ### SortableItem
@@ -1404,7 +1404,7 @@ Member photos, galleries and uploads.
 - **Job:** One draggable cell inside a SortableGrid.
 - **Use it for:** Only inside SortableGrid.
 - **Built from:** no other shared component
-- **Used by:** components [SellForm](#sellform); pages `/garage/[id]/edit`
+- **Used by:** components [EditablePhotos](#editablephotos)
 - **Import:** `@/components/ui` (Photos)
 
 ### VehicleGallery
@@ -1770,7 +1770,7 @@ Workflows that live with their page and are not shared. Listed so you find them 
 
 - **Job:** The listing create/edit workflow (also used by Edit Listing).
 - **Use it for:** Feature-owned; compose FormSection/ValidationSummary/fields from it, don't fork it.
-- **Built from:** [ActionFooter](#actionfooter), [Alert](#alert), [Badge](#badge), [Block](#block), [Button](#button), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [Deck](#deck), [Disclosure](#disclosure), [DropZone](#dropzone), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FormSection](#formsection), [FormSectionNav](#formsectionnav), [HiddenField](#hiddenfield), [Media](#media), [Note](#note), [Panel](#panel), [PhotoAction](#photoaction), [PhotoActionBar](#photoactionbar), [PhotoTag](#phototag), [QueuedPhotoFailures](#queuedphotofailures), [QueuedPhotoTile](#queuedphototile), [Radio](#radio), [SectionLabel](#sectionlabel), [SortableGrid](#sortablegrid), [SortableItem](#sortableitem), [Statement](#statement), [SuggestionList](#suggestionlist), [SwitchRow](#switchrow), [TextArea](#textarea), [TextField](#textfield), [TextLink](#textlink), [ValidationSummary](#validationsummary)
+- **Built from:** [ActionFooter](#actionfooter), [Alert](#alert), [Badge](#badge), [Block](#block), [Button](#button), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [Deck](#deck), [Disclosure](#disclosure), [DropZone](#dropzone), [EditablePhotos](#editablephotos), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FormSection](#formsection), [FormSectionNav](#formsectionnav), [HiddenField](#hiddenfield), [Note](#note), [Panel](#panel), [QueuedPhotoFailures](#queuedphotofailures), [QueuedPhotoTile](#queuedphototile), [Radio](#radio), [SectionLabel](#sectionlabel), [Statement](#statement), [SuggestionList](#suggestionlist), [SwitchRow](#switchrow), [TextArea](#textarea), [TextField](#textfield), [TextLink](#textlink), [ValidationSummary](#validationsummary)
 - **Used by:** pages `/listings/[id]/edit`, `/sell`
 - **Import:** `@/app/(product)/sell/sell-form` (Buying and selling)
 
