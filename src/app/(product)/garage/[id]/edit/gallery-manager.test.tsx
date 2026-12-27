@@ -177,6 +177,23 @@ describe("a car's photos, being edited: the first photo is the cover (Neil's rul
 });
 
 describe("Frame the cover (round 9, 19)", () => {
+  it("is not offered while a new order is still being saved, and is again once it is", async () => {
+    const { reorderCarImages } = await import("../../actions");
+    let saved!: (result: { ok: string }) => void;
+    vi.mocked(reorderCarImages).mockReturnValueOnce(new Promise((resolve) => { saved = resolve; }) as never);
+    act(() =>
+      root.render(
+        <GalleryManager carId="c1" userId="u1" images={[image(1), image(2)] as never} coverImageUrl="https://img.test/1.jpg" />,
+      ),
+    );
+    await choose(2, "Make cover");
+    // Photo 2 is shown first, but it is not the saved cover yet.
+    expect(shown()[0]).toBe("Photo 2 of the car");
+    expect(rows(1)).not.toContain("Frame the cover");
+    await act(async () => saved({ ok: "Order saved" }));
+    expect(rows(1)).toContain("Frame the cover");
+  });
+
   it("is reached from the cover photo's menu, and previews the cover in each shape it is really drawn in", async () => {
     act(() => root.render(<GalleryManager carId="c1" userId="u1" images={[image(1)] as never} coverImageUrl="https://img.test/1.jpg" />));
     // Not beside the heading any more.

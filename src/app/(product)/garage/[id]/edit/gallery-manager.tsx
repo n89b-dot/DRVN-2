@@ -193,7 +193,10 @@ export function GalleryManager({
           onReorder={saveOrder}
           onDescribe={(id) => setEditingAlt(editingAlt === id ? null : id)}
           onDelete={setDeleting}
-          onFrameCover={() => setFraming(true)}
+          // Not while an order is being saved: the photo shown first is not
+          // the cover until it is, and a refused order would leave the frame
+          // chosen for one photo on another.
+          onFrameCover={pending ? undefined : () => setFraming(true)}
           busy={pending || uploading}
           below={(image) => (editingAlt === image.id ? <AltEditor image={image} carId={carId} onSaved={() => setEditingAlt(null)} /> : null)}
           className="m-0 list-none p-0"
