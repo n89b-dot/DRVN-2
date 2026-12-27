@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 — The desktop search bar is back to the length it had
+
+- **Before.** The search in the top bar had been made to run the whole way from the wordmark to the links and icons at the right. On a wide screen that made it the heaviest thing at the top of every page.
+- **Now.** It is 440px at most again, as it was before the two changes that lengthened it. Nothing else in the bar moves or changes size, and the phone is unchanged (it has no search in the bar).
+- **Neil's ruling of 26 December**, after seeing the long bar on the site.
+
 ## 2026-12-26 — Two category shapes change: a seat back and three bars
 
 - **Before.** Interior & Lighting was a flat-topped round and Brakes & Suspension was five bars. At 16px the five bars closed into a grey block.
