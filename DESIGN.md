@@ -196,6 +196,8 @@ Anything you press is a pill, 44px tall. A page's one main action (Buy now, an o
 
 Parts are photographed at **4:3 or square**, never taller than wide. A car is the member's own photo. In Home's band it is small, 3:2 with round ends, and never a circle, which cuts off too much of the car. When there is none, the space is held by a plain grey block with the garage mark. Nothing is written over a photo of a car.
 
+Where a member puts their photos in order, a part's or a car's, the first photo is the cover and says so with a small Cover label. A photo there has one control, a round More on its corner that opens its menu. It is dragged to reorder it, and the menu makes the same moves. No arrows, star, pencil or cross sit on a photo. This is the one place a word and a control are on a photo of a car (`EditablePhotos`).
+
 The six categories each have one solid shape, and they are the only solid icons; every other icon is a line, drawn 2px thick. On the phone's bottom bar the icons are 26px and the current one's line is 2.5px, so it reads heavier as well as darker; List a part's plus is 22px inside its pill.
 
 | Category | Shape |

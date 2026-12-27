@@ -478,15 +478,13 @@
     gap: 8px;
     margin-top: 12px;
   }
-  /* Editable tiles carry three 44px hit targets across their first row. Give
-     that row enough width at every pointer type so the move and cover targets
-     cannot overlap and intercept one another. */
+  /* Photos being edited (EditablePhotos): tiles wide enough to judge a photo
+     by, each with its round More on its corner. */
   .thumbs--edit {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 12px;
   }
-  /* Phones: two across, so each editable photo is wide enough for its five
-     controls to sit apart instead of covering a 110px thumbnail. */
+  /* Phones: two across. */
   @media (max-width: 640px) {
     .thumbs--edit {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -544,24 +542,14 @@
     position: absolute;
     inset: -10px;
   }
-  /* The overlay control bars on an editable photo tile. Their gap and vertical
-     offset live here rather than in utilities so the coarse-pointer rule below
-     has something to raise — a `gap-1` utility would outrank it. */
-  .thumb__ctl {
-    gap: 20px;
-  }
-  .thumb__ctl--second {
-    top: 48px;
-  }
-  /* The row beneath a car's photo: its tag, then its actions, wrapping onto
-     a second line on a narrow tile. The 20px gap keeps the 44px targets of
-     neighbouring 24px badges apart, across and down. */
-  .thumb__under {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    min-height: 40px;
-    padding-inline: 4px;
+  /* The one control on a photo being edited (EditablePhotos): its round
+     More, on the photo's top-right corner, clear of the tile's rounded edge
+     so its focus ring is drawn whole. */
+  .thumb__more {
+    position: absolute;
+    z-index: 1;
+    top: 8px;
+    right: 8px;
   }
   /* A photo's tag ("Cover"): a word on a black pill, not set in capitals. */
   .thumb__tag {
@@ -575,10 +563,6 @@
     color: var(--on-ink);
     padding: 2px 8px;
     border-radius: var(--radius-pill);
-  }
-  .thumb__tag--under {
-    position: static;
-    margin-right: auto;
   }
 
   /* ---------- a car's photos: VehicleGallery (src/components/ui/gallery.tsx) ----------

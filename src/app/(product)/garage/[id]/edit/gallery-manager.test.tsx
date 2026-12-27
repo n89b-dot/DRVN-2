@@ -5,10 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../actions", () => ({
   addCarImage: vi.fn(),
-  deleteCarImage: vi.fn(),
-  reorderCarImages: vi.fn(),
+  deleteCarImage: vi.fn(async () => ({})),
+  reorderCarImages: vi.fn(async () => ({})),
   setCoverFocal: vi.fn(async () => ({})),
-  setCoverImage: vi.fn(),
   updateCarImageAlt: vi.fn(),
 }));
 // Each upload waits here until the test says how it went.
@@ -20,19 +19,15 @@ vi.mock("@/lib/media-upload", () => ({
   ),
 }));
 vi.mock("@/lib/media-staging", () => ({ deleteStagedIfUnconsumed: vi.fn(async () => {}) }));
-vi.mock("@/components/ui", async (importOriginal) => {
-  const ui = await importOriginal<typeof import("@/components/ui")>();
-  // The drag grid loads dnd-kit on demand; plain boxes stand in for it here.
-  return {
-    ...ui,
-    SortableGrid: ({ children, className }: { children: ReactNode; className?: string }) => <ul className={className}>{children}</ul>,
-    SortableItem: ({ children, className, label }: { children: ReactNode; className?: string; label?: string }) => (
-      <li className={className} aria-label={label}>
-        {children}
-      </li>
-    ),
-  };
-});
+// The drag grid loads dnd-kit on demand; plain boxes stand in for it here.
+vi.mock("@/components/ui/sortable-grid", () => ({
+  SortableGrid: ({ children, className }: { children: ReactNode; className?: string }) => <ul className={className}>{children}</ul>,
+  SortableItem: ({ children, className, label }: { children: ReactNode; className?: string; label?: string }) => (
+    <li className={className} aria-label={label}>
+      {children}
+    </li>
+  ),
+}));
 
 const { GalleryManager } = await import("./gallery-manager");
 
@@ -63,39 +58,130 @@ afterEach(() => {
 
 const image = (n: number) => ({ id: `i${n}`, car_id: "c1", url: `https://img.test/${n}.jpg`, alt: `Photo ${n} of the car`, position: n, created_at: "2026-12-01T00:00:00Z" });
 
-describe("a car's photos, being edited (round 9, 18)", () => {
-  it("keeps the photograph clear: the cover word and every control sit in the row beneath it", () => {
+const photos = () => [...host.querySelectorAll<HTMLElement>('li[aria-label^="Photo "]')];
+const shown = () => photos().map((item) => item.querySelector("img")!.getAttribute("alt"));
+/** Opens photo n's menu and presses one of its rows. */
+async function choose(n: number, label: string) {
+  act(() => photos()[n - 1].querySelector<HTMLButtonElement>(".menu__opener")!.click());
+  const row = [...host.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent === label);
+  if (!row) throw new Error(`Photo ${n}'s menu has no "${label}"`);
+  await act(async () => row.click());
+}
+const rows = (n: number) => {
+  act(() => photos()[n - 1].querySelector<HTMLButtonElement>(".menu__opener")!.click());
+  const said = [...host.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((item) => item.textContent);
+  act(() => photos()[n - 1].querySelector<HTMLButtonElement>(".menu__opener")!.click());
+  return said;
+};
+
+describe("a car's photos, being edited: the first photo is the cover (Neil's ruling of 26 December 2026)", () => {
+  it("opens with the saved cover shown first, wherever it sat, and says Cover on it", () => {
+    act(() =>
+      root.render(
+        <GalleryManager carId="c1" userId="u1" images={[image(1), image(2), image(3)] as never} coverImageUrl="https://img.test/3.jpg" />,
+      ),
+    );
+    expect(shown()).toEqual(["Photo 3 of the car", "Photo 1 of the car", "Photo 2 of the car"]);
+    expect(photos().map((item) => item.querySelector(".thumb .thumb__tag")?.textContent ?? null)).toEqual(["Cover", null, null]);
+  });
+
+  it("each photo has one control, its menu, and none of the five buttons it used to carry", () => {
     act(() =>
       root.render(
         <GalleryManager carId="c1" userId="u1" images={[image(1), image(2)] as never} coverImageUrl="https://img.test/1.jpg" />,
       ),
     );
-    const items = [...host.querySelectorAll<HTMLElement>('li[aria-label^="Photo "]')];
-    expect(items).toHaveLength(2);
-    for (const item of items) {
-      const photo = item.querySelector("img")!.closest(".thumb")!;
-      expect(photo).not.toBe(item);
-      expect(photo.querySelectorAll("button")).toHaveLength(0);
-      expect(photo.textContent).toBe("");
-      expect(item.querySelectorAll("button").length).toBeGreaterThanOrEqual(5);
-    }
-    expect(items[0].textContent).toContain("Cover");
+    for (const item of photos()) expect(item.querySelectorAll("button")).toHaveLength(1);
+    expect(rows(1)).toEqual(["Frame the cover", "Move later", "Describe this photo", "Delete"]);
+    expect(rows(2)).toEqual(["Make cover", "Move earlier", "Describe this photo", "Delete"]);
+    expect(host.querySelector('[aria-label^="Move photo"], [aria-label*="as cover"], [aria-label^="Edit description"], .thumb__x')).toBeNull();
+    expect(host.textContent).toContain("Drag to reorder. The first photo is the cover.");
+    expect(host.textContent).not.toContain("The first is the cover;");
   });
 
-  it("writes a photo's description below the photo, not over it", () => {
+  it("Make cover saves the order with that photo first, which is what makes it the cover", async () => {
+    const { reorderCarImages } = await import("../../actions");
+    act(() =>
+      root.render(
+        <GalleryManager carId="c1" userId="u1" images={[image(1), image(2), image(3)] as never} coverImageUrl="https://img.test/1.jpg" />,
+      ),
+    );
+    await choose(3, "Make cover");
+    expect(vi.mocked(reorderCarImages).mock.calls.at(-1)).toEqual(["c1", ["i3", "i1", "i2"]]);
+    // Shown at once, before the page is drawn again.
+    expect(shown()[0]).toBe("Photo 3 of the car");
+    expect(photos()[0].querySelector(".thumb__tag")!.textContent).toBe("Cover");
+  });
+
+  it("a car whose cover was marked without being moved keeps it first when another photo is moved", async () => {
+    const { reorderCarImages } = await import("../../actions");
+    act(() =>
+      root.render(
+        <GalleryManager carId="c1" userId="u1" images={[image(1), image(2), image(3)] as never} coverImageUrl="https://img.test/3.jpg" />,
+      ),
+    );
+    await choose(2, "Move later");
+    expect(vi.mocked(reorderCarImages).mock.calls.at(-1)).toEqual(["c1", ["i3", "i2", "i1"]]);
+  });
+
+  it("puts a photo back where it was when the save is refused", async () => {
+    const { reorderCarImages } = await import("../../actions");
+    vi.mocked(reorderCarImages).mockResolvedValueOnce({ error: "Couldn't save the gallery change." });
+    act(() =>
+      root.render(
+        <GalleryManager carId="c1" userId="u1" images={[image(1), image(2)] as never} coverImageUrl="https://img.test/1.jpg" />,
+      ),
+    );
+    await choose(2, "Make cover");
+    expect(shown()).toEqual(["Photo 1 of the car", "Photo 2 of the car"]);
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Couldn't save the gallery change.");
+  });
+
+  it("keeps the new order on screen when the order saved and only the cover did not", async () => {
+    const { reorderCarImages } = await import("../../actions");
+    vi.mocked(reorderCarImages).mockResolvedValueOnce({ error: "Couldn't save the gallery change.", orderSaved: true } as never);
+    act(() =>
+      root.render(
+        <GalleryManager carId="c1" userId="u1" images={[image(1), image(2)] as never} coverImageUrl="https://img.test/1.jpg" />,
+      ),
+    );
+    await choose(2, "Make cover");
+    expect(shown()).toEqual(["Photo 2 of the car", "Photo 1 of the car"]);
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Couldn't save the gallery change.");
+  });
+
+  it("writes a photo's description below the photo, not over it, and puts the cursor in it", async () => {
     act(() => root.render(<GalleryManager carId="c1" userId="u1" images={[image(1)] as never} coverImageUrl={null} />));
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Edit description for photo 1"]')!.click());
+    await choose(1, "Describe this photo");
     const field = host.querySelector<HTMLInputElement>("input#alt-i1")!;
+    expect(document.activeElement).toBe(field);
     expect(field.closest(".thumb")).toBeNull();
+    expect(field.closest("li")).toBe(photos()[0]);
+  });
+
+  it("Delete asks first, naming that photo, and deletes nothing until it is confirmed", async () => {
+    const { deleteCarImage } = await import("../../actions");
+    act(() =>
+      root.render(
+        <GalleryManager carId="c1" userId="u1" images={[image(1), image(2)] as never} coverImageUrl="https://img.test/1.jpg" />,
+      ),
+    );
+    await choose(2, "Delete");
+    expect(deleteCarImage).not.toHaveBeenCalled();
+    const dialog = document.querySelector<HTMLDialogElement>("dialog[open]")!;
+    expect(dialog.textContent).toContain("Delete photo 2?");
+    expect(dialog.textContent).toContain("Other photos are unaffected");
+    const form = dialog.querySelector("form")!;
+    expect(Object.fromEntries(new FormData(form))).toEqual({ image_id: "i2", car_id: "c1" });
   });
 });
 
 describe("Frame the cover (round 9, 19)", () => {
-  it("previews the cover in each shape it is really drawn in", () => {
+  it("is reached from the cover photo's menu, and previews the cover in each shape it is really drawn in", async () => {
     act(() => root.render(<GalleryManager carId="c1" userId="u1" images={[image(1)] as never} coverImageUrl="https://img.test/1.jpg" />));
-    // It stands on its own beside the heading: the 40px press area (round 9, 31).
-    expect([...host.querySelectorAll("button")].find((b) => b.textContent === "Frame the cover")!.className).toContain("jumplink--press");
-    act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === "Frame the cover")!.click());
+    // Not beside the heading any more.
+    expect([...host.querySelectorAll("button")].find((b) => b.textContent === "Frame the cover")).toBeUndefined();
+    await choose(1, "Frame the cover");
     const previews = document.querySelector('[aria-label="Framing previews"]');
     expect([...(previews?.querySelectorAll("figcaption") ?? [])].map((c) => c.textContent)).toEqual(["Car page", "Profile", "Garage", "Home"]);
   });
@@ -105,7 +191,7 @@ describe("framing the cover by keyboard (round 9, 29)", () => {
   it("moves the mark with the arrow keys, says where it is, and saves that point", async () => {
     const { setCoverFocal } = await import("../../actions");
     act(() => root.render(<GalleryManager carId="c1" userId="u1" images={[image(1)] as never} coverImageUrl="https://img.test/1.jpg" />));
-    act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === "Frame the cover")!.click());
+    await choose(1, "Frame the cover");
     const picker = document.querySelector<HTMLButtonElement>('[aria-label="Pick the focal point"]')!;
     const at = () => document.getElementById(picker.getAttribute("aria-describedby")!.split(" ")[1])!.textContent;
     expect(at()).toBe("Framed at 50% across, 50% down.");
@@ -147,8 +233,8 @@ describe("adding photos to a car, as on the sell form", () => {
       fn();
       for (let i = 0; i < 6; i++) await Promise.resolve();
     });
-  // The word on a photo that is on its way up (the cover's word sits under its photo, not on it).
-  const tags = () => [...host.querySelectorAll(".thumb .thumb__tag")].map((tag) => tag.textContent);
+  // The word on a photo that is on its way up (not the cover's word, which is on the first photo in the gallery).
+  const tags = () => [...host.querySelectorAll(".thumb .thumb__tag")].map((tag) => tag.textContent).filter((word) => word !== "Cover");
   const alerts = () => [...host.querySelectorAll<HTMLElement>('[role="alert"]')];
   const added = () => host.querySelectorAll('li[aria-label^="Photo "]').length;
   const draw = (images: unknown[] = []) =>

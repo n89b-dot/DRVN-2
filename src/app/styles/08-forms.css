@@ -74,6 +74,13 @@
   [data-theme="dark"] select.ctl {
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%238a909b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
   }
+  /* A cell that can be dragged (SortableItem). A finger presses and holds to
+     lift it, so the hold must not open the phone's own menu for the photo
+     under it, and a double tap must not zoom. */
+  .sortable {
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
   .sortable--lifted {
     opacity: 0.85;
     z-index: 20;

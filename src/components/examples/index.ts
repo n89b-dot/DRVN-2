@@ -54,6 +54,7 @@ import * as DialogTitle from "./dialog-title.examples";
 import * as Dialog from "./dialog.examples";
 import * as Disclosure from "./disclosure.examples";
 import * as DropZone from "./drop-zone.examples";
+import * as EditablePhotos from "./editable-photos.examples";
 import * as EmptyState from "./empty-state.examples";
 import * as FactGrid from "./fact-grid.examples";
 import * as FactLine from "./fact-line.examples";
@@ -116,7 +117,6 @@ import * as PartCard from "./part-card.examples";
 import * as PartGrid from "./part-grid.examples";
 import * as PasswordField from "./password-field.examples";
 import * as PaymentModeNotice from "./payment-mode-notice.examples";
-import * as PhotoActionBar from "./photo-action-bar.examples";
 import * as PhotoAction from "./photo-action.examples";
 import * as PhotoGrid from "./photo-grid.examples";
 import * as PhotoImage from "./photo-image.examples";
@@ -240,6 +240,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   Dialog,
   Disclosure,
   DropZone,
+  EditablePhotos,
   EmptyState,
   FactGrid,
   FactLine,
@@ -302,7 +303,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   PartGrid,
   PasswordField,
   PaymentModeNotice,
-  PhotoActionBar,
   PhotoAction,
   PhotoGrid,
   PhotoImage,

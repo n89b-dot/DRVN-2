@@ -121,7 +121,8 @@ export { useFieldErrors, readFieldErrors, moveToFirstError, type FieldErrors, ty
 export { SwitchRow } from "./switch-row";
 export { SettingRow, SettingGroup } from "./setting-row";
 export { NoticeRow } from "./notice-row";
-export { PhotoAction, PhotoActionBar, photoActionClass } from "./photo-actions";
+export { PhotoAction } from "./photo-actions";
+export { EditablePhotos, type EditablePhoto } from "./editable-photos";
 export { PhotoGrid, PhotoTile, PhotoTag, photoGridClass, photoTileClass } from "./photo-grid";
 export { PhotoSet } from "./photo-set";
 export { QueuedPhotoTile, QueuedPhotoFailures, type QueuedPhoto } from "./queued-photo";

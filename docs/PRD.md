@@ -171,7 +171,7 @@ The line on a part that says whether it goes on your car. It is the promise the 
 |---|---|---|
 | G-7 | Garage opens on a card for each car, main car first: photo, year make model, what is on it and for sale from it, a link to parts for it, **List a part** and **Manage**. No large figures. A car with no photo keeps its place | P0 |
 | G-9 | Adding a car, at sign-up too, and changing one use the **car picker** (M-1) with the car's year. A VIN fills it in for the member to check, and is never shown to anyone. A car DRVN's list doesn't have is typed in under "My car isn't listed": it keeps the owner's words and no part is matched to it. Words that are exactly a listed car's are saved as that car | P0 |
-| G-8 | Managing a car shows Overview, Mods, Parts and Media. Nothing is written over a photo of a car | P1 |
+| G-8 | Managing a car shows Overview, Mods, Parts and Media. Nothing is written over a photo of a car, except where its photos are put in order: there the first photo is the cover and says so, and each photo has one control, its menu | P1 |
 | G-5 | A car's Parts tab holds what is for sale and sold from it, and what came off and is not listed, with List it | P0 |
 | G-6 | Each car opens the Marketplace on parts for it | P1 |
 | L-1 | Adding a mod starts with pasting a product link. Typing and pasting a list also work | P1 |

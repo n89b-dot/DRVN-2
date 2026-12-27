@@ -34,6 +34,7 @@ The look of the pages was already uniform: no page hand-writes a component's mar
 - **The first step on an empty list.** When a list has nothing in it yet, its first step is the page's one black button, on Orders, Offers, Messages, Saved and My listings. The way out of an empty filter or search stays grey.
 - **A part with an offer waiting** is "Has offer", Neil's words, wherever a seller sees their own parts: Selling, My listings and a car's Parts for sale in the garage, which now reads the offers too. It was "Under offer", and the garage said "Live".
 - **"Add to a car" on the order page** (PRD C-1) is hidden for launch. Neil's reasoning: adding a part belongs in editing the car, not on something just bought and not yet fitted. The code and the data stay, behind one switch (`src/features/commerce/add-to-car-shown.ts`), and the PRD lists it under Parked. It comes back from the garage.
+- **Choosing the cover photo.** Ruled later the same day. Neil rejected the star and the small buttons around it as not intuitive and not practical on a phone, and asked what other apps do. Five selling apps (Whatnot, Vestiaire Collective, eBay, Nextdoor, Depop) put the cover first with a label, reorder by dragging, keep at most one control on a photo, and none uses a star. So the first photo is the cover, on a listing and on a car alike, and says so. A photo is dragged to reorder it, and has one control, a menu that makes the same moves. On a car the star used to mark a cover without moving it, so a car keeps its cover as a field of its own: its editor shows the cover first, and a new order is saved with its first photo as the cover. No car's page changes until its owner reorders.
 
 ## What was left as it is
 
@@ -41,7 +42,7 @@ The look of the pages was already uniform: no page hand-writes a component's mar
 
 ## What was not decided on the day
 
-- **Choosing a cover photo.** Neil rejected the star and the small buttons around it as not intuitive and not practical on a phone, and asked what other apps do. Five selling apps (Whatnot, Vestiaire Collective, eBay, Nextdoor, Depop) put the cover first with a label and none uses a star. A proposal on that pattern was put to him.
+- Nothing is left open. The cover photo and "Add to a car" were both ruled later the same day, above.
 
 ## Why one way
 
