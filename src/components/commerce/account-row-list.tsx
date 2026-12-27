@@ -1,4 +1,4 @@
-import { Avatar, ObjectRow } from "@/components/ui";
+import { Avatar, ObjectRow, RowMeta, RowTitle } from "@/components/ui";
 
 /**
  * Compact identity rows — a list of people, wherever people are listed.
@@ -8,6 +8,10 @@ import { Avatar, ObjectRow } from "@/components/ui";
  * (E-4), and a route may not import another route's components. The shape is
  * unchanged: a face (Avatar: the photo, or the first letter of the name
  * without one), name, and one line that says who they are.
+ *
+ * A row with no button is one link to the member. A row with a button is not
+ * a link: its name is, so a tap on Follow follows and goes nowhere. (As one
+ * link, the button sat inside it and every tap on it also opened the member.)
  */
 
 export type AccountRowAccount = {
@@ -48,15 +52,30 @@ export function AccountRowList({
           ) : (
             rest || null
           ));
+        const profile = account.username ? `/u/${account.username}` : undefined;
+        const face = <Avatar size="md" src={account.avatar_url} name={name} />;
+        const button = action?.(account);
+        if (button && profile) {
+          return (
+            <ObjectRow key={account.id} as="div" leading={face} actions={button}>
+              <div className="min-w-0">
+                <RowTitle href={profile} className="block">
+                  {name}
+                </RowTitle>
+                {meta ? <RowMeta>{meta}</RowMeta> : null}
+              </div>
+            </ObjectRow>
+          );
+        }
         return (
           <ObjectRow
             key={account.id}
             as="div"
-            href={account.username ? `/u/${account.username}` : undefined}
-            leading={<Avatar size="md" src={account.avatar_url} name={name} />}
+            href={profile}
+            leading={face}
             title={name}
             meta={meta || undefined}
-            actions={action?.(account)}
+            actions={button}
           />
         );
       })}
