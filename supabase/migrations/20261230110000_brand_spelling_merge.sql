@@ -67,10 +67,11 @@
 -- Running it twice changes nothing the second time. A listing's and a build
 -- line's updated_at move, as for any edit.
 --
--- The working tables are dropped by name at the end, not "on commit": the
+-- The two working tables and two functions are temporary and go when the
+-- session that applied this ends. They are not made "on commit drop": the
 -- migration runner applies the file in one transaction, but CI's guard job
--- runs it a statement at a time, where "on commit drop" would drop each table
--- as soon as it was made.
+-- runs it a statement at a time, where that would drop each table as soon as
+-- it was made.
 
 -- `foldBrand`, in SQL: accents off (NFD, then the combining marks), every
 -- run of spaces to one, none at the ends, lower case. A brand that is
@@ -155,8 +156,3 @@ update public.saved_searches s
  where jsonb_typeof(s.params -> 'brand') = 'string'
    and pg_temp.brand_fold(s.params ->> 'brand') = w.fold
    and (s.params ->> 'brand') <> w.spelling;
-
-drop table pg_temp.brand_variant;
-drop table pg_temp.brand_spelling;
-drop function pg_temp.brand_tidy(text);
-drop function pg_temp.brand_fold(text);
