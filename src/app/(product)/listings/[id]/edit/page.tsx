@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { StatusChip } from "@/components/commerce";
+import { StatusChip, listingState } from "@/components/commerce";
 import {
   Alert,
   Block,
@@ -36,7 +36,6 @@ import { agentModeAllowsMandates, agentModeRefusal } from "@/lib/agent/mode";
 import { DeleteListing } from "../../delete-listing";
 import { EditListingForm } from "./edit-listing-form";
 import { soldFacts, soldHeadDate } from "./sold-facts";
-import { listingState } from "../../listing-view";
 import { reportError } from "@/lib/monitoring";
 import { statusNow } from "@/lib/checkout-hold";
 import { carTitle } from "@/lib/vehicles/label";

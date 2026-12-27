@@ -5,7 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 
 import { ConfirmDialog, FieldError, Icon, Menu, ResultNote, TextLink, type MenuItem } from "@/components/ui";
 
-import { deleteListing, setListingStatus, withdrawListing } from "../sell/actions";
+import { deleteListing, setListingStatus, withdrawListing } from "@/app/(product)/sell/actions";
 
 const LOST = "Couldn’t confirm the change. Try again to check the same request.";
 
@@ -22,30 +22,39 @@ function said<T>(action: (previous: T, data: FormData) => Promise<T>) {
 }
 
 /**
- * A listing's round More on My listings (7.2b): what a seller can do to it
- * besides Edit, each row saying what it does. Pause, Relist and Publish
- * happen on the tap; Mark sold, Withdraw and Delete ask first.
+ * A listing's round More on a seller's own row, on Selling and My listings
+ * alike (7.2b): everything a seller can do to it besides the row's one
+ * button, each row saying what it does. Edit and See its offers go
+ * somewhere; Pause, Relist and Publish happen on the tap; Mark sold,
+ * Withdraw and Delete ask first.
  *
- * - Live: Pause, Mark sold, Withdraw, Delete.
- * - Paused: Relist, Mark sold, Withdraw, Delete.
- * - Withdrawn: Relist, Delete. Draft: Publish, Delete.
+ * - Live: Edit, Pause, Mark sold, Withdraw, Delete.
+ * - Paused: Edit, Relist, Mark sold, Withdraw, Delete.
+ * - Withdrawn: Relist, Delete. Draft: Publish, Delete (its row's button
+ *   is Finish listing, which is its editor).
+ * - See its offers, in any state, once somebody has made one and none is
+ *   waiting (a waiting one is the row's own button).
  * - Delete only while nobody has made an offer (N77): one with offers is
  *   withdrawn instead, its record kept.
  *
- * Reserved, sold and removed listings have no More: their order, or
- * moderation, decides them.
+ * A reserved, sold or removed listing has nothing else here: its order, or
+ * moderation, decides it. With nothing to offer, no More is drawn.
  */
 export function ListingMore({
   id,
   title,
   status,
   hasOffers,
+  offerWaiting = false,
   version,
 }: {
   id: string;
   title: string;
   status: string;
   hasOffers: boolean | null;
+  /** A live offer waits on this part: the row's own button answers it, so
+   *  the way to its offers is not said here a second time. */
+  offerWaiting?: boolean;
   /** The version of the listing this row shows: Publish and Relist make
    *  live that version or nothing (round 9). Null when it couldn't be read. */
   version: string | null;
@@ -54,8 +63,6 @@ export function ListingMore({
   const [changed, change, changing] = useActionState(said(setListingStatus), null);
   const [withdrawn, withdraw, withdrawing] = useActionState(said(withdrawListing), null);
   const [deleted, remove, deleting] = useActionState(said(deleteListing), null);
-
-  if (status !== "active" && status !== "paused" && status !== "archived" && status !== "draft") return null;
 
   const setTo = (next: string) => {
     const data = new FormData();
@@ -66,6 +73,11 @@ export function ListingMore({
   };
 
   const items: MenuItem[] = [];
+  if (status === "active" || status === "paused") items.push({ key: "edit", label: "Edit", hint: "Change its photos, price or words", href: `/listings/${id}/edit` });
+  // Offers unread (null): kept as having offers, so the way to them is never lost.
+  if (hasOffers !== false && !(offerWaiting && status === "active")) {
+    items.push({ key: "offers", label: "See its offers", hint: "Every offer made on this part", href: `/offers?role=received&listing=${id}` });
+  }
   if (status === "active") items.push({ key: "pause", label: "Pause", hint: "Hide it from the market, keep everything", onSelect: () => setTo("paused") });
   if (status === "paused" || status === "archived") items.push({ key: "relist", label: "Relist", hint: "Put it back on the market", onSelect: () => setTo("active") });
   if (status === "draft") items.push({ key: "publish", label: "Publish", hint: "Put it on the market as it is", onSelect: () => setTo("active") });
@@ -74,13 +86,16 @@ export function ListingMore({
     items.push({ key: "withdraw", label: "Withdraw", hint: "Ends its offers and tells the buyers", onSelect: () => setAsking("withdraw") });
   }
   // Offers unread (null): kept as having offers, so Delete never shows wrongly.
-  if (hasOffers === false) items.push({ key: "delete", label: "Delete", hint: "Only while nobody has made an offer", onSelect: () => setAsking("delete") });
+  if (hasOffers === false && (status === "active" || status === "paused" || status === "archived" || status === "draft")) items.push({ key: "delete", label: "Delete", hint: "Only while nobody has made an offer", onSelect: () => setAsking("delete") });
 
   const close = (open: boolean) => {
     if (!open) setAsking(null);
   };
   const result = withdrawn?.ok ?? changed?.ok;
   const error = changed?.error;
+
+  // Nothing to offer (a reserved or sold part nobody else made an offer on).
+  if (!items.length) return null;
 
   return (
     <>

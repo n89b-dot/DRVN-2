@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ status: vi.fn(), withdraw: vi.fn(), del: vi.fn() }));
 vi.mock("next/navigation", () => ({ unstable_rethrow: () => {} }));
-vi.mock("../sell/actions", () => ({ setListingStatus: mocks.status, withdrawListing: mocks.withdraw, deleteListing: mocks.del }));
+vi.mock("@/app/(product)/sell/actions", () => ({ setListingStatus: mocks.status, withdrawListing: mocks.withdraw, deleteListing: mocks.del }));
 
 const { ListingMore } = await import("./listing-more");
 
@@ -42,7 +42,7 @@ afterEach(async () => {
   document.body.innerHTML = "";
 });
 
-async function draw(props: { status: string; hasOffers: boolean; version?: string | null }) {
+async function draw(props: { status: string; hasOffers: boolean | null; offerWaiting?: boolean; version?: string | null }) {
   root = createRoot(container);
   await act(async () => root!.render(<ListingMore id="l1" title="992 GT3 wheels" version="2026-12-17T10:00:00+00:00" {...props} />));
 }
@@ -50,16 +50,49 @@ const openMore = async () => act(async () => container.querySelector<HTMLButtonE
 const items = () => Array.from(document.querySelectorAll<HTMLElement>("[data-menu-row]")).map((r) => r.querySelector(".menu__label")!.firstChild!.textContent);
 
 describe("ListingMore (7.2b)", () => {
-  it("offers Pause, Mark sold, Withdraw and Delete on a live listing nobody has offered on", async () => {
+  it("offers Edit, Pause, Mark sold, Withdraw and Delete on a live listing nobody has offered on", async () => {
     await draw({ status: "active", hasOffers: false });
     await openMore();
-    expect(items()).toEqual(["Pause", "Mark sold", "Withdraw", "Delete"]);
+    expect(items()).toEqual(["Edit", "Pause", "Mark sold", "Withdraw", "Delete"]);
+    expect(document.querySelector<HTMLAnchorElement>('a[data-menu-row][href="/listings/l1/edit"]')).not.toBeNull();
+  });
+
+  it("holds everything but the row's one button: Edit on a paused part too, never on a draft, whose button is its editor", async () => {
+    await draw({ status: "paused", hasOffers: false });
+    await openMore();
+    expect(items()).toEqual(["Edit", "Relist", "Mark sold", "Withdraw", "Delete"]);
+  });
+
+  it("a draft: Publish and Delete", async () => {
+    await draw({ status: "draft", hasOffers: false });
+    await openMore();
+    expect(items()).toEqual(["Publish", "Delete"]);
+  });
+
+  it("leads to a part's offers, filtered to it, once somebody has made one; unread offers count as some", async () => {
+    await draw({ status: "paused", hasOffers: null });
+    await openMore();
+    expect(items()).toEqual(["Edit", "See its offers", "Relist", "Mark sold", "Withdraw"]);
+    const offers = Array.from(document.querySelectorAll<HTMLAnchorElement>("a[data-menu-row]")).find((a) => a.textContent?.startsWith("See its offers"));
+    expect(offers?.getAttribute("href")).toBe("/offers?role=received&listing=l1");
+  });
+
+  it("does not say the way to the offers a second time while one waits: that is the row's own button", async () => {
+    await draw({ status: "active", hasOffers: true, offerWaiting: true });
+    await openMore();
+    expect(items()).toEqual(["Edit", "Pause", "Mark sold", "Withdraw"]);
+  });
+
+  it("a reserved, sold or removed part somebody offered on keeps the one way to its offers", async () => {
+    await draw({ status: "sold", hasOffers: true });
+    await openMore();
+    expect(items()).toEqual(["See its offers"]);
   });
 
   it("never offers Delete once someone has made an offer; a withdrawn one offers Relist", async () => {
     await draw({ status: "archived", hasOffers: true });
     await openMore();
-    expect(items()).toEqual(["Relist"]);
+    expect(items()).toEqual(["See its offers", "Relist"]);
   });
 
   it("Mark sold asks first, and only the dialog's Mark sold sends it", async () => {
@@ -78,8 +111,8 @@ describe("ListingMore (7.2b)", () => {
     expect([sent.get("id"), sent.get("status")]).toEqual(["l1", "sold"]);
   });
 
-  it("draws nothing for a reserved, sold or removed listing", async () => {
-    await draw({ status: "reserved", hasOffers: false });
+  it.each(["reserved", "sold", "removed"])("draws nothing for a %s listing nobody offered on", async (status) => {
+    await draw({ status, hasOffers: false });
     expect(container.innerHTML).toBe("");
   });
 
