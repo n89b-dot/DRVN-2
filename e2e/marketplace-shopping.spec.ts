@@ -334,6 +334,78 @@ test("sold and unavailable saved parts stay understandable and can be removed", 
   await expect.poll(async () => (await admin.from("saves").select("target_id").eq("user_id", buyer).eq("target_id", unavailable)).data?.length).toBe(0);
 });
 
+// B16: letting go from Saved is a toggle in place, for a part, a car and a
+// seller alike. The row stays where it is with its button off, the page does
+// not reload, and a second tap takes it back.
+test("Saved lets go of a part, a car and a seller in place, and a second tap takes each back (B16)", async ({ page }) => {
+  const car = await admin.from("cars").select("id").eq("slug", sourceSlug).single().throwOnError();
+  const mine = [
+    { user_id: buyer, target_type: "listing", target_id: primary },
+    { user_id: buyer, target_type: "car", target_id: car.data.id },
+  ];
+  for (const save of mine) await admin.from("saves").delete().match(save).throwOnError();
+  await admin.from("saves").insert(mine).throwOnError();
+  const follow = { follower_id: buyer, target_type: "profile", target_id: seller };
+  await admin.from("follows").delete().match(follow).throwOnError();
+  await admin.from("follows").insert(follow).throwOnError();
+  const kept = async (table: "saves" | "follows", row: Record<string, string>) =>
+    (await admin.from(table).select("target_id", { count: "exact", head: true }).match(row).throwOnError()).count;
+  // What a block lists, in order: its links' words. A row that left, or moved, changes it.
+  const listed = (block: ReturnType<Page["getByRole"]>) => block.getByRole("link").allTextContents();
+  // A reload would lose this mark: the page that was opened is the page that stays.
+  const mark = () => page.evaluate(() => { (window as unknown as { e2eSamePage?: boolean }).e2eSamePage = true; });
+  const samePage = () => page.evaluate(() => (window as unknown as { e2eSamePage?: boolean }).e2eSamePage === true);
+
+  await login(page); await page.goto("/saved"); await mark();
+
+  // A car: the bookmark a part has. It goes off, the row stays, and a second tap saves it again.
+  const cars = page.getByRole("region", { name: "Cars" });
+  const carsAsDrawn = await listed(cars);
+  await cars.getByRole("button", { name: "Unsave 2018 BMW 330i", exact: true }).click();
+  const saveCar = cars.getByRole("button", { name: "Save 2018 BMW 330i", exact: true });
+  await expect(saveCar).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => kept("saves", mine[1]), "the car's save is gone").toBe(0);
+  await expect(cars.getByRole("link", { name: "2018 BMW 330i" }).first(), "the car's row stays where it is").toBeVisible();
+  expect(await listed(cars), "the cars are where they were").toEqual(carsAsDrawn);
+  await saveCar.click();
+  await expect(cars.getByRole("button", { name: "Unsave 2018 BMW 330i", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => kept("saves", mine[1]), "the car is saved again").toBe(1);
+  expect(await listed(cars), "the cars are where they were").toEqual(carsAsDrawn);
+
+  // A part: the same bookmark, the same way.
+  const parts = page.getByRole("region", { name: "Parts" });
+  const partsAsDrawn = await listed(parts);
+  await parts.getByRole("button", { name: `Unsave ${primaryTitle}`, exact: true }).click();
+  const savePart = parts.getByRole("button", { name: `Save ${primaryTitle}`, exact: true });
+  await expect(savePart).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => kept("saves", mine[0]), "the part's save is gone").toBe(0);
+  await expect(parts.getByText(primaryTitle).first(), "the part's card stays where it is").toBeVisible();
+  expect(await listed(parts), "the parts are where they were").toEqual(partsAsDrawn);
+  await savePart.click();
+  await expect(parts.getByRole("button", { name: `Unsave ${primaryTitle}`, exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => kept("saves", mine[0]), "the part is saved again").toBe(1);
+  expect(await listed(parts), "the parts are where they were").toEqual(partsAsDrawn);
+  expect(await samePage(), "Saved did not reload").toBe(true);
+
+  // A seller: a profile's own Follow, Following until tapped.
+  await page.goto("/saved?tab=following"); await mark();
+  const follows = page.getByRole("region", { name: "Sellers you follow" });
+  const sellersAsDrawn = await listed(follows);
+  await follows.getByRole("button", { name: "Following", exact: true }).click();
+  const followAgain = follows.getByRole("button", { name: "Follow", exact: true });
+  await expect(followAgain).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => kept("follows", follow), "the follow is gone").toBe(0);
+  await expect(follows.getByText("Shopping seller").first(), "the seller's row stays where it is").toBeVisible();
+  expect(await listed(follows), "the sellers are where they were").toEqual(sellersAsDrawn);
+  await followAgain.click();
+  await expect(follows.getByRole("button", { name: "Following", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => kept("follows", follow), "the seller is followed again").toBe(1);
+  expect(await samePage(), "Saved did not reload").toBe(true);
+
+  for (const save of mine) await admin.from("saves").delete().match(save).throwOnError();
+  await admin.from("follows").delete().match(follow).throwOnError();
+});
+
 // Pictures of the part page for review (Tuner 6.1a), kept with the run in
 // test-results/design/part-page/ (uploaded in the part's e2e-part artifact)
 // and attached to the test. Not compared. The primary part has a stated fit

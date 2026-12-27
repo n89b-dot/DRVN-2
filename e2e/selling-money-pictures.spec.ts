@@ -181,7 +181,7 @@ const SHOTS: Shot[] = [
       }
       await expect(main.getByRole("listitem").getByText(/Top offer/).first()).toBeVisible();
       // Sort is the dropdown every member list uses (B15), on the order the list opens in.
-      await expect(main.getByLabel("Sort")).toHaveValue("top_offer");
+      await expect(main.getByLabel("Sort", { exact: true })).toHaveValue("top_offer");
     },
   },
   { name: "listings-under-offer", who: "seller", path: "/listings?register=offer", h1: /Every part/, then: async (page) => void (await expect(page.getByRole("link", { name: "See the offer" })).toBeVisible()) },
