@@ -125,7 +125,10 @@ export function PartCard({
   // On Saved that bookmark stays once it is emptied, as every other row's
   // does there, so a slip of the thumb can be taken back with a second tap
   // (Neil, 26 December 2026). Anywhere else it only removes, and then goes.
-  const takeBack = removeOnly && path === "/saved";
+  // Sold and on hold only: the database takes a save of those, and refuses
+  // one of a part taken off sale (social_target_must_exist), which would
+  // leave a bookmark that answers "That's no longer on DRVN."
+  const takeBack = removeOnly && path === "/saved" && (part.status_flag === "sold" || part.status_flag === "reserved");
 
   // Signed out, Save and Like ask to sign in and come back to the part's own
   // page, which finishes the save or the like (`?action=`). The wall cannot:

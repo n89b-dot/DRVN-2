@@ -43,6 +43,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 const { GarageCarOverview } = await import("./focused-panels");
+const { reportError } = await import("@/lib/monitoring");
 
 const sheet = {
   id: "car-1",
@@ -111,9 +112,11 @@ describe("Garage car Overview, a part with an offer waiting (C3)", () => {
 
   it("offers that can't be read: the row says Live, and nothing is listed as missing", async () => {
     Object.assign(rows, { listings: [live], offers: [offer], offersFail: true });
+    vi.mocked(reportError).mockClear();
     const html = await render();
     expect(state(html, live.title)).toBe("Live");
     expect(html).not.toContain("didn&#x27;t load");
+    expect(reportError).toHaveBeenCalledWith("[garage] this car's offers failed to load", { message: "offers failed" });
   });
 
   it("with nothing live, no offers are read", async () => {

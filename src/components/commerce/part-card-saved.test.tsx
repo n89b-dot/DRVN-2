@@ -47,6 +47,12 @@ describe("a saved part that has gone, on Saved and elsewhere (C1)", () => {
     }
   });
 
+  it("a part taken off sale only removes, on Saved too: the database refuses a save of it", () => {
+    for (const flag of ["archived", "paused", "draft", "removed"]) {
+      expect(draw({ status_flag: flag }, "/saved"), flag).toContain('data-remove-only="true"');
+    }
+  });
+
   it("anywhere else it only removes", () => {
     for (const path of [undefined, "/marketplace", "/home"]) {
       expect(draw({ status_flag: "sold" }, path)).toContain('data-remove-only="true"');
