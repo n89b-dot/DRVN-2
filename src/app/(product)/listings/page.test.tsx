@@ -14,6 +14,8 @@ const shown = vi.hoisted(() => ({
   // Review finding 16: what the register's two reads say, by offset.
   statsAt: null as ((offset: number) => unknown[]) | null,
   tally: null as Record<string, number> | null,
+  // The rows' read fails (B15).
+  statsFail: false,
 }));
 
 vi.mock("next/link", () => ({
@@ -53,6 +55,7 @@ vi.mock("@/lib/supabase/page-context", () => ({
     rpc: async (name: string, args: { p_register?: string; p_offset?: number }) => {
       if (name === "seller_listing_stats") {
         shown.statsCalls.push({ register: args.p_register ?? "", offset: args.p_offset ?? 0 });
+        if (shown.statsFail) return { data: null, error: { message: "timeout" } };
         return { data: shown.statsAt ? shown.statsAt(args.p_offset ?? 0) : [STATS], error: null };
       }
       if (name === "seller_register_tally") return { data: [shown.tally ?? { all_count: 1, draft_count: 1 }], error: null };
@@ -88,6 +91,19 @@ describe("My listings draws the one row for a seller's own part", () => {
     expect(html).not.toContain('href="/listings/l1"');
     expect(html).toContain('<span class="said__now">Draft</span>');
     expect(html).toContain("Not public");
+  });
+});
+
+describe("My listings when its read fails (B15)", () => {
+  it("Try again reads the same filter, order and page again", async () => {
+    shown.statsFail = true;
+    try {
+      const html = renderToStaticMarkup(await ListingsPage({ searchParams: Promise.resolve({ register: "live", sort: "views", page: "3" }) }));
+      expect(html).toContain("We couldn&#x27;t load your listings just now");
+      expect(html).toContain('<a href="/listings?register=live&amp;sort=views&amp;page=3">Try again</a>');
+    } finally {
+      shown.statsFail = false;
+    }
   });
 });
 

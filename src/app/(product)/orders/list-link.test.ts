@@ -11,6 +11,9 @@ describe("an order keeps the list's filters, there and back (B15)", () => {
   it("carries the state and the page the list is on", () => {
     expect(orderHref("o1", { state: "active", page: "3" })).toBe("/orders/o1?state=active&page=3");
     expect(orderHref("o1", { status: "payment_failed" })).toBe("/orders/o1?status=payment_failed");
+    // The list reads `02` as page 2, so the way there and back does too.
+    expect(orderHref("o1", { page: "02" })).toBe("/orders/o1?page=2");
+    expect(ordersListHref("sales", { page: "02" })).toBe("/orders?view=sales&page=2");
   });
 
   it("goes back to the side the order is on, with what it carried", () => {

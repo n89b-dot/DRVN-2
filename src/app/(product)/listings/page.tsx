@@ -206,7 +206,7 @@ export default async function SellerListingsPage({
 
       {failed ? (
         <Block quiet as="section" aria-label="Your listings">
-          <EmptyState title="We couldn't load your listings just now" action={<ButtonLink href={href({})}>Try again</ButtonLink>}>
+          <EmptyState title="We couldn't load your listings just now" action={<ButtonLink href={href({ page })}>Try again</ButtonLink>}>
             Nothing has changed with them. This page reads them again when you try.
           </EmptyState>
         </Block>

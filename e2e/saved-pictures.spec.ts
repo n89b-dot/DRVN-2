@@ -256,8 +256,12 @@ test("Saved lets go of a part, a car and a seller in place, and a second tap tak
     await page.evaluate(() => ((window as unknown as { e2eSamePage?: boolean }).e2eSamePage = true));
     const samePage = () => page.evaluate(() => (window as unknown as { e2eSamePage?: boolean }).e2eSamePage === true);
 
+    // What a block lists, in order: its links' words. A row that left, or moved, changes it.
+    const listed = (block: ReturnType<Page["getByRole"]>) => block.getByRole("link").allTextContents();
+
     // A car: the bookmark goes off, the row stays, and a second tap saves it again.
     const cars = page.getByRole("region", { name: "Cars" });
+    const carsAsDrawn = await listed(cars);
     const carRow = cars.getByRole("link", { name: "2022 Porsche 911 GT3" }).first();
     await cars.getByRole("button", { name: "Unsave 2022 Porsche 911 GT3", exact: true }).click();
     const saveCar = cars.getByRole("button", { name: "Save 2022 Porsche 911 GT3", exact: true });
@@ -265,22 +269,27 @@ test("Saved lets go of a part, a car and a seller in place, and a second tap tak
     await expect.poll(() => kept("saves", "car"), "the car's save is gone").toBe(1);
     await expect(carRow, "the car's row stays where it is").toBeVisible();
     await expect(cars.getByRole("button", { name: /^(Uns|S)ave \d{4} / }), "both cars are still listed").toHaveCount(2);
+    expect(await listed(cars), "the cars are where they were").toEqual(carsAsDrawn);
     await saveCar.click();
     await expect(cars.getByRole("button", { name: "Unsave 2022 Porsche 911 GT3", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect.poll(() => kept("saves", "car"), "the car is saved again").toBe(2);
+    expect(await listed(cars), "the cars are where they were").toEqual(carsAsDrawn);
 
     // A part: the same bookmark, the same way.
     const parts = page.getByRole("region", { name: "Parts" });
     const title = "KW Variant 2 coilovers";
     const before = await kept("saves", "listing");
+    const partsAsDrawn = await listed(parts);
     await parts.getByRole("button", { name: `Unsave ${title}`, exact: true }).click();
     const savePart = parts.getByRole("button", { name: `Save ${title}`, exact: true });
     await expect(savePart).toHaveAttribute("aria-pressed", "false");
     await expect.poll(() => kept("saves", "listing"), "the part's save is gone").toBe((before ?? 0) - 1);
     await expect(parts.getByText(title).first(), "the part's card stays where it is").toBeVisible();
+    expect(await listed(parts), "the parts are where they were").toEqual(partsAsDrawn);
     await savePart.click();
     await expect(parts.getByRole("button", { name: `Unsave ${title}`, exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect.poll(() => kept("saves", "listing"), "the part is saved again").toBe(before);
+    expect(await listed(parts), "the parts are where they were").toEqual(partsAsDrawn);
     expect(await samePage(), "Saved did not reload").toBe(true);
 
     // A seller: a profile's own Follow, Following until tapped.
@@ -288,6 +297,7 @@ test("Saved lets go of a part, a car and a seller in place, and a second tap tak
     await page.evaluate(() => ((window as unknown as { e2eSamePage?: boolean }).e2eSamePage = true));
     const follows = page.getByRole("region", { name: "Sellers you follow" });
     await expect(follows.getByRole("button", { name: "Following", exact: true })).toHaveCount(2);
+    const sellersAsDrawn = await listed(follows);
     await follows.getByRole("button", { name: "Following", exact: true }).first().click();
     const follow = follows.getByRole("button", { name: "Follow", exact: true });
     await expect(follow).toHaveCount(1);
@@ -295,6 +305,7 @@ test("Saved lets go of a part, a car and a seller in place, and a second tap tak
     await expect.poll(() => kept("follows", "profile"), "the follow is gone").toBe(1);
     await expect(follows.getByText("Lena Park").first(), "the seller's row stays where it is").toBeVisible();
     await expect(follows.getByText("Kumari Silva").first()).toBeVisible();
+    expect(await listed(follows), "the sellers are where they were").toEqual(sellersAsDrawn);
     await follow.click();
     await expect(follows.getByRole("button", { name: "Following", exact: true })).toHaveCount(2);
     await expect.poll(() => kept("follows", "profile"), "the seller is followed again").toBe(2);

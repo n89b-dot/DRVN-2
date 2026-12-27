@@ -10,8 +10,12 @@ type ListAddress = { state?: string; status?: string; page?: string };
 
 /** A filter is a short word (`active`, `payment_failed`); anything else is dropped. */
 const word = (value: string | undefined) => (value && /^[a-z_]{1,40}$/.test(value) ? value : undefined);
-/** A page past the first; page one is the plain address. */
-const later = (value: string | undefined) => (value && /^[1-9]\d{0,4}$/.test(value) && value !== "1" ? value : undefined);
+/** A page past the first, as the list itself counts it (`02` is page 2); page one is the plain address. */
+const later = (value: string | undefined) => {
+  if (!value || !/^\d{1,6}$/.test(value)) return undefined;
+  const page = Number(value);
+  return page > 1 ? String(page) : undefined;
+};
 
 /** An order's address as the list links it: with the state and page the list is on. */
 export function orderHref(id: string, list: ListAddress): string {
