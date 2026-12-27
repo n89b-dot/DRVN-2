@@ -274,7 +274,7 @@ export default async function ListingPage({
     // paid orders, as the profile's trust line does.
     supabase.rpc("profile_sales_count", { p_profile: listing.seller_id }),
     // The owner panel's one open question: offers waiting on them, by the
-    // same rule as the register's "Under offer" (review finding 16).
+    // same rule as the register's "Has offer" (review finding 16).
     isOwn
       ? supabase.rpc("live_listing_offers", { p_listing: id }, { count: "exact", head: true })
       : Promise.resolve({ count: 0 }),

@@ -394,11 +394,12 @@ export function OffersListPane({
                   Show all offers
                 </ButtonLink>
               ) : data.role === "received" ? (
-                <ButtonLink href="/listings">
+                // Nothing here yet: the first step is the one black button.
+                <ButtonLink variant="live" href="/listings">
                   My listings
                 </ButtonLink>
               ) : (
-                <ButtonLink href="/marketplace">
+                <ButtonLink variant="live" href="/marketplace">
                   Browse the marketplace
                 </ButtonLink>
               )

@@ -16,7 +16,7 @@ import { takePicture } from "./take-picture";
  * second seller has nothing, for the two empty pages.
  *
  * Drawn: Payouts with sales and empty; My listings with every state (one
- * part with a long name, several with no photo), under Under offer, filtered
+ * part with a long name, several with no photo), under Has offer, filtered
  * to nothing, nothing listed, a row's More open (each row saying what it
  * does) and Mark sold's question.
  *
@@ -111,7 +111,7 @@ test.beforeAll(async () => {
     ids[part.key] = listing.data.id;
     if (part.photo) await photo(listing.data.id, part.photo, index++);
   }
-  // Under offer, with a question nobody has answered yet.
+  // Has offer, with a question nobody has answered yet.
   await admin.from("offers").insert({ listing_id: ids.offer, buyer_id: users.buyer, amount_cents: 690000, expires_at: new Date(Date.now() + 21 * 3_600_000).toISOString() }).throwOnError();
   await admin.from("listing_questions").insert({ listing_id: ids.offer, author_id: users.buyer, body: "Do these fit a 991.2 GT3 with the stock brakes?" }).throwOnError();
   // Withdrawn after an offer: its offer ended with it.
@@ -176,7 +176,7 @@ const SHOTS: Shot[] = [
       const main = page.getByRole("main");
       // The alert's own heading: the questioned row says the same words in its facts.
       await expect(main.getByRole("heading", { name: "1 question to answer" })).toBeVisible();
-      for (const word of ["Under offer", "Live", "Draft", "Paused", "Withdrawn", "Reserved", "Removed by DRVN", "Sold"]) {
+      for (const word of ["Has offer", "Live", "Draft", "Paused", "Withdrawn", "Reserved", "Removed by DRVN", "Sold"]) {
         await expect(main.getByRole("listitem").getByText(word, { exact: true }).first()).toBeVisible();
       }
       await expect(main.getByRole("listitem").getByText(/Top offer/).first()).toBeVisible();

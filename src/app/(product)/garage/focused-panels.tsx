@@ -19,6 +19,8 @@ import { carVehicle } from "@/lib/home/rules";
 import { fetchListings, withViewerMarks } from "@/lib/marketplace/query";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import { reportError } from "@/lib/monitoring";
+import { offersForListings } from "@/lib/seller-page-reads";
+import { topLiveOffer } from "@/features/listings/seller-rows";
 import { createClient } from "@/lib/supabase/server";
 import { requiredRead } from "@/lib/supabase/required-read";
 
@@ -93,6 +95,19 @@ export async function GarageCarOverview({
   const listingCover = new Map<string, string>();
   for (const img of listingImages ?? [])
     if (!listingCover.has(img.listing_id)) listingCover.set(img.listing_id, img.url);
+  // Which of them has an offer waiting, so the row says "Has offer" here as
+  // it does on Selling and My listings (Neil, 26 December 2026). Four parts
+  // at most. If the offers can't be read it is reported and the row says
+  // Live: less, never something it can't vouch for.
+  const liveIds = (listings ?? []).filter((l) => l.status === "active").map((l) => l.id);
+  const offersRead = liveIds.length ? await offersForListings(supabase, liveIds) : { rows: [], error: null };
+  if (offersRead.error) reportError("[garage] this car's offers failed to load", offersRead.error);
+  const nowMs = new Date().getTime();
+  const hasOffer = new Map<string, number>();
+  for (const id of liveIds) {
+    const top = topLiveOffer((offersRead.rows ?? []).filter((o) => o.listing_id === id), nowMs);
+    if (top) hasOffer.set(id, top.counter_amount_cents ?? top.amount_cents);
+  }
 
   const installed = mods.filter((m) => m.status !== "removed");
   const modsHavePhotos = installed.slice(0, 6).some((m) => m.image_url);
@@ -214,6 +229,8 @@ export async function GarageCarOverview({
                     priceCents: l.price_cents,
                     cover: listingCover.get(l.id) ?? null,
                     status: l.status,
+                    // The read-only row draws only the state from this.
+                    topOffer: hasOffer.has(l.id) ? { cents: hasOffer.get(l.id)!, buyer: "a buyer" } : null,
                   }}
                 />
               ))}
