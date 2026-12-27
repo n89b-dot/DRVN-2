@@ -12,7 +12,7 @@ type ListAddress = { state?: string; status?: string; page?: string };
 const word = (value: string | undefined) => (value && /^[a-z_]{1,40}$/.test(value) ? value : undefined);
 /** A page past the first, as the list itself counts it (`02` is page 2); page one is the plain address. */
 const later = (value: string | undefined) => {
-  if (!value || !/^\d{1,6}$/.test(value)) return undefined;
+  if (!value || !/^\d{1,15}$/.test(value)) return undefined;
   const page = Number(value);
   return page > 1 ? String(page) : undefined;
 };

@@ -360,8 +360,12 @@ test("Saved lets go of a part, a car and a seller in place, and a second tap tak
 
   // A car: the bookmark a part has. It goes off, the row stays, and a second tap saves it again.
   const cars = page.getByRole("region", { name: "Cars" });
+  const unsaveCar = cars.getByRole("button", { name: "Unsave 2018 BMW 330i", exact: true });
+  // Read the order only once the block is drawn (reading it does not wait).
+  await expect(unsaveCar).toHaveAttribute("aria-pressed", "true");
   const carsAsDrawn = await listed(cars);
-  await cars.getByRole("button", { name: "Unsave 2018 BMW 330i", exact: true }).click();
+  expect(carsAsDrawn, "the car is listed").toContain("2018 BMW 330i");
+  await unsaveCar.click();
   const saveCar = cars.getByRole("button", { name: "Save 2018 BMW 330i", exact: true });
   await expect(saveCar).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => kept("saves", mine[1]), "the car's save is gone").toBe(0);
@@ -374,8 +378,11 @@ test("Saved lets go of a part, a car and a seller in place, and a second tap tak
 
   // A part: the same bookmark, the same way.
   const parts = page.getByRole("region", { name: "Parts" });
+  const unsavePart = parts.getByRole("button", { name: `Unsave ${primaryTitle}`, exact: true });
+  await expect(unsavePart).toHaveAttribute("aria-pressed", "true");
   const partsAsDrawn = await listed(parts);
-  await parts.getByRole("button", { name: `Unsave ${primaryTitle}`, exact: true }).click();
+  expect(partsAsDrawn.length, "the parts are listed").toBeGreaterThan(0);
+  await unsavePart.click();
   const savePart = parts.getByRole("button", { name: `Save ${primaryTitle}`, exact: true });
   await expect(savePart).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => kept("saves", mine[0]), "the part's save is gone").toBe(0);
@@ -390,8 +397,11 @@ test("Saved lets go of a part, a car and a seller in place, and a second tap tak
   // A seller: a profile's own Follow, Following until tapped.
   await page.goto("/saved?tab=following"); await mark();
   const follows = page.getByRole("region", { name: "Sellers you follow" });
+  const following = follows.getByRole("button", { name: "Following", exact: true });
+  await expect(following).toHaveAttribute("aria-pressed", "true");
   const sellersAsDrawn = await listed(follows);
-  await follows.getByRole("button", { name: "Following", exact: true }).click();
+  expect(sellersAsDrawn.length, "the seller is listed").toBeGreaterThan(0);
+  await following.click();
   const followAgain = follows.getByRole("button", { name: "Follow", exact: true });
   await expect(followAgain).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => kept("follows", follow), "the follow is gone").toBe(0);
