@@ -154,7 +154,8 @@ export async function InboxPane({
           title="No conversations yet"
           action={
             <span className="flex flex-wrap justify-center gap-3">
-              <ButtonLink href="/marketplace">
+              {/* Nothing here yet: the first step is the one black button. */}
+              <ButtonLink variant="live" href="/marketplace">
                 Browse the marketplace
               </ButtonLink>
               <ButtonLink href="/listings">

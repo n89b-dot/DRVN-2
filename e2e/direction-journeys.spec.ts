@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 import { fixtureAdmin } from "./fixtures";
+import { ADD_TO_CAR_SHOWN } from "../src/features/commerce/add-to-car-shown";
 import {
   addCar,
   cleanupE2eUsers,
@@ -416,6 +417,15 @@ test("journey 6 — a delivered order becomes a line on the build sheet, once", 
   expect(item.error).toBeNull();
 
   await buyerPage.goto(`/orders/${order.data!.id}`);
+  if (!ADD_TO_CAR_SHOWN) {
+    // Hidden for launch (PRD, Parked; Neil's ruling of 26 December 2026): the
+    // delivered order names its part and offers no "Add to a car". The rest
+    // of this journey runs again the day the switch is turned on.
+    await expect(buyerPage.getByText(partTitle).first()).toBeVisible({ timeout: 30_000 });
+    await expect(buyerPage.getByRole("button", { name: /^Add to (a car|Journey Six Buyer Car)/ })).toHaveCount(0);
+    await expect(buyerPage.getByRole("link", { name: /^On Journey Six Buyer Car/ })).toHaveCount(0);
+    return;
+  }
   // A second tab, opened before the add, still offers the button — the only
   // way left to send a repeat once the order row names the car (2300a10).
   const staleTab = await buyerPage.context().newPage();

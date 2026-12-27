@@ -550,12 +550,12 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
     id: "bought-to-my-car",
     name: "Add what you bought to your car",
     group: "garage",
-    status: "implemented",
+    status: "deferred",
     brief: "PRD 2026-09 C-1 (build plan WS4)",
     existsToday:
       "A completed purchase is a dead end. The part arrives, goes on the car, and the build sheet knows nothing about it — so the loop that makes DRVN one product rather than two stops at the doorstep.",
     changing:
-      "A delivered or completed order offers 'Add to a car', per item. The mod line is built from the order item's frozen purchase record and reads back as 'Bought on DRVN · off {car}'.",
+      "Built, then hidden for launch (26 December 2026): the order page no longer offers 'Add to a car'. It comes back from a car's editor. When shown, a delivered or completed order offers it per item, and the mod line is built from the order item's frozen purchase record and reads back as 'Bought on DRVN · off {car}'.",
     surfaces: [
       "/orders/[id]",
       "src/features/commerce/add-to-car-actions.ts",

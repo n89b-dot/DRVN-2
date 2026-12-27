@@ -183,7 +183,7 @@ const listing = (id: string, status: string, over: Record<string, unknown> = {})
   listing_images: [], listing_questions: [], ...over,
 });
 
-it("Your parts are My listings' rows: a part with an offer waiting is Under offer on Selling too", async () => {
+it("Your parts are My listings' rows: a part with an offer waiting is Has offer on Selling too", async () => {
   mocks.tables.listings = {
     data: [
       listing("p1", "active", {
@@ -215,7 +215,7 @@ it("Your parts are My listings' rows: a part with an offer waiting is Under offe
   // How it ships and the car it came off are not on the row (Neil, 26 December 2026).
   expect(offered.row).not.toHaveProperty("delivery");
   expect(offered.row).not.toHaveProperty("sourceCar");
-  expect(listingState(offered.row as { status: string; topOffer: { cents: number; buyer: string } })).toEqual({ words: "Under offer", tone: "info" });
+  expect(listingState(offered.row as { status: string; topOffer: { cents: number; buyer: string } })).toEqual({ words: "Has offer", tone: "info" });
   expect(draft.row).toMatchObject({ id: "p2", status: "draft", hasOffers: false, topOffer: null });
   // What Your parts asks the database for: its one read of the parts, as
   // before, then the offers, the watchers of all of them in one request,

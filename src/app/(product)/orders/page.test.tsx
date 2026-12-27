@@ -197,6 +197,19 @@ describe("Your orders (7.1b)", () => {
     expect(html).not.toContain("didn&#x27;t load");
   });
 
+  it("C2: with nothing yet, the first step is the one black button; a filter's way out stays grey", async () => {
+    const sales = await render({ view: "sales" });
+    expect(sales).toMatch(/<a class="btn btn--live" href="\/listings">My listings<\/a>/);
+    expect(sales.match(/btn--live/g)).toHaveLength(1);
+    const purchases = await render({ view: "purchases" });
+    expect(purchases).toContain("No purchases yet");
+    expect(purchases).toMatch(/<a class="btn btn--live" href="\/marketplace">Browse the marketplace<\/a>/);
+    const filtered = await render({ view: "sales", state: "active" });
+    expect(filtered).toContain("Nothing in this state");
+    expect(filtered).toMatch(/<a class="btn" href="[^"]*">Show all orders<\/a>/);
+    expect(filtered).not.toContain("btn--live");
+  });
+
   it("draws the rows in a white block, each with its state as a word and no pipeline", async () => {
     state.orders = { data: [order("o1")], count: 1, error: null };
     state.counts = { count: 1 };

@@ -51,7 +51,7 @@ describe("ListingRow: a seller's own part is one quiet row", () => {
   it("says every state in the one set of words and colours, beside the asking price", () => {
     const said: [Partial<ListingRowData>, string, string][] = [
       [{}, "ok", "Live"],
-      [OFFER, "info", "Under offer"],
+      [OFFER, "info", "Has offer"],
       [{ status: "draft" }, "quiet", "Draft"],
       [{ status: "paused" }, "quiet", "Paused"],
       [{ status: "reserved" }, "warn", "Reserved"],
@@ -171,7 +171,7 @@ describe("ListingRow readOnly: the garage's form of the same row", () => {
   it("uses the same state words, and a draft still opens its editor", () => {
     expect(readOnly("reserved")).toContain(chip("warn", "Reserved"));
     expect(readOnly("archived")).toContain(chip("quiet", "Withdrawn"));
-    expect(readOnly("active", { topOffer: { cents: 1, buyer: "Lena" } })).toContain(chip("info", "Under offer"));
+    expect(readOnly("active", { topOffer: { cents: 1, buyer: "Lena" } })).toContain(chip("info", "Has offer"));
     expect(readOnly("draft")).toContain('href="/listings/l1/edit"');
   });
 

@@ -24,6 +24,16 @@ describe("the offers list when a read fails", () => {
     expect(html).not.toContain("No offers yet");
   });
 
+  it("C2: with no offers yet, the first step is the one black button; a filter's way out stays grey", () => {
+    const received = renderToStaticMarkup(<OffersListPane data={empty} params={parseOffersParams({})} />);
+    expect(received).toMatch(/<a class="btn btn--live" href="\/listings">My listings<\/a>/);
+    const made = renderToStaticMarkup(<OffersListPane data={{ ...empty, role: "made" }} params={parseOffersParams({ role: "made" })} />);
+    expect(made).toMatch(/<a class="btn btn--live" href="\/marketplace">Browse the marketplace<\/a>/);
+    const filtered = renderToStaticMarkup(<OffersListPane data={{ ...empty, roleTotal: 3 }} params={parseOffersParams({ status: "accepted" })} />);
+    expect(filtered).toMatch(/<a class="btn" href="[^"]*">Show all offers<\/a>/);
+    expect(filtered).not.toContain("btn--live");
+  });
+
   it("a count that couldn't be read says so, never nothing waiting", () => {
     const html = renderToStaticMarkup(<OffersAttention waiting={null} />);
     expect(html).toContain("Couldn&#x27;t load what&#x27;s waiting on you");
