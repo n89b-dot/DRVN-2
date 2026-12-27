@@ -288,7 +288,9 @@ export function FollowButton({
   primary = false,
 }: {
   /** The page's one black button (a profile's head): black until followed,
-   *  then grey. Without it, grey until followed, then black (a row). */
+   *  then grey. Also a list of members already followed (Saved), so the
+   *  list is quiet and the one let go of stands out. Without it, grey until
+   *  followed, then black (a row of suggestions). */
   primary?: boolean;
   targetType: FollowTargetType;
   targetId: string;

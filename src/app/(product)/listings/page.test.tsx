@@ -20,7 +20,7 @@ vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
 }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
-vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
+vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ push() {} }) }));
 vi.mock("@/lib/monitoring", () => ({ reportError: () => {} }));
 vi.mock("@/lib/seller-page-reads", () => ({ offersForListings: async () => ({ rows: [], error: null }) }));
 vi.mock("@/features/listings/listing-more", () => ({
@@ -88,6 +88,17 @@ describe("My listings draws the one row for a seller's own part", () => {
     expect(html).not.toContain('href="/listings/l1"');
     expect(html).toContain('<span class="said__now">Draft</span>');
     expect(html).toContain("Not public");
+  });
+});
+
+describe("My listings sorts with the dropdown every member list uses (B15)", () => {
+  it("is a select on the order the list is in, each choice a list address", async () => {
+    const html = renderToStaticMarkup(await ListingsPage({ searchParams: Promise.resolve({ sort: "views" }) }));
+    expect(html).toMatch(/<label for="[^"]+" class="text-label text-ink-3">Sort<\/label><select id="[^"]+" aria-busy="false" class="ctl sortsel">/);
+    expect(html).toMatch(/<option value="views" selected="">Views<\/option>/);
+    expect(html.match(/<option /g)).toHaveLength(4);
+    // The menu of links it replaces is gone.
+    expect(html).not.toContain("Change the order");
   });
 });
 

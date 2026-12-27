@@ -136,7 +136,8 @@ const SHOTS: Shot[] = [
       await expect(searches.getByRole("switch", { name: /Tell me/ })).toHaveCount(2);
       await expect(searches).toContainText("once a day by email unless you turn emails off in Settings.");
       const cars = page.getByRole("region", { name: "Cars" });
-      await expect(cars.getByRole("button", { name: "Unsave" })).toHaveCount(2);
+      // Each car has the bookmark a saved part has, on (B16).
+      await expect(cars.getByRole("button", { name: /^Unsave \d{4} /, pressed: true })).toHaveCount(2);
       // No counts in the head.
       await expect(page.getByText(/\d+ parts? ·/)).toHaveCount(0);
     },
@@ -147,7 +148,8 @@ const SHOTS: Shot[] = [
     path: "/saved?tab=following",
     then: async (page) => {
       const follows = page.getByRole("region", { name: "Sellers you follow" });
-      await expect(follows.getByRole("button", { name: "Unfollow" })).toHaveCount(2);
+      // Each seller has a profile's own Follow, on (B16).
+      await expect(follows.getByRole("button", { name: "Following", exact: true, pressed: true })).toHaveCount(2);
       await expect(follows).toContainText("Shop");
       // Who they are, never how many parts.
       await expect(follows.getByText(/parts? for sale/)).toHaveCount(0);
@@ -224,4 +226,80 @@ test("saved pictures: Saved, Following, nothing but a search, and nothing at all
     }
   }
   expect(failures, failures.join("\n")).toEqual([]);
+});
+
+// B16: letting go from Saved is a toggle in place, for a part, a car and a
+// member alike. The row stays where it is with its button off, the page does
+// not reload, and a second tap takes it back. Last in the file, and it puts
+// back everything it lets go of.
+test("Saved lets go of a part, a car and a seller in place, and a second tap takes each back (B16)", async ({ browser }, testInfo) => {
+  test.skip(process.env.E2E_TEST_PROJECT_REF !== "local-drvn-remediation", "Fixtures are restricted to the isolated local stack");
+  test.setTimeout(180_000);
+  const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+  const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } });
+  try {
+    const page = await context.newPage();
+    await page.goto("/login");
+    await page.getByLabel(/^email$/i).fill(email("keeper"));
+    await page.getByLabel(/^password$/i).fill(password);
+    await page.getByRole("button", { name: /log in|sign in/i }).click();
+    await expect(page).not.toHaveURL(/\/login/);
+
+    const kept = async (table: "saves" | "follows", type: string) => {
+      const mine = table === "saves" ? "user_id" : "follower_id";
+      const rows = await admin.from(table).select("target_id", { count: "exact", head: true }).eq(mine, users.keeper).eq("target_type", type);
+      return rows.count;
+    };
+
+    await page.goto("/saved");
+    // A reload would lose this mark: the page that was opened is the page that stays.
+    await page.evaluate(() => ((window as unknown as { e2eSamePage?: boolean }).e2eSamePage = true));
+    const samePage = () => page.evaluate(() => (window as unknown as { e2eSamePage?: boolean }).e2eSamePage === true);
+
+    // A car: the bookmark goes off, the row stays, and a second tap saves it again.
+    const cars = page.getByRole("region", { name: "Cars" });
+    const carRow = cars.getByRole("link", { name: "2022 Porsche 911 GT3" }).first();
+    await cars.getByRole("button", { name: "Unsave 2022 Porsche 911 GT3", exact: true }).click();
+    const saveCar = cars.getByRole("button", { name: "Save 2022 Porsche 911 GT3", exact: true });
+    await expect(saveCar).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => kept("saves", "car"), "the car's save is gone").toBe(1);
+    await expect(carRow, "the car's row stays where it is").toBeVisible();
+    await expect(cars.getByRole("button", { name: /^(Uns|S)ave \d{4} / }), "both cars are still listed").toHaveCount(2);
+    await saveCar.click();
+    await expect(cars.getByRole("button", { name: "Unsave 2022 Porsche 911 GT3", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => kept("saves", "car"), "the car is saved again").toBe(2);
+
+    // A part: the same bookmark, the same way.
+    const parts = page.getByRole("region", { name: "Parts" });
+    const title = "KW Variant 2 coilovers";
+    const before = await kept("saves", "listing");
+    await parts.getByRole("button", { name: `Unsave ${title}`, exact: true }).click();
+    const savePart = parts.getByRole("button", { name: `Save ${title}`, exact: true });
+    await expect(savePart).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => kept("saves", "listing"), "the part's save is gone").toBe((before ?? 0) - 1);
+    await expect(parts.getByText(title).first(), "the part's card stays where it is").toBeVisible();
+    await savePart.click();
+    await expect(parts.getByRole("button", { name: `Unsave ${title}`, exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => kept("saves", "listing"), "the part is saved again").toBe(before);
+    expect(await samePage(), "Saved did not reload").toBe(true);
+
+    // A seller: a profile's own Follow, Following until tapped.
+    await page.goto("/saved?tab=following");
+    await page.evaluate(() => ((window as unknown as { e2eSamePage?: boolean }).e2eSamePage = true));
+    const follows = page.getByRole("region", { name: "Sellers you follow" });
+    await expect(follows.getByRole("button", { name: "Following", exact: true })).toHaveCount(2);
+    await follows.getByRole("button", { name: "Following", exact: true }).first().click();
+    const follow = follows.getByRole("button", { name: "Follow", exact: true });
+    await expect(follow).toHaveCount(1);
+    await expect(follow).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => kept("follows", "profile"), "the follow is gone").toBe(1);
+    await expect(follows.getByText("Lena Park").first(), "the seller's row stays where it is").toBeVisible();
+    await expect(follows.getByText("Kumari Silva").first()).toBeVisible();
+    await follow.click();
+    await expect(follows.getByRole("button", { name: "Following", exact: true })).toHaveCount(2);
+    await expect.poll(() => kept("follows", "profile"), "the seller is followed again").toBe(2);
+    expect(await samePage(), "Saved did not reload").toBe(true);
+  } finally {
+    await context.close();
+  }
 });

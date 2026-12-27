@@ -22,12 +22,21 @@ const ALLOWED_PATHS = [
   /^\/listings\/[\w-]+$/,
   /^\/cars\/[\w-]+$/,
   /^\/u\/[\w.-]+$/,
-  /^\/(home|marketplace|saved|profile)$/,
+  /^\/(home|marketplace|profile)$/,
   /^\/marketplace\/[\w-]+(\/[\w-]+)?$/,
 ];
 
+/**
+ * Saved keeps what it drew. A bookmark or a Follow pressed there is a toggle
+ * in place: the row stays with its button off, so a second tap puts it back.
+ * Reading the page again would take the row away before that tap, so nothing
+ * is read again; Saved is read afresh the next time it is opened.
+ */
+const KEEPS_ITS_ROWS = "/saved";
+
 function revalidateIfAllowed(path: string) {
   path = path.split("?")[0];
+  if (path === KEEPS_ITS_ROWS) return;
   if (ALLOWED_PATHS.some((pattern) => pattern.test(path))) {
     revalidatePath(path);
     return;
@@ -109,31 +118,4 @@ export async function toggleFollow(
   if ("error" in result) return result;
   revalidateIfAllowed(path);
   return { following: result.active };
-}
-
-export type SocialRemovalState = { error?: string };
-
-/** Direct removal from the Saved page, which had no way to unsave anything. */
-export async function removeSave(_previous: SocialRemovalState, formData: FormData): Promise<SocialRemovalState> {
-  const targetType = String(formData.get("target_type") ?? "") as SaveTargetType;
-  const targetId = String(formData.get("target_id") ?? "");
-  if (!targetId || !["listing", "car", "profile"].includes(targetType)) return { error: "That saved item couldn't be removed." };
-
-  const result = await setRelationship("save", targetType, targetId, false);
-  if ("error" in result) return { error: result.error === "login" ? "Sign in again to remove this." : result.error };
-
-  revalidatePath("/saved");
-  return {};
-}
-
-export async function removeFollow(_previous: SocialRemovalState, formData: FormData): Promise<SocialRemovalState> {
-  const targetType = String(formData.get("target_type") ?? "") as FollowTargetType;
-  const targetId = String(formData.get("target_id") ?? "");
-  if (!targetId || targetType !== "profile") return { error: "That follow couldn't be removed." };
-
-  const result = await setRelationship("follow", targetType, targetId, false);
-  if ("error" in result) return { error: result.error === "login" ? "Sign in again to remove this." : result.error };
-
-  revalidatePath("/saved");
-  return {};
 }

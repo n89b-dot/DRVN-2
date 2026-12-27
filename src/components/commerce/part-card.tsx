@@ -125,7 +125,8 @@ export function PartCard({
 
   // Signed out, Save and Like ask to sign in and come back to the part's own
   // page, which finishes the save or the like (`?action=`). The wall cannot:
-  // nothing there knows which part it was. On Saved, a change redraws Saved.
+  // nothing there knows which part it was. On Saved, a change leaves Saved as
+  // drawn: the card stays with its bookmark off, and a second tap saves it again.
   const save = (acts || removeOnly) && (
     <SaveButton
       variant="icon"
@@ -140,7 +141,7 @@ export function PartCard({
     />
   );
   const like = acts && (
-    <LikeButton targetId={part.id} path={href} initialLiked={Boolean(part.viewer_liked)} isLoggedIn={isLoggedIn} itemLabel={part.title} onLiked={onMark && ((value) => onMark(part.id, "liked", value))} />
+    <LikeButton targetId={part.id} path={path === "/saved" ? "/saved" : href} initialLiked={Boolean(part.viewer_liked)} isLoggedIn={isLoggedIn} itemLabel={part.title} onLiked={onMark && ((value) => onMark(part.id, "liked", value))} />
   );
   const cart = acts && form === "marketplace" && !gone && <ListingCartButton listingId={part.id} title={part.title} />;
   const edit = own && !inert && (

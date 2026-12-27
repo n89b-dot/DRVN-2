@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-26 — A member's lists switch sides, fail, come up empty and sort the same way, and Saved lets go in place
+
+Neil's rulings of 26 December, on two more places where the same job was done more than one way.
+- **Before.** Orders, Offers, My listings, Saved and Messages are the same kind of page, but Orders switched between Sales and Purchases with chips where Offers used a toggle. A list that could not be read said so three ways: a block with Try again, a notice with Try again, or a notice telling you to refresh the page yourself. My listings sorted with a menu where Saved and the Marketplace use a dropdown. Opening an order and coming back dropped the list's filters. On Saved, a saved car had an Unsave button and a followed seller an Unfollow button; each reloaded the whole page and the row was gone, with no way back.
+- **Which side.** Orders has the toggle Offers has: Sales and Purchases as one grey pill with the chosen half black.
+- **A list that could not be read** is one block on all five pages: what could not be loaded, that nothing has changed with it, and a Try again button that reads the same side, filters and page again. Offers and Messages gain the button.
+- **Nothing found.** Every empty block has its way out as the same plain button. Messages gains one (Show all conversations) when a search or the Unread filter finds nothing.
+- **Sort** is one dropdown (`SortDropdown`, in `src/components/ui`): the word Sort and a select that goes to the chosen order's address. Saved's parts and My listings use it. The Marketplace keeps its own select, which looks the same and also sends its choice with a search.
+- **Back from an order** returns to the list you opened it from. A row on a filtered or later page carries the state and the page number in its address (`/orders/<id>?state=active&page=2`), and the order's two ways back (the breadcrumb and the foot) go to that side, state and page. The side comes from the order itself, so it is right however the page was reached. The plain list still links the plain address. (`src/app/(product)/orders/list-link.ts`.)
+- **Saved lets go in place.** A saved car has the bookmark a saved part has, and a followed seller has a profile's own Follow button, reading Following. A tap lets go: the bookmark empties, or the button turns to a black Follow. The row stays where it is and the page does not reload, so a second tap takes it back. Saved is read afresh the next time it is opened, and what was let go of is gone then.
+- **Why the row stays.** A save or a follow made on Saved no longer asks the page to be read again. That re-read is what took a part's card away a moment after its bookmark was tapped, before a second tap could undo it. So a saved part now stays in place too, as cars and sellers do.
+- **Removed.** The Unsave and Unfollow buttons (`RelationshipRemove`), the endpoint only they called (`/api/social/remove`) and the two actions behind it. `SavedSort` is replaced by the shared dropdown.
+- **Left as it is.** Clear them (saved parts no longer for sale) and the Tell me switch on a saved search still read Saved again, as before, so a row let go of a moment earlier goes then. Coming Back to Saved in the browser can show a row as it was when the page was first read.
+
 ## 2026-12-26 — A seller's own part is one quiet row with one set of state names
 
 Neil's rulings of 26 December, on two places where the same job was done more than one way, and his choice of the row's form the same day (option C of the row options: a quiet row plus the next step).

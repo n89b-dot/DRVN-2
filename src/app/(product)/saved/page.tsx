@@ -20,11 +20,12 @@ import {
   Pagination,
   RowList,
   RowTitle,
+  SortDropdown,
   Statement,
   TextLink,
   TileHead,
 } from "@/components/ui";
-import { RelationshipRemove } from "@/features/social/remove-button";
+import { FollowButton, SaveButton } from "@/features/social/buttons";
 import { carFocal } from "@/lib/cars/focal";
 import { withParams as buildParams } from "@/lib/url-params";
 import { hydrateListingCards, withViewerMarks } from "@/lib/marketplace/query";
@@ -36,7 +37,6 @@ import { carTitle } from "@/lib/vehicles/label";
 import { cursorArgs, cursorPage, decodePageCursor, encodePageCursor, type PageCursor } from "@/lib/page-cursor";
 
 import { ClearUnavailable } from "./clear-unavailable";
-import { SavedSort } from "./saved-sort";
 
 export const metadata = { title: "Saved - DRVN" };
 
@@ -267,7 +267,14 @@ export default async function SavedPage({
             hidden={{ sort: sort === "price" ? "price" : undefined }}
             clearHref={query ? sortHref(sort) : undefined}
           />
-          <SavedSort value={sort} hrefFor={{ newest: sortHref("newest"), price: sortHref("price") }} />
+          <SortDropdown
+            value={sort}
+            busyLabel="Updating parts…"
+            options={[
+              { value: "newest", label: "Newest", href: sortHref("newest") },
+              { value: "price", label: "Price: low to high", href: sortHref("price") },
+            ]}
+          />
         </div>
       )}
       {savedCards.length > 0 ? (
@@ -321,12 +328,12 @@ export default async function SavedPage({
             as="div"
             media={{ src: car.cover_image_url ?? undefined, alt: "", focal: carFocal(car) }}
             mediaHref={`/cars/${car.slug}`}
+            // The bookmark a saved part has: tap to let the car go, tap again
+            // to keep it. The row stays where it is until Saved is next opened.
+            actions={<SaveButton variant="icon" targetType="car" targetId={car.id} itemLabel={carTitle(car)} path="/saved" initialSaved isLoggedIn />}
           >
             <div className="min-w-0">
               <RowTitle href={`/cars/${car.slug}`}>{carTitle(car)}</RowTitle>
-              <div className="mt-2">
-                <RelationshipRemove kind="save" targetType="car" targetId={car.id} label="Unsave" />
-              </div>
             </div>
           </ObjectRow>
         ))}
@@ -399,9 +406,12 @@ export default async function SavedPage({
                 <AccountRowList
                   // Who they are, never how many parts. The list builds the
                   // line itself (the handle, which ends in "…" before the
-                  // Unfollow, then Shop), so no meta of its own here.
+                  // button, then Shop), so no meta of its own here. The
+                  // button is a profile's own Follow: a quiet Following, tap to
+                  // stop, and a black Follow to follow again, the row staying
+                  // where it is.
                   accounts={followedSellers}
-                  action={(p) => <RelationshipRemove kind="follow" targetType="profile" targetId={p.id} label="Unfollow" />}
+                  action={(p) => <FollowButton primary targetType="profile" targetId={p.id} path="/saved" initialFollowing isLoggedIn />}
                 />
                 <CursorPagination label="Sellers you follow" {...sectionLinks("followed_seller", sellers)} />
               </>
