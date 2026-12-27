@@ -49,6 +49,22 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 30 — one brand, one spelling: the old spellings are merged
+
+`20261230110000_brand_spelling_merge.sql`. **Rewrites data; changes no table, function or policy.** Since 26 December a typed brand is saved in the spelling DRVN already has. This merges what was saved before: where one brand is stored under spellings that differ only by capitals, accents and spaces ("ohlins", "ÖHLINS", " Öhlins "), every listing and build line takes one of them. The spelling kept is the one with the most parts for sale, which is the one new saves already snap to; a tie goes to the one used most overall, then one with a capital, then one with an accent. "Ohlins Racing" is another name and is left alone.
+
+It rewrites `listings.brand` (every listing except one reserved by a checkout in progress), `mod_items.brand`, and the brand in `saved_searches.params`, so a saved search's alerts go on matching. Each rewritten listing and build line gets a new `updated_at` and is queued for search and for the parts catalogue by the triggers already there. The Marketplace's brand counts follow within a minute, from their own job. After a merge across an accent the parts catalogue files the part number under the new key on its next run; the entry under the old key stays, with nothing under it.
+
+On a database with one spelling for each brand, and on an empty one, it changes nothing. A second run changes nothing. **It cannot be undone by another migration:** the spellings it replaces are not kept. Take a backup of `listings (id, brand)`, `mod_items (id, brand)` and `saved_searches (id, params)` before applying it where the old spellings matter.
+
+**Apply when no checkout is in progress**, or apply it and accept that a part reserved at that moment keeps its spelling until its seller next saves it.
+
+Checked on a throwaway Postgres 17 built from every migration: 18 listings, 7 build lines and 7 saved searches across six brands, with a draft, a sold, a paused and a reserved listing among them. Nine listings, three build lines and two saved searches were rewritten as expected, the reserved listing and "Ohlins Racing" were left alone, the Marketplace's brand list then showed one spelling for each brand, and a second run rewrote nothing.
+
+| File | Applied to |
+| --- | --- |
+| `20261230110000_brand_spelling_merge.sql` | not applied |
+
 ## December 30 — the list of cars, kept to US cars
 
 `20261230100000_car_list_us.sql`. Adds `catalog_models.outside_us` and sets it, with `hidden`, on 1,696 models that were never sold in the US and that people there don't bring in, so the picker's "Show every make" goes from 269 makes to 136. A row among the popular ones gives up its place. `resolve_unlisted_car()` is restated with one line changed: it still refuses a row hidden for not being a car's name, and now takes one hidden only for not being a US car. Deletes nothing. `scripts/import-vehiclesdb.mjs` runs its seed again after an import.

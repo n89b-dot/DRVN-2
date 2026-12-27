@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26 — The brand spellings saved before are merged (a migration, not yet applied)
+
+Neil's ruling of 26 December on what the brand change of the same day left open.
+- **Before.** A typed brand has been saved in the spelling DRVN already has since 26 December. Parts saved before that kept their own spelling, so one brand could still sit under two ("ohlins" and "Öhlins"), each with its own parts, and both were suggested.
+- **Now.** One migration, `20261230110000_brand_spelling_merge.sql`, rewrites the old spellings once. Spellings that differ only by capitals, accents and spaces become one: the one with the most parts for sale. It covers listings, build lines and the brand in a saved search, so alerts keep matching. "Ohlins Racing" is another name and is left alone. There is still no curated brand list.
+- **Not applied anywhere.** It rewrites what members typed and cannot be undone by another migration, so it waits for Neil's say before it is run on shared dev, staging or production. `supabase/MIGRATIONS.md` has what to back up first.
+- **Left as it is.** A part reserved by a checkout at the moment it runs keeps its spelling. After a merge across an accent, the parts catalogue keeps its old entry for the part number, with nothing under it, beside the new one.
+
 ## 2026-12-26 — The desktop search bar is back to the length it had
 
 - **Before.** The search in the top bar had been made to run the whole way from the wordmark to the links and icons at the right. On a wide screen that made it the heaviest thing at the top of every page.
