@@ -24,12 +24,10 @@ const SHAPES: Record<string, ReactNode> = {
   ),
   // A square
   "exterior-body": <path d="M2.5 2.5h19v19h-19z" />,
-  // A flat-topped round
-  "interior-lighting": <path d="M2.5 2.5h19V12a9.5 9.5 0 0 1-19 0z" />,
-  // Five bars
-  "brakes-suspension": (
-    <path d="M2 2.4h20v2.7H2zM2 6.5h20v2.7H2zM2 10.6h20v2.7H2zM2 14.7h20v2.7H2zM2 18.8h20v2.7H2z" />
-  ),
+  // A seat back: round at the top, flat at the bottom
+  "interior-lighting": <path d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5z" />,
+  // Three bars, a little thicker than the gaps so the gaps stay open at 16px
+  "brakes-suspension": <path d="M2 2h20v4.4H2zM2 9.8h20v4.4H2zM2 17.6h20V22H2z" />,
   // A disc
   "wheels-tires": <circle cx="12" cy="12" r="10" />,
 };

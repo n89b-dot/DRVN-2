@@ -1531,7 +1531,7 @@ Offers, orders, deals and the agent.
 
 ### CategoryShape
 
-- **Job:** The solid shape of one of the six categories: a cross, an eight-sided nut, a square, a flat-topped round, five bars, a disc. The only solid icons in DRVN.
+- **Job:** The solid shape of one of the six categories: a cross, an eight-sided nut, a square, a seat back, three bars, a disc. The only solid icons in DRVN.
 - **Use it for:** Beside a category's name, keyed by its catalogue slug ("engine"). It takes the colour of the words beside it, so a chosen category's shape is black. In a pill that is chosen (`aria-pressed` or `.is-on`) it answers in its own way (DESIGN.md, Movement: Choose): the cross turns a quarter, the nut an eighth, the round flips, the bars press, the disc rolls, the square springs.
 - **Not for:** Any other icon (every other icon is a line), or a shape with no name beside it where the name fits.
 - **Built from:** no other shared component

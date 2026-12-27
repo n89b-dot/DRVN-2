@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 — Two category shapes change: a seat back and three bars
+
+- **Before.** Interior & Lighting was a flat-topped round and Brakes & Suspension was five bars. At 16px the five bars closed into a grey block.
+- **Now.** Interior & Lighting is a seat back: the same shape turned over, round at the top and flat at the bottom. Brakes & Suspension is three bars, a little thicker than the gaps between them, so the gaps stay open at 16px.
+- **Unchanged.** The cross, the eight-sided nut, the square and the disc. How each shape answers when its pill is chosen: the seat back still flips and the bars still grow from 30% of their height. Where the shapes are used, and their sizes.
+- **Where.** `CategoryShape` in `src/components/ui/category-shape.tsx`; `DESIGN.md`, "Shape" and the Choose row; the component's line in `src/components/registry.ts` and the two generated component docs.
+
 ## 2026-12-26 — A seller's own part is one quiet row with one set of state names
 
 Neil's rulings of 26 December, on two places where the same job was done more than one way, and his choice of the row's form the same day (option C of the row options: a quiet row plus the next step).

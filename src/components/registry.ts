@@ -467,7 +467,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     category: "commerce",
     status: "active",
     description:
-      "The solid shape of one of the six categories: a cross, an eight-sided nut, a square, a flat-topped round, five bars, a disc. The only solid icons in DRVN.",
+      "The solid shape of one of the six categories: a cross, an eight-sided nut, a square, a seat back, three bars, a disc. The only solid icons in DRVN.",
     use: "Beside a category's name, keyed by its catalogue slug (\"engine\"). It takes the colour of the words beside it, so a chosen category's shape is black. In a pill that is chosen (`aria-pressed` or `.is-on`) it answers in its own way (DESIGN.md, Movement: Choose): the cross turns a quarter, the nut an eighth, the round flips, the bars press, the disc rolls, the square springs.",
     avoid: "Any other icon (every other icon is a line), or a shape with no name beside it where the name fits.",
     a11y: "Hidden from screen readers beside its name; give `label` only where it stands alone.",
