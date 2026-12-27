@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26 — The brand spellings saved before are merged (a migration, not yet applied)
+
+Neil's ruling of 26 December on what the brand change of the same day left open.
+- **Before.** A typed brand has been saved in the spelling DRVN already has since 26 December. Parts saved before that kept their own spelling, so one brand could still sit under two ("ohlins" and "Öhlins"), each with its own parts, and both were suggested.
+- **Now.** One migration, `20261230110000_brand_spelling_merge.sql`, rewrites the old spellings once. Spellings that differ only by capitals, accents and spaces become one: the one with the most parts for sale. It covers listings, build lines and the brand in a saved search, so alerts keep matching. "Ohlins Racing" is another name and is left alone. There is still no curated brand list.
+- **Applied to shared dev and staging on 27 December, with Neil's yes.** It rewrote nothing on either: no brand there was stored under two spellings. It cannot be undone by another migration, so production needs his yes of its own. `supabase/MIGRATIONS.md` has what to back up first.
+- **Left as it is.** A part reserved by a checkout at the moment it runs keeps its spelling. After a merge across an accent, the parts catalogue has two entries for the part number, and sales made under the old spelling stay with the old one, so price comparables for those parts stop counting them until the catalogue's key ignores accents. A brand with nothing for sale can still pick up a second spelling later.
+
 ## 2026-12-26 — The first photo is the cover, and each photo has one menu
 
 Neil's ruling of 26 December, on choosing a cover photo. It follows what other selling apps do.

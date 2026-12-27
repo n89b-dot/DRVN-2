@@ -49,6 +49,26 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 30 — one brand, one spelling: the old spellings are merged
+
+`20261230110000_brand_spelling_merge.sql`. **Rewrites data; changes no table, function or policy.** Since 26 December a typed brand is saved in the spelling DRVN already has. This merges what was saved before: where one brand is stored under spellings that differ only by capitals, accents and spaces ("ohlins", "ÖHLINS", " Öhlins "), every listing and build line takes one of them. The spelling kept is the one with the most parts for sale, which is the one new saves already snap to; a tie goes to the one used most overall, then one with a capital, then one with an accent. "Ohlins Racing" is another name and is left alone.
+
+It rewrites `listings.brand` (every listing except one reserved by a checkout in progress), `mod_items.brand`, and the brand in `saved_searches.params`, so a saved search's alerts go on matching; a saved search's name that ends with the old spelling ends with the new one. Each rewritten listing and build line gets a new `updated_at` and is queued for search and for the parts catalogue by the triggers already there. The Marketplace's brand counts follow within a minute, from their own job.
+
+**Known and left as it is.** After a merge across an accent ("ohlins" to "Öhlins") the parts catalogue files the part number under a new key on its next run and keeps the entry under the old key. An order keeps the brand as it was bought, so sales made under the old spelling stay with the old entry, and price comparables for the merged parts stop counting them, as do part-number links staff scoped to the old key. Mending that needs a catalogue key that ignores accents, which is a change of its own. A merge of capitals or spaces changes no key. A brand with nothing for sale is merged to the spelling used most elsewhere, and a new listing only snaps to a spelling with parts for sale, so a second spelling of such a brand can still be typed later. A member who saved one search under two spellings of a brand ends with two searches that are the same. An editor open on a rewritten listing or build line is told once that it changed.
+
+On a database where every brand has one spelling with no stray spaces, and on an empty one, it changes nothing. A second run changes nothing. **It cannot be undone by another migration:** the spellings it replaces are not kept. Take a backup of `listings (id, brand)`, `mod_items (id, brand)` and `saved_searches (id, name, params)` before applying it where the old spellings matter.
+
+**Apply when no checkout is in progress**, or apply it and accept that a part reserved at that moment keeps its spelling until its seller next saves it. A search saved under an old spelling in the instant it runs is not seen; running the file again picks it up. The three rewrites are one statement, so they land together.
+
+Checked on a throwaway Postgres 17 built from every migration: 18 listings, 7 build lines and 7 saved searches across six brands, with a draft, a sold, a paused and a reserved listing among them. Nine listings, three build lines and two saved searches (with their names) were rewritten as expected, the reserved listing and "Ohlins Racing" were left alone, the Marketplace's brand list then showed one spelling for each brand, and a second run rewrote nothing. It was run both ways: a statement at a time, as CI's guard job runs it, and in one transaction, as the runner does, and twice on one connection.
+
+Applied to shared dev and staging on 27 December 2026 with Neil's yes, by the runner as the hosted `postgres` role, after a copy of the three columns was kept (`~/drvn-db-backups/shared-dev-brands-2026-12-27.json`, `staging-brands-2026-12-27.json`). It rewrote nothing on either: shared dev had 120 brands in use, each under one spelling (100 listings and 119 build lines with a brand, no saved search with one), and staging had no listing. The three columns were read again after and were identical. So on a hosted database it has run clean but has not yet merged a real spelling; the throwaway check above is the proof of that. Production needs Neil's yes of its own.
+
+| File | Applied to |
+| --- | --- |
+| `20261230110000_brand_spelling_merge.sql` | shared-dev 2026-12-27; staging 2026-12-27 |
+
 ## December 30 — the list of cars, kept to US cars
 
 `20261230100000_car_list_us.sql`. Adds `catalog_models.outside_us` and sets it, with `hidden`, on 1,696 models that were never sold in the US and that people there don't bring in, so the picker's "Show every make" goes from 269 makes to 136. A row among the popular ones gives up its place. `resolve_unlisted_car()` is restated with one line changed: it still refuses a row hidden for not being a car's name, and now takes one hidden only for not being a US car. Deletes nothing. `scripts/import-vehiclesdb.mjs` runs its seed again after an import.

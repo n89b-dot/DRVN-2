@@ -17,7 +17,7 @@ The look of the pages was already uniform: no page hand-writes a component's mar
 **One way for each job**
 
 - **Money.** One money field. The main amount on a form uses the large field the asking price and the counter-offer already had; smaller amounts beside it keep the small field. Both read what is typed the same way.
-- **Brand.** A seller is offered the brands already on DRVN while typing, and may still type a new one. Brands match without regard to capitals or accents. There is no curated brand list.
+- **Brand.** A seller is offered the brands already on DRVN while typing, and may still type a new one. Brands match without regard to capitals or accents. There is no curated brand list. The spellings saved before that rule are merged once, by a migration (`20261230110000_brand_spelling_merge.sql`): spellings that differ only by capitals, accents and spaces become the one with the most parts for sale.
 - **Profile.** One form with every field, on the Profile page and in Settings.
 - **A seller's own part in a list.** One row on Selling and My listings. A draft opens its editor from either page.
 - **Address.** One address form, with US wording and order.
