@@ -18,7 +18,9 @@ const empty: OffersListData = {
 describe("the offers list when a read fails", () => {
   it("a list that couldn't be read says so, never 'No offers yet'", () => {
     const html = renderToStaticMarkup(<OffersListPane data={{ ...empty, failed: true }} params={parseOffersParams({})} />);
-    expect(html).toContain("Couldn&#x27;t load offers");
+    // The block every member list shows (B15), with its one way to try again.
+    expect(html).toContain('<div class="undrawn"><h3>We couldn&#x27;t load your offers just now</h3>');
+    expect(html).toMatch(/<a class="btn" href="\/offers\?role=received">Try again<\/a>/);
     expect(html).not.toContain("No offers yet");
   });
 

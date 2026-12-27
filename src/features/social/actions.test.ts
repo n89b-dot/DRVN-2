@@ -19,7 +19,7 @@ vi.mock("@/lib/rate-limit", () => ({
   RATE_LIMITS: { follow: { action: "follow" }, react: { action: "react" } },
 }));
 
-import { removeFollow, removeSave, toggleFollow, toggleLike, toggleSave } from "./actions";
+import { toggleFollow, toggleLike, toggleSave } from "./actions";
 
 describe("social relationship actions", () => {
   beforeEach(() => {
@@ -72,40 +72,21 @@ describe("social relationship actions", () => {
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("uses the same idempotent write for saved-page removals", async () => {
+  it("B16: a toggle pressed on Saved reads nothing again, so the row stays for a second tap", async () => {
     mocks.rpc.mockResolvedValue({ data: false, error: null });
-    const save = new FormData();
-    save.set("target_type", "listing");
-    save.set("target_id", "target-1");
-    const follow = new FormData();
-    follow.set("target_type", "profile");
-    follow.set("target_id", "target-2");
 
-    await expect(removeSave({}, save)).resolves.toEqual({});
-    await expect(removeFollow({}, follow)).resolves.toEqual({});
-    expect(mocks.rpc.mock.calls.map(([, args]) => args.p_active)).toEqual([false, false]);
-    expect(mocks.revalidatePath).toHaveBeenNthCalledWith(1, "/saved");
-    expect(mocks.revalidatePath).toHaveBeenNthCalledWith(2, "/saved");
+    await expect(toggleSave("car", "car-1", "/saved", false)).resolves.toEqual({ saved: false });
+    await expect(toggleSave("listing", "part-1", "/saved?tab=saved", false)).resolves.toEqual({ saved: false });
+    await expect(toggleFollow("profile", "member-1", "/saved", false)).resolves.toEqual({ following: false });
+    await expect(toggleLike("listing", "part-1", "/saved", false)).resolves.toEqual({ liked: false });
+    expect(mocks.rpc.mock.calls.map(([, args]) => args.p_active)).toEqual([false, false, false, false]);
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("refuses a save of a kind DRVN does not have before asking the database", async () => {
-    const save = new FormData();
-    save.set("target_type", "wheel");
-    save.set("target_id", "target-1");
-
-    await expect(removeSave({}, save)).resolves.toEqual({ error: "That saved item couldn't be removed." });
-    expect(mocks.rpc).not.toHaveBeenCalled();
-  });
-
-  it("a car cannot be followed or unfollowed through the app: only a member can be followed", async () => {
+  it("a car cannot be followed through the app: only a member can be followed", async () => {
     // The argument's type is not enforced over the wire.
     const followCar = toggleFollow as unknown as (type: string, id: string, path: string, on: boolean) => ReturnType<typeof toggleFollow>;
     await expect(followCar("car", "car-1", "/cars/rx7", true)).resolves.toEqual({ error: "Only a member can be followed." });
-
-    const follow = new FormData();
-    follow.set("target_type", "car");
-    follow.set("target_id", "car-1");
-    await expect(removeFollow({}, follow)).resolves.toEqual({ error: "That follow couldn't be removed." });
 
     expect(mocks.rpc).not.toHaveBeenCalled();
     expect(mocks.allowAction).not.toHaveBeenCalled();

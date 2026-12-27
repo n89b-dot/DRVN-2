@@ -64,6 +64,7 @@ import { markNotificationsReadForPage } from "@/lib/notifications-read";
 import { ReviewForm } from "../review-form";
 import { UNPROVEN_BUYER_REVIEW_MESSAGE } from "@/features/commerce/review-refusal";
 import { isLate } from "../next-action";
+import { ordersListHref } from "../list-link";
 import { OrderNext, StatusChip, orderSteps } from "@/components/commerce";
 import { buttonClass } from "@/components/ui";
 import {
@@ -113,10 +114,10 @@ export default async function OrderDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ placed?: string; skipped?: string; processing?: string }>;
+  searchParams: Promise<{ placed?: string; skipped?: string; processing?: string; state?: string; status?: string; page?: string }>;
 }) {
   const { id } = await params;
-  const { placed, skipped, processing } = await searchParams;
+  const { placed, skipped, processing, state: listState, status: listStatus, page: listPage } = await searchParams;
   // Every date and deadline below is in the reader's zone (UTC, said so, before it is known).
   const zone = await readerTimeZone();
 
@@ -147,6 +148,10 @@ export default async function OrderDetailPage({
   const isBuyer = order.buyer_id === user.id;
   const isSeller = order.seller_id === user.id;
   if (!isBuyer && !isSeller) notFound();
+  // The way back to the list (the breadcrumb and the foot): the side this
+  // order is on, with the state and page the list was showing when it was
+  // opened from there.
+  const backToList = ordersListHref(isBuyer ? "purchases" : "sales", { state: listState, status: listStatus, page: listPage });
   const reportClosesAt = order.delivered_at
     ? new Date(new Date(order.delivered_at).getTime() + DISPUTE_WINDOW_DAYS * 86_400_000)
     : null;
@@ -554,7 +559,7 @@ export default async function OrderDetailPage({
         task
         eyebrow={
           <>
-            <TextLink href="/orders">Orders</TextLink> / {id.slice(0, 8).toUpperCase()} ·{" "}
+            <TextLink href={backToList}>Orders</TextLink> / {id.slice(0, 8).toUpperCase()} ·{" "}
             {isBuyer ? "your purchase" : "your sale"}
           </>
         }
@@ -1459,7 +1464,7 @@ export default async function OrderDetailPage({
 
       <Foot
         left={`DRVN — order ${id.slice(0, 8).toUpperCase()}`}
-        right={<Link href="/orders">All orders →</Link>}
+        right={<Link href={backToList}>All orders →</Link>}
       />
     </PageFrame>
   );

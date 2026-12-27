@@ -136,7 +136,8 @@ const SHOTS: Shot[] = [
       await expect(searches.getByRole("switch", { name: /Tell me/ })).toHaveCount(2);
       await expect(searches).toContainText("once a day by email unless you turn emails off in Settings.");
       const cars = page.getByRole("region", { name: "Cars" });
-      await expect(cars.getByRole("button", { name: "Unsave" })).toHaveCount(2);
+      // Each car has the bookmark a saved part has, on (B16).
+      await expect(cars.getByRole("button", { name: /^Unsave \d{4} /, pressed: true })).toHaveCount(2);
       // No counts in the head.
       await expect(page.getByText(/\d+ parts? ·/)).toHaveCount(0);
     },
@@ -147,7 +148,8 @@ const SHOTS: Shot[] = [
     path: "/saved?tab=following",
     then: async (page) => {
       const follows = page.getByRole("region", { name: "Sellers you follow" });
-      await expect(follows.getByRole("button", { name: "Unfollow" })).toHaveCount(2);
+      // Each seller has a profile's own Follow, on (B16).
+      await expect(follows.getByRole("button", { name: "Following", exact: true, pressed: true })).toHaveCount(2);
       await expect(follows).toContainText("Shop");
       // Who they are, never how many parts.
       await expect(follows.getByText(/parts? for sale/)).toHaveCount(0);
