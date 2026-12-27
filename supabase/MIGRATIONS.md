@@ -49,6 +49,20 @@ with any table in `public`. Details: "Applying without Docker or psql" below.
 
 **After pulling A6, on a local stack:** an existing local volume recorded the old file names, so `supabase start` would try to run the baseline over a full schema. Run `npx supabase db reset` once (it rebuilds the local database from the baseline; local data is lost). A new stack needs nothing.
 
+## December 30 — a car's photo order and its cover are one write
+
+`20261230120000_gallery_order_sets_cover.sql`. **Replaces one function; changes no table, policy or row.** A car's first photo is its cover (Neil's ruling of 26 December). The database keeps the order and the cover apart (`car_images.position`, `cars.cover_image_url`), and the app saved an order with two calls to `edit_car_gallery`: `reorder`, then `cover`. Two tabs saving different orders of one car at the same moment could end with one tab's order and the other's cover, and a cover write that failed left the cover on a photo that was no longer first.
+
+`reorder` now writes the cover itself: once the positions are saved, the photo now first is the car's cover, in the same transaction and under the row lock the function already takes on the car. A refused order still raises before anything is written. The cover is written only when it changes. `add`, `delete` and `cover` are as they were, to the letter; the app no longer calls `cover`. The signature, the owner and the grants are unchanged, and the function still runs as its caller under row security.
+
+No row is rewritten. A car whose cover is not its first photo today keeps it until its owner next saves an order. Either order of release is safe: the app before this change calls `reorder` and then `cover` with the same photo, which the new function accepts; the app after it needs this function, so the function goes first.
+
+Checked on a throwaway Postgres 17 built from every migration. `supabase/tests/car_gallery_consistency_guard.sql` passes against the new function and fails against the old one ("A saved order did not make its first photo the cover"); it also proves a refused order leaves the cover alone. Two connections saving opposite orders of one car, the first holding its transaction open three seconds: the second waited for the first, and each time the car ended with the second's order and the second's first photo as cover. Not checked: the hosted databases, until it is applied there.
+
+| File | Applied to |
+| --- | --- |
+| `20261230120000_gallery_order_sets_cover.sql` | not applied |
+
 ## December 30 — one brand, one spelling: the old spellings are merged
 
 `20261230110000_brand_spelling_merge.sql`. **Rewrites data; changes no table, function or policy.** Since 26 December a typed brand is saved in the spelling DRVN already has. This merges what was saved before: where one brand is stored under spellings that differ only by capitals, accents and spaces ("ohlins", "ÖHLINS", " Öhlins "), every listing and build line takes one of them. The spelling kept is the one with the most parts for sale, which is the one new saves already snap to; a tie goes to the one used most overall, then one with a capital, then one with an accent. "Ohlins Racing" is another name and is left alone.

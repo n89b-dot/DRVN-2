@@ -48,6 +48,8 @@ begin
   perform public.edit_car_gallery(v_car,'reorder',jsonb_build_object('ids',jsonb_build_array(two_id,one_id)));
   perform public.edit_car_gallery(v_car,'reorder',jsonb_build_object('ids',jsonb_build_array(two_id,one_id)));
   if (select position from public.car_images where id=two_id)<>0 then raise exception 'Order retry did not converge'; end if;
+  -- The first photo is the cover, saved by the same write as the order (20261230120000).
+  if (select cover_image_url from public.cars where id=v_car) is distinct from replace(first_url,'one.webp','two.webp') then raise exception 'A saved order did not make its first photo the cover'; end if;
   begin
     perform public.edit_car_gallery(v_car,'reorder',jsonb_build_object('ids',jsonb_build_array(one_id,one_id)));
   exception when others then rejected:=true; end;
@@ -59,11 +61,16 @@ begin
   exception when others then rejected:=true; end;
   perform set_config('drvn.test_gallery_failure','off',true);
   if not rejected or (select position from public.car_images where id=two_id)<>0 or (select position from public.car_images where id=one_id)<>1 then raise exception 'Failed reorder committed partial changes'; end if;
+  if (select cover_image_url from public.cars where id=v_car) is distinct from replace(first_url,'one.webp','two.webp') then raise exception 'A refused order moved the cover'; end if;
   perform set_config('request.jwt.claims',json_build_object('sub',stranger,'role','authenticated')::text,true);
   rejected:=false;
   begin perform public.edit_car_gallery(v_car,'delete',jsonb_build_object('id',one_id)); exception when insufficient_privilege then rejected:=true; end;
   if not rejected then raise exception 'Another member changed this gallery'; end if;
   perform set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+  -- Back to the first order: its first photo is the cover again, so the
+  -- delete below is of the cover and has a cover to promote.
+  perform public.edit_car_gallery(v_car,'reorder',jsonb_build_object('ids',jsonb_build_array(one_id,two_id)));
+  if (select cover_image_url from public.cars where id=v_car) is distinct from first_url then raise exception 'A second saved order did not move the cover with it'; end if;
   perform public.edit_car_gallery(v_car,'delete',jsonb_build_object('id',one_id));
   perform public.edit_car_gallery(v_car,'delete',jsonb_build_object('id',one_id));
   if (select cover_image_url from public.cars where id=v_car)<>replace(first_url,'one.webp','two.webp') then raise exception 'Cover pointer was not promoted atomically'; end if;

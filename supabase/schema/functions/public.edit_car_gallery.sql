@@ -54,6 +54,15 @@ begin
     from unnest(ids) with ordinality ordered(id,ordinality) where i.id=ordered.id and i.car_id=p_car;
     get diagnostics changed=row_count;
     if changed<>cardinality(ids) then raise exception 'Gallery update was not permitted'; end if;
+    -- The first photo is the cover (ruling of 26 December 2026), written here
+    -- with the order, under the lock taken on the car above.
+    if cardinality(ids)>0 then
+      select i.url into v_url from public.car_images i where i.id=ids[1] and i.car_id=p_car;
+      if v_url is distinct from car.cover_image_url then
+        update public.cars set cover_image_url=v_url where id=p_car;
+        if not found then raise exception 'Cover update was not permitted'; end if;
+      end if;
+    end if;
   elsif p_operation='delete' then
     select * into photo from public.car_images where id=(p_payload->>'id')::uuid and car_id=p_car for update;
     if found then
