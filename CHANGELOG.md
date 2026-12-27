@@ -10,6 +10,7 @@ Neil's ruling of 26 December, on choosing a cover photo. It follows what other s
 - **One line under the photos:** "Drag to reorder. The first photo is the cover."
 - **Only the photo itself lifts.** A key, a press or a hold on a photo's More, on a row of its menu or in a car photo's description field belongs to that control: Enter opens the menu, a space can be typed, and a slow tap on More on a phone is still a tap. Choosing Describe this photo puts the cursor in the field.
 - **A public car's cover follows its order too.** The cover is written under the address the database stores, not the one a browser is given.
+- **Frame the cover waits for the order to save.** While a new order of a car's photos is being saved, the first photo's menu does not offer Frame the cover: until the save lands that photo is not the cover yet.
 - **On a car, Frame the cover** is in the cover photo's menu. It was a link beside the Photos heading. It works as it did.
 - **A car you already have** keeps the cover it has. Its photos open with the cover shown first. The first time you change the order, the first photo is saved as the cover. Nothing changes on a car's page until then.
 - **Unchanged.** Adding photos: the drop zone, each photo's progress, the limits and how many photos fit. What the description field does. The size and shape of the photos on the page. Deleting a car's photo still asks first.
