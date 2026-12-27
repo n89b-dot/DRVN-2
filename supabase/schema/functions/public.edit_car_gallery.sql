@@ -54,6 +54,15 @@ begin
     from unnest(ids) with ordinality ordered(id,ordinality) where i.id=ordered.id and i.car_id=p_car;
     get diagnostics changed=row_count;
     if changed<>cardinality(ids) then raise exception 'Gallery update was not permitted'; end if;
+    -- The first photo is the cover (ruling of 26 December 2026), written here
+    -- with the order, under the lock taken on the car above.
+    if cardinality(ids)>0 then
+      select i.url into v_url from public.car_images i where i.id=ids[1] and i.car_id=p_car;
+      if v_url is distinct from car.cover_image_url then
+        update public.cars set cover_image_url=v_url where id=p_car;
+        if not found then raise exception 'Cover update was not permitted'; end if;
+      end if;
+    end if;
   elsif p_operation='delete' then
     select * into photo from public.car_images where id=(p_payload->>'id')::uuid and car_id=p_car for update;
     if found then
@@ -68,8 +77,16 @@ begin
   elsif p_operation='cover' then
     select * into photo from public.car_images where car_id=p_car and car_images.url=p_payload->>'url' order by position,id limit 1;
     if not found then raise exception 'Choose a photo from this gallery'; end if;
-    update public.cars set cover_image_url=photo.url where id=p_car;
-    if not found then raise exception 'Cover update was not permitted'; end if;
+    -- The first photo is the cover, and 'reorder' writes it. Only an app from
+    -- before 20261230120000 still asks for a cover, after its own reorder. If
+    -- another save has since put a different photo first, the request is out
+    -- of date: it succeeds and writes nothing, so it cannot part the cover
+    -- from the order.
+    if photo.id=(select i.id from public.car_images i where i.car_id=p_car order by i.position,i.id limit 1)
+      and photo.url is distinct from car.cover_image_url then
+      update public.cars set cover_image_url=photo.url where id=p_car;
+      if not found then raise exception 'Cover update was not permitted'; end if;
+    end if;
   else raise exception 'Unsupported gallery change';
   end if;
   return jsonb_build_object('ok',true,'image',case when p_operation='add' then to_jsonb(photo) else null end,'deleted_url',deleted_url);

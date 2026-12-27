@@ -1,6 +1,5 @@
 "use server";
 
-import { canonicalPhotoUrl } from "@/lib/photo-urls";
 import { STALE_MOD_SHEET } from "@/lib/mods/sheet-revision";
 import { revalidatePath } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
@@ -588,29 +587,20 @@ export async function deleteCarImage(formData: FormData): Promise<ActionState> {
 }
 
 /**
- * A car's first photo is its cover (ruling of 26 December 2026): the whole
- * order is saved, then the photo now first is written as the cover. The
- * database keeps the two apart (`car_images.position`, `cars.cover_image_url`)
- * and has no single change for both, so they are two writes: the order first,
- * because it is the one that can be refused (the gallery changed elsewhere).
- * Both say the whole of what is wanted, so the same order sent again ends in
- * the same place, whichever write was lost.
+ * A car's first photo is its cover (ruling of 26 December 2026). The database
+ * keeps the two apart (`car_images.position`, `cars.cover_image_url`), and
+ * `edit_car_gallery`'s 'reorder' writes both in one transaction, under its
+ * lock on the car (20261230120000): the order, and the photo now first as
+ * the cover. So an order is saved with its cover or not at all, and two
+ * saves of one car go one after the other.
  */
-export async function reorderCarImages(carId: string, orderedIds: string[]): Promise<ActionState & { orderSaved?: boolean }> {
+export async function reorderCarImages(carId: string, orderedIds: string[]): Promise<ActionState> {
   if (!carId || orderedIds.length > 48) return { error: "Invalid gallery order." };
   const { supabase, user } = await requireUser();
   const ordered = await galleryWrite(supabase, user.id, carId, "reorder", { ids: orderedIds });
   if (ordered.error) return { error: ordered.error };
-  let covered: { error?: string } = {};
-  if (orderedIds.length) {
-    const { data: first } = await supabase.from("car_images").select("url").eq("id", orderedIds[0]).eq("car_id", carId).maybeSingle();
-    // The read hands back the address a browser is given (a signed link, or
-    // a public car's copy). The database matches the one it stores.
-    covered = first ? await galleryWrite(supabase, user.id, carId, "cover", { url: canonicalPhotoUrl(first.url) }) : { error: GALLERY_NOT_SAVED };
-  }
   await galleryChanged(supabase, carId);
-  // The order is saved either way, so the page keeps showing it.
-  return covered.error ? { error: covered.error, orderSaved: true } : { ok: "Order saved" };
+  return { ok: "Order saved" };
 }
 
 /** Cover framing (§S3): stores the 0..1 focal point; the photo is untouched. */

@@ -102,15 +102,7 @@ export function GalleryManager({
     const byId = new Map(previous.map((image) => [image.id, image]));
     setOrdered(ids.flatMap((id) => byId.has(id) ? [byId.get(id)!] : []));
     startTransition(async () => {
-      // Put back only an order that was not saved. When the order saved and
-      // the cover did not, the saved order is the one to go on showing.
-      let orderSaved = false;
-      const done = await mutate(async () => {
-        const result = await reorderCarImages(carId, ids);
-        orderSaved = result.orderSaved === true;
-        return result;
-      });
-      if (!done && !orderSaved) setOrdered(previous);
+      if (!await mutate(() => reorderCarImages(carId, ids))) setOrdered(previous);
     });
   }
 

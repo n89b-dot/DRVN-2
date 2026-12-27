@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27 — A car's photo order and its cover are saved together
+
+Follows the cover photo ruling of 26 December. Neil's yes of 27 December ("Build it").
+- **Before.** Moving a car's photo saved the new order, then saved the first photo as the cover, as two separate writes. If the second failed, or two tabs saved different orders of the same car at the same moment, the cover could end up on a photo that was not first.
+- **Now.** It is one write in the database. The order and the cover are saved together or not at all, and two saves of one car go one after the other.
+- **Nothing looks different.** The photos, the menu and the messages are the same.
+- **Needs a database change** (`20261230120000_gallery_order_sets_cover.sql`), which replaces one function and rewrites no row. Applied to shared dev and staging on 27 December with Neil's yes; there is no production database yet.
+
 ## 2026-12-26 — The brand spellings saved before are merged (a migration, not yet applied)
 
 Neil's ruling of 26 December on what the brand change of the same day left open.

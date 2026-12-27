@@ -5,6 +5,12 @@ begin
   return new;
 end $$;
 create trigger gallery_test_fail before update on public.car_images for each row execute function public.gallery_test_fail();
+create function public.gallery_test_fail_cover() returns trigger language plpgsql as $$
+begin
+  if current_setting('drvn.test_cover_failure',true)='on' then raise exception 'Injected cover failure'; end if;
+  return new;
+end $$;
+create trigger gallery_test_fail_cover before update on public.cars for each row execute function public.gallery_test_fail_cover();
 do $$
 declare
   owner_id uuid:=gen_random_uuid(); stranger uuid:=gen_random_uuid(); v_car uuid:=gen_random_uuid();
@@ -48,10 +54,17 @@ begin
   perform public.edit_car_gallery(v_car,'reorder',jsonb_build_object('ids',jsonb_build_array(two_id,one_id)));
   perform public.edit_car_gallery(v_car,'reorder',jsonb_build_object('ids',jsonb_build_array(two_id,one_id)));
   if (select position from public.car_images where id=two_id)<>0 then raise exception 'Order retry did not converge'; end if;
+  -- The first photo is the cover, saved by the same write as the order (20261230120000).
+  if (select cover_image_url from public.cars where id=v_car) is distinct from replace(first_url,'one.webp','two.webp') then raise exception 'A saved order did not make its first photo the cover'; end if;
+  rejected:=false;
   begin
     perform public.edit_car_gallery(v_car,'reorder',jsonb_build_object('ids',jsonb_build_array(one_id,one_id)));
   exception when others then rejected:=true; end;
   if not rejected then raise exception 'Duplicate IDs accepted'; end if;
+  if (select position from public.car_images where id=two_id)<>0 or (select position from public.car_images where id=one_id)<>1
+    or (select cover_image_url from public.cars where id=v_car) is distinct from replace(first_url,'one.webp','two.webp') then
+    raise exception 'A refused order of duplicate IDs changed the order or the cover';
+  end if;
   rejected:=false;
   perform set_config('drvn.test_gallery_failure','on',true);
   begin
@@ -59,11 +72,39 @@ begin
   exception when others then rejected:=true; end;
   perform set_config('drvn.test_gallery_failure','off',true);
   if not rejected or (select position from public.car_images where id=two_id)<>0 or (select position from public.car_images where id=one_id)<>1 then raise exception 'Failed reorder committed partial changes'; end if;
+  if (select cover_image_url from public.cars where id=v_car) is distinct from replace(first_url,'one.webp','two.webp') then raise exception 'A refused order moved the cover'; end if;
+  -- The order and the cover are one write: when the cover cannot be written, the order is not saved either.
+  rejected:=false;
+  perform set_config('drvn.test_cover_failure','on',true);
+  begin
+    perform public.edit_car_gallery(v_car,'reorder',jsonb_build_object('ids',jsonb_build_array(one_id,two_id)));
+  exception when others then rejected:=true; end;
+  perform set_config('drvn.test_cover_failure','off',true);
+  if not rejected or (select position from public.car_images where id=two_id)<>0 or (select position from public.car_images where id=one_id)<>1
+    or (select cover_image_url from public.cars where id=v_car) is distinct from replace(first_url,'one.webp','two.webp') then
+    raise exception 'An order whose cover could not be written was saved without it';
+  end if;
+  -- An app from before 20261230120000 still asks for a cover after its own
+  -- reorder. For the first photo that is what the order already wrote. For
+  -- any other photo it is out of date: it succeeds and writes nothing. A
+  -- photo that is not in this gallery is refused.
+  perform public.edit_car_gallery(v_car,'cover',jsonb_build_object('url',replace(first_url,'one.webp','two.webp')));
+  perform public.edit_car_gallery(v_car,'cover',jsonb_build_object('url',first_url));
+  if (select cover_image_url from public.cars where id=v_car) is distinct from replace(first_url,'one.webp','two.webp') then raise exception 'An out-of-date cover request parted the cover from the order'; end if;
+  rejected:=false;
+  begin
+    perform public.edit_car_gallery(v_car,'cover',jsonb_build_object('url',replace(first_url,'one.webp','nine.webp')));
+  exception when others then rejected:=true; end;
+  if not rejected then raise exception 'A photo from outside the gallery was accepted as the cover'; end if;
   perform set_config('request.jwt.claims',json_build_object('sub',stranger,'role','authenticated')::text,true);
   rejected:=false;
   begin perform public.edit_car_gallery(v_car,'delete',jsonb_build_object('id',one_id)); exception when insufficient_privilege then rejected:=true; end;
   if not rejected then raise exception 'Another member changed this gallery'; end if;
   perform set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+  -- Back to the first order: its first photo is the cover again, so the
+  -- delete below is of the cover and has a cover to promote.
+  perform public.edit_car_gallery(v_car,'reorder',jsonb_build_object('ids',jsonb_build_array(one_id,two_id)));
+  if (select cover_image_url from public.cars where id=v_car) is distinct from first_url then raise exception 'A second saved order did not move the cover with it'; end if;
   perform public.edit_car_gallery(v_car,'delete',jsonb_build_object('id',one_id));
   perform public.edit_car_gallery(v_car,'delete',jsonb_build_object('id',one_id));
   if (select cover_image_url from public.cars where id=v_car)<>replace(first_url,'one.webp','two.webp') then raise exception 'Cover pointer was not promoted atomically'; end if;
