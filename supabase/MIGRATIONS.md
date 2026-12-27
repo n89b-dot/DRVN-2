@@ -63,9 +63,11 @@ On a database where every brand has one spelling with no stray spaces, and on an
 
 Checked on a throwaway Postgres 17 built from every migration: 18 listings, 7 build lines and 7 saved searches across six brands, with a draft, a sold, a paused and a reserved listing among them. Nine listings, three build lines and two saved searches (with their names) were rewritten as expected, the reserved listing and "Ohlins Racing" were left alone, the Marketplace's brand list then showed one spelling for each brand, and a second run rewrote nothing. It was run both ways: a statement at a time, as CI's guard job runs it, and in one transaction, as the runner does, and twice on one connection.
 
+Applied to shared dev and staging on 27 December 2026 with Neil's yes, by the runner as the hosted `postgres` role, after a copy of the three columns was kept (`~/drvn-db-backups/shared-dev-brands-2026-12-27.json`, `staging-brands-2026-12-27.json`). It rewrote nothing on either: shared dev had 120 brands in use, each under one spelling (100 listings and 119 build lines with a brand, no saved search with one), and staging had no listing. The three columns were read again after and were identical. So on a hosted database it has run clean but has not yet merged a real spelling; the throwaway check above is the proof of that. Production needs Neil's yes of its own.
+
 | File | Applied to |
 | --- | --- |
-| `20261230110000_brand_spelling_merge.sql` | not applied |
+| `20261230110000_brand_spelling_merge.sql` | shared-dev 2026-12-27; staging 2026-12-27 |
 
 ## December 30 — the list of cars, kept to US cars
 
