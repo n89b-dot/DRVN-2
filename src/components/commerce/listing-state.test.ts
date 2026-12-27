@@ -24,7 +24,7 @@ describe("a seller's part: its state and its one line of news (7.2b)", () => {
   it("has one name and one colour for every state, on every list of a seller's own parts", () => {
     const said = (status: string, topOffer: ListingRowData["topOffer"] = null) => listingState({ status, topOffer });
     expect(said("active")).toEqual({ words: "Live", tone: "ok" });
-    expect(said("active", { cents: 810000, buyer: "Lena Park" })).toEqual({ words: "Under offer", tone: "info" });
+    expect(said("active", { cents: 810000, buyer: "Lena Park" })).toEqual({ words: "Has offer", tone: "info" });
     expect(said("draft")).toEqual({ words: "Draft", tone: "quiet" });
     expect(said("paused")).toEqual({ words: "Paused", tone: "quiet" });
     expect(said("reserved")).toEqual({ words: "Reserved", tone: "warn" });
@@ -37,7 +37,7 @@ describe("a seller's part: its state and its one line of news (7.2b)", () => {
 
   it("says Withdrawn, never Archived, and each state in its colour", () => {
     expect(listingState(row({ status: "archived" }))).toEqual({ words: "Withdrawn", tone: "quiet" });
-    expect(listingState(row({ topOffer: { cents: 810000, buyer: "Lena Park" } }))).toEqual({ words: "Under offer", tone: "info" });
+    expect(listingState(row({ topOffer: { cents: 810000, buyer: "Lena Park" } }))).toEqual({ words: "Has offer", tone: "info" });
     expect(listingState(row({}))).toEqual({ words: "Live", tone: "ok" });
     expect(listingState(row({ status: "reserved" })).tone).toBe("warn");
     expect(listingState(row({ status: "removed" }))).toEqual({ words: "Removed by DRVN", tone: "danger" });

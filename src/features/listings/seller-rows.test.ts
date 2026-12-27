@@ -83,7 +83,7 @@ describe("sellerListingRows: one way to read a seller's own part, for Selling an
     mocks.watch.mockReset().mockResolvedValue(new Map());
   });
 
-  it("puts the top offer, its buyer and its end on the row, so the part is Under offer on both pages", async () => {
+  it("puts the top offer, its buyer and its end on the row, so the part is Has offer on both pages", async () => {
     mocks.offers.mockResolvedValue({ rows: [offer(), offer({ id: "o2", buyer_id: "b2", amount_cents: 120000 })], error: null });
     mocks.tables.profiles = { data: [{ id: "b1", display_name: "Lena Park", username: "lena" }], error: null };
     const [row] = await sellerListingRows(client(), "me", [read()], NOW, "selling");

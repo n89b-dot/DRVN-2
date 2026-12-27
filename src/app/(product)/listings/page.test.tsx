@@ -118,7 +118,7 @@ describe("My listings sorts with the dropdown every member list uses (B15)", () 
   });
 });
 
-describe("Under offer, with an offer that ended before the sweep (review finding 16)", () => {
+describe("Has offer, with an offer that ended before the sweep (review finding 16)", () => {
   it("expired offer clamps empty page two to page one", async () => {
     // The tally was read when 51 listings were under offer; by the time the
     // rows were read one offer had ended, so they come to 50 and page two is

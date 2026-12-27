@@ -82,6 +82,7 @@ import { CancelOrder } from "@/features/commerce/cancel-order";
 import { DispatchForm, ReceivedButton } from "./fulfilment";
 import { BuyLabelPanel, LabelReadyPanel } from "./shipping-controls";
 import { AddToCar } from "@/features/commerce/add-to-car";
+import { ADD_TO_CAR_SHOWN } from "@/features/commerce/add-to-car-shown";
 import { cameBack, ITEM_RETURNS_SELECT } from "@/features/commerce/came-back";
 import { orderCars } from "@/lib/cars/order";
 import {
@@ -179,8 +180,9 @@ export default async function OrderDetailPage({
   );
 
   const counterpartyId = isBuyer ? order.seller_id : order.buyer_id;
-  // C-1: the buyer's own cars are offered only once the part has arrived.
-  const canAddToCar = isBuyer && ["delivered", "completed"].includes(order.status);
+  // C-1, parked for launch (add-to-car-shown.ts): when it is shown, the
+  // buyer's own cars are offered only once the part has arrived.
+  const canAddToCar = ADD_TO_CAR_SHOWN && isBuyer && ["delivered", "completed"].includes(order.status);
   // Shipments (0052) — the authoritative movement record. Admin client
   // because label_reference is deliberately not client-readable; the page
   // has already proven the viewer is a participant, and only the seller's

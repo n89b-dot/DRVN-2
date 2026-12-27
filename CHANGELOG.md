@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26 — "Has offer" everywhere, a black first step on every empty list, a sold saved part can be taken back, and Add to a car is hidden
+
+Four of Neil's rulings of 26 December, on the places the interaction review left open.
+- **"Has offer".** A live part with an offer waiting was "Under offer" on Selling and My listings, and plain "Live" on a car's Parts for sale in the garage, which never read the offers. It is "Has offer" in all three, his words for it. My listings' filter chip is "Has offer" too, and when it finds nothing it says "Nothing with an offer". The garage's row is still read-only: it says the state and nothing else. If the offers can't be read there, the row says Live and the failure is reported.
+- **The first step on an empty list.** Saved and My listings already had a black first step when there was nothing in them (Browse parts, List a part). Orders, Offers and Messages had the same step in grey. All five are black now: Browse the marketplace on your purchases, the offers you made and Messages; My listings on your sales and the offers you received. Messages' second button (Your listings) stays grey, and so does the way out of an empty filter or search on every list.
+- **A saved part that has sold.** On Saved, letting go of a sold or reserved part removed its bookmark for good, where every other row keeps its button so a second tap takes it back. Its bookmark now stays, emptied, and a second tap saves it again. Anywhere else a sold part's bookmark still only removes.
+- **Add to a car.** The button on a delivered order that put a bought part on one of your cars is hidden for launch. Adding a part belongs where a car is edited, and it will come back from the garage. Nothing was deleted: the code, the action and the link from a mod to its order all stay behind one switch (`src/features/commerce/add-to-car-shown.ts`). The PRD's C-1 moves from the requirements to Parked. A part already added to a car this way keeps its "Bought on DRVN" line in the garage; the order page no longer names the car.
+
 ## 2026-12-26 — The desktop search bar is back to the length it had
 
 - **Before.** The search in the top bar had been made to run the whole way from the wordmark to the links and icons at the right. On a wide screen that made it the heaviest thing at the top of every page.

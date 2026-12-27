@@ -122,6 +122,10 @@ export function PartCard({
   // removed — clearing Saved doesn't depend on the part being for sale.
   // Never for a part whose state couldn't be checked, or signed out.
   const removeOnly = !own && !inert && !unchecked && isLoggedIn && Boolean(gone) && Boolean(part.viewer_saved);
+  // On Saved that bookmark stays once it is emptied, as every other row's
+  // does there, so a slip of the thumb can be taken back with a second tap
+  // (Neil, 26 December 2026). Anywhere else it only removes, and then goes.
+  const takeBack = removeOnly && path === "/saved";
 
   // Signed out, Save and Like ask to sign in and come back to the part's own
   // page, which finishes the save or the like (`?action=`). The wall cannot:
@@ -136,7 +140,7 @@ export function PartCard({
       path={path === "/saved" ? "/saved" : href}
       initialSaved={Boolean(part.viewer_saved)}
       isLoggedIn={isLoggedIn}
-      removeOnly={removeOnly}
+      removeOnly={removeOnly && !takeBack}
       onSaved={onMark && ((value) => onMark(part.id, "saved", value))}
     />
   );
