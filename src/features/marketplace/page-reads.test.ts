@@ -10,7 +10,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: vi.fn(), useRouter: vi.fn(), usePathname: vi.fn(), useSearchParams: vi.fn() }));
 vi.mock("@/lib/vehicles/catalog", () => ({ resolveVehicleFilter: starts("the car's name") }));
 vi.mock("@/lib/marketplace/query", async (real) => ({ ...(await real<object>()), fetchListings: starts("parts") }));
-vi.mock("@/lib/marketplace/front", () => ({ readFront: starts("front"), emptyForCar: starts("empty") }));
+vi.mock("@/lib/marketplace/front", () => ({ readFront: starts("front") }));
 vi.mock("@/lib/marketplace/live-places", () => ({ livePlaces: starts("places") }));
 let brands: Promise<{ brand: string; total: number }[]>;
 vi.mock("@/lib/marketplace/live-brands", () => ({ liveBrands: () => { started.push("brands"); return brands; } }));
@@ -36,7 +36,7 @@ describe("the Marketplace asks for its parts first (M-1)", () => {
   it("starts a list's reads while the garage and the car's name are still loading", async () => {
     void MarketplacePageContent({ raw: { vehicle: "1-2" }, categorySlug: "engine" });
     await settle();
-    expect(started).toEqual(expect.arrayContaining(["the car's name", "cars", "brands", "parts", "conditions", "places", "empty"]));
+    expect(started).toEqual(expect.arrayContaining(["the car's name", "cars", "brands", "parts", "conditions", "places"]));
   });
 
   it("starts the front's reads the same way", async () => {

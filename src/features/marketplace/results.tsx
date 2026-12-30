@@ -4,7 +4,8 @@ import { PartCard, PartGrid } from "@/components/commerce";
 import { ButtonLink, EmptyState, Pagination, RowMeta, Said, Statement, TextLink } from "@/components/ui";
 import { cx } from "@/lib/format";
 import { COUNT_CAP, type ListingPage } from "@/lib/marketplace/query";
-import { listHref, marketplaceHref, refinementCount, withoutFilters, type ListingFilters } from "@/lib/marketplace/state";
+import { carState, listHref, marketplaceHref, refinementCount, withoutFilters, type ListingFilters } from "@/lib/marketplace/state";
+import { getCategory } from "@/lib/marketplace/taxonomy";
 import { withParams } from "@/lib/url-params";
 
 import { MarketplaceRetrievalError } from "./retrieval-error";
@@ -100,15 +101,29 @@ export function StoreResults({ page, isLoggedIn, viewerId, basePath, params, pag
   );
 }
 
-/** What an empty list says to do, and its one button. The words never offer
- *  to take off a filter that isn't on, and the button never does nothing. */
+/** What an empty list says to do, and its one button, one step wider each
+ *  time: the filters off, the whole category, everything for the car, every
+ *  part. The words never offer to take off a filter that isn't on, the button
+ *  never does nothing, and the car stays while there is anywhere wider to go. */
 export function emptyWayOut(filters: ListingFilters): { body: string; label: string; href: string } {
-  if (refinementCount({ ...filters, fit: undefined }) > 0 || filters.subcategory) {
+  const category = filters.category ? getCategory(filters.category)?.label : undefined;
+  if (refinementCount({ ...filters, fit: undefined }) > 0) {
     return {
       body: "Take a filter off, or save the search and check back.",
       label: "Clear filters",
       href: listHref({ ...withoutFilters(filters), subcategory: undefined }),
     };
+  }
+  if (filters.subcategory) {
+    return {
+      body: `Look at the rest of ${category}, or save the search and check back.`,
+      label: `See all ${category}`,
+      href: listHref({ ...filters, subcategory: undefined }),
+    };
+  }
+  if ((filters.vehicle || filters.fit) && (category || filters.q)) {
+    const car = filters.fit ? "your cars" : "this car";
+    return { body: `Look at every part for ${car}, or save the search and check back.`, label: `See all for ${car}`, href: listHref(carState(filters)) };
   }
   return { body: "Save the search and check back, or look at every part.", label: "Shop every part", href: listHref({}) };
 }
@@ -132,14 +147,19 @@ export function MarketplaceResults({ page, filters, car, isLoggedIn, viewerId, s
   const count = capped ? `${(page.totalCap ?? COUNT_CAP).toLocaleString("en-US")}+` : total.toLocaleString("en-US");
   const parts = `${count} ${total === 1 && !capped ? "part" : "parts"} for `;
   const search = filters.q ? `“${filters.q}”` : null;
-  const words = car ? (total ? `${parts}${car.whose}` : `Nothing for ${car.whose} yet`) : search;
+  // Where there is nothing: the part type or the category, when one is open.
+  // With a search or a filter on, all it can say is that nothing matches.
+  const category = filters.category ? getCategory(filters.category) : undefined;
+  const place = category?.subcategories.find((sub) => sub.slug === filters.subcategory)?.label ?? category?.label;
+  const nothing = `${filters.q || refinementCount({ ...filters, fit: undefined }) ? "No match" : "Nothing"}${place ? ` in ${place}` : ""} for `;
+  const words = car ? (total ? `${parts}${car.whose}` : `${nothing}${car.whose} yet`) : search;
   const wayOut = emptyWayOut(filters);
   const said = (
     <div role="status" aria-live="polite" aria-atomic="true">
       {words ? (
         <Statement as="div" size="xs" className="shop__said">
           <h2 className="mr-2 inline"><Said words={words}>
-            {car ? (total ? <><span className="shop__n">{count}</span>{parts.slice(count.length)}<strong>{car.whose}</strong></> : <>Nothing for <strong>{car.whose}</strong> yet</>) : <strong>{search}</strong>}
+            {car ? (total ? <><span className="shop__n">{count}</span>{parts.slice(count.length)}<strong>{car.whose}</strong></> : <>{nothing}<strong>{car.whose}</strong> yet</>) : <strong>{search}</strong>}
           </Said></h2>
           {search && <>{" "}<TextLink press href={listHref(filters, { q: undefined })} className="text-small tracking-normal">Clear search</TextLink></>}
         </Statement>

@@ -11,10 +11,8 @@ import type { ListingFilters } from "@/lib/marketplace/state";
  * category's name opens it and its part types stand under it; on a phone its
  * name unfolds them, one category at a time, with the whole category first.
  */
-export function CategoryIndex({ shown, empty, phone, hrefFor, onChoose }: {
+export function CategoryIndex({ shown, phone, hrefFor, onChoose }: {
   shown: ListingFilters;
-  /** Categories and part types (`engine/drivetrain`) with nothing for the car. */
-  empty: readonly string[];
   /** In the phone's sheet. */
   phone: boolean;
   hrefFor: (to: ListingFilters) => string;
@@ -23,13 +21,11 @@ export function CategoryIndex({ shown, empty, phone, hrefFor, onChoose }: {
   const [unfolded, setUnfolded] = useState(shown.category);
   const sub = (category: string, slug: string | undefined, label: string) => {
     const to = { category, subcategory: slug };
-    const unavailable = empty.includes(slug ? `${category}/${slug}` : category);
     return (
       <li key={slug ?? "all"}>
         <FilterLink
           href={hrefFor(to)}
           selected={shown.category === category && shown.subcategory === slug}
-          unavailable={unavailable}
           onClick={(event) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey) return;
             event.preventDefault();
@@ -45,15 +41,12 @@ export function CategoryIndex({ shown, empty, phone, hrefFor, onChoose }: {
     <div className="catindex">
       {CATEGORIES.map((category) => {
         const open = !phone || unfolded === category.slug;
-        const unavailable = empty.includes(category.slug);
         return (
           <section key={category.slug} className="catindex__cat" aria-label={category.label}>
             <Pressable
               className="catindex__head"
               aria-expanded={phone ? open : undefined}
-              aria-disabled={unavailable || undefined}
               onClick={() => {
-                if (unavailable) return;
                 if (phone) setUnfolded(open ? undefined : category.slug);
                 else onChoose({ category: category.slug, subcategory: undefined });
               }}

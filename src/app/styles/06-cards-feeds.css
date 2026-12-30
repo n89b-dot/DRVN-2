@@ -1892,7 +1892,7 @@ a.cartbtn:hover {
     color: var(--ink);
     transition: transform var(--t-press-back) var(--ease-spring);
   }
-  .shapetiles--block .shapetile:not([aria-disabled="true"]):active {
+  .shapetiles--block .shapetile:active {
     transform: scale(var(--press-scale));
     transition-duration: var(--t-press);
   }
@@ -1913,14 +1913,9 @@ a.cartbtn:hover {
     width: 36px;
     height: 36px; /* size */
   }
-  .shapetiles--block .shapetile:not([aria-disabled="true"]):hover .shapetile__name {
+  .shapetiles--block .shapetile:hover .shapetile__name {
     text-decoration: underline;
     text-underline-offset: 3px;
-  }
-  .typetile[aria-disabled="true"],
-  .shapetile[aria-disabled="true"] {
-    opacity: 0.36;
-    cursor: default;
   }
   @media (max-width: 900px) {
     .shapetiles--block {
@@ -2640,14 +2635,10 @@ a.cartbtn:hover {
       rotate var(--t-fade) var(--ease-settle),
       translate var(--t-grow) var(--ease-spring);
   }
-  .catindex__head:not([aria-disabled="true"]):hover .catindex__go {
+  .catindex__head:hover .catindex__go {
     background: var(--ink);
     color: var(--on-ink);
     translate: 4px 0;
-  }
-  .catindex__head[aria-disabled="true"] {
-    opacity: 0.36;
-    cursor: default;
   }
   .catindex__subs {
     display: flex;
@@ -2678,7 +2669,7 @@ a.cartbtn:hover {
       background: var(--ink);
       color: var(--on-ink);
     }
-    .catindex__head:not([aria-disabled="true"]):hover .catindex__go {
+    .catindex__head:hover .catindex__go {
       translate: none;
     }
   }

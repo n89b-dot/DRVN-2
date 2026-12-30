@@ -34,7 +34,7 @@ const prices = [...Array.from({ length: POOL - 4 }, () => 50_00), 200_00, 700_00
 const pool = prices.map((price_cents, i) => ({ id: `p${i}`, title: i < 5 ? "Intercooler" : "Wheel", price_cents, category: "wheels-tires", subcategory: "wheels" }));
 /** Everything answers; past the newest hundred there is one part more, cheaper. */
 const well = ({ name, args, cheapest }: Asked): Answer => {
-  if (name === "marketplace_count") return ok(args.p_cap === 1 ? 1 : 140);
+  if (name === "marketplace_count") return ok(140);
   if (name === "listing_images") return ok([]);
   if (args.p_limit === POOL) return ok(pool);
   if (cheapest) return ok([{ id: "low", price_cents: 12_00 }]);
@@ -78,15 +78,19 @@ describe("a front with a read that failed (M-1)", () => {
   });
 
   it("says a count it could not read is at least the parts in hand", async () => {
-    answer = (asked) => (asked.name === "marketplace_count" && asked.args.p_cap !== 1 ? failed : well(asked));
+    answer = (asked) => (asked.name === "marketplace_count" ? failed : well(asked));
     const front = await read(car);
     expect([front.total, front.totalIsCapped]).toEqual([POOL, true]);
     expect(reportError).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves a category open when whether the car has any there is not known", async () => {
-    answer = (asked) => (asked.args.p_cap === 1 ? failed : well(asked));
-    expect((await read(car)).empty).toEqual([]);
-    expect(reportError).toHaveBeenCalledTimes(5);
+  it("asks for its car's parts, photos and count, and nothing about each category", async () => {
+    const asked: Asked[] = [];
+    answer = (one) => { asked.push(one); return well(one); };
+    await read(car);
+    expect(asked.filter(({ name }) => name === "marketplace_count")).toHaveLength(1);
+    expect(asked.filter(({ args }) => args.p_category)).toEqual([]);
+    // Before the photos: 19 at most (docs/decisions/search-page-shop-front.md).
+    expect(asked.filter(({ name }) => name !== "listing_images").length).toBeLessThanOrEqual(19);
   });
 });

@@ -13,8 +13,6 @@ export type Option = {
   /** Unique in the list. */
   value: string;
   label: string;
-  /** Known to have nothing behind it: dimmed, reachable, does nothing. */
-  unavailable?: boolean;
 };
 
 /**
@@ -57,10 +55,7 @@ export function OptionList({
               <Pressable
                 className={cx("optlist__row", chosen && "is-on")}
                 aria-pressed={chosen}
-                aria-disabled={option.unavailable || undefined}
-                onClick={() => {
-                  if (!option.unavailable) onChoose(option.value);
-                }}
+                onClick={() => onChoose(option.value)}
               >
                 <span className="optlist__mark" aria-hidden="true">
                   {chosen && <Icon name="check" className="" />}

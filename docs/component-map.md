@@ -8,7 +8,7 @@ Which component to use for what. Find the job you need, open the component, and 
 
 - **lay out a page, head it, or bring things on screen:** [AppShell](#appshell), [AttentionText](#attentiontext), [AuthFrame](#authframe), [AuthHead](#authhead), [AuthOr](#author), [ColumnWall](#columnwall), [Deck](#deck), [Foot](#foot), [FormPage](#formpage), [Icon](#icon), [Lead](#lead), [LivesheetBar](#livesheetbar), [MotionPolicy](#motionpolicy), [Narrowing](#narrowing), [PageFade](#pagefade), [PageFrame](#pageframe), [PageHead](#pagehead), [PageSub](#pagesub), [Prose](#prose), [Said](#said), [SectionLabel](#sectionlabel), [SharedPhoto](#sharedphoto), [SplitView](#splitview), [Statement](#statement), [TileHead](#tilehead), [Wordmark](#wordmark)
 - **let a person move around: a menu, tabs, filters, steps, pages of results:** [BottomNav](#bottomnav), [Breadcrumb](#breadcrumb), [CarBand](#carband), [CategoryTiles](#categorytiles), [ChosenPiece](#chosenpiece), [CurrentFilter](#currentfilter), [CursorPagination](#cursorpagination), [FilterButton](#filterbutton), [FilterCount](#filtercount), [FilterGroup](#filtergroup), [FilterLabel](#filterlabel), [FilterLink](#filterlink), [FilterPopover](#filterpopover), [Finder](#finder), [FormSectionNav](#formsectionnav), [Pagination](#pagination), [Ruler](#ruler), [ScrollActiveIntoView](#scrollactiveintoview), [SellingNav](#sellingnav), [SettingGroup](#settinggroup), [SettingRow](#settingrow), [SheetTabs](#sheettabs), [SlidingRow](#slidingrow), [SortDropdown](#sortdropdown), [Stepper](#stepper)
-- **let a person do something: a button or a link:** [Button](#button), [ButtonLink](#buttonlink), [Disclosure](#disclosure), [PhotoAction](#photoaction), [Pressable](#pressable), [ShareButton](#sharebutton), [TextLink](#textlink), [TileLink](#tilelink)
+- **let a person do something: a button or a link:** [Button](#button), [ButtonLink](#buttonlink), [Disclosure](#disclosure), [PhotoAction](#photoaction), [Pressable](#pressable), [ShareButton](#sharebutton), [TextLink](#textlink)
 - **ask for input: a field, a choice, a save row:** [ActionFooter](#actionfooter), [AddressFields](#addressfields), [CarPicker](#carpicker), [Checkbox](#checkbox), [ChoiceGroup](#choicegroup), [CountedField](#countedfield), [FieldError](#fielderror), [FieldGroup](#fieldgroup), [FieldHint](#fieldhint), [FieldRow](#fieldrow), [FieldSuccess](#fieldsuccess), [FormField](#formfield), [FormSection](#formsection), [FormStatus](#formstatus), [HiddenField](#hiddenfield), [OptionList](#optionlist), [PasswordField](#passwordfield), [PlainInput](#plaininput), [PlainSelect](#plainselect), [PlainTextArea](#plaintextarea), [Radio](#radio), [SearchField](#searchfield), [Select](#select), [SuggestingSearchField](#suggestingsearchfield), [SuggestionList](#suggestionlist), [SwitchRow](#switchrow), [TextArea](#textarea), [TextField](#textfield), [ValidationSummary](#validationsummary)
 - **show a part, a car or an order as a card or a row:** [AccountRowList](#accountrowlist), [Block](#block), [CarHead](#carhead), [ListingRow](#listingrow), [NoticeRow](#noticerow), [ObjectRow](#objectrow), [Panel](#panel), [PartCard](#partcard), [PartGrid](#partgrid), [RowList](#rowlist), [RowMeta](#rowmeta), [RowTitle](#rowtitle), [StatementBlock](#statementblock), [VehicleCard](#vehiclecard), [VehicleList](#vehiclelist)
 - **show a figure, a rating, a labelled value or a status:** [ActiveFilterChip](#activefilterchip), [Badge](#badge), [DataRow](#datarow), [DataTable](#datatable), [FactGrid](#factgrid), [FactLine](#factline), [FactText](#facttext), [KeyValueTable](#keyvaluetable), [LiveDim](#livedim), [MetricCard](#metriccard), [QueueRow](#queuerow), [RatingStars](#ratingstars), [Readout](#readout), [RollingFigure](#rollingfigure), [StatusChip](#statuschip), [SummaryLine](#summaryline)
@@ -286,10 +286,10 @@ Menus, tabs, filters, steps and pages of results.
 
 ### CategoryTiles
 
-- **Job:** The six categories as ways into the Marketplace: each one's solid shape over its name, three across, every tile a link to that category. `large` lays a photographed part on each shape, on the tone that keeps it visible in both themes; the part moves a little on a hover or a press. `block` sets each shape on a white block, six across; `hrefFor` carries what is already chosen, and `unavailable` dims a category with nothing for it.
+- **Job:** The six categories as ways into the Marketplace: each one's solid shape over its name, three across, every tile a link to that category. `large` lays a photographed part on each shape, on the tone that keeps it visible in both themes; the part moves a little on a hover or a press. `block` sets each shape on a white block, six across; `hrefFor` carries what is already chosen.
 - **Use it for:** The front door's categories (`large`); the Marketplace's front (`block`): one tap into a category.
 - **Not for:** Choosing a category as a filter, with a chosen state (FilterPopover). The photographed parts stand for a category and are never shown as a part for sale.
-- **Built from:** [CategoryShape](#categoryshape), [TileLink](#tilelink)
+- **Built from:** [CategoryShape](#categoryshape)
 - **Used by:** pages `/`; also `src/features/marketplace/front.tsx`
 - **Import:** `@/components/commerce` (Moving around)
 
@@ -541,15 +541,6 @@ Things a person presses.
 - **Used by:** components [ActionDialog](#actiondialog), [CheckoutSteps](#checkoutsteps), [GarageCarCard](#garagecarcard), [ImportFlow](#importflow), [ProfileBody](#profilebody), [QueuedPhotoFailures](#queuedphotofailures), [ReportButton](#reportbutton), [SellForm](#sellform), [SplitView](#splitview), [StatementBlock](#statementblock), [ThreadView](#threadview), [UnconfirmedOutcome](#unconfirmedoutcome), [ValidationSummary](#validationsummary), [WebsitePill](#websitepill); pages `/`, `/account-deletion/[reference]`, `/admin`, `/admin/agent/members/[id]`, `/admin/audit`, `/admin/cases`, `/admin/copyright`, `/admin/disputes`, `/admin/orders`, `/admin/orders/[id]`, `/admin/payments`, `/admin/users/[id]`, `/agent`, `/cars/[slug]`, `/checkout`, `/email-change`, `/fees`, `/garage`, `/garage/[id]/edit`, `/listings/[id]`, `/listings/[id]/edit`, `/login`, `/login/forgot`, `/login/reset`, `/messages`, `/offers`, `/offers/[id]`, `/orders`, `/orders/[id]`, `/orders/[id]/pickup`, `/payouts`, `/protection`, `/saved`, `/sell`, `/sell/import`, `/selling`, `/settings`, `/signup`; also `src/features/agent/agent-panel.tsx`, `src/features/commerce/add-to-car.tsx`, `src/features/garage/car-identity-fields.tsx`, `src/features/listings/listing-more.tsx`, `src/features/marketplace/car-menu.tsx`, `src/features/marketplace/front.tsx`, `src/features/marketplace/just-listed.tsx`, `src/features/marketplace/page-content.tsx`, `src/features/marketplace/results.tsx`, `src/features/marketplace/save-search-button.tsx`, `src/features/marketplace/shop-controls.tsx`, `src/features/social/block-button.tsx`
 - **Import:** `@/components/ui` (Actions)
 
-### TileLink
-
-- **Job:** A tile that is a link, drawn by its own recipe. `unavailable` is for one known to have nothing behind it: dimmed, reachable, opens nothing.
-- **Use it for:** The Marketplace front's categories, part types and ways to shop.
-- **Not for:** Words in a line (TextLink), a filter (FilterLink), a part (PartCard).
-- **Built from:** no other shared component
-- **Used by:** components [CategoryTiles](#categorytiles); also `src/features/marketplace/front.tsx`
-- **Import:** `@/components/ui` (Actions)
-
 ## Forms
 
 Fields, choices, and the save row under a form.
@@ -687,7 +678,7 @@ Fields, choices, and the save row under a form.
 
 ### OptionList
 
-- **Job:** A list to pick one from: a round mark and a name on each row, the chosen one filled. `find` puts a field over it that narrows it as you type, capitals and accents ignored; an `unavailable` row is dimmed, reachable and does nothing. A long list scrolls inside itself.
+- **Job:** A list to pick one from: a round mark and a name on each row, the chosen one filled. `find` puts a field over it that narrows it as you type, capitals and accents ignored. A long list scrolls inside itself.
 - **Use it for:** Inside a FilterPopover or a sheet: brands, places, a category's part types.
 - **Not for:** A handful of choices (FilterGroup), a field in a form that is sent (Select, ChoiceGroup), choosing a car (CarPicker).
 - **Built from:** [Icon](#icon), [Pressable](#pressable), [SearchField](#searchfield)

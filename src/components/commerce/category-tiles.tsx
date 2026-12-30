@@ -1,6 +1,7 @@
 import Image from "next/image";
+import Link from "next/link";
 
-import { CategoryShape, TileLink } from "@/components/ui";
+import { CategoryShape } from "@/components/ui";
 import { cx } from "@/lib/format";
 import { categoryHref } from "@/lib/marketplace/state";
 import { CATEGORIES } from "@/lib/marketplace/taxonomy";
@@ -20,8 +21,7 @@ import { CATEGORIES } from "@/lib/marketplace/taxonomy";
  *
  * `block` (the Marketplace's front) sets each shape on a white block with its
  * name under it, six across and three on a phone, in the catalogue's own
- * order. There a car may be chosen: `hrefFor` carries it, and a category
- * with nothing for it is `unavailable`, dimmed and opening nothing.
+ * order. There a car may be chosen: `hrefFor` carries it.
  */
 
 type Tone = "a" | "b";
@@ -44,15 +44,12 @@ export function CategoryTiles({
   size = "plain",
   label = "Categories",
   hrefFor = (slug) => categoryHref({}, slug),
-  unavailable = [],
 }: {
   size?: "plain" | "large" | "block";
   /** The list's name for screen readers. */
   label?: string;
   /** Where a category's tile goes, by its slug. */
   hrefFor?: (slug: string) => string;
-  /** The slugs known to have nothing behind them. */
-  unavailable?: readonly string[];
 }) {
   const categories = size === "block" ? CATEGORIES : ORDER.flatMap((slug) => CATEGORIES.filter((c) => c.slug === slug));
   return (
@@ -61,10 +58,10 @@ export function CategoryTiles({
         const part = size === "large" ? PARTS[category.slug] : undefined;
         return (
           <li key={category.slug}>
-            <TileLink
+            <Link
               href={hrefFor(category.slug)}
-              unavailable={unavailable.includes(category.slug)}
               className={cx("shapetile", part && `shapetile--${part.tone} shapetile--${category.slug}`)}
+              prefetch={false}
             >
               <span className="shapetile__fig">
                 <CategoryShape category={category.slug} className="shapetile__shape" />
@@ -80,7 +77,7 @@ export function CategoryTiles({
                 )}
               </span>
               <span className="shapetile__name">{category.label}</span>
-            </TileLink>
+            </Link>
           </li>
         );
       })}

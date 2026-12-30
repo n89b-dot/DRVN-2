@@ -1,5 +1,7 @@
+import Link from "next/link";
+
 import { CategoryTiles } from "@/components/commerce";
-import { Icon, Media, SlidingRow, Statement, TextLink, TileLink } from "@/components/ui";
+import { Icon, Media, SlidingRow, Statement, TextLink } from "@/components/ui";
 import { formatPrice } from "@/lib/marketplace/taxonomy";
 import type { Front } from "@/lib/marketplace/front";
 import { categoryHref, listHref, marketplaceHref, refinementCount, type ListingFilters } from "@/lib/marketplace/state";
@@ -59,7 +61,7 @@ export function MarketplaceFront({ front, filters, garage, owned, picked, viewer
 
       <section>
         <Statement as="h2" size="xs" className="front__h">Shop by category</Statement>
-        <CategoryTiles size="block" label="Categories" hrefFor={(slug) => categoryHref(filters, slug)} unavailable={front.empty} />
+        <CategoryTiles size="block" label="Categories" hrefFor={(slug) => categoryHref(filters, slug)} />
       </section>
 
       {front.types.length >= FRONT_TYPES_LEAST && (
@@ -68,10 +70,10 @@ export function MarketplaceFront({ front, filters, garage, owned, picked, viewer
           <SlidingRow className="typetiles" label="Part types">
             {front.types.map((type) => (
               <li key={type.slug}>
-                <TileLink href={categoryHref(filters, type.category, type.slug)} className="typetile">
+                <Link prefetch={false} href={categoryHref(filters, type.category, type.slug)} className="typetile">
                   <Media src={type.photo ?? undefined} alt="" className="typetile__pic" sizes="(max-width: 900px) 40vw, 200px" fallback="part" />
                   <span className="typetile__name">{type.label}</span>
-                </TileLink>
+                </Link>
               </li>
             ))}
           </SlidingRow>
@@ -84,7 +86,7 @@ export function MarketplaceFront({ front, filters, garage, owned, picked, viewer
           <ul className="waycards">
             {front.ways.map(({ way, photo, fromCents }) => (
               <li key={way.key}>
-                <TileLink href={listHref(filters, way.filter)} className="waycard">
+                <Link prefetch={false} href={listHref(filters, way.filter)} className="waycard">
                   <span className="waycard__icon" aria-hidden="true"><Icon name={way.icon} className="" /></span>
                   <span className="waycard__words">
                     <span className="waycard__name">{way.name}</span>
@@ -95,7 +97,7 @@ export function MarketplaceFront({ front, filters, garage, owned, picked, viewer
                     {fromCents !== null && <span>From <b>{formatPrice(fromCents)}</b></span>}
                     <Icon name="arrow-right" className="ml-auto h-5 w-5" />
                   </span>
-                </TileLink>
+                </Link>
               </li>
             ))}
           </ul>

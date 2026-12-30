@@ -132,9 +132,9 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
   await page.getByRole("button", { name: /^Car: .+\. Change$/ }).click();
   await sheet.getByLabel(/^Year/).fill("2022");
   await sheet.getByRole("button", { name: "Use this car", exact: true }).click();
-  // Nothing for that year: the page says so for the car, and the car's own
+  // No match for that year: the page says so for the car, and the car's own
   // pill lets it go. The search words stay.
-  await expect(page.getByRole("heading", { name: "Nothing for a 2022 BMW 330i yet", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No match for a 2022 BMW 330i yet", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Clear the car", exact: true }).click();
   // With no vehicle the head is the search in words, and the cards are the count.
   await expect(page.getByRole("heading", { level: 2, name: `“${prefix}”`, exact: true })).toBeVisible();

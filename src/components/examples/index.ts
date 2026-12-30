@@ -180,7 +180,6 @@ import * as TextLink from "./text-link.examples";
 import * as ThreadDivider from "./thread-divider.examples";
 import * as ThreadEvent from "./thread-event.examples";
 import * as TileHead from "./tile-head.examples";
-import * as TileLink from "./tile-link.examples";
 import * as Toast from "./toast.examples";
 import * as UnconfirmedOutcome from "./unconfirmed-outcome.examples";
 import * as ValidationSummary from "./validation-summary.examples";
@@ -370,7 +369,6 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ThreadDivider,
   ThreadEvent,
   TileHead,
-  TileLink,
   Toast,
   UnconfirmedOutcome,
   ValidationSummary,

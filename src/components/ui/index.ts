@@ -56,7 +56,6 @@ export { Popover, type PopoverMenu, type PopoverOpener } from "./popover";
 export { FilterPopover } from "./filter-popover";
 export { OptionList, type Option } from "./option-list";
 export { SlidingRow } from "./sliding-row";
-export { TileLink } from "./tile-link";
 export { Finder, SearchField } from "./finder";
 export { SortDropdown, type SortOption } from "./sort-dropdown";
 export {

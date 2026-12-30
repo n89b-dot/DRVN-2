@@ -51,8 +51,6 @@ export type Front =
       /** Parts for the car chosen; null with no car, where it is not said. */
       total: number | null;
       totalIsCapped: boolean;
-      /** Categories (`engine`) and part types (`engine/drivetrain`) known to hold nothing for the car. */
-      empty: string[];
       types: FrontType[];
       ways: FrontWay[];
       /** Everything first, then each price range that has a part. */
@@ -99,44 +97,6 @@ const cents = (range: PriceRange) => ({
   p_max_cents: readCents(range.max) ?? undefined,
 });
 
-/** Whether a car has anything in each of these categories or part types. */
-async function askWhichAreEmpty(client: Client, car: ListingFilters, keys: string[]): Promise<string[]> {
-  const answers = await Promise.all(keys.map(async (key) => {
-    const [category, subcategory] = key.split("/");
-    const { data, error } = await client.rpc("marketplace_count", { ...carArgs(car), p_category: category, p_subcategory: subcategory ?? "", p_cap: 1 });
-    if (error) reportError("[marketplace] whether a car has parts in a category failed", { key, code: error.code, message: error.message });
-    // Unknown is not empty: the choice stays open.
-    return !error && Number(data) === 0 ? key : null;
-  }));
-  return answers.filter((key): key is string => key !== null);
-}
-
-/** What the parts in hand leave without a part. `asked` is what must be
- *  settled when they are not all of them; anything else is then left open. */
-async function emptyFor(client: Client, car: ListingFilters, pool: Pick<PoolPart, "category" | "subcategory">[], complete: boolean, asked: string[]): Promise<string[]> {
-  const held = new Set(pool.flatMap((part) => (part.category ? [part.category, `${part.category}/${part.subcategory}`] : [])));
-  if (complete) return CATEGORIES.flatMap((c) => [c.slug, ...c.subcategories.map((s) => `${c.slug}/${s.slug}`)]).filter((key) => !held.has(key));
-  return askWhichAreEmpty(client, car, asked.filter((key) => !held.has(key)));
-}
-
-/** The categories, and the open category's part types, with nothing for the
- *  car: they can't be pressed. Nothing is ruled out with no car chosen. */
-export async function emptyForCar(viewer: Client, filters: ListingFilters): Promise<string[]> {
-  const car = carState(filters);
-  if (!car.vehicle && !car.fit) return [];
-  const client = readerFor(car, viewer);
-  const { data, error } = await client.rpc("marketplace_page", { ...carArgs(car), p_limit: POOL }).select("category, subcategory");
-  if (error) {
-    reportError("[marketplace] categories for a car failed", error);
-    return [];
-  }
-  const open = CATEGORIES.find((c) => c.slug === filters.category);
-  return emptyFor(client, car, data ?? [], (data ?? []).length < POOL, [
-    ...CATEGORIES.map((c) => c.slug),
-    ...(open?.subcategories.map((s) => `${open.slug}/${s.slug}`) ?? []),
-  ]);
-}
-
 export async function readFront(
   viewer: Client,
   filters: ListingFilters,
@@ -175,7 +135,7 @@ export async function readFront(
     const query = listingRowsQuery(client, { ...car, way: way.filter.way }, undefined, { count: false });
     return cheapest ? query.order("price_cents").limit(1) : query.order("published_at", { ascending: false }).limit(SHELF);
   };
-  const [ranges, types, ways, empty, count] = await Promise.all([
+  const [ranges, types, ways, count] = await Promise.all([
     Promise.all(gaps.ranges.map(async (range) => [range, await rows(range.label, newest(client, car, SHELF, cents(range)))] as const)),
     Promise.all(gaps.types.map(async (type) => [type.slug, await rows(type.slug, newest(client, car, TRIES, { p_subcategory: type.slug }))] as const)),
     Promise.all(gaps.ways.map(async (way) => {
@@ -185,7 +145,6 @@ export async function readFront(
       ]);
       return [way.key, { parts, low: low?.[0]?.price_cents ?? null }] as const;
     })),
-    forCar ? emptyFor(client, car, pool, complete, CATEGORIES.map((c) => c.slug)) : Promise.resolve([]),
     forCar && !complete ? client.rpc("marketplace_count", { ...carArgs(car), p_cap: COUNT_CAP + 1 }) : null,
   ]);
   if (count?.error) reportError("[marketplace] part of the front failed", { what: "count", code: count.error.code, message: count.error.message });
@@ -226,7 +185,6 @@ export async function readFront(
     status: "success",
     total: forCar ? Math.min(total, COUNT_CAP) : null,
     totalIsCapped: total > COUNT_CAP || Boolean(count?.error),
-    empty,
     types: typeRows.map(({ type, parts }) => ({ ...type, photo: pickPhoto(parts, photos, new Set()) })),
     ways: wayParts.map(({ way, parts, low }) => ({ way, fromCents: low, photo: pickPhoto(parts, photos, shown) })),
     shelves: shelfRows.map(({ range, rows: shelf }) => ({ range, parts: shelf.flatMap((row) => cardById.get(row.id) ?? []) })),

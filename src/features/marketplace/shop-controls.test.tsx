@@ -12,6 +12,7 @@ const askNarrow = vi.fn();
 vi.mock("@/components/ui/narrow", async (real) => ({ ...(await real<object>()), askNarrow: (href: string) => askNarrow(href) }));
 
 import { normalizeMarketplaceState, type ListingFilters } from "@/lib/marketplace/state";
+import { CATEGORIES } from "@/lib/marketplace/taxonomy";
 
 import { OptionList } from "@/components/ui";
 
@@ -44,7 +45,7 @@ afterEach(() => {
 
 const alfa = { vehicle: "7-9", make: "Alfa Romeo", model: "Giulia Quadrifoglio" };
 const draw = async (filters: ListingFilters) => act(async () => root.render(
-  <ShopControls filters={filters} garage={[]} owned={0} picked={alfa} signedIn={false} offered={{ brands: ["Brembo"], places: ["Austin, TX"], conditions: ["new", "used"] }} empty={Promise.resolve([])} />,
+  <ShopControls filters={filters} garage={[]} owned={0} picked={alfa} signedIn={false} offered={{ brands: ["Brembo"], places: ["Austin, TX"], conditions: ["new", "used"] }} />,
 ));
 const onPhone = () => host.querySelector<HTMLElement>(".shop__phone")!;
 const words = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, " ").trim();
@@ -124,7 +125,7 @@ function Page({ at }: { at: string }) {
   const url = new URL(address, "http://drvn.test");
   const [, , category, subcategory] = url.pathname.split("/");
   const filters = normalizeMarketplaceState({ ...Object.fromEntries(url.searchParams), category, subcategory });
-  return <ShopControls key={url.pathname} filters={filters} garage={[{ id: "g", vehicle: "5-6", vyear: "2024", make: "Volkswagen", model: "Golf R", photo: null, focal: null }]} owned={1} picked={null} signedIn offered={{ brands: ["Brembo"], places: ["Austin, TX"], conditions: ["new", "used"] }} empty={Promise.resolve([])} />;
+  return <ShopControls key={url.pathname} filters={filters} garage={[{ id: "g", vehicle: "5-6", vyear: "2024", make: "Volkswagen", model: "Golf R", photo: null, focal: null }]} owned={1} picked={null} signedIn offered={{ brands: ["Brembo"], places: ["Austin, TX"], conditions: ["new", "used"] }} />;
 }
 /** Enter on a control, as a browser does it: the key, then the click. */
 const enter = async (el: HTMLElement | null | undefined) => act(async () => {
@@ -231,6 +232,38 @@ describe("one panel at a time, by keyboard", () => {
     await enter(button(pills(), "Select your car"));
     await tabTo(host.querySelector<HTMLElement>('[role="dialog"] .carpick input'));
     expect(panels()).toEqual(["Shopping for"]);
+  });
+});
+
+describe("with a car chosen, every category and part type can be pressed (M-13)", () => {
+  const car = "?vehicle=7-9&vyear=2024";
+  /** Opens the pill's choices, presses the one with this name, and says where it went. */
+  const goes = async (filters: ListingFilters, pill: string, name: string, unfold?: string) => {
+    push.mockClear();
+    act(() => root.unmount());
+    root = createRoot(host);
+    await draw({ ...filters, vehicle: "7-9", vyear: "2024" });
+    await press(button(phone ? onPhone() : host.querySelector(".shop__pills")!, pill));
+    const open = [...document.querySelectorAll('[role="dialog"]')].at(-1)!;
+    if (unfold) await press(button(open, unfold));
+    const within = unfold ? [...open.querySelectorAll("section")].find((el) => el.getAttribute("aria-label") === unfold)! : open;
+    const choice = [...within.querySelectorAll("a, button")].find((el) => words(el) === name)!;
+    expect(choice.hasAttribute("aria-disabled"), name).toBe(false);
+    await press(choice);
+    return push.mock.calls.map(([href]) => href);
+  };
+
+  it.each([["wide", false], ["phone", true]])("%s", async (_, onAPhone) => {
+    phone = onAPhone;
+    for (const category of CATEGORIES) {
+      const all = onAPhone ? `All ${category.label}` : category.label;
+      expect(await goes({ sort: "newest" }, "Category", all, onAPhone ? category.label : undefined)).toEqual([`/marketplace/${category.slug}${car}&sort=newest`]);
+      for (const type of category.subcategories) {
+        const to = [`/marketplace/${category.slug}/${type.slug}${car}`];
+        expect(await goes({ sort: "newest" }, "Category", type.label, onAPhone ? category.label : undefined)).toEqual([`${to[0]}&sort=newest`]);
+        expect(await goes({ category: category.slug }, "Part type", type.label)).toEqual(to);
+      }
+    }
   });
 });
 

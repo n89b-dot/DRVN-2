@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, use, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { ActiveFilterChip, Button, FilterGroup, FilterPopover, Icon, OptionList, PlainSelect, SectionLabel, TextLink } from "@/components/ui";
 import { returnFocusTo } from "@/components/ui/popover";
@@ -35,14 +35,6 @@ const NONE = {
   years: { ymin: undefined, ymax: undefined },
 } satisfies Record<string, ListingFilters>;
 type FilterKey = keyof typeof NONE;
-
-/** Reads what the car has nothing in, and leaves every choice open until it is known. */
-function Known({ empty, children }: { empty: Promise<string[]>; children: (empty: string[]) => ReactNode }) {
-  return <Suspense fallback={children([])}><Reads empty={empty}>{children}</Reads></Suspense>;
-}
-function Reads({ empty, children }: { empty: Promise<string[]>; children: (empty: string[]) => ReactNode }) {
-  return children(use(empty));
-}
 
 function EveryFilter({ shown, go, offered }: { shown: ListingFilters; go: GoTo; offered: Offered }) {
   const set = useOneStep(go);
@@ -85,7 +77,6 @@ export function ShopControls({
   picked,
   signedIn,
   offered,
-  empty,
   save,
 }: {
   filters: ListingFilters;
@@ -96,8 +87,6 @@ export function ShopControls({
   picked: PickedCar | null;
   signedIn: boolean;
   offered: Offered;
-  /** Categories and part types with nothing for the car. */
-  empty: Promise<string[]>;
   /** Save search. */
   save?: ReactNode;
 }) {
@@ -145,24 +134,18 @@ export function ShopControls({
         clear={type && !phone ? clear({ subcategory: undefined }, "Clear part type") : undefined}
       >
         {({ close }) => (
-          <Known empty={empty}>
-            {(none) => (
-              <OptionList
-                label="Part type"
-                options={[{ value: "", label: `All ${category.label}` }, ...category.subcategories.map((sub) => ({ value: sub.slug, label: sub.label, unavailable: none.includes(`${category.slug}/${sub.slug}`) }))]}
-                value={type?.slug ?? ""}
-                onChoose={(subcategory) => { close(); go({ subcategory: subcategory || undefined }); }}
-              />
-            )}
-          </Known>
+          <OptionList
+            label="Part type"
+            options={[{ value: "", label: `All ${category.label}` }, ...category.subcategories.map((sub) => ({ value: sub.slug, label: sub.label }))]}
+            value={type?.slug ?? ""}
+            onChoose={(subcategory) => { close(); go({ subcategory: subcategory || undefined }); }}
+          />
         )}
       </FilterPopover>
     ) : (
       <FilterPopover name="Category" label="Categories" width="wide" across=".shop__bar">
         {({ close, sheet }) => (
-          <Known empty={empty}>
-            {(none) => <CategoryIndex shown={shown} empty={none} phone={sheet} hrefFor={hrefFor} onChoose={(to) => { close(); goTo("Part type", to); }} />}
-          </Known>
+          <CategoryIndex shown={shown} phone={sheet} hrefFor={hrefFor} onChoose={(to) => { close(); goTo("Part type", to); }} />
         )}
       </FilterPopover>
     );

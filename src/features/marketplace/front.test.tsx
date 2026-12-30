@@ -6,12 +6,13 @@ vi.mock("./view-events", () => ({ MarketplaceViewEvent: () => null }));
 vi.mock("./save-search-button", () => ({ SaveSearchButton: ({ resume, params }: { resume?: boolean; params: Record<string, string> }) => <i>{`save ${JSON.stringify(params)} resume ${resume}`}</i> }));
 
 import type { Front } from "@/lib/marketplace/front";
+import { CATEGORIES } from "@/lib/marketplace/taxonomy";
 import { WAYS } from "@/lib/marketplace/ways";
 
 import { MarketplaceFront } from "./front";
 
 const draw = (front: Partial<Extract<Front, { status: "success" }>>, filters = {}, picked: { vehicle: string; make: string; model: string } | null = null, resumeSave = false) =>
-  renderToStaticMarkup(<MarketplaceFront front={{ status: "success", total: null, totalIsCapped: false, empty: [], types: [], ways: [], shelves: [], ...front }} filters={filters} garage={[]} owned={0} picked={picked} viewerId={null} resumeSave={resumeSave} />);
+  renderToStaticMarkup(<MarketplaceFront front={{ status: "success", total: null, totalIsCapped: false, types: [], ways: [], shelves: [], ...front }} filters={filters} garage={[]} owned={0} picked={picked} viewerId={null} resumeSave={resumeSave} />);
 
 describe("the Marketplace's front (M-1)", () => {
   it("claims no fit of its own: the parts for your car, not parts that fit it", () => {
@@ -20,6 +21,13 @@ describe("the Marketplace's front (M-1)", () => {
     expect(html).toContain('<p class="promo__label">Your car</p>');
     expect(html).toContain("Tell us what you drive and the page narrows to parts for it.");
     expect(html).not.toMatch(/fit your car|>Fit<|sellers list for it/);
+  });
+
+  it("opens every category for the car chosen, whatever it has parts in (M-13)", () => {
+    const html = draw({ total: 0 }, { vehicle: "1-2" }, { vehicle: "1-2", make: "BMW", model: "M3" });
+    const list = html.slice(html.indexOf('aria-label="Categories"'), html.indexOf("</ul>", html.indexOf('aria-label="Categories"')));
+    expect([...list.matchAll(/href="([^"]+)"/g)].map(([, href]) => href)).toEqual(CATEGORIES.map(({ slug }) => `/marketplace/${slug}?vehicle=1-2`));
+    expect(html).not.toContain("aria-disabled");
   });
 
   it("leaves off a lowest price that could not be read, and keeps the card", () => {

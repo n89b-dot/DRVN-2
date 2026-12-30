@@ -475,7 +475,7 @@
   :is(.popover, .popover__sheet) .fbtn:not(.is-on, [aria-pressed="true"]) {
     background: var(--canvas-2);
   }
-  :is(.popover, .popover__sheet) .fbtn:not(.is-on, [aria-pressed="true"], [aria-disabled="true"]):hover {
+  :is(.popover, .popover__sheet) .fbtn:not(.is-on, [aria-pressed="true"]):hover {
     background: var(--canvas-3);
   }
   :is(.popover, .popover__sheet) .carpick-set:not(.carpick-set--row) {
@@ -523,11 +523,6 @@
   }
   .optlist__row.is-on {
     font-weight: 600;
-  }
-  .optlist__row[aria-disabled="true"] {
-    opacity: 0.36;
-    background: none;
-    cursor: default;
   }
   .optlist__mark {
     display: inline-grid;

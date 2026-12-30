@@ -19,6 +19,6 @@ export const Plain: Example = {
 };
 
 export const Block: Example = {
-  name: "Block: the Marketplace's front, with a category that has nothing for the car",
-  render: () => <CategoryTiles size="block" label="Categories" unavailable={["interior-lighting"]} />,
+  name: "Block: the Marketplace's front",
+  render: () => <CategoryTiles size="block" label="Categories" />,
 };

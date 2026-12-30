@@ -9,7 +9,7 @@ import { resolveAiConfig } from "@/lib/ai/config";
 import { carFocal } from "@/lib/cars/focal";
 import { orderCars } from "@/lib/cars/order";
 import { brandForFilter } from "@/lib/marketplace/brands";
-import { emptyForCar, readFront } from "@/lib/marketplace/front";
+import { readFront } from "@/lib/marketplace/front";
 import { liveBrands } from "@/lib/marketplace/live-brands";
 import { livePlaces } from "@/lib/marketplace/live-places";
 import { fetchListings } from "@/lib/marketplace/query";
@@ -29,8 +29,8 @@ import { SentenceFilters } from "./sentence-filters";
 import { shopCar, type GarageChoice } from "./shop-car";
 import { ShopControls } from "./shop-controls";
 
-/** A list's reads, all started at once: its page of parts, the choices its
- *  filters offer, and what the car has nothing in. */
+/** A list's reads, all started at once: its page of parts and the choices its
+ *  filters offer. */
 function readList(supabase: SupabaseClient<Database>, filters: ListingFilters, viewerId: string | undefined, { garage, selection }: Pick<NonNullable<Parameters<typeof fetchListings>[3]>, "garage" | "selection">) {
   // Counts are the same for every shopper, so they come through a one-minute
   // cache instead of being grouped on every view.
@@ -62,7 +62,7 @@ function readList(supabase: SupabaseClient<Database>, filters: ListingFilters, v
       const sample = await countsClient.rpc("marketplace_browse_rows", {}).select("condition").limit(1000);
       return sample.error ? undefined : [...new Set((sample.data ?? []).flatMap(row => row.condition ? [row.condition] : []))];
     });
-  return { page, conditions, places: livePlaces(), empty: emptyForCar(supabase, filters) };
+  return { page, conditions, places: livePlaces() };
 }
 
 /**
@@ -192,7 +192,6 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
         picked={picked}
         signedIn={Boolean(user)}
         offered={{ brands: brands.map((row) => row.brand).sort((a, b) => a.localeCompare(b)), places, conditions }}
-        empty={list.empty}
         save={save}
       />
       {/* A4: a search that reads like a sentence can become filters (signed in, model on). */}
