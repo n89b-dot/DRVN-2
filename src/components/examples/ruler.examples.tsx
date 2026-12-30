@@ -82,3 +82,13 @@ export const Gauge: Example = {
     </div>
   ),
 };
+
+function Slides() {
+  const [at, setAt] = useState(0.2);
+  return <Ruler at={at} onSlide={(along) => { if (along !== null) setAt(along); }} />;
+}
+
+export const Slider: Example = {
+  name: "at and onSlide: how far along a row is, and a slider for it (SlidingRow)",
+  render: () => <Slides />,
+};

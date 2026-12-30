@@ -11,7 +11,8 @@ const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "
 
 describe("no counts on controls (round 9, 23)", () => {
   it("the Marketplace's Filters button is only ever called Filters", () => {
-    const src = read("src/app/(discover)/marketplace/filter-bar.tsx");
+    const src = read("src/features/marketplace/shop-controls.tsx");
+    expect(src).toContain('name="Filters"');
     expect(src).not.toMatch(/<FilterCount/);
     expect(src).not.toMatch(/Filters, \$\{/);
   });

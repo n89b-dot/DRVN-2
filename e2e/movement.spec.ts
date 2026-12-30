@@ -290,13 +290,11 @@ for (const reduce of [false, true]) {
       await listening(page, results);
       await watchDim(page);
       // Every part found is an engine part: the same twelve come back.
-      await page
-        .getByRole("search")
-        .getByRole("navigation", { name: "Browse by category" })
-        .getByRole("link", { name: "Engine", exact: true })
-        .click();
+      await page.getByRole("button", { name: "Category", exact: true }).click();
+      await page.getByRole("dialog", { name: "Categories", exact: true }).getByRole("button", { name: "Engine", exact: true }).click();
       await expect(page).toHaveURL(/\/marketplace\/engine\?/);
-      await expect(page.getByRole("heading", { level: 2, name: `“${title}” in Engine`, exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 2, name: `“${title}”`, exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Engine", exact: true })).toBeVisible();
       await expect(results.getByRole("listitem")).toHaveCount(12);
       expect(await dimmed(page), "the results were dimmed while they loaded").toBe(true);
       await expectSettled(page, results);

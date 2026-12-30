@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { AuthIntentDialog, FieldError, HiddenField, Icon, TextLink } from "@/components/ui";
+import { AuthIntentDialog, FieldError, HiddenField, Icon, Pressable, TextLink } from "@/components/ui";
 
 import { marketplaceHref } from "@/lib/marketplace/state";
 import type { SavedSearchState } from "./saved-search-actions";
@@ -17,11 +17,15 @@ export function SaveSearchButton({
   params,
   signedIn,
   resume = false,
+  onCarCard = false,
 }: {
   /** The current marketplace filter state (q, category, min…), empties omitted. */
   params: Record<string, string>;
   signedIn: boolean;
   resume?: boolean;
+  /** On the front's car card, where it is the card's own button and says
+   *  "Save this search". */
+  onCarCard?: boolean;
 }) {
   const [state, setState] = useState<SavedSearchState>({});
   const [pending, startTransition] = useTransition();
@@ -44,7 +48,8 @@ export function SaveSearchButton({
     }
   }, [resume, state.ok]);
   if (Object.keys(params).length === 0) return null;
-  if (!signedIn) return <><TextLink onClick={() => setAskAuth(true)} press>Save search</TextLink><AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="save_search" returnPath={marketplaceHref(params)} /></>;
+  const words = onCarCard ? "Save this search" : "Save search";
+  if (!signedIn) return <>{onCarCard ? <Pressable className="promo__btn" onClick={() => setAskAuth(true)}>{words}</Pressable> : <TextLink onClick={() => setAskAuth(true)} press>{words}</TextLink>}<AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="save_search" returnPath={marketplaceHref(params)} /></>;
 
   return (
     <form ref={formRef} className="inline-flex items-center gap-2" onSubmit={event => {
@@ -64,11 +69,15 @@ export function SaveSearchButton({
       {Object.entries(params).map(([key, value]) => (
         <HiddenField key={key} name={`p_${key}`} value={value} />
       ))}
-      <TextLink type="submit" disabled={pending || Boolean(state.ok)} press>
-        {/* Tick (DESIGN.md, Movement): saved, said where it was pressed. */}
-        {state.ok && <Icon name="check" className="tick" />}
-        {pending ? "Saving…" : state.ok ? "Search saved" : "Save search"}
-      </TextLink>
+      {onCarCard ? (
+        <Pressable type="submit" className="promo__btn" disabled={pending || Boolean(state.ok)}>{pending ? "Saving…" : state.ok ? "Search saved" : words}</Pressable>
+      ) : (
+        <TextLink type="submit" disabled={pending || Boolean(state.ok)} press>
+          {/* Tick (DESIGN.md, Movement): saved, said where it was pressed. */}
+          {state.ok && <Icon name="check" className="tick" />}
+          {pending ? "Saving…" : state.ok ? "Search saved" : words}
+        </TextLink>
+      )}
       {state.ok && (
         <span className="sr-only" role="status">
           {state.ok}

@@ -147,9 +147,7 @@ test.describe.serial("mobile layout @ 375x812", () => {
     await page.goto("/marketplace?condition=used&min=10");
     const chipsGroup = page.getByRole("group", { name: "Active filters" });
     await expect(chipsGroup).toBeVisible();
-    // WS9 renamed this: "Clear filters" says what it clears, where "Clear
-    // all" read as if it might clear the search too.
-    await expect(chipsGroup.getByRole("link", { name: /clear filters/i })).toBeVisible();
+    await expect(chipsGroup.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
 
     const chips = chipsGroup.getByRole("link", { name: /^Remove filter:/ });
     const count = await chips.count();

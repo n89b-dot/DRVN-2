@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ChangeEvent, ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 
@@ -26,6 +26,7 @@ export function SearchField({
   defaultValue,
   placeholder,
   clear,
+  onSearch,
   className,
 }: {
   /** Accessible name — required; the placeholder is documentation, not a label. */
@@ -35,6 +36,9 @@ export function SearchField({
   placeholder?: string;
   /** The field's own cross: empty the text, or take the search off too. */
   clear?: "text" | "search";
+  /** The words as they are typed, for a field that narrows a list already on
+   *  the page (OptionList) and sends nothing. */
+  onSearch?: (words: string) => void;
   className?: string;
 }) {
   return (
@@ -47,6 +51,7 @@ export function SearchField({
         // A placeholder is always there, so the clear can tell an empty field.
         placeholder={placeholder ?? " "}
         aria-label={label}
+        {...(onSearch && { onChange: (event: ChangeEvent<HTMLInputElement>) => onSearch(event.currentTarget.value) })}
       />
       {clear && <SearchClear submit={clear === "search"} />}
     </label>

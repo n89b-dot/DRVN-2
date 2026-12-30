@@ -1,77 +1,83 @@
 "use client";
 
-import { useRef } from "react";
+import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 
-import { usePopover } from "./use-popover";
+import { FilterButton } from "./filters";
+import { Icon } from "./icons";
+import { Popover, type PopoverMenu } from "./popover";
 
 /**
- * One refinement behind one chip — the finder's per-filter popover.
+ * One filter as one pill: its name with a chevron while nothing is chosen,
+ * then black with what was chosen and a × that lets it go. Pressing it opens
+ * its choices (Popover): a panel under it on a wide screen, the bottom sheet
+ * on a phone.
  *
- * The chip (`.fbtn`) names the dimension while it's idle and wears the
- * applied value inked (`is-on`) once one is set: "Vehicle ⌄" becomes
- * "BMW M4 ⌄". Opening it drops a small anchored panel with just that
- * dimension's fields and an Apply submit — never a modal, so the results
- * stay visible while refining (the Etsy/Care.com filter-row idiom).
- *
- * The panel's children stay mounted while closed (`hidden`, not unmounted),
- * so inside a GET form every field still submits with the search — the URL
- * stays the contract. Closes on outside press and Escape.
+ * `clear` is what makes the black pill end in a ×. With `chosen` and no
+ * `clear` the pill keeps its name and turns black (the phone's Part type and
+ * Filters, whose choices are named by chips under the row).
  */
 export function FilterPopover({
-  label,
-  valueLabel,
-  align,
-  children,
+  name,
+  value,
+  chosen = Boolean(value),
+  clear,
+  icon,
+  chevron = true,
+  label = name,
+  className,
+  pillClassName,
+  ...popover
 }: {
-  /** The dimension's name — the chip's idle text ("Vehicle", "Price"). */
-  label: string;
-  /** The applied value ("BMW M4", "$100–$500") — inks the chip and replaces
-   *  the label. Null/undefined means nothing applied. */
-  valueLabel?: string | null;
-  /** "end" right-aligns the panel to the chip — for chips near the row's
-   *  right edge, where a left-anchored panel would overflow the viewport. */
-  align?: "end";
-  children: React.ReactNode;
+  /** The filter: "Condition". The pill's words until something is chosen. */
+  name: string;
+  /** What was chosen, in words, or drawn (a car's year smaller than its model). */
+  value?: ReactNode;
+  /** `value` in plain words, where it is drawn. */
+  valueLabel?: string;
+  /** What `value` is, where the pill's name is an invitation ("Select your
+   *  car"): "Car". */
+  valueFor?: string;
+  /** Something is chosen, on a pill that keeps its name. */
+  chosen?: boolean;
+  /** The ×: where it goes without script, its name, and what it does with it. */
+  clear?: { href: string; label: string; onClear?: () => void };
+  /** Before the words. */
+  icon?: ReactNode;
+  /** `false` for a pill whose icon already says it opens (Filters). */
+  chevron?: boolean;
+  /** The panel's name, where it is not the filter's. */
+  label?: string;
+  width?: "s" | "m" | "l" | "wide";
+  across?: string;
+  footer?: (menu: PopoverMenu) => ReactNode;
+  /** Layout only. */
+  className?: string;
+  /** Layout only, on the pill itself. */
+  pillClassName?: string;
+  children: (menu: PopoverMenu) => ReactNode;
 }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  // Compact: the panel tracks the trigger's live bottom edge — before the
-  // row sticks, while it sticks, and through resizes. Wider widths let the
-  // CSS anchor it. Closes on outside press and Escape (usePopover).
-  const { open, setOpen } = usePopover({ root: rootRef, trigger: triggerRef, panel: panelRef, placement: "compact" });
-
+  const { valueLabel, valueFor = name, ...rest } = popover;
+  const said = valueLabel ?? (typeof value === "string" ? value : undefined);
   return (
-    <div ref={rootRef} className={cx("fpop", align === "end" && "fpop--end")}>
-      <button
-        ref={triggerRef}
-        type="button"
-        className={cx("fbtn", valueLabel && "is-on")}
-        aria-haspopup="true"
-        aria-expanded={open}
-        aria-label={valueLabel ? `${label} filter — ${valueLabel}` : `${label} filter`}
-        onClick={() => setOpen((v) => !v)}
-      >
-        {valueLabel ?? label}
-        <span className="fpop__caret" aria-hidden="true">
-          ⌄
-        </span>
-      </button>
-      {/* Mounted while closed so the fields keep submitting with the form. */}
-      <div
-        ref={panelRef}
-        className="fpop__panel"
-        role="group"
-        aria-label={`${label} filter`}
-        hidden={!open}
-      >
-        {children}
-        <button type="submit" className="btn btn--live w-full">
-          Apply
-        </button>
-      </div>
-    </div>
+    <Popover
+      {...rest}
+      label={label}
+      className={className}
+      opener={(opener) =>
+        value != null && clear ? (
+          <FilterButton selected clear={clear} icon={icon} className={pillClassName} aria-label={`${valueFor}: ${said}. Change`} {...opener}>
+            {value}
+          </FilterButton>
+        ) : (
+          <FilterButton selected={chosen} className={cx("fbtn--opens", !chevron && "fbtn--plain", pillClassName)} {...opener}>
+            {icon}
+            {name}
+            {chevron && <Icon name="chevron-down" className="fbtn__chev" />}
+          </FilterButton>
+        )
+      }
+    />
   );
 }

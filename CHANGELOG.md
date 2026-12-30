@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-29 — The Marketplace opens as a shop front, with one row of controls on every list
+
+Neil's ruling of 29 December (option E of the Search page drawings). Why: `docs/decisions/search-page-shop-front.md`.
+- **Before.** The Marketplace opened on a wall of parts beside a column of category tiles and filters. On a phone, categories, the car and filters were three separate sheets, and a filter did nothing until Apply was pressed.
+- **The front.** With nothing chosen it now runs: the car the parts are for, with two notes beside it; the six categories; part types by photo; three more ways to shop (Under $100, Making boost, Brighter nights); and the newest parts, with four price ranges that narrow them where they stand. Choosing a car keeps the front and makes it about that car.
+- **The lists.** A category, a search or a filter has a title and one row of pills on a wide screen: car, Part type (Category with none open), Condition, Brand, Price, Ships from, then Clear, Save search and the sort. On a phone: the car, then Filters, Part type and the sort, then what was chosen as chips. Filters is one sheet with every filter in it. A choice applies as it is pressed.
+- **Nothing for that car.** A category or part type with nothing for the chosen car is shown and can't be pressed.
+- **Addresses.** Every address and saved search works as before. One value is new: `way` (`boost`, `lights`), the two themes no single filter covers. `/marketplace?sort=newest` is every part as a list.
+- **No database change.**
+
 ## 2026-12-27 — A car's photo order and its cover are saved together
 
 Follows the cover photo ruling of 26 December. Neil's yes of 27 December ("Build it").

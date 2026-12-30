@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { PartCard, PartGrid } from "@/components/commerce";
 import { FilterGroup, FilterLink } from "@/components/ui";
-import { MarketplaceResults } from "@/features/marketplace/results";
+import { StoreResults } from "@/features/marketplace/results";
 import type { Database } from "@/lib/database.types";
 import { reportError } from "@/lib/monitoring";
 import { FIRST_PARTS } from "@/lib/store/first-parts";
@@ -86,11 +86,12 @@ export async function StorePanel({
       </FilterGroup>
       {/* The same grid and the same card as the marketplace — a part should
           not look like a different object because of which page it is on. */}
-      <MarketplaceResults
+      <StoreResults
         page={storePage}
         basePath={basePath}
         params={{ view: "parts", status: tab === "active" ? undefined : tab }}
-        store={{ pageParam: "listingsPage", heading: (total) => storeHeading(tab, total, isOwner) }}
+        pageParam="listingsPage"
+        heading={(total) => storeHeading(tab, total, isOwner)}
         isLoggedIn={Boolean(viewerId)}
         viewerId={viewerId}
         emptyTitle={empty.title}

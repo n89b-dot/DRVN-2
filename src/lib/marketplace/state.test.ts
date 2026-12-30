@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryHref, clearRefinements, exploreRedirectHref, marketplaceHref, normalizeMarketplaceState, refinementCount } from "./state";
+import { categoryHref, clearRefinements, exploreRedirectHref, isFront, listHref, marketplaceHref, normalizeMarketplaceState, refinementCount, withoutFilters } from "./state";
 
 describe("marketplace shopping state", () => {
   const selected = { q: "coilovers", category: "brakes-suspension", subcategory: "coilovers", min: "100", max: "500", condition: "used", vehicle: "1-2", sort: "price_asc", page: "3" };
@@ -15,6 +15,27 @@ describe("marketplace shopping state", () => {
   it("clears refinements without clearing the query, category, vehicle or sort", () => {
     expect(clearRefinements(selected)).toEqual({ q: "coilovers", category: "brakes-suspension", subcategory: "coilovers", vehicle: "1-2", sort: "price_asc", page: undefined });
     expect(refinementCount(selected)).toBe(2);
+  });
+
+  it("is the front with nothing chosen or only a car, and the list with anything else (M-1)", () => {
+    for (const state of [{}, { vehicle: "1-2", vyear: "2018" }, { fit: "1" }]) expect(isFront(state)).toBe(true);
+    for (const state of [{ q: "seats" }, { category: "engine" }, { condition: "used" }, { max: "100" }, { way: "boost" }, { sort: "newest" }, { page: "2" }]) expect(isFront(state)).toBe(false);
+  });
+
+  it("stays on the list when the last filter comes off", () => {
+    expect(listHref({ condition: "used" }, { condition: undefined })).toBe("/marketplace?sort=newest");
+    expect(listHref({ vehicle: "1-2", max: "100" }, { max: undefined })).toBe("/marketplace?vehicle=1-2&sort=newest");
+    expect(listHref({ category: "engine", condition: "used", page: "3" }, { condition: undefined })).toBe("/marketplace/engine");
+  });
+
+  it("takes the filters off and leaves the search, the category and the car", () => {
+    const cleared = withoutFilters({ ...selected, way: "boost", fit: "1" });
+    expect(marketplaceHref(cleared)).toBe("/marketplace/brakes-suspension/coilovers?q=coilovers&fit=1&vehicle=1-2&sort=price_asc");
+  });
+
+  it("reads a theme only when it is one", () => {
+    expect(normalizeMarketplaceState({ way: "boost" })).toEqual({ way: "boost" });
+    expect(normalizeMarketplaceState({ way: "toString" })).toEqual({});
   });
 
   it("reads a price filter the way it is typed, and keeps it as plain dollars", () => {

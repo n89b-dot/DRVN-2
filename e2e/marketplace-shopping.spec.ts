@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createClient } from "@supabase/supabase-js";
 import { assertIsolatedTestTarget } from "../tests/support/test-target";
-import { expectPressReaches, expectTopBarCovered } from "./helpers";
+import { expectPressReaches } from "./helpers";
 
 assertIsolatedTestTarget({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, projectRef: process.env.E2E_TEST_PROJECT_REF });
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -98,23 +98,22 @@ test("guest exact identifier, complete card facts, detail and source-build retur
 
 test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }, testInfo) => {
   await page.goto(`/marketplace?q=${prefix}`);
-  await page.getByRole("button", { name: /Choose vehicle/ }).click();
-  const sheet = page.getByRole("dialog", { name: "Choose a vehicle", exact: true });
+  await page.getByRole("button", { name: "Select your car", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Shopping for", exact: true });
   await sheet.getByRole("combobox", { name: "Car", exact: true }).fill("BMW");
   await sheet.getByRole("option", { name: "BMW", exact: true }).click();
   await sheet.getByRole("combobox", { name: "Car", exact: true }).fill("330i");
   await sheet.getByRole("option", { name: "330i", exact: true }).click();
   await expect(sheet.getByRole("button", { name: "330i, change the model", exact: true })).toBeVisible();
-  // The sheet is above everything on the page: the parts' photos once drew
-  // over "Use vehicle", and the top bar sat above the scrim.
-  await expectPressReaches(sheet.getByRole("button", { name: /Use vehicle/ }), "Use vehicle");
-  await expectTopBarCovered(page);
-  await sheet.getByRole("button", { name: /Use vehicle/ }).click();
-  await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
+  // The panel is above everything on the page: the parts' photos once drew
+  // over the button.
+  await expectPressReaches(sheet.getByRole("button", { name: "Use this car", exact: true }), "Use this car");
+  await sheet.getByRole("button", { name: "Use this car", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "1 part for a BMW 330i", exact: true })).toBeVisible();
   await expect(partCards(page).getByText("Add your car's year to check", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /Change vehicle/ }).click();
+  await page.getByRole("button", { name: /^Car: .+\. Change$/ }).click();
   await sheet.getByLabel(/^Year/).fill("2018");
-  await sheet.getByRole("button", { name: /Use vehicle/ }).click();
+  await sheet.getByRole("button", { name: "Use this car", exact: true }).click();
   await expect(partCards(page).getByText("Fits your 2018 BMW 330i", { exact: true })).toBeVisible();
   // A picture of the card with a seller-stated fit on the real Marketplace
   // page, for review: kept with the run (test-results/design/ is uploaded in
@@ -130,15 +129,13 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
     await testInfo.attach(`part card with a stated fit, ${width}px`, { path, contentType: "image/png" });
   }
   if (viewport) await page.setViewportSize(viewport);
-  await page.getByRole("button", { name: /Change vehicle/ }).click();
+  await page.getByRole("button", { name: /^Car: .+\. Change$/ }).click();
   await sheet.getByLabel(/^Year/).fill("2022");
-  await sheet.getByRole("button", { name: /Use vehicle/ }).click();
-  // Nothing for that year: the empty state says so for the car, and offers
-  // to clear the car. The search words stay, so it doesn't promise every part.
-  await expect(page.getByRole("heading", { name: /^Nothing listed for your 2022 BMW 330i yet$/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Clear vehicle", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Show all parts", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: /Clear vehicle/ }).click();
+  await sheet.getByRole("button", { name: "Use this car", exact: true }).click();
+  // Nothing for that year: the page says so for the car, and the car's own
+  // pill lets it go. The search words stay.
+  await expect(page.getByRole("heading", { name: "Nothing for a 2022 BMW 330i yet", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Clear the car", exact: true }).click();
   // With no vehicle the head is the search in words, and the cards are the count.
   await expect(page.getByRole("heading", { level: 2, name: `“${prefix}”`, exact: true })).toBeVisible();
   await expect(partCards(page)).toHaveCount(2);
@@ -147,9 +144,9 @@ test("guest chooses a vehicle and unknown years stay uncertain", async ({ page }
 test("a buyer with two garage cars can select each explicitly", async ({ page }) => {
   await login(page); await page.goto(`/marketplace?q=${prefix}&min=100&sort=price_asc`);
   for (const [label, vehicle, title] of [["2018 BMW 330i", bmw, primaryTitle], ["2019 Toyota Supra", toyota, `${prefix} Toyota intake`]]) {
-    await page.getByRole("button", { name: /(Choose|Change) vehicle/ }).click();
-    await page.getByRole("dialog", { name: "Choose a vehicle" }).getByLabel("Your garage").selectOption({ label });
-    await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
+    await page.getByRole("button", { name: /^(Select your car|Car: .+\. Change)$/ }).click();
+    await page.getByRole("dialog", { name: "Shopping for", exact: true }).getByRole("button", { name: label, exact: true }).click();
+    await expect(page.getByRole("heading", { name: `1 part for your ${label}`, exact: true })).toBeVisible();
     await expect.poll(() => new URL(page.url()).searchParams.get("vehicle")).toBe(vehicle);
     expect(new URL(page.url()).searchParams.get("min")).toBe("100");
     // One card, and it is this part.
@@ -161,7 +158,7 @@ test("a leaf search saves all criteria, reopens from page one, and leaves alerts
   await login(page);
   const path = `/marketplace/performance/turbo?q=${prefix}&vehicle=${bmw}&vyear=2018&condition=used&min=400&max=500&location=New+York&ymin=2010&ymax=2020&sort=price_desc`;
   await page.goto(path);
-  await expect(page.getByRole("heading", { name: "1 part found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1 part for your 2018 BMW 330i", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Save search", exact: true }).click();
   await expect(page.getByText(/Saved — find it under Saved/)).toBeVisible();
   const saved = await admin.from("saved_searches").select("name,params,alert").eq("user_id", buyer).single().throwOnError();
@@ -247,7 +244,7 @@ test("a shared link with ?action=like or ?action=save does nothing for a member 
 test("catalog failure is recoverable, and keyboard focus returns to the vehicle control", async ({ page }) => {
   await page.route("**/api/vehicles/catalog/makes", route => route.fulfill({ status: 503, body: "unavailable" }));
   await page.goto(`/marketplace?q=${prefix}`);
-  const choose = page.getByRole("button", { name: /Choose vehicle/ });
+  const choose = page.getByRole("button", { name: "Select your car", exact: true });
   await choose.click();
   const car = page.getByRole("combobox", { name: "Car", exact: true });
   await car.click();
@@ -696,7 +693,8 @@ test("marketplace pictures: every state, at 390 and 1440, light and dark (6.1b)"
       }
     });
 
-    await state({ name: "nothing-chosen", path: "/marketplace", act: async (page) => {
+    await state({ name: "front", path: "/marketplace" });
+    await state({ name: "nothing-chosen", path: "/marketplace?sort=newest", act: async (page) => {
       // The made parts' own photos have loaded: a photo that fails draws
       // the no-photo mark instead.
       for (const name of ["titanium cat-back exhaust", "forged wheels, set of four"]) {
@@ -705,22 +703,22 @@ test("marketplace pictures: every state, at 390 and 1440, light and dark (6.1b)"
         await expect.poll(() => card.locator("img").first().evaluate((img) => (img as HTMLImageElement).naturalWidth), { timeout: 15_000 }).toBeGreaterThan(0);
       }
     } });
-    await state({ name: "vehicle-chosen", path: `/marketplace?vehicle=${bmw}&vyear=2018`, act: async (page) => {
-      await expect(page.getByRole("heading", { level: 2, name: /^\d[\d,]* parts? found$/ })).toBeVisible();
+    await state({ name: "vehicle-chosen", path: `/marketplace?vehicle=${bmw}&vyear=2018&sort=newest`, act: async (page) => {
+      await expect(page.getByRole("heading", { level: 2, name: /^\d[\d,]* parts? for (a|your) 2018 BMW 330i$/ })).toBeVisible();
     } });
     await state({ name: "category-and-type", path: "/marketplace/performance/exhaust" });
     await state({ name: "filters-on", path: "/marketplace/performance?condition=used&min=100&max=2000", act: async (page) => {
-      await expect(page.getByRole("group", { name: "Active filters" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
     } });
     await state({ name: "no-results", path: `/marketplace?q=${encodeURIComponent(`nothing ${stamp}`)}&max=5`, act: async (page) => {
       await expect(page.getByRole("link", { name: "Clear filters", exact: true })).toHaveCount(1);
     } });
-    await state({ name: "categories-sheet", path: "/marketplace", widths: [390], whole: false, act: async (page) => {
-      await page.getByRole("button", { name: /browse categories/i }).click();
-      await expect(page.getByRole("dialog", { name: "Browse by category" })).toBeVisible();
+    await state({ name: "categories-sheet", path: "/marketplace?sort=newest", widths: [390], whole: false, act: async (page) => {
+      await page.getByRole("button", { name: "Category", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "Categories", exact: true })).toBeVisible();
       await page.waitForTimeout(400);
     } });
-    await state({ name: "sticky-row", path: "/marketplace", widths: [390], whole: false, act: async (page) => {
+    await state({ name: "sticky-row", path: "/marketplace/performance", widths: [390], whole: false, act: async (page) => {
       await page.evaluate(() => window.scrollTo(0, 900));
       await expect(page.getByRole("group", { name: "Shop" })).toBeInViewport();
       await page.waitForTimeout(400);

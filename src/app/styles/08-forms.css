@@ -395,35 +395,169 @@
       grid-column: auto;
     }
   }
-  /* FilterPopover: a chip that opens a small floating menu of one filter's
-     fields, with Apply at its foot. */
-  .fpop {
-    position: relative;
-    display: inline-block;
-  }
-  .fpop__caret {
+  /* Popover: a control's choices in a panel floating under it, in the
+     browser's top layer (usePopover places it), or in the bottom sheet on a
+     phone, where the choices stack and one footer holds to the sheet's foot. */
+  .popover-at {
     display: inline-flex;
-    margin-left: 4px;
+    min-width: 0;
+    max-width: 100%;
   }
-  .fpop__panel {
-    position: absolute;
-    z-index: 30;
-    top: calc(100% + 8px);
-    left: 0;
-    width: min(320px, calc(100vw - 32px));
-    display: grid;
-    gap: 12px;
-    padding: 16px;
+  .popover {
+    position: fixed;
+    inset: auto;
+    z-index: 70;
+    width: 344px;
+    max-width: calc(100vw - 32px);
+    height: fit-content;
+    margin: 0;
+    padding: 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: var(--radius-block);
     background: var(--raised);
-    border-radius: var(--radius-photo);
+    color: var(--ink);
     box-shadow: var(--shadow-float);
+    animation: popover-in var(--t-appear) var(--ease-settle) both;
   }
-  .fpop--end .fpop__panel {
-    left: auto;
-    right: 0;
+  .popover--s {
+    width: 304px;
   }
-  .fpop__panel[hidden] {
-    display: none;
+  /* The list of cars; wider while the car picker is open in it. */
+  .popover--l {
+    width: 384px;
+    padding: 12px;
+  }
+  .popover--l:has(.carpick) {
+    width: 448px;
+  }
+  .popover--wide {
+    padding: 24px;
+  }
+  @keyframes popover-in {
+    from {
+      opacity: 0;
+      translate: 0 calc(var(--rise-s) * -1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .popover {
+      animation: none;
+    }
+  }
+  .popover__sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    min-width: 0;
+  }
+  /* Every filter in one sheet: each names itself, black. */
+  .popover__sheet .microlabel {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .popover__sheet .pricerange {
+    margin-top: 24px;
+  }
+  .popover__foot {
+    position: sticky;
+    bottom: calc(var(--space-6) * -1);
+    width: auto;
+    margin: 0 calc(var(--space-6) * -1) calc(var(--space-6) * -1);
+    padding: 12px 24px 24px;
+    background: var(--raised);
+  }
+  /* Raised already, so the pills in it are grey and the year sits under the
+     car, as the picker lays itself out on a phone. */
+  :is(.popover, .popover__sheet) .fbtn:not(.is-on, [aria-pressed="true"]) {
+    background: var(--canvas-2);
+  }
+  :is(.popover, .popover__sheet) .fbtn:not(.is-on, [aria-pressed="true"], [aria-disabled="true"]):hover {
+    background: var(--canvas-3);
+  }
+  :is(.popover, .popover__sheet) .carpick-set:not(.carpick-set--row) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+    gap: 16px;
+  }
+  /* OptionList: pick one of many, a round mark and a name to a row. */
+  .optlist {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .optlist__find {
+    width: 100%;
+    padding: 8px 16px;
+  }
+  .optlist__rows {
+    max-height: 264px;
+    margin: 0 -8px;
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+  }
+  .optlist__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: var(--touch);
+    padding: 4px 8px;
+    border-radius: var(--radius-field);
+    font-size: var(--text-body-15);
+    text-align: left;
+    color: var(--ink);
+    transition: background var(--t-fade-out) var(--ease-fade);
+  }
+  .optlist__row:hover {
+    background: var(--canvas-2);
+  }
+  .optlist__row:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+  .optlist__row.is-on {
+    font-weight: 600;
+  }
+  .optlist__row[aria-disabled="true"] {
+    opacity: 0.36;
+    background: none;
+    cursor: default;
+  }
+  .optlist__mark {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-pill);
+    box-shadow: inset 0 0 0 1.5px var(--hair-strong);
+    color: var(--on-ink);
+    transition: background var(--t-fade-out) var(--ease-fade);
+  }
+  .optlist__mark > svg {
+    width: 14px;
+    height: 14px; /* size */
+    stroke-width: 3;
+  }
+  .optlist__row.is-on .optlist__mark {
+    background: var(--ink);
+    box-shadow: none;
+  }
+  .optlist__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .optlist__none {
+    padding: 8px 0;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-3);
   }
   /* Menu: a button that opens a short list where one tap chooses and
      closes. The list is a raised panel, fixed under its opener (placed by

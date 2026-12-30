@@ -69,7 +69,7 @@ import * as FilterCount from "./filter-count.examples";
 import * as FilterGroup from "./filter-group.examples";
 import * as FilterLabel from "./filter-label.examples";
 import * as FilterLink from "./filter-link.examples";
-import * as FinderRefineSheet from "./finder-refine-sheet.examples";
+import * as FilterPopover from "./filter-popover.examples";
 import * as Finder from "./finder.examples";
 import * as FitLine from "./fit-line.examples";
 import * as Foot from "./foot.examples";
@@ -105,6 +105,7 @@ import * as OfferCard from "./offer-card.examples";
 import * as OfferList from "./offer-list.examples";
 import * as OfferRound from "./offer-round.examples";
 import * as OfferRow from "./offer-row.examples";
+import * as OptionList from "./option-list.examples";
 import * as OrderNext from "./order-next.examples";
 import * as PageFade from "./page-fade.examples";
 import * as PageFrame from "./page-frame.examples";
@@ -126,6 +127,7 @@ import * as PhotoTile from "./photo-tile.examples";
 import * as PlainInput from "./plain-input.examples";
 import * as PlainSelect from "./plain-select.examples";
 import * as PlainTextArea from "./plain-text-area.examples";
+import * as Popover from "./popover.examples";
 import * as Pressable from "./pressable.examples";
 import * as ProfileHeader from "./profile-header.examples";
 import * as Prose from "./prose.examples";
@@ -159,6 +161,7 @@ import * as SkeletonPage from "./skeleton-page.examples";
 import * as SkeletonPdp from "./skeleton-pdp.examples";
 import * as SkeletonRows from "./skeleton-rows.examples";
 import * as SkeletonTable from "./skeleton-table.examples";
+import * as SlidingRow from "./sliding-row.examples";
 import * as SortDropdown from "./sort-dropdown.examples";
 import * as SortableGrid from "./sortable-grid.examples";
 import * as SortableItem from "./sortable-item.examples";
@@ -177,6 +180,7 @@ import * as TextLink from "./text-link.examples";
 import * as ThreadDivider from "./thread-divider.examples";
 import * as ThreadEvent from "./thread-event.examples";
 import * as TileHead from "./tile-head.examples";
+import * as TileLink from "./tile-link.examples";
 import * as Toast from "./toast.examples";
 import * as UnconfirmedOutcome from "./unconfirmed-outcome.examples";
 import * as ValidationSummary from "./validation-summary.examples";
@@ -255,7 +259,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   FilterGroup,
   FilterLabel,
   FilterLink,
-  FinderRefineSheet,
+  FilterPopover,
   Finder,
   FitLine,
   Foot,
@@ -291,6 +295,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   OfferList,
   OfferRound,
   OfferRow,
+  OptionList,
   OrderNext,
   PageFade,
   PageFrame,
@@ -312,6 +317,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   PlainInput,
   PlainSelect,
   PlainTextArea,
+  Popover,
   Pressable,
   ProfileHeader,
   Prose,
@@ -345,6 +351,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   SkeletonPdp,
   SkeletonRows,
   SkeletonTable,
+  SlidingRow,
   SortDropdown,
   SortableGrid,
   SortableItem,
@@ -363,6 +370,7 @@ export const COMPONENT_EXAMPLES: Record<string, ExampleModule> = {
   ThreadDivider,
   ThreadEvent,
   TileHead,
+  TileLink,
   Toast,
   UnconfirmedOutcome,
   ValidationSummary,

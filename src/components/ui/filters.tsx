@@ -27,9 +27,6 @@ import { SectionLabel } from "./section-label";
  *                    must all be visible on a phone: below 640px they share
  *                    the row in equal columns, icon over word, and the
  *                    leading label steps aside. Never a sideways scroll.
- * - `tiles`        — the six category tiles (FilterLink `tile`), three
- *                    across; a plain chip in the group ("All parts") takes
- *                    the whole row above them.
  * - `sticky`       — stays under the top bar while the page scrolls, on a
  *                    phone and a wide screen, on its own background to the
  *                    page gutter and with no line under it. `lead` is room
@@ -49,7 +46,6 @@ export function FilterGroup({
   segmented = false,
   hug = false,
   sticky = false,
-  tiles = false,
   deal = false,
   dealFrom,
   lead,
@@ -79,8 +75,6 @@ export function FilterGroup({
   hug?: boolean;
   /** Stays under the top bar while the page scrolls. */
   sticky?: boolean;
-  /** A grid of FilterLink tiles, three across. */
-  tiles?: boolean;
   /** A control of the page's own at the row's start, kept in view when the row scrolls sideways. */
   lead?: ReactNode;
   /** As the row appears, its pills are dealt out one after another
@@ -106,7 +100,6 @@ export function FilterGroup({
         segmented && "filters--seg",
         segmented && hug && "filters--hug",
         sticky && "filters--sticky",
-        tiles && "filters--tiles",
         deal && "filters--deal",
         className
       )}
@@ -156,6 +149,15 @@ function Count({ count, live }: { count?: number | null; live?: boolean }) {
   return <FilterCount live={live}>{count}</FilterCount>;
 }
 
+/** A plain press is answered in place; one that opens a new tab follows the link. */
+const inPlace = (act?: () => void) =>
+  act &&
+  ((event: MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+    event.preventDefault();
+    act();
+  });
+
 /** An unavailable choice is a link that opens nothing, in a new tab either. */
 const opensNothing = (event: MouseEvent) => event.preventDefault();
 
@@ -171,7 +173,6 @@ const opensNothing = (event: MouseEvent) => event.preventDefault();
 export function FilterLink({
   selected = false,
   unavailable = false,
-  tile = false,
   count,
   live,
   className,
@@ -181,9 +182,6 @@ export function FilterLink({
   selected?: boolean;
   /** Known to have nothing behind it: dimmed, reachable, does nothing. */
   unavailable?: boolean;
-  /** A category tile: its shape (CategoryShape) over its name, in a raised
-   *  rounded square, black when chosen. In a FilterGroup `tiles`. */
-  tile?: boolean;
   count?: number | null;
   live?: boolean;
   className?: string;
@@ -191,7 +189,7 @@ export function FilterLink({
 } & ComponentPropsWithoutRef<typeof Link>) {
   return (
     <Link
-      className={cx("fbtn", tile && "fbtn--tile", selected && "is-on", className)}
+      className={cx("fbtn", selected && "is-on", className)}
       aria-current={selected ? "true" : undefined}
       {...rest}
       {...(unavailable && { "aria-disabled": true, onClick: opensNothing, onAuxClick: opensNothing })}
@@ -232,8 +230,9 @@ export function FilterButton({
   selected?: boolean;
   count?: number | null;
   live?: boolean;
-  /** Where the × goes, and what it says to a screen reader ("Show all parts"). */
-  clear?: { href: string; label: string };
+  /** Where the × goes, and what it says to a screen reader ("Show all
+   *  parts"). `onClear` does it in place of following the link. */
+  clear?: { href: string; label: string; onClear?: () => void };
   /** With `clear`: a mark before the name (a category's shape). */
   icon?: ReactNode;
   className?: string;
@@ -244,10 +243,10 @@ export function FilterButton({
       <span className={cx("fbtn fbtn--clear is-on", className)}>
         <button type={type} className="fbtn__name" {...rest}>
           {icon}
-          {/* The name holds to one line and ends in "…" when long. */}
+          {/* One line; it ends in "…" only where it is wider than the screen. */}
           <span className="fbtn__words">{children}</span>
         </button>
-        <Link href={clear.href} className="fbtn__x" aria-label={clear.label}>
+        <Link href={clear.href} className="fbtn__x" aria-label={clear.label} onClick={inPlace(clear.onClear)}>
           <Icon name="close" className="h-4 w-4" />
         </Link>
       </span>
@@ -280,22 +279,29 @@ export function CurrentFilter({ className, children }: { className?: string; chi
 
 /**
  * An applied filter as a removable chip (`.chip--x`) — clicking it clears
- * that dimension. Used by the marketplace's active-filter row.
+ * that dimension. Used by the Marketplace, for what its Filters sheet and
+ * Part type set. It is drawn 32px tall, a step under the pills over it, and
+ * takes a press over 40.
  */
 export function ActiveFilterChip({
   href,
   children,
   label,
+  onClear,
 }: {
   href: string;
   children: ReactNode;
   /** Accessible action name, e.g. "Clear condition filter". */
   label: string;
+  /** Clears it in place of following the link. */
+  onClear?: () => void;
 }) {
   return (
-    <Link href={href} className="chip chip--x" aria-label={label}>
-      {children}
-      <span aria-hidden="true">×</span>
+    <Link href={href} className="chip chip--x" aria-label={label} onClick={inPlace(onClear)}>
+      <span className="chip__on">
+        {children}
+        <Icon name="close" className="h-4 w-4 shrink-0" />
+      </span>
     </Link>
   );
 }

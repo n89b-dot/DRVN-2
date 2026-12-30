@@ -131,20 +131,19 @@ async function givePublicListing(sellerId: string, title: string, carId?: string
   return data.id as string;
 }
 
-test("M-15 — the Marketplace grid: four across at 1440 beside the filters, two on a phone, as many as fit between", async ({ page }) => {
+test("M-15 — the Marketplace grid: five across at 1440, two on a phone, as many as fit between", async ({ page }) => {
   test.setTimeout(120_000);
   const { id } = await newMember(page, "grid");
   await givePublicListing(id, "Grid fixture part");
   // The columns follow the grid's own width (a container query): two below
   // 640px of grid, and from there as many cards as fit with 20px between:
-  // 192px cards from 1024px, where the 256px column of filters is beside
-  // them (PartGrid `dense`), 224px below. 1440 and wider are fixed at four,
-  // with the side menu open, and phones at two; 1280, 1024 and 768 take
-  // what their grid's width gives.
+  // 192px cards from 1024px (PartGrid `dense`), 224px below. 1440 and wider
+  // are fixed at five, with the side menu open, and phones at two; 1280,
+  // 1024 and 768 take what their grid's width gives.
   for (const [width, columns] of [
-    [1728, 4],
-    [1512, 4],
-    [1440, 4],
+    [1728, 5],
+    [1512, 5],
+    [1440, 5],
     [1280, null],
     [1024, null],
     [768, null],
@@ -154,34 +153,21 @@ test("M-15 — the Marketplace grid: four across at 1440 beside the filters, two
     [320, 2],
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/marketplace");
+    await page.goto("/marketplace?sort=newest");
     const grid = page.getByRole("list", { name: "Parts for sale", exact: true }).first();
     await expect(grid).toBeVisible();
     const { across, gridWidth } = await grid.evaluate((el) => ({
       across: getComputedStyle(el).gridTemplateColumns.split(" ").length,
       gridWidth: el.getBoundingClientRect().width,
     }));
-    // Below 1024px there is no column beside the parts and a card keeps 224px.
+    // Below 1024px a card keeps 224px.
     const card = width >= 1024 ? 192 : 224;
     const fits = gridWidth < 640 ? 2 : Math.max(1, Math.floor((gridWidth + 20) / (card + 20)));
     expect(across, `cards across at ${width}px (grid ${Math.round(gridWidth)}px)`).toBe(columns ?? fits);
-    if (width >= 1024) {
-      // The column of categories and filters, and nothing in it cut off.
-      const column = page.getByRole("navigation", { name: "Browse by category" }).first();
-      const box = await column.boundingBox();
-      expect(Math.round(box!.width), `the filter column at ${width}px`).toBe(256);
-      expect(
-        await column.evaluate((nav) => [...nav.querySelectorAll("a")].filter((a) => a.scrollWidth > a.clientWidth + 1).length),
-        `category names cut off at ${width}px`
-      ).toBe(0);
-      // In a column this narrow the filters' Apply button keeps one line.
-      const apply = await page.getByRole("button", { name: "Apply filters", exact: true }).first().boundingBox();
-      expect(Math.round(apply!.height), `"Apply filters" on one line at ${width}px`).toBeLessThanOrEqual(48);
-    }
   }
 });
 
-test("M-1 — the Marketplace draws no title: it starts with its search, and its name is there for a screen reader", async ({ page }) => {
+test("M-1 — the Marketplace draws no title: it starts with its search, then the car, and its name is there for a screen reader", async ({ page }) => {
   test.setTimeout(120_000);
   const { id } = await newMember(page, "top");
   await givePublicListing(id, "Top fixture part");

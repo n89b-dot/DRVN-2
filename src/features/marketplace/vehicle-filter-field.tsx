@@ -17,6 +17,7 @@ export function VehicleFilterField({
   initial,
   initialYear,
   askYear = false,
+  startOpen = false,
 }: {
   /** The address's car, resolved by the server, so its name is there before
    *  the list loads. */
@@ -26,6 +27,9 @@ export function VehicleFilterField({
   /** Draws a year beside the car. Without it only a year typed with the car
    *  ("2013 genesis coupe") goes along. */
   askYear?: boolean;
+  /** The list of makes is open from the start, where choosing a car is the
+   *  one thing there is to do (a phone's sheet, with no garage). */
+  startOpen?: boolean;
 }) {
   const [car, setCar] = useState<CarChoice | null>(initial ? { listed: true, ...initial } : null);
   const [year, setYear] = useState<number | null>(Number(initialYear) || null);
@@ -39,6 +43,7 @@ export function VehicleFilterField({
         id="catalog-vehicle"
         value={car}
         anyModel
+        startOpen={startOpen}
         className="!mb-0"
         year={askYear ? { kind: "one", value: year, onChange: setYear, name: "vyear" } : undefined}
         onChange={(next, typedYear) => {

@@ -222,7 +222,7 @@ test("journey 3 — a signed-out visitor finds a part four different ways", asyn
   const guest = await freshPage(browser);
 
   // (a) the Marketplace
-  await guest.goto("/marketplace");
+  await guest.goto("/marketplace?sort=newest");
   await expect(guest.getByText(title).first()).toBeVisible({ timeout: 30_000 });
 
   // (b) search results

@@ -2,6 +2,7 @@ import "server-only";
 
 import { readSavedSearch } from "@/lib/marketplace/saved-search";
 import { CATEGORIES, conditionLabel } from "@/lib/marketplace/taxonomy";
+import { isTheme, THEMES } from "@/lib/marketplace/ways";
 import { resolveVehicleFilter } from "@/lib/vehicles/catalog";
 
 /**
@@ -21,6 +22,7 @@ export async function savedSearchName(value: unknown): Promise<string | null> {
     params.q ? `“${params.q}”` : "",
     sub?.label ?? category?.label ?? "",
     params.brand ?? "",
+    isTheme(params.way) ? THEMES[params.way].label : "",
   ].filter(Boolean);
   if (lead.length) return lead.join(" · ");
   const rest = [

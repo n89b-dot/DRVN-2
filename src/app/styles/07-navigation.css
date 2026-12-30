@@ -368,8 +368,8 @@
     gap: 8px 8px;
     align-items: center;
   }
-  /* The refine sheet's one footer: Reset quiet on the left, Apply on the
-     right, in one row (FinderRefineSheet `actions`). */
+  /* A sheet's one footer: Reset quiet on the left, the way on at the right,
+     in one row (Popover `footer`). */
   .finder__actions {
     display: flex;
     align-items: center;
@@ -378,10 +378,7 @@
     width: 100%;
     margin-top: 4px;
   }
-  /* Apply stretches, so its own side padding only matters where the row is
-     tight: the Marketplace's 256px column leaves it 126px, and "Apply
-     filters" at the button's 20px wrapped onto two lines there in some
-     browsers. 12px, and one line always. */
+  /* The way on stretches, and its words stay on one line. */
   .finder__actions > .btn:last-child {
     flex: 1 1 auto;
     max-width: 240px;

@@ -2627,6 +2627,44 @@
     --nx: calc(1px + var(--at, 0) * (100cqi - 2px));
     padding-bottom: 24px;
   }
+  /* SlidingRow: a row of cards that slides on a phone, out to the screen's
+     edges, its cards settling at the page's own margin. Under it the Ruler,
+     as a slider for the row. Wider it is the page's own grid. */
+  .sliderow {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 0;
+  }
+  .sliderow > * {
+    min-width: 0;
+  }
+  .sliderow__ruler {
+    display: none;
+  }
+  @media (max-width: 900px) {
+    .sliderow {
+      display: flex;
+      margin-inline: calc(var(--gutter, 0px) * -1);
+      padding-inline: var(--gutter, 0px);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter, 0px);
+      scrollbar-width: none;
+    }
+    .sliderow::-webkit-scrollbar {
+      display: none;
+    }
+    .sliderow > * {
+      flex: none;
+      scroll-snap-align: start;
+    }
+    .sliderow__ruler {
+      display: grid;
+      margin-top: 8px;
+    }
+  }
 
   /* CarBand: whose parts, as three tabs in one grey pill on a Ruler, with the
      member's cars in a row that opens under them (DESIGN.md, "Band"). The

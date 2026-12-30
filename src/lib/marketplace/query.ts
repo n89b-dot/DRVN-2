@@ -18,6 +18,7 @@ import { resolveVehicleFilter, type VehicleFilterSelection } from "@/lib/vehicle
 import { vehicleLabel } from "@/lib/vehicles/label";
 import { normalizeMarketplaceState, type ListingFilters, type ListingSort } from "./state";
 import { photoShape, type PhotoShape } from "@/lib/photo-shape";
+import { isTheme, themeFilter } from "./ways";
 export type { ListingFilters, ListingSort } from "./state";
 
 type ListingPageContext = {
@@ -263,7 +264,7 @@ function parsePage(value: string | undefined): number {
  * for sale until migration 20261017145500 — a timeout at a thousand parts —
  * so nothing may depend on that migration being applied. `searchEntry:
  * false` is only for a database without the entry point (PGRST202). */
-export function listingRowsQuery(supabase: SupabaseClient<Database>, raw: ListingFilters, workerViewer?: string, options: { searchEntry?: boolean; count?: boolean } = {}) {
+export function listingRowsQuery(supabase: SupabaseClient<Database>, raw: ListingFilters, workerViewer?: string, options: { searchEntry?: boolean; count?: boolean; idsOnly?: boolean } = {}) {
   const filters = normalizeMarketplaceState(raw);
   const rows = options.searchEntry !== false && filters.q?.trim() ? "marketplace_search_browse_rows" : "marketplace_browse_rows";
   let query = supabase.rpc(rows, {
@@ -272,9 +273,12 @@ export function listingRowsQuery(supabase: SupabaseClient<Database>, raw: Listin
     ...(workerViewer ? { p_viewer: workerViewer } : {}),
     // An exact count makes the database produce every matching part before
     // it returns the first page; callers that already know the total skip it.
-  }, options.count === false ? {} : { count: "exact" }).select("id, title, description, created_at, published_at, price_cents, shipping_cents, shipping_mode, allows_collection, condition, location, source_car_id, part_number, brand, part_miles, part_miles_unit, seller_id");
+  }, options.count === false ? {} : { count: "exact" })
+    // For counting, the ids alone (typed as the whole row, which nobody reads).
+    .select(options.idsOnly ? ("id" as typeof CARD_COLUMNS) : CARD_COLUMNS);
   if (filters.category) query = query.eq("category", filters.category);
   if (filters.subcategory) query = query.eq("subcategory", filters.subcategory);
+  if (isTheme(filters.way)) query = query.or(themeFilter(filters.way));
   if (filters.condition) query = query.eq("condition", filters.condition as "new" | "like_new" | "used" | "for_parts");
   // The whole brand, whatever its case. The field is a free-text box with
   // suggestions, so "brembo" has to find Brembo — but still the WHOLE brand:
@@ -380,6 +384,12 @@ export async function fetchListings(
 ): Promise<ListingPage> {
   const started = performance.now();
   filters = normalizeMarketplaceState(filters);
+  // A theme (ways.ts) matches a part type or words in the title, which
+  // marketplace_page has no argument for: those rows are read by the
+  // browse function, filtered there, and counted no further than a search.
+  if (isTheme(filters.way)) {
+    return fetchListingsByOffset(supabase, filters, viewerId, { ...context, total: context?.total ?? countTheme(supabase, filters) });
+  }
   const sort = parseSort(filters.sort);
   const page = parsePage(filters.page);
   const after = decodePosition(filters.after, sort);
@@ -505,17 +515,25 @@ export async function fetchListings(
   };
 }
 
+/** How many parts a theme holds, up to SEARCH_CAP: that many ids and no more
+ *  are read. Undefined when it can't be read, and the page then counts. */
+async function countTheme(supabase: SupabaseClient<Database>, filters: ListingFilters): Promise<number | undefined> {
+  const { data, error } = await listingRowsQuery(supabase, filters, undefined, { count: false, idsOnly: true }).limit(SEARCH_CAP);
+  return error ? undefined : (data ?? []).length;
+}
+
 /** The original path: skip to the page, count every match. Kept for a
  *  database without marketplace_page (code deploys before the migration). */
 async function fetchListingsByOffset(
   supabase: SupabaseClient<Database>,
   filters: ListingFilters,
   viewerId?: string,
-  context?: PageContext
+  context?: Partial<PageContext>
 ): Promise<ListingPage> {
   const started = performance.now();
   filters = normalizeMarketplaceState(filters);
   const searchTruncated = false;
+  const themed = isTheme(filters.way);
   const sort = parseSort(filters.sort);
   const page = parsePage(filters.page);
   const from = (page - 1) * PAGE_SIZE;
@@ -569,6 +587,7 @@ async function fetchListingsByOffset(
     status: "success",
     results,
     total,
+    ...(themed && total >= SEARCH_CAP ? { totalIsCapped: true, totalCap: SEARCH_CAP } : {}),
     searchTruncated,
     page,
     pageSize: PAGE_SIZE,
@@ -580,7 +599,7 @@ type DecoratableListing = HydratableListingRow & { id: string; source_car_id: st
 
 /** Cards for a page of parts: covers, sellers, the viewer's marks, counts
  *  and the fitment line for the chosen vehicle or the viewer's garage. */
-async function decorateListings(
+export async function decorateListings(
   supabase: SupabaseClient<Database>,
   listings: DecoratableListing[],
   filters: ListingFilters,

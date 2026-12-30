@@ -78,7 +78,7 @@ export function Menu({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const focusOpener = useCallback(() => triggerRef.current?.focus(), []);
-  const { open, setOpen } = usePopover({ root: rootRef, trigger: triggerRef, panel: panelRef, placement: "fixed", onEscape: focusOpener });
+  const { open, setOpen } = usePopover({ root: rootRef, trigger: triggerRef, panel: panelRef, onEscape: focusOpener });
   const menuId = useId();
   // Which row takes focus when the list opens.
   const startAt = useRef<"chosen" | "last">("chosen");

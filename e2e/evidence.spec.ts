@@ -41,7 +41,7 @@ test.describe.serial("remediation evidence capture", () => {
     await settle(page);
     await page.screenshot({ path: `${dir}/marketplace-390.png` });
 
-    const card = page.getByRole("list", { name: "Parts for sale" }).locator('a[href^="/listings/"]').first();
+    const card = page.getByRole("list", { name: "Just listed", exact: true }).locator('a[href^="/listings/"]').first();
     if (await card.count()) {
       await card.click();
       await page.getByTestId("asking-price").waitFor();

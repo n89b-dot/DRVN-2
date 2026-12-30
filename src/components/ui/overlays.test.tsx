@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BottomSheet } from "./bottom-sheet";
 import { Dialog, DialogPanel, DialogTitle } from "./dialog";
-import { FinderRefineSheet } from "./finder-refine-sheet";
 
 /**
  * Dialogs and sheets (DESIGN.md): a dialog opens in the centre and has one
@@ -151,34 +150,12 @@ describe("a sheet has its name and an × at the top", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("the Filters sheet's × throws the draft away, exactly as the scrim does", () => {
-    const onDismiss = vi.fn();
-    const onOpenChange = vi.fn();
-    const sheet = (
-      <FinderRefineSheet trigger={false} open onOpenChange={onOpenChange} onDismiss={onDismiss} inline="lg" actions={<button type="submit">Apply filters</button>}>
-        <p>Fields</p>
-      </FinderRefineSheet>
-    );
-    draw(sheet);
-    expect(host.querySelector(".bsheet__head h2")!.textContent).toBe("Filters");
-    expect(names(host)).toEqual(["Close", "Apply filters"]);
-
-    act(() => host.querySelector<HTMLButtonElement>(".bsheet__x")!.click());
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
-
-    // The scrim: the same two things, in the same order.
-    act(() => host.querySelector<HTMLElement>(".bsheet")!.click());
-    expect(onDismiss).toHaveBeenCalledTimes(2);
-    expect(onOpenChange).toHaveBeenCalledTimes(2);
-  });
-
-  it("the head belongs to the sheet: laid out in the page's column, the fields have no × to close", () => {
+  it("the head belongs to the sheet: laid out in the page, the fields have no × to close", () => {
     narrow = false;
     draw(
-      <FinderRefineSheet trigger={false} open={false} inline="lg">
+      <BottomSheet open={false} onClose={() => {}} label="Refine" title="Refine" inlineFrom="sm">
         <p>Fields</p>
-      </FinderRefineSheet>,
+      </BottomSheet>,
     );
     expect(host.querySelector(".bsheet__head")).toBeNull();
     expect(host.textContent).toBe("Fields");
