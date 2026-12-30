@@ -148,6 +148,7 @@
   --text-statement-s-24-34: clamp(24px, 2.6vw, 34px);
   --text-statement-s-24-32: clamp(24px, 2.6vw, 32px);
   --text-title-20-28: clamp(20px, 2.4vw, 28px);
+  --text-promo-28-36: clamp(28px, 2.5vw, 36px); /* the wide card on the Marketplace's front */
 
   /* Corners (DESIGN.md, "Shape"): anything you press is a pill; anything
      that holds things is a block with soft corners; a photo inside a block

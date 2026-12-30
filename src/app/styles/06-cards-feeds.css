@@ -384,47 +384,40 @@ a.cartbtn:hover {
     background: transparent;
     box-shadow: inset 0 0 0 1.5px var(--ink-3);
   }
-  /* Active-filter readout — sits between the finder and the results, only
-     when filters are on. Chips are links that remove their filter. */
+  /* The applied filters under the Marketplace's row on a phone. Chips are
+     links that remove their filter. */
   .filterchips {
     display: flex;
     align-items: center;
-    gap: 8px;
     flex-wrap: wrap;
-    margin: -16px 0 24px;
+    column-gap: 8px;
   }
-  /* On a phone the chips are one row that scrolls sideways, Clear filters
-     at its end, bleeding to the page's gutter as .filters--scroll does. */
-  @media (max-width: 639.98px) {
-    .filterchips {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
-      margin-inline: calc(var(--gutter, 0px) * -1);
-      padding: 2px var(--gutter, 0px);
-      scroll-padding-inline: var(--gutter, 0px);
-    }
-    .filterchips::-webkit-scrollbar {
-      display: none;
-    }
-    .filterchips::after {
-      content: "";
-      flex: none;
-      width: 1px;
-    }
-    /* Here a chip keeps its words on one line and the row scrolls,
-       where elsewhere it wraps and shrinks (a.chip--x). */
-    .filterchips > *,
-    .filterchips > a.chip--x {
-      flex: none;
-      white-space: nowrap;
-    }
+  .filterchips > .jumplink {
+    margin-left: 4px;
+    font-size: var(--text-small);
   }
   /* An applied filter is a chosen thing, so it is black (DESIGN.md: black
-     is what you have chosen), and it carries the cross that lets it go. */
+     is what you have chosen), and it carries the cross that lets it go. The
+     black is 32px tall inside a 40px press. */
   a.chip--x {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
     min-height: var(--touch);
-    padding: 8px 16px;
+    padding: 0;
+    background: none;
+    border-radius: var(--radius-pill);
+    transition: transform var(--t-press-back) var(--ease-spring);
+  }
+  .chip__on {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 32px;
+    padding: 4px 8px 4px 16px;
     border-radius: var(--radius-pill);
     background: var(--ink);
     color: var(--on-ink);
@@ -436,23 +429,18 @@ a.cartbtn:hover {
     font-weight: var(--text-control--font-weight);
     letter-spacing: var(--text-control--letter-spacing);
     text-transform: none;
-    /* It holds what the member typed, so unlike a tag it wraps and shrinks
-       rather than running off a narrow screen. */
+    /* It holds what the member typed, so it wraps rather than running off a
+       narrow screen. */
     white-space: normal;
-    flex: 0 1 auto;
-    transition:
-      transform var(--t-press-back) var(--ease-spring),
-      background var(--t-fade-out) var(--ease-fade);
+    overflow-wrap: anywhere;
+    transition: background var(--t-fade-out) var(--ease-fade);
   }
-  a.chip--x:hover {
+  a.chip--x:hover .chip__on {
     background: var(--ink-hover);
   }
   a.chip--x:active {
     transform: scale(var(--press-scale));
     transition-duration: var(--t-press);
-  }
-  a.chip--x span[aria-hidden] {
-    color: inherit;
   }
   /* ---------- chips — Tuner's pills ----------
      A chip is a grey pill; the chosen one is black (DESIGN.md, "Colour").
@@ -687,7 +675,6 @@ a.cartbtn:hover {
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-    max-width: 16ch;
     min-height: inherit;
     padding: 0 var(--space-1) 0 var(--space-4);
     color: inherit;
@@ -705,13 +692,32 @@ a.cartbtn:hover {
     display: inline-grid;
     place-items: center;
     flex: none;
-    width: var(--touch);
+    width: 36px;
     min-height: inherit;
+    border-radius: var(--radius-pill);
     color: inherit;
-    opacity: 0.7;
+    transition: background var(--t-fade-out) var(--ease-fade);
   }
   .fbtn__x:hover {
-    opacity: 1;
+    background: var(--ink-hover);
+  }
+  /* A pill that opens its choices: its name, then a chevron that turns over
+     while they are open (FilterPopover). */
+  .fbtn--opens {
+    padding-right: 12px;
+    white-space: nowrap;
+  }
+  .fbtn--plain {
+    padding-right: 16px;
+  }
+  .fbtn__chev {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    transition: rotate var(--t-fade) var(--ease-settle);
+  }
+  [aria-expanded="true"] > .fbtn__chev {
+    rotate: 180deg;
   }
   .fbtn__name:focus-visible,
   .fbtn__x:focus-visible {
@@ -719,25 +725,8 @@ a.cartbtn:hover {
     outline-offset: 2px;
     border-radius: var(--radius-pill);
   }
-  /* Category tiles (FilterGroup `tiles`, FilterLink `tile`; PRD M-13): each
-     category's shape over its name in a raised rounded square, three
-     across, black when chosen. A plain chip in the group ("All parts")
-     takes the whole row. In a sheet, which is raised itself, the tiles are
-     grey. */
-  .filters--tiles {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin: 0;
-  }
-  .filters--tiles > .fbtn:not(.fbtn--tile) {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-    min-height: var(--touch-control);
-    padding: 8px 20px;
-    font-size: var(--text-control);
-    line-height: var(--text-control--line-height);
-  }
+  /* A choice drawn as a tile (ChoiceGroup `look="tiles"`): its shape over
+     its name. */
   /* A tile's name is at label size, so the longest ("Performance") keeps
      air on both sides of a third of the 304px column. */
   .fbtn--tile {
@@ -756,13 +745,7 @@ a.cartbtn:hover {
   .fbtn--tile:not(.is-on):hover {
     background: var(--canvas-2);
   }
-  /* With a category chosen, "All parts" is raised like the tiles beside
-     it (grey in a sheet, as they are). */
-  .filters--tiles > .fbtn:not(.fbtn--tile, .is-on) {
-    background: var(--raised);
-  }
-  .bsheet__panel .fbtn--tile:not(.is-on),
-  .bsheet__panel .filters--tiles > .fbtn:not(.fbtn--tile, .is-on) {
+  .bsheet__panel .fbtn--tile:not(.is-on) {
     background: var(--canvas-2);
   }
   .bsheet__panel .fbtn--tile:not(.is-on):hover {
@@ -1895,5 +1878,810 @@ a.cartbtn:hover {
     .shapetiles--large .shapetile__name {
       font-size: var(--text-body-15);
     }
+  }
+  /* The Marketplace's front: the shape on a white block, the name under it. */
+  .shapetiles--block {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .shapetiles--block .shapetile {
+    gap: 12px;
+    justify-items: stretch;
+    height: 100%;
+    border-radius: var(--radius-photo);
+    color: var(--ink);
+    transition: transform var(--t-press-back) var(--ease-spring);
+  }
+  .shapetiles--block .shapetile:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
+  .shapetiles--block .shapetile:active .shapetile__fig {
+    scale: none;
+  }
+  .shapetiles--block .shapetile__fig {
+    display: grid;
+    place-items: center;
+    width: auto;
+    height: 96px;
+    aspect-ratio: auto;
+    border-radius: var(--radius-photo);
+    background: var(--raised);
+  }
+  .shapetiles--block .shapetile__shape {
+    position: static;
+    width: 36px;
+    height: 36px; /* size */
+  }
+  .shapetiles--block .shapetile:hover .shapetile__name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (max-width: 900px) {
+    .shapetiles--block {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px 12px;
+    }
+    .shapetiles--block .shapetile {
+      gap: 8px;
+    }
+    .shapetiles--block .shapetile__fig {
+      height: 72px;
+    }
+    .shapetiles--block .shapetile__shape {
+      width: 28px;
+      height: 28px; /* size */
+    }
+  }
+
+  /* ---------- the Marketplace's front (PRD M-1) ----------
+     Its sections, one under another: 40px apart, 56 on a phone, where the
+     20px under a heading then plainly ties it to what follows. */
+  .front {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .front > * {
+    min-width: 0;
+  }
+  .statement.front__h {
+    margin-bottom: 16px;
+  }
+  .front__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  /* Just listed is one line of the grid: five, or four where the fifth would
+     start another line; two across it is four. */
+  @container partgrid (max-width: 1039px) {
+    .front .partgrid__item:nth-child(n + 5) {
+      display: none;
+    }
+  }
+  @media (max-width: 900px) {
+    .front {
+      gap: 56px;
+      margin-top: 12px;
+    }
+    .statement.front__h,
+    .front__head {
+      margin-bottom: 20px;
+    }
+  }
+
+  /* The top row: the car's wide card, then two notes. */
+  .promos {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 16px;
+  }
+  .promo {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-block);
+    background: var(--raised);
+  }
+  .promo__pic {
+    position: relative;
+    aspect-ratio: 15 / 8;
+    background: var(--canvas-3);
+  }
+  .promo__txt {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 20px 24px 24px;
+  }
+  .promo__label {
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+  .promo__h {
+    font-size: var(--text-control);
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .promo__p {
+    max-width: 44ch;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    text-wrap: pretty;
+    opacity: 0.8;
+  }
+  .promo__act {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .promo__txt > .promo__act {
+    margin-top: auto;
+    padding-top: 8px;
+  }
+  .promo--lead {
+    grid-template: "head pic" 1fr "act pic" auto / 3fr 2fr;
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .promo--lead .promo__head {
+    grid-area: head;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    padding: 40px 40px 0;
+  }
+  .promo--lead .promo__act {
+    grid-area: act;
+    padding: 20px 40px 40px;
+  }
+  .promo--lead .promo__pic {
+    grid-area: pic;
+    aspect-ratio: auto;
+    min-height: 264px;
+  }
+  .promo--lead .promo__label {
+    color: inherit;
+    opacity: 0.7;
+  }
+  .promo--lead .promo__h {
+    font-size: var(--text-promo-28-36);
+    letter-spacing: var(--text-statement--letter-spacing);
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+  .promo__btn {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--touch-control);
+    padding: 4px 16px;
+    border-radius: var(--radius-pill);
+    background: var(--on-ink);
+    color: var(--ink);
+    font-size: var(--text-control);
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: left;
+    transition: transform var(--t-press-back) var(--ease-spring);
+  }
+  .promo__btn:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
+  /* One of the member's cars: as wide as its name, the year and make over
+     the model. */
+  .promo__btn--car {
+    min-height: var(--touch-large);
+    border-radius: var(--radius-photo);
+  }
+  .promo__btn small {
+    font-size: var(--text-label);
+    font-weight: 500;
+    opacity: 0.7;
+  }
+  .promo__link {
+    min-height: var(--touch-control);
+    font-size: var(--text-control);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .promo--lead :is(.promo__btn, .promo__link):focus-visible {
+    outline: 2px solid var(--on-ink);
+    outline-offset: 2px;
+  }
+  @media (min-width: 1181px) and (max-width: 1399px) {
+    .promo--lead {
+      grid-template-columns: 2fr 1fr;
+    }
+  }
+  @media (min-width: 901px) and (max-width: 1399px) {
+    .promo--lead .promo__head {
+      padding: 32px 32px 0;
+    }
+    .promo--lead .promo__act {
+      padding: 20px 32px 32px;
+    }
+  }
+  @media (max-width: 1180px) {
+    .promos {
+      grid-template-columns: 1fr 1fr;
+    }
+    .promos > :first-child {
+      grid-column: 1 / -1;
+    }
+    .promo__pic {
+      aspect-ratio: 5 / 2;
+    }
+  }
+  @media (max-width: 900px) {
+    /* One row that slides: the car's card nearly the page's width, so the
+       next shows at the screen's edge. */
+    .promos {
+      gap: 12px;
+    }
+    .promos > * {
+      width: 216px;
+    }
+    .promos > :first-child {
+      width: calc(100% - var(--space-8));
+    }
+    .promo__pic {
+      aspect-ratio: 16 / 9;
+    }
+    .promo__txt {
+      gap: 4px;
+      padding: 16px 20px 24px;
+    }
+    .promo__h {
+      font-size: var(--text-body);
+      letter-spacing: var(--text-section--letter-spacing);
+      line-height: 1.2;
+    }
+    .promo--lead {
+      /* The photo gives up room before "Choose your car" breaks in two. */
+      grid-template-columns: minmax(min-content, 1fr) minmax(0, 44%);
+    }
+    .promo__btn:not(.promo__btn--car) {
+      white-space: nowrap;
+    }
+    .promo--lead .promo__head {
+      gap: 8px;
+      padding: 24px 12px 0 24px;
+    }
+    .promo--lead .promo__act {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 20px 12px 24px 24px;
+    }
+    .promo--lead .promo__pic {
+      min-height: 0;
+    }
+    .promo--lead .promo__h {
+      font-size: var(--text-price-22);
+      line-height: 1.1;
+    }
+    .promo__btn {
+      min-height: var(--touch);
+      font-size: var(--text-small);
+    }
+    .promo__btn--car {
+      max-width: 100%;
+      min-height: var(--touch);
+      padding: 4px 12px;
+      border-radius: var(--radius-field);
+      line-height: 1.2;
+    }
+    .promo__link {
+      min-height: var(--touch);
+      margin-bottom: -12px;
+      font-size: var(--text-small);
+      font-weight: 500;
+    }
+  }
+
+  /* Part types: a square photo of a real part, its name under it. One line
+     of them on a wide screen; on a phone all of them in a row that slides,
+     two whole and the third cut by the edge. */
+  .typetiles {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .typetile {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    min-width: 0;
+    border-radius: var(--radius-photo);
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.2;
+    transition: transform var(--t-press-back) var(--ease-spring);
+  }
+  .typetile:active,
+  .waycard:active {
+    transform: scale(var(--press-scale));
+    transition-duration: var(--t-press);
+  }
+  .typetile__pic {
+    aspect-ratio: 1 / 1;
+    border-radius: var(--radius-photo);
+  }
+  .typetile:hover .typetile__name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (min-width: 901px) {
+    .typetiles > :nth-child(n + 7) {
+      display: none;
+    }
+  }
+  @media (min-width: 901px) and (max-width: 1180px) {
+    .typetiles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .typetiles > :nth-child(n + 5) {
+      display: none;
+    }
+  }
+  @media (max-width: 900px) {
+    .typetiles > * {
+      width: 40%;
+    }
+  }
+
+  /* More ways to shop: a line icon, a name and a sentence beside a square
+     photo, the lowest price along the foot. On a phone one plain tile, the
+     words 20px from its top and foot. */
+  .waycards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .waycard {
+    display: grid;
+    grid-template: "icon pic" auto "words pic" 1fr "foot foot" auto / minmax(0, 1fr) minmax(88px, 34%);
+    gap: 16px;
+    height: 100%;
+    min-width: 0;
+    min-height: 208px;
+    padding: 20px;
+    border-radius: var(--radius-field);
+    background: var(--raised);
+    transition: transform var(--t-press-back) var(--ease-spring);
+  }
+  .waycard__icon {
+    grid-area: icon;
+  }
+  .waycard__icon > svg {
+    display: block;
+    width: 28px;
+    height: 28px; /* size */
+  }
+  .waycard__words {
+    grid-area: words;
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    min-width: 0;
+    padding-right: 16px;
+  }
+  .waycard__name {
+    font-size: var(--text-price-22);
+    font-weight: 600;
+    letter-spacing: var(--text-statement--letter-spacing);
+    line-height: 1.1;
+  }
+  .waycard:hover .waycard__name {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .waycard__line {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .waycard__pic {
+    grid-area: pic;
+    align-self: start;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--space-2);
+  }
+  .waycard__foot {
+    grid-area: foot;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 12px;
+    box-shadow: inset 0 1px 0 var(--hair);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+  }
+  .waycard__foot b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .waycard__foot > svg {
+    flex: none;
+    color: var(--ink);
+    transition: transform var(--t-press-back) var(--ease-spring);
+  }
+  .waycard:hover .waycard__foot > svg {
+    transform: translateX(4px);
+  }
+  @media (max-width: 900px) {
+    .waycards {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+    .waycard {
+      grid-template: "icon words pic" auto / auto minmax(0, 1fr) 72px;
+      align-items: start;
+      min-height: 0;
+      padding: 20px 16px;
+    }
+    .waycard__name {
+      font-size: var(--text-section);
+      line-height: 1.2;
+    }
+    .waycard__foot {
+      display: none;
+    }
+  }
+  :is(.typetile, .waycard):focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+  }
+
+  /* ---------- the Marketplace's list: a category, a search, a filter ----------
+     One row of pills over the parts on a wide screen, held under the top bar
+     as they scroll. On a phone: the way back beside the search, 40px, the
+     title, 40px, the car, 8px, Filters · Part type · sort, 24px, the parts;
+     the same on every category. The phone's row keeps 8px of its own over
+     and under it, for when it holds to the top of the screen. */
+  .statement.shop__title {
+    margin: 8px 0 16px;
+    overflow-wrap: anywhere;
+  }
+  .shop__bar {
+    position: sticky;
+    top: 64px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 16px;
+    padding: 8px 0;
+    background: var(--canvas);
+  }
+  body:has(.topbar[data-signed-in="false"]) .shop__bar {
+    top: 68px;
+  }
+  .shop__pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .shop__pills > .jumplink {
+    margin-left: 8px;
+    font-size: var(--text-small);
+  }
+  .shop__end {
+    display: flex;
+    flex: none;
+    align-items: center;
+    align-self: flex-start;
+    gap: 16px;
+    font-size: var(--text-small);
+    white-space: nowrap;
+  }
+  .shop__phone {
+    display: none;
+  }
+  .shop__top {
+    display: none;
+  }
+  .shop__back .jumplink {
+    gap: 4px;
+    font-size: var(--text-small);
+    color: var(--ink-2);
+  }
+  /* The car on a phone: the year and make a step under the model, so a long
+     name stays whole at 360px. */
+  .shop__ym {
+    font-size: var(--text-label);
+    font-weight: 500;
+  }
+  .statement.shop__said {
+    margin-bottom: 8px;
+    padding-bottom: 16px;
+    text-wrap: pretty;
+  }
+  .shop__n {
+    color: var(--ink);
+  }
+  /* A theme beside the pills is their height. */
+  .shop__pills .chip__on {
+    min-height: var(--touch);
+    padding-left: 16px;
+    padding-right: 12px;
+  }
+  .shop__none {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    max-width: 480px;
+    padding: 40px 0;
+  }
+  .shop__none--said {
+    padding-top: 8px;
+  }
+  .shop__parts {
+    scroll-margin-top: 136px;
+  }
+  @media (max-width: 900px) {
+    .shop__bar,
+    .shop__wide {
+      display: none;
+    }
+    .shop__phone {
+      display: contents;
+    }
+    .shop__top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .shop__top > form {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .shop__round {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: var(--touch-control);
+      height: var(--touch-control);
+      margin-left: -8px;
+      border-radius: var(--radius-pill);
+      transition: transform var(--t-press-back) var(--ease-spring);
+    }
+    .shop__round:active {
+      transform: scale(var(--press-scale-icon));
+      transition-duration: var(--t-press);
+    }
+    .statement.shop__title {
+      margin: 40px 0;
+    }
+    .shop__car,
+    .shop__car > .popover-at {
+      display: flex;
+      min-width: 0;
+    }
+    .shop__car .fbtn {
+      min-height: var(--touch-control);
+    }
+    .shop__parts {
+      display: flow-root;
+      margin-top: 16px;
+    }
+    .shop__chips {
+      margin: -4px 0 20px;
+    }
+    .statement.shop__said {
+      margin: 8px 0 12px;
+      font-size: var(--text-small);
+      line-height: var(--text-small--line-height);
+      font-weight: 500;
+      letter-spacing: 0;
+      color: var(--ink-2);
+    }
+    .shop__n {
+      color: inherit;
+    }
+    .shop__said strong {
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .shop__none--said {
+      padding-top: 24px;
+    }
+  }
+
+  /* The list of cars in the car's menu: each car's own photo, its year and
+     make over its model, the chosen one black. */
+  .carrows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .carrow {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) 24px;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 8px 12px 8px 8px;
+    border-radius: var(--radius-photo);
+    text-align: left;
+    color: var(--ink);
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      transform var(--t-press-back) var(--ease-spring);
+  }
+  .carrow:hover {
+    background: var(--canvas-2);
+  }
+  .carrow:active {
+    transform: scale(var(--press-scale-row));
+    transition-duration: var(--t-press);
+  }
+  .carrow:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .carrow.is-on {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .carrow__pic {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 48px;
+    overflow: hidden;
+    border-radius: var(--radius-field);
+    background: var(--canvas-2);
+    color: var(--ink-2);
+  }
+  .carrow.is-on .carrow__pic {
+    background: var(--ink-hover);
+    color: var(--on-ink);
+  }
+  .carrow__small {
+    display: block;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--ink-3);
+  }
+  .carrow.is-on .carrow__small {
+    color: inherit;
+    opacity: 0.7;
+  }
+  .carrow__big {
+    display: block;
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+    letter-spacing: var(--text-control--letter-spacing);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .carrow__other {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px 8px 8px;
+  }
+
+  /* Every category and its part types, in the Category menu: three across
+     under the row of pills, and on a phone one line each that opens in
+     place, so all six are on the screen at once. */
+  .catindex {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px 32px;
+  }
+  .catindex__cat {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    min-width: 0;
+  }
+  .catindex__head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: var(--touch-control);
+    border-radius: var(--radius-field);
+    text-align: left;
+    color: var(--ink);
+    font-size: var(--text-section);
+    line-height: var(--text-section--line-height);
+    letter-spacing: var(--text-section--letter-spacing);
+    font-weight: 600;
+  }
+  .catindex__shape {
+    width: 20px;
+    height: 20px;
+  }
+  .catindex__go {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-2);
+    transition:
+      background var(--t-fade-out) var(--ease-fade),
+      color var(--t-fade-out) var(--ease-fade),
+      rotate var(--t-fade) var(--ease-settle),
+      translate var(--t-grow) var(--ease-spring);
+  }
+  .catindex__head:hover .catindex__go {
+    background: var(--ink);
+    color: var(--on-ink);
+    translate: 4px 0;
+  }
+  .catindex__subs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .catindex__subs .fbtn {
+    padding-inline: 12px;
+  }
+  @media (max-width: 1180px) {
+    .catindex {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 900px) {
+    .catindex {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+    .catindex__go {
+      rotate: 90deg;
+    }
+    .catindex__head[aria-expanded="true"] .catindex__go {
+      rotate: -90deg;
+      background: var(--ink);
+      color: var(--on-ink);
+    }
+    .catindex__head:hover .catindex__go {
+      translate: none;
+    }
+  }
+
+  /* The two ends of a price, typed. */
+  .pricerange {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: var(--text-small);
+    color: var(--ink-3);
   }
 }

@@ -429,3 +429,61 @@ it("hands a caller the public cars the parts came off, as read for the cards, so
   expect(carsAsked[0]).toContainEqual(["eq", "is_public", true]);
   expect([...read]).toEqual([["donor", { make: "BMW", model: "M3" }]]);
 });
+
+/** A theme's reads: `matches` parts for sale, handed over as PostgREST does
+ *  (a range, or ids up to a limit). */
+function themeClient(matches: number, failing: { count?: boolean } = {}) {
+  const asked: string[] = [];
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const supabase = client({ data: [], error: null });
+  const other = supabase.rpc;
+  supabase.rpc = vi.fn((name: string, ...rest: unknown[]) => {
+    if (name !== "marketplace_browse_rows") return (other as unknown as (...args: unknown[]) => unknown)(name, ...rest);
+    const query: Record<string, unknown> = {};
+    for (const step of ["select", "or", "eq", "order"]) query[step] = () => query;
+    const ids = (from: number, to: number) => Array.from({ length: Math.max(0, Math.min(to, matches) - from) }, (_, i) => ({ id: `p${from + i}`, title: "Boost gauge", price_cents: 100, condition: null, location: null }));
+    query.range = (from: number, to: number) => { asked.push("page"); return Promise.resolve({ data: ids(from, to + 1), error: null }); };
+    query.limit = (most: number) => { asked.push("count"); return held.then(() => (failing.count ? { data: null, error: { code: "57014", message: "timeout" } } : { data: ids(0, most), error: null })); };
+    return query;
+  }) as unknown as typeof supabase.rpc;
+  return { supabase, asked, release };
+}
+const themed = async (matches: number, page: number, failing?: { count?: boolean }) => {
+  const { supabase, release } = themeClient(matches, failing);
+  release();
+  const read = await fetchListings(supabase, { way: "boost", page: String(page) });
+  if (read.status !== "success") throw new Error("the theme failed");
+  return [read.results.length, read.hasMore, read.total, read.totalIsCapped ?? false];
+};
+
+it("asks for a theme's page without waiting for its count (M-1)", async () => {
+  const { supabase, asked, release } = themeClient(30);
+  const pending = fetchListings(supabase, { way: "boost" });
+  expect(asked.sort()).toEqual(["count", "page"]);
+  release();
+  expect(await pending).toMatchObject({ status: "success", total: 30, hasMore: true });
+});
+
+it("pages a theme to its last part, past where its count stops (M-1)", async () => {
+  // Parts drawn, whether there is a next page, the count, and whether that is a floor.
+  expect(await themed(1000, 41)).toEqual([24, true, 1000, true]);
+  expect(await themed(1000, 42)).toEqual([16, false, 1000, false]);
+  expect(await themed(1008, 42)).toEqual([24, false, 1008, false]);
+  expect(await themed(1009, 42)).toEqual([24, true, 1008, true]);
+  expect(await themed(1009, 43)).toEqual([1, false, 1009, false]);
+  expect(await themed(0, 1)).toEqual([0, false, 0, false]);
+});
+
+it("invents no total on a theme's page past its end (M-1)", async () => {
+  expect(await themed(12, 3)).toEqual([0, false, 12, false]);
+  // Past where the count stops, it is still a floor.
+  expect(await themed(1009, 60)).toEqual([0, false, 1000, true]);
+});
+
+it("says a theme's count that failed is at least the parts seen, and reports it", async () => {
+  expect(await themed(60, 1, { count: true })).toEqual([24, true, 24, true]);
+  expect(reportError).toHaveBeenCalledWith("[marketplace] theme count failed", expect.objectContaining({ code: "57014" }));
+  expect(await themed(20, 1, { count: true })).toEqual([20, false, 20, false]);
+  expect(await themed(0, 1, { count: true })).toEqual([0, false, 0, false]);
+});

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/features/marketplace/results", () => ({ MarketplaceResults: () => null }));
+vi.mock("@/features/marketplace/results", () => ({ StoreResults: () => null }));
 vi.mock("@/lib/store/query", () => ({ fetchStorePage: vi.fn() }));
 
 const { storeEmpty, storeHeading } = await import("./store-panel");

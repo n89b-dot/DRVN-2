@@ -73,20 +73,29 @@ for (const tier of PHONE_TIERS) {
   test.describe(`guest discovery @ ${vp.width}x${vp.height}`, () => {
     test.use({ viewport: vp });
 
-    test("marketplace: compact controls, then inventory", async ({ page }) => {
+    test("marketplace: the front starts with its search and the car, and nothing is wider than the screen", async ({ page }) => {
       await page.goto("/marketplace");
       await assertNoHorizontalOverflow(page);
+      await expect(page.getByRole("main").getByRole("search").getByLabel(/search parts/i)).toBeVisible();
+      await expect(page.getByRole("heading", { level: 2, name: "See the parts for your car", exact: true })).toBeInViewport();
+      const categories = page.getByRole("list", { name: "Categories", exact: true }).getByRole("link");
+      await expect(categories).toHaveCount(6);
+      for (const box of await categories.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(40);
+    });
 
-      // Discovery controls: search, Refine, Sort — all present, all on the
-      // compact toolbar, all real touch targets.
+    test("marketplace: compact controls, then inventory", async ({ page }) => {
+      await page.goto("/marketplace?sort=newest");
+      await assertNoHorizontalOverflow(page);
+
       // The page's own field; the bar's, with the same label, is not drawn
       // on a phone.
       const search = page.getByRole("main").getByRole("search").getByLabel(/search parts/i);
       await expect(search).toBeVisible();
-      const refine = page.getByRole("button", { name: /filters/i });
-      await expect(refine).toBeVisible();
-      expect((await refine.boundingBox())!.height).toBeGreaterThanOrEqual(40);
-      // The sticky row's sort; the results' own is drawn from 1024px.
+      for (const name of ["Select your car", "Filters", "Category"]) {
+        const pill = page.getByRole("button", { name, exact: true });
+        await expect(pill).toBeVisible();
+        expect((await pill.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+      }
       await expect(page.getByRole("combobox", { name: "Sort results", exact: true })).toBeVisible();
 
       // The desktop sort chips stay retired on compact — one sort control.
@@ -103,23 +112,15 @@ for (const tier of PHONE_TIERS) {
       expect(box!.y, "first listing must begin within the viewport budget").toBeLessThan(budget);
     });
 
-    test("marketplace: refine sheet discards a cancelled draft and restores focus", async ({ page }) => {
-      await page.goto("/marketplace");
-      const refine = page.getByRole("button", { name: /filters/i });
-      await refine.click();
-      const dialog = page.getByRole("dialog");
-      await expect(dialog).toBeVisible();
-      await dialog.getByLabel("Ships from").fill("Portland");
+    test("marketplace: the Filters sheet gives focus back when it closes", async ({ page }) => {
+      await page.goto("/marketplace?sort=newest");
+      const filters = page.getByRole("button", { name: "Filters", exact: true });
+      await filters.click();
+      const dialog = page.getByRole("dialog", { name: "Filters", exact: true });
+      await expect(dialog.getByRole("region", { name: "Ships from", exact: true })).toBeAttached();
       await page.keyboard.press("Escape");
-      await expect(refine).toBeFocused();
-      // Closing without Apply is Cancel, and Cancel discards the draft
-      // (2026-09-13: a filter you backed out of must not ride along with
-      // the next search). Applied values are what survive — see
-      // marketplace-browsing's "Cancel discards draft filters".
-      await refine.click();
-      await expect(dialog.getByLabel("Ships from")).toHaveValue("");
-      await page.keyboard.press("Escape");
-      await expect(refine).toBeFocused();
+      await expect(dialog).toBeHidden();
+      await expect(filters).toBeFocused();
     });
 
     test("listing detail: price and actions precede record metadata", async ({ page }) => {
@@ -463,7 +464,7 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
       .toBeGreaterThan(0);
   });
 
-  // Signed in, the marketplace offers "Parts for my <car>": a long car name
+  // Signed in, the marketplace's front offers the member's cars: a long name
   // must wrap inside the screen, not push the page wider (Tuner 2.1).
   test("marketplace, signed in with a long car name: nothing wider than the screen", async ({ page }) => {
     test.setTimeout(120_000);
@@ -491,7 +492,14 @@ test.describe.serial("authenticated matrix @ 390x844", () => {
       for (const tier of PHONE_TIERS) {
         await page.setViewportSize(VIEWPORTS[tier]);
         await page.goto("/marketplace");
-        await expect(page.getByRole("button", { name: /^Parts for my Alfa Romeo Giulia Quadrifoglio/ })).toBeVisible();
+        const mine = page.getByRole("article").getByRole("link", { name: /Alfa Romeo Giulia Quadrifoglio/ });
+        await expect(mine).toBeVisible();
+        await assertNoHorizontalOverflow(page);
+        // Chosen, it is the car's pill on every list, whole.
+        await page.goto(`/marketplace/performance?vehicle=${makeId}-${modelId}`);
+        const pill = page.getByRole("button", { name: /^Car: .*Giulia Quadrifoglio.*\. Change$/ });
+        await expect(pill).toBeVisible();
+        expect(await pill.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "the name is not cut").toBe(true);
         await assertNoHorizontalOverflow(page);
       }
     } finally {

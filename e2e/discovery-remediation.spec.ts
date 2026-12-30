@@ -307,88 +307,48 @@ test.describe.serial("discovery + marketplace remediation", () => {
 
   // ---------- category navigation ----------
 
-  test("categories are destinations: tiles in the left column on desktop, a Categories sheet on phones", async ({
+  test("categories are destinations: six tiles on the front, a Category pill on the list, wide and on a phone (M-13)", async ({
     page,
   }) => {
     await page.context().clearCookies();
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/marketplace");
+    for (const viewport of [{ width: 1440, height: 900 }, VIEWPORTS.phone]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/marketplace");
+      // Six categories, all the same width.
+      const tiles = page.getByRole("list", { name: "Categories", exact: true }).getByRole("link");
+      await expect(tiles).toHaveCount(6);
+      const widths = await tiles.evaluateAll((links) => links.map((link) => Math.round(link.getBoundingClientRect().width)));
+      expect(new Set(widths).size, `tile widths ${widths.join(", ")}`).toBe(1);
+      await tiles.filter({ hasText: "Brakes & Suspension" }).click();
+      await expect(page).toHaveURL(/\/marketplace\/brakes-suspension$/);
+      // Its part types are one pill's list, the whole category first.
+      await page.getByRole("button", { name: "Part type", exact: true }).click();
+      const types = page.getByRole("dialog", { name: "Part type", exact: true });
+      await expect(types.getByRole("button", { name: "All Brakes & Suspension", exact: true })).toHaveAttribute("aria-pressed", "true");
+      await types.getByRole("button", { name: /coilovers/i }).click();
+      await expect(page).toHaveURL(/\/marketplace\/brakes-suspension\/coilovers$/);
+      // The title stays the category's.
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Brakes & Suspension");
+    }
 
-    // M-3, M-13: from 1024px the categories are tiles in the left column,
-    // inside the search form, with "All parts" chosen. The sticky row's
-    // Categories button, and the sheet's copy of the tiles, are not shown.
-    const side = page
-      .getByRole("search")
-      .getByRole("navigation", { name: "Browse by category" });
-    await expect(side).toBeVisible();
-    await expect(
-      side.getByRole("link", { name: "All parts", exact: true }),
-    ).toHaveAttribute("aria-current", "page");
-    await expect(
-      page.getByRole("button", { name: /browse categories/i }),
-    ).toBeHidden();
-    // Six categories, three across: the tiles are the same width.
-    const tiles = side.getByRole("link").filter({ hasNotText: "All parts" });
-    await expect(tiles).toHaveCount(6);
-    const widths = await tiles.evaluateAll((links) =>
-      links.map((link) => Math.round(link.getBoundingClientRect().width)),
-    );
-    expect(new Set(widths).size, `tile widths ${widths.join(", ")}`).toBe(1);
-    await side
-      .getByRole("link", { name: "Brakes & Suspension", exact: true })
-      .click();
-    await expect(page).toHaveURL(/\/marketplace\/brakes-suspension$/);
-    // The current category opens to its part types, in place.
-    const types = page
-      .getByRole("search")
-      .getByRole("navigation", { name: "Brakes & Suspension part types" });
-    await types.getByRole("link", { name: /coilovers/i }).click();
-    await expect(page).toHaveURL(
-      /\/marketplace\/brakes-suspension\/coilovers$/,
-    );
-    // Leaf: the list is still there, with the leaf marked as where you are.
-    await expect(
-      types.getByRole("link", { name: /coilovers/i }),
-    ).toHaveAttribute("aria-current", "page");
-    // Search/refine survive on the category route. At this width the page's
-    // own field is not drawn: the bar's is the Marketplace's search (PRD
-    // 2026-12 N-2), and it keeps the category you are in.
-    await expect(
-      page.getByRole("main").getByLabel(/search parts/i),
-    ).toBeHidden();
+    // A search keeps the part type you are in. Wide, the bar's field is the
+    // Marketplace's search (N-2) and the page's own is not drawn.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.getByRole("main").getByLabel(/search parts/i)).toBeHidden();
     const barSearch = page.getByRole("combobox", { name: "Search parts" });
     await barSearch.fill("coil");
     await barSearch.press("Enter");
-    await expect(page).toHaveURL(
-      /\/marketplace\/brakes-suspension\/coilovers\?q=coil/,
-    );
+    await expect(page).toHaveURL(/\/marketplace\/brakes-suspension\/coilovers\?q=coil/);
 
-    // Phones: the left column retires, the sticky row's Categories sheet
-    // carries the whole taxonomy.
+    // With no category open, Category unfolds them on a phone.
     await page.setViewportSize(VIEWPORTS.phone);
-    await page.goto("/marketplace");
-    await expect(
-      page.getByRole("navigation", { name: "Browse by category" }),
-    ).toBeHidden();
-    const browse = page.getByRole("button", { name: /browse categories/i });
-    await expect(browse).toBeVisible();
-    expect((await browse.boundingBox())!.height).toBeGreaterThanOrEqual(40);
-    await browse.click();
-    const sheet = page.getByRole("dialog", { name: /browse by category/i });
-    await expect(sheet).toBeVisible();
-    await expect(
-      sheet.getByRole("link", { name: /wheels & tires/i }),
-    ).toBeVisible();
-    await sheet.getByRole("link", { name: /wheels & tires/i }).click();
-    await expect(page).toHaveURL(/\/marketplace\/wheels-tires$/);
-    // …and on a category page the sheet unfolds that category's part types.
-    await page.getByRole("button", { name: /browse categories/i }).click();
-    await expect(
-      page
-        .getByRole("dialog", { name: /browse by category/i })
-        .getByRole("link", { name: /spacers & hardware/i }),
-    ).toBeVisible();
-    await page.keyboard.press("Escape");
+    await page.goto("/marketplace?sort=newest");
+    await page.getByRole("button", { name: "Category", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "Categories", exact: true });
+    await sheet.getByRole("button", { name: "Wheels & Tires", exact: true }).click();
+    await expect(sheet.getByRole("link", { name: /spacers & hardware/i })).toBeVisible();
+    await sheet.getByRole("link", { name: "All Wheels & Tires", exact: true }).click();
+    await expect(page).toHaveURL(/\/marketplace\/wheels-tires(\?|$)/);
   });
 
   // ---------- quick commerce ----------

@@ -86,12 +86,17 @@ test.describe.serial("mobile layout @ 375x812", () => {
 
     // The bar must not obscure the page's last content: with the page fully
     // scrolled, the Foot clears the buybar (body padding accounts for it).
-    const { footBottom, barTop } = await page.evaluate(() => {
-      const foot = document.querySelector("footer")!.getBoundingClientRect();
-      const bar = document.querySelector("[data-testid=buy-bar]")!.getBoundingClientRect();
-      return { footBottom: foot.bottom, barTop: bar.top };
-    });
-    expect(footBottom, "Foot must clear the sticky buybar").toBeLessThanOrEqual(barTop + 1);
+    // Similar parts arrive after the page and make it longer, so the end is
+    // scrolled to again until it is the end.
+    await expect(async () => {
+      const { footBottom, barTop } = await page.evaluate(() => {
+        window.scrollTo(0, document.body.scrollHeight);
+        const foot = document.querySelector("footer")!.getBoundingClientRect();
+        const bar = document.querySelector("[data-testid=buy-bar]")!.getBoundingClientRect();
+        return { footBottom: foot.bottom, barTop: bar.top };
+      });
+      expect(footBottom, "Foot must clear the sticky buybar").toBeLessThanOrEqual(barTop + 1);
+    }).toPass({ timeout: 10_000 });
 
     // Back at the page's own buttons, whole on screen: the bar tucks and the
     // page's Buy now is the one drawn.
@@ -147,9 +152,7 @@ test.describe.serial("mobile layout @ 375x812", () => {
     await page.goto("/marketplace?condition=used&min=10");
     const chipsGroup = page.getByRole("group", { name: "Active filters" });
     await expect(chipsGroup).toBeVisible();
-    // WS9 renamed this: "Clear filters" says what it clears, where "Clear
-    // all" read as if it might clear the search too.
-    await expect(chipsGroup.getByRole("link", { name: /clear filters/i })).toBeVisible();
+    await expect(chipsGroup.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
 
     const chips = chipsGroup.getByRole("link", { name: /^Remove filter:/ });
     const count = await chips.count();

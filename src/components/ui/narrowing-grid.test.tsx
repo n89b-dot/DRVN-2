@@ -3,7 +3,7 @@ import { act, type FormEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { stillAsked } from "./narrow";
+import { askNarrow, stillAsked } from "./narrow";
 import { NarrowingGrid } from "./narrowing-grid";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -141,6 +141,16 @@ describe("NarrowingGrid (round 9, 26)", () => {
   it("a form that refuses to send (a field marked invalid) does not dim it", () => {
     draw(["a"], true);
     send();
+    expect(list().hasAttribute("data-waiting")).toBe(false);
+  });
+
+  it("a filter that navigates in code asks for itself (askNarrow): it dims, unless it goes elsewhere or nowhere new", () => {
+    draw(["a", "b"]);
+    act(() => { askNarrow("/listings/a"); askNarrow(window.location.pathname + window.location.search); });
+    expect(list().hasAttribute("data-waiting")).toBe(false);
+    act(() => askNarrow("/marketplace/engine?condition=used"));
+    expect(list().hasAttribute("data-waiting")).toBe(true);
+    draw(["b"]);
     expect(list().hasAttribute("data-waiting")).toBe(false);
   });
 

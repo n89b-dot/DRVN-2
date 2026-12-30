@@ -18,6 +18,10 @@ import { CATEGORIES } from "@/lib/marketplace/taxonomy";
  * that keeps it visible in both themes: `a` for bare metal, `b` for black.
  *
  * `plain` is the shapes alone, for a place that only needs the way in.
+ *
+ * `block` (the Marketplace's front) sets each shape on a white block with its
+ * name under it, six across and three on a phone, in the catalogue's own
+ * order. There a car may be chosen: `hrefFor` carries it.
  */
 
 type Tone = "a" | "b";
@@ -39,20 +43,23 @@ const ORDER = ["engine", "wheels-tires", "performance", "interior-lighting", "br
 export function CategoryTiles({
   size = "plain",
   label = "Categories",
+  hrefFor = (slug) => categoryHref({}, slug),
 }: {
-  size?: "plain" | "large";
+  size?: "plain" | "large" | "block";
   /** The list's name for screen readers. */
   label?: string;
+  /** Where a category's tile goes, by its slug. */
+  hrefFor?: (slug: string) => string;
 }) {
-  const categories = ORDER.flatMap((slug) => CATEGORIES.filter((c) => c.slug === slug));
+  const categories = size === "block" ? CATEGORIES : ORDER.flatMap((slug) => CATEGORIES.filter((c) => c.slug === slug));
   return (
-    <ul className={cx("shapetiles", size === "large" && "shapetiles--large")} aria-label={label}>
+    <ul className={cx("shapetiles", size !== "plain" && `shapetiles--${size}`)} aria-label={label}>
       {categories.map((category) => {
         const part = size === "large" ? PARTS[category.slug] : undefined;
         return (
           <li key={category.slug}>
             <Link
-              href={categoryHref({}, category.slug)}
+              href={hrefFor(category.slug)}
               className={cx("shapetile", part && `shapetile--${part.tone} shapetile--${category.slug}`)}
               prefetch={false}
             >

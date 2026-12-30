@@ -52,6 +52,7 @@ const NAMES: Record<IconName, true> = {
   people: true,
   turn: true,
   "sign-out": true,
+  tag: true, boost: true, lamp: true, "arrow-left": true, "arrow-right": true,
 };
 
 const ALL = Object.keys(NAMES) as IconName[];

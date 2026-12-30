@@ -82,7 +82,10 @@ async function settle(page: Page, path: string) {
   if (path === "/marketplace") {
     // Direct style properties work under the enforced nonce CSP; an unnonced
     // injected stylesheet is correctly blocked by the browser.
-    await page.getByRole("main").getByRole("region", { name: "Marketplace results", exact: true }).evaluateAll(elements => elements.forEach(element => { (element as HTMLElement).style.minHeight = "100vh"; }));
+    // The front's first two sections are the same on every run; the ones after
+    // them come and go with what is for sale.
+    await expect(page.getByRole("list", { name: "Categories", exact: true })).toBeVisible();
+    await page.getByRole("heading", { level: 2, name: /^(Shop by part type|More ways to shop|Just listed)$/ }).evaluateAll(headings => headings.forEach(heading => { heading.closest("section")!.style.visibility = "hidden"; }));
   }
   await page.evaluate(() => document.fonts.ready);
 }
@@ -114,10 +117,6 @@ for (const vp of VIEWPORTS) {
           // The protection page's cards: the direct children of its one
           // section (each is a card; nothing else on these routes is).
           ...(route === "/protection" ? [page.locator("main section > div")] : []),
-          // The Marketplace's results change run to run.
-          ...(route === "/marketplace"
-            ? [page.getByRole("main").getByRole("region", { name: "Marketplace results", exact: true })]
-            : []),
           page.getByRole("list", { name: "Parts for sale", exact: true }),
         ];
         const name = `${slug(route)}-${vp.width}x${vp.height}`;

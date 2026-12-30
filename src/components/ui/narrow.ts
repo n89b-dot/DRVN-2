@@ -168,6 +168,14 @@ export function leaveFrom(gone: string[], before: Map<string, NarrowSpot>, ghost
   }
 }
 
+const listening = new Set<(to: URL) => void>();
+/** Asks for the change a page makes in code (`router.push`), which no link or
+ *  form tells of. Called before it goes, so the lists note where they stand. */
+export function askNarrow(href: string) {
+  const to = new URL(href, window.location.href);
+  for (const hear of listening) hear(to);
+}
+
 /** Whether a list of this name still holds what it was asked from (for tests). */
 export function stillAsked(keep: string): boolean {
   return asked.has(keep);
@@ -195,7 +203,7 @@ function listenForBack() {
 
 /**
  * Listens for the page asking for a narrower (or wider) list: a link or a
- * GET form whose address `narrows`. Then it notes where the items stand
+ * GET form whose address `narrows`, or `askNarrow` for one. Then it notes where the items stand
  * (`snapshot`) and marks the list waiting (`wait(true)`), until the new list
  * comes in or `WAIT_MOST` passes. A Back, a refresh or a link elsewhere asks
  * nothing, so the list draws still.
@@ -245,12 +253,14 @@ export function useNarrowAsk({
     };
     // Where the page already is: nothing will be drawn again, so nothing dims.
     const here = (to: URL) => to.pathname === window.location.pathname && to.search === window.location.search;
+    const hear = (to: URL) => {
+      if (to.origin === window.location.origin && !here(to) && narrows(to)) ask();
+    };
     const onClick = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!link || (link.target && link.target !== "_self")) return;
-      const to = new URL(link.href, window.location.href);
-      if (to.origin === window.location.origin && !here(to) && narrows(to)) ask();
+      hear(new URL(link.href, window.location.href));
     };
     const onSubmit = (event: SubmitEvent) => {
       const form = event.target as HTMLFormElement;
@@ -262,7 +272,7 @@ export function useNarrowAsk({
       to.search = new URLSearchParams(
         [...fields].flatMap(([name, value]) => (typeof value === "string" ? [[name, value]] : []))
       ).toString();
-      if (to.origin === window.location.origin && !here(to) && narrows(to)) ask();
+      hear(to);
     };
     // After the page's own handlers: a form that refused to send (it marked a
     // field invalid, as the price range does) brings nothing, so let go.
@@ -270,11 +280,13 @@ export function useNarrowAsk({
       const form = event.target as HTMLFormElement;
       if (asked.has(keep) && form.matches(":invalid")) letGo();
     };
+    listening.add(hear);
     document.addEventListener("click", onClick, true);
     document.addEventListener("submit", onSubmit, true);
     window.addEventListener("submit", onSent);
     return () => {
       clearTimeout(timer);
+      listening.delete(hear);
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("submit", onSubmit, true);
       window.removeEventListener("submit", onSent);

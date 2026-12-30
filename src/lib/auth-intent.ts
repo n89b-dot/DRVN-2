@@ -241,10 +241,16 @@ function pathOnly(path: string): string {
   return path.split(/[?#]/)[0];
 }
 
+/** What an intent is about. A page, for most; for a search, the whole
+ *  address, because its filters are what is saved. */
+function subjectOf(intent: AuthIntent, path: string): string {
+  return intent === "save_search" ? path.split("#")[0] : pathOnly(path);
+}
+
 /** Notes, as the visitor leaves to sign in, what they were doing and where. */
 export function rememberAuthIntent(intent: AuthIntent, returnPath: string, now = Date.now()): void {
   try {
-    const entry: RememberedIntent = { intent, path: pathOnly(returnPath), at: now };
+    const entry: RememberedIntent = { intent, path: subjectOf(intent, returnPath), at: now };
     window.localStorage.setItem(REMEMBERED_INTENT_KEY, JSON.stringify(entry));
   } catch {
     // Storage refused (private mode, full): the action just won't resume.
@@ -253,7 +259,7 @@ export function rememberAuthIntent(intent: AuthIntent, returnPath: string, now =
 
 /**
  * Whether this page may finish `intent`: true once, when this browser noted
- * it for this page within the last half hour. The note is used up either
+ * it for this page (for a search, these filters) within the last half hour. The note is used up either
  * way it matches, so a reload never acts twice.
  */
 export function takeAuthIntent(intent: AuthIntent, path: string, now = Date.now()): boolean {
@@ -261,7 +267,7 @@ export function takeAuthIntent(intent: AuthIntent, path: string, now = Date.now(
     const raw = window.localStorage.getItem(REMEMBERED_INTENT_KEY);
     if (!raw) return false;
     const entry = JSON.parse(raw) as Partial<RememberedIntent>;
-    if (entry.intent !== intent || entry.path !== pathOnly(path)) return false;
+    if (entry.intent !== intent || entry.path !== subjectOf(intent, path)) return false;
     window.localStorage.removeItem(REMEMBERED_INTENT_KEY);
     return typeof entry.at === "number" && now - entry.at >= 0 && now - entry.at <= REMEMBERED_INTENT_TTL_MS;
   } catch {

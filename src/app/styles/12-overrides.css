@@ -149,10 +149,24 @@
   font-size: var(--text-small);
   font-weight: 600;
 }
-/* The Marketplace's phone tools (Filters, Categories, Sort) are a control's
-   44px, a step up from the chips under them. Home's sticky bar is not this. */
-.filters--tools > :is(.fbtn, .sortsel) {
+/* The Marketplace's phone tools (Filters, Part type, Sort) are a control's
+   44px, a step up from the chips under them, and one row at 360px: the sort
+   gives up 4px at its start and 8 beside its arrow. */
+.filters--tools > .sortsel,
+.filters--tools > .popover-at > .fbtn {
   min-height: var(--touch-control);
+}
+.filters--tools > .sortsel {
+  padding-left: 12px;
+  padding-right: 40px;
+}
+/* On a narrower phone the two pills give up 4px a side: at 360px the row has
+   one pixel to spare, and letters are wider on some phones than on others. */
+@media (max-width: 389.98px) {
+  .filters--tools > .popover-at > .fbtn {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
 }
 /* Under 360px the Marketplace's sticky row closes its pills up, so Filters,
    Categories and "Newest" keep one row; a longer sort still wraps. */

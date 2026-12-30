@@ -30,6 +30,11 @@ export type IconName =
   | "share"
   | "book"
   | "filter"
+  | "tag"
+  | "boost"
+  | "lamp"
+  | "arrow-left"
+  | "arrow-right"
   | "search"
   | "eye"
   | "eye-off"
@@ -155,15 +160,36 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
         <path d="m20 20-4.9-4.9" />
       </>
     ),
-    /* Three slider rails with their knobs — refinements, not a funnel. */
+    /* Two slider rails with their knobs — refinements, not a funnel. */
     filter: (
       <>
-        <path d="M4 7h16M4 12h16M4 17h16" />
-        <circle cx="9" cy="7" r="1.7" fill="currentColor" />
-        <circle cx="15" cy="12" r="1.7" fill="currentColor" />
-        <circle cx="8" cy="17" r="1.7" fill="currentColor" />
+        <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+        <circle cx="16" cy="7" r="2" />
+        <circle cx="8" cy="17" r="2" />
       </>
     ),
+    /* More ways to shop: a price tag, a boost gauge, a headlight and its beams. */
+    tag: (
+      <>
+        <path d="M3 4.5v6.3a2 2 0 0 0 .6 1.4l8.2 8.2a2 2 0 0 0 2.8 0l5.8-5.8a2 2 0 0 0 0-2.8L12.2 3.6a2 2 0 0 0-1.4-.6H4.5A1.5 1.5 0 0 0 3 4.5Z" />
+        <circle cx="7.6" cy="7.6" r="1" />
+      </>
+    ),
+    boost: (
+      <>
+        <path d="M4.5 17a8.5 8.5 0 1 1 15 0" />
+        <path d="m12 13 4-4.5" />
+        <circle cx="12" cy="13" r="1" />
+      </>
+    ),
+    lamp: (
+      <>
+        <path d="M10 5H9a7 7 0 0 0 0 14h1V5Z" />
+        <path d="M14 7h6M14 12h6M14 17h6" />
+      </>
+    ),
+    "arrow-left": <path d="M19 12H5M11 6l-6 6 6 6" />,
+    "arrow-right": <path d="M5 12h14M13 6l6 6-6 6" />,
     /* Reveal / conceal — the password field's toggle. */
     eye: (
       <>

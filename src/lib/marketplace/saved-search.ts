@@ -10,7 +10,7 @@ export const SAVED_SEARCH_VERSION = "2";
  * gets mailed about every coilover on the site. `brand` was added with M-6
  * for exactly that reason.
  */
-export const SAVED_SEARCH_KEYS = ["q", "category", "subcategory", "condition", "brand", "min", "max", "location", "fit", "vehicle", "vyear", "ymin", "ymax", "sort"] as const;
+export const SAVED_SEARCH_KEYS = ["q", "category", "subcategory", "condition", "brand", "min", "max", "location", "fit", "vehicle", "vyear", "ymin", "ymax", "way", "sort"] as const;
 
 /** Legacy flat definitions stay dynamic for fit=1. Unknown future versions fail closed. */
 export function readSavedSearch(value: unknown): ListingFilters | null {

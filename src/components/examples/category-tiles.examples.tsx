@@ -17,3 +17,8 @@ export const Plain: Example = {
   name: "Plain: the shapes alone",
   render: () => <CategoryTiles label="Categories" />,
 };
+
+export const Block: Example = {
+  name: "Block: the Marketplace's front",
+  render: () => <CategoryTiles size="block" label="Categories" />,
+};

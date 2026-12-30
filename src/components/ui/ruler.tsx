@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 import { cx } from "@/lib/format";
 import { durations } from "@/lib/motion";
@@ -42,6 +42,12 @@ import { createMovement, type Movement } from "@/lib/motion/movement";
  * start and 1 the end, and swings when it changes (a cut with reduce motion
  * on, and on the first draw). null draws the ticks with no needle. Drawn for
  * the eye only: say the two ends in words beside it.
+ *
+ * `at` with `onSlide`: the gauge says how far along a row of cards is
+ * scrolled, and is a slider for it (SlidingRow, which does the scrolling).
+ * Press or slide on the ticks and `onSlide` says how far along the finger is,
+ * then null when it lets go. The needle then stands exactly where the row is,
+ * with no swing of its own.
  *
  * `slide`: the ticks are a slider too. Press anywhere on them and the needle
  * comes to the finger, the ticks rise in a wave round it, and the row moves
@@ -136,6 +142,7 @@ export function rulerSlideAt({ x, first, last, max }: { x: number; first: number
 export function Ruler({
   sweep = false,
   at,
+  onSlide,
   slide: slider,
   className,
   children,
@@ -145,6 +152,9 @@ export function Ruler({
   /** A gauge: the needle at this fraction of the way along (0 to 1), or no
    *  needle when null. */
   at?: number | null;
+  /** With `at`: how far along the ticks they are pressed or slid (0 to 1),
+   *  then null when let go. */
+  onSlide?: (along: number | null) => void;
   /** The ticks can be slid along: which choice is being passed, and which one it ended on. */
   slide?: { onOver: (choice: HTMLElement) => void; onEnd: (choice: HTMLElement | null) => void };
   className?: string;
@@ -158,13 +168,15 @@ export function Ruler({
   });
 
   const gauge = at !== undefined;
+  const slid = onSlide !== undefined;
   const gaugeRef = useRef<HTMLDivElement>(null);
+  const [finger, setFinger] = useState<number | null>(null);
   // A gauge swings only once it has stood somewhere: the first placing is a cut.
   useLayoutEffect(() => {
-    if (!gauge) return;
+    if (!gauge || slid) return;
     const frame = requestAnimationFrame(() => gaugeRef.current?.setAttribute("data-live", ""));
     return () => cancelAnimationFrame(frame);
-  }, [gauge]);
+  }, [gauge, slid]);
 
   useLayoutEffect(() => {
     if (sweep || gauge) return;
@@ -374,17 +386,44 @@ export function Ruler({
 
   if (gauge) {
     const placed = at == null || !Number.isFinite(at) ? null : Math.min(1, Math.max(0, at));
+    const along = (event: ReactPointerEvent) => {
+      const ticks = gaugeRef.current?.getBoundingClientRect();
+      if (ticks) onSlide?.(Math.min(1, Math.max(0, (event.clientX - ticks.left) / Math.max(1, ticks.width))));
+    };
+    const letGo = (event: ReactPointerEvent) => {
+      if (finger !== event.pointerId) return;
+      setFinger(null);
+      onSlide?.(null);
+    };
     return (
       <div className={cx("ruler ruler--gauge", className)} aria-hidden="true">
         <div
           ref={gaugeRef}
           className="ruler__in"
           {...(placed == null ? {} : { "data-at": "" })}
+          {...(finger === null ? {} : { "data-held": "" })}
           style={placed == null ? undefined : ({ "--at": placed } as CSSProperties)}
         >
           <span className="ruler__ticks">
+            {slid && <span className="ruler__wave" />}
             <span className="ruler__needle" />
           </span>
+          {slid && (
+            <span
+              className="ruler__grip"
+              onPointerDown={(event) => {
+                if (event.button || finger !== null) return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                setFinger(event.pointerId);
+                along(event);
+              }}
+              onPointerMove={(event) => {
+                if (finger === event.pointerId) along(event);
+              }}
+              onPointerUp={letGo}
+              onPointerCancel={letGo}
+            />
+          )}
         </div>
       </div>
     );

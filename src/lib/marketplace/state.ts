@@ -1,11 +1,14 @@
 import { readCents } from "@/lib/money";
 
 import { CONDITIONS, getCategory } from "./taxonomy";
+import { isTheme } from "./ways";
 
 export type ListingSort = "newest" | "price_asc" | "price_desc";
 export type ListingFilters = Partial<Record<
   "q" | "category" | "subcategory" | "condition" | "min" | "max" | "fit" |
   "brand" | "location" | "vehicle" | "vyear" | "ymin" | "ymax" | "sort" | "page" |
+  /** A theme from "More ways to shop" (ways.ts): "boost" or "lights". */
+  "way" |
   /** Where a page starts: the last part of the page before ("after") or the
    *  first part of the page after ("before"), as an opaque position token
    *  (query.ts). Only meaningful beside `page`, so dropped without it. */
@@ -26,7 +29,9 @@ export const CATEGORY_REDIRECTS: Readonly<Record<string, string>> = {
   tires: "wheels-tires",
   tyres: "wheels-tires",
 };
-export const REFINEMENT_KEYS = ["condition", "brand", "min", "max", "location", "fit", "ymin", "ymax"] as const;
+/** The highest price a part can have, and so a filter can ask for. */
+export const MOST_CENTS = 2147483647;
+export const REFINEMENT_KEYS = ["condition", "brand", "min", "max", "location", "fit", "ymin", "ymax", "way"] as const;
 
 /** One URL vocabulary for controls, category destinations and saved links. */
 export function normalizeMarketplaceState(raw: RawMarketplaceParams): ListingFilters {
@@ -53,14 +58,15 @@ export function normalizeMarketplaceState(raw: RawMarketplaceParams): ListingFil
     // Typed in the filter, so read as every typed amount is ("1,250",
     // "$500"), and kept as plain dollars ("1250").
     const cents = readCents(value(key));
-    if (cents !== null && cents <= 2147483647) state[key] = String(cents / 100);
+    if (cents !== null && cents <= MOST_CENTS) state[key] = String(cents / 100);
   }
   if (state.min && state.max && Number(state.min) > Number(state.max)) {
     delete state.min;
     delete state.max;
   }
-  if (value("fit") === "1") state.fit = "1";
   if (/^[1-9]\d{0,9}(?:-[1-9]\d{0,9})?$/.test(value("vehicle"))) state.vehicle = value("vehicle");
+  // One car, or every car in the garage: never both. The one named wins.
+  else if (value("fit") === "1") state.fit = "1";
   if (state.vehicle && /^\d{4}$/.test(value("vyear")) && Number(value("vyear")) >= 1900 && Number(value("vyear")) <= new Date().getFullYear() + 1) state.vyear = value("vyear");
   for (const key of ["ymin", "ymax"] as const) {
     if (/^\d{4}$/.test(value(key))) state[key] = value(key);
@@ -69,6 +75,7 @@ export function normalizeMarketplaceState(raw: RawMarketplaceParams): ListingFil
     delete state.ymin;
     delete state.ymax;
   }
+  if (isTheme(value("way"))) state.way = value("way");
   if (["newest", "price_asc", "price_desc"].includes(value("sort"))) state.sort = value("sort");
   const page = Number(value("page"));
   if (Number.isSafeInteger(page) && page > 1 && page <= 1_000_000) state.page = String(page);
@@ -104,11 +111,36 @@ export function clearRefinements(state: ListingFilters): ListingFilters {
 }
 
 export function refinementCount(state: ListingFilters): number {
-  return [state.condition, state.brand, state.min || state.max, state.location, state.fit, state.ymin || state.ymax].filter(Boolean).length;
+  return [state.condition, state.brand, state.min || state.max, state.location, state.fit, state.ymin || state.ymax, state.way].filter(Boolean).length;
 }
 
 export function hasMarketplaceSearch(state: ListingFilters): boolean {
   return Boolean(state.q || state.vehicle || refinementCount(state));
+}
+
+/** The car being shopped for, however it was chosen: one car, or every car in
+ *  the garage (`fit`). */
+export function carState(state: ListingFilters): ListingFilters {
+  return { vehicle: state.vehicle, vyear: state.vyear, fit: state.fit };
+}
+
+/** `/marketplace` with nothing chosen, or with only a car chosen, is the
+ *  front (M-1). A search, a category, a filter, a sort or a page is the list. */
+export function isFront(state: ListingFilters): boolean {
+  return !Object.entries(state).some(([key, value]) => value && !["vehicle", "vyear", "fit"].includes(key));
+}
+
+/** An address on the list, wherever the changes leave it: taking the last
+ *  filter off shows every part, not the front, so `sort` says it is a list. */
+export function listHref(state: ListingFilters, changes: ListingFilters = {}): string {
+  const next = normalizeMarketplaceState({ ...state, page: undefined, ...changes });
+  return marketplaceHref(isFront(next) ? { ...next, sort: "newest" } : next);
+}
+
+/** The list with its filters off. The search, the category and the car stay:
+ *  each has a control of its own. */
+export function withoutFilters(state: ListingFilters): ListingFilters {
+  return { ...clearRefinements(state), fit: state.fit };
 }
 
 /** What an old `/explore` link carries over to the Marketplace (PRD 2026-12

@@ -16,7 +16,7 @@ describe("/explore answers with a redirect to the Marketplace (PRD 2026-12 N-6)"
 
   it("carries the search and shared filters, and drops Explore's own", () => {
     expect(follow("/explore?tab=parts&q=coilovers&category=brakes&condition=used&min=100&max=500&fit=1&vehicle=1-2&page=4&show=builders").to).toBe(
-      "/marketplace/brakes-suspension?q=coilovers&condition=used&min=100&max=500&fit=1&vehicle=1-2",
+      "/marketplace/brakes-suspension?q=coilovers&condition=used&min=100&max=500&vehicle=1-2",
     );
     expect(follow("/explore?tab=updates&ymin=2010&sort=newest").to).toBe("/marketplace");
   });

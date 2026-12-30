@@ -52,6 +52,10 @@ export { SharedPhoto } from "./shared-photo";
 export { MEDIA_SIZES } from "./media-sizes";
 export { partPhotoName } from "./shared-photo-name";
 export { Menu, type MenuItem } from "./menu";
+export { Popover, type PopoverMenu, type PopoverOpener } from "./popover";
+export { FilterPopover } from "./filter-popover";
+export { OptionList, type Option } from "./option-list";
+export { SlidingRow } from "./sliding-row";
 export { Finder, SearchField } from "./finder";
 export { SortDropdown, type SortOption } from "./sort-dropdown";
 export {
@@ -77,7 +81,6 @@ export { MobileActionBar } from "./mobile-action-bar";
 export { BottomNav, type BottomNavItem } from "./bottom-nav";
 export { BottomSheet } from "./bottom-sheet";
 export { SidePanel, SidePanelProvider, useSidePanel } from "./side-panel";
-export { FinderRefineSheet } from "./finder-refine-sheet";
 export { Dialog, DialogPanel, DialogTitle, DialogActions } from "./dialog";
 export { CountedField } from "./counted-field";
 export { DropZone } from "./drop-zone";

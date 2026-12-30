@@ -74,6 +74,6 @@ describe("the brands with parts for sale, read one way for every brand field", (
     // The Marketplace asks for a typed brand in its stored spelling before it reads parts.
     const page = read("src/features/marketplace/page-content.tsx");
     expect(page.indexOf("brandForFilter(filters.brand")).toBeGreaterThan(0);
-    expect(page.indexOf("brandForFilter(filters.brand")).toBeLessThan(page.indexOf("fetchListings("));
+    expect(page.indexOf("brandForFilter(filters.brand")).toBeLessThan(page.indexOf("readList(supabase, filters"));
   });
 });

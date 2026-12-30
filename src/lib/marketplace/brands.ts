@@ -1,3 +1,5 @@
+import { foldText } from "@/lib/fold-text";
+
 /**
  * One brand, however it was typed (Neil's rulings of 26 December 2026:
  * suggest while typing, match loosely, no curated list).
@@ -8,12 +10,7 @@
  * ignored, nothing else. "Ohlins Racing" is another brand.
  */
 export function foldBrand(brand: string): string {
-  return brand
-    .normalize("NFD")
-    .replace(/\p{M}+/gu, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
+  return foldText(brand);
 }
 
 /**

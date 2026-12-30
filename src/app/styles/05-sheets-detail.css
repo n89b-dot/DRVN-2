@@ -204,34 +204,6 @@
        a full-width strip pinned to a desktop's bottom edge reads as a
        toast, not a filter panel. */
   }
-  /* M-3's filter sidebar. The same fields are a sheet below 1024px and a
-     column beside the results at or above it — one set of controls, two
-     presentations, never two rendered copies of the state. 1024 rather than
-     640 because a tablet has no room for a column beside four cards. */
-  @media (min-width: 1024px) {
-    .bsheet--inline-lg,
-    .bsheet--inline-lg .bsheet__panel {
-      display: contents;
-    }
-    /* Laid out beside the results, the sheet is no longer a view of its
-       own, so its black button stands down to grey: the view's next step
-       is not Apply (DESIGN.md, one black button to a view). In the phone's
-       sheet it stays black. */
-    .bsheet--inline-lg .btn--live {
-      background: var(--canvas-2);
-      color: var(--ink);
-    }
-    .bsheet--inline-lg .btn--live:hover {
-      background: var(--canvas-3);
-    }
-    /* Laid out in a page's column, the fields sit in one raised block
-       (the Marketplace's "Filters"), on the grey fields' own contrast. */
-    .bsheet--inline-lg .finder__refine {
-      padding: 24px;
-      border-radius: var(--radius-block);
-      background: var(--raised);
-    }
-  }
   @media (min-width: 640px) {
     /* An all-widths sheet floats as a centered dialog once there's room —
        a full-width strip pinned to a desktop's bottom edge reads as a

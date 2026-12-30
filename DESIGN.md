@@ -186,8 +186,8 @@ The moon icon is the only theme control for members: in the top bar on a wide sc
 - The phone's top bar is the same on every page: the wordmark, then notifications, saved, the cart and the menu button. Signed out it is the wordmark, the cart and the menu button. No page adds an icon to it or takes one away.
 - The phone's bottom bar is icons only, with a dot under the current one. The Marketplace's icon is the magnifier and its name in every menu is Search: this bar, the phone's menu and the side menu.
 - The phone's bottom bar is on every page but checkout and the sell form (editing a listing is the sell form). It holds the bottom edge. A page's own bottom surface sits above it: a part page's buy bar and the cart's checkout bar float 12px over it, and a conversation's reply box is pinned to its top. When the bar slides away on a scroll down they come down to the edge with it; while the keyboard is up the bar is gone and the reply box has the edge. A part page's buy bar is up only while the page's own Buy now is not whole on screen, and while it is up that button is not drawn: one Buy now at a time, never a slice of a second.
-- The Marketplace with nothing chosen draws no title and no line of copy, signed in or out: a phone starts with the search field, 16px under the top bar as Home's is, and a wide screen with the vehicle row. A category's page keeps its title.
-- The Marketplace's column of categories and filters is 256px, from 1024px, with 24px between it and the parts. Its category tiles are three across, and 256 is the least that holds the longest name. Beside it a part card may be as narrow as 192px (224px everywhere else), so four fit at 1440 with the side menu open.
+- The Marketplace with nothing chosen is a front: the car's card and two notes, categories, part types, three more ways to shop, then the newest parts. A phone starts with the search field, 16px under the top bar as Home's is. Its first row and its part types slide on a phone, the next card plainly cut by the edge; only the part types have a Ruler, so there is never a second needle in view.
+- A list on the Marketplace has a title and one row of controls, and no column beside the parts. On a phone the space over the title and under it is the same, 40px on every category; the car's pill is 8px over the row, and the parts 24px under it. A part card there may be as narrow as 192px from 1024px (224px everywhere else), so five fit at 1440 with the side menu open.
 - Do not build a layout around how many parts exist. It has to look right with one and with a thousand.
 
 ## Shape
@@ -211,8 +211,8 @@ The six categories each have one solid shape, and they are the only solid icons;
 
 ## Dialogs and sheets
 
-- **A dialog opens in the centre of the screen. A sheet rises from the bottom.** A dialog is a question or a short form, at every width. A sheet is a phone's picker or set of filters, such as the Marketplace's Filters, Categories and Choose a vehicle.
-- **Every sheet has its name and a round × at the top. A dialog has one Close, in its corner.** Nothing under a form only closes it. A question's two answers ("Keep it" beside "Delete") are not a second Close. The ×, the scrim and Escape close a sheet the same way, and what was not applied is dropped.
+- **A dialog opens in the centre of the screen. A sheet rises from the bottom.** A dialog is a question or a short form, at every width. A sheet is a phone's picker or set of filters, such as the Marketplace's Filters, Part type and the car's. The same choices are a panel under their pill on a wide screen (`Popover`).
+- **Every sheet has its name and a round × at the top. A dialog has one Close, in its corner.** Nothing under a form only closes it. A question's two answers ("Keep it" beside "Delete") are not a second Close. The ×, the scrim and Escape close a sheet the same way, and what was not applied is dropped. The Marketplace's Filters applies each choice as it is pressed, so there is nothing to drop: its foot is Reset and Show parts.
 - **An action asks first when money moves or the step cannot be taken back, and only then.** Accepting an offer, accepting a refund, refunding a buyer on a return and closing a dispute ask, as marking an order dispatched does. The question says what will happen, with the amount and the other person's name. Its button repeats the verb and the amount, and the other button leaves things as they are. Passing, withdrawing and countering are one tap (`docs/decisions/interaction-consistency.md`).
 
 ## Validation
@@ -291,7 +291,7 @@ The curves and times live in `src/lib/motion` and the CSS values, and are shared
 |---|---|---|
 | **Statement** | The two-tone sentence | The top of a page |
 | **Panel** | Black, with fine vertical lines. White in dark | At most one to a page: what the page leads with or ends on |
-| **Ruler** | A row of ticks with the red needle | Under a row of choices, marking the chosen one |
+| **Ruler** | A row of ticks with the red needle | Under a row of choices, marking the chosen one; under a row of cards that slides on a phone, showing how far along it is (`SlidingRow`). Never two in view |
 | **Readout** | A very large figure whose digits roll | A price, an offer, "2 days". Never a number of parts: a count is a word in a sentence (RollingFigure) |
 | **Band** | All parts, My cars and Following as three equal tabs in one grey pill on a Ruler, which can be slid from one to the next. Your cars open in a row under it only while My cars is chosen: each a grey pill with its own photo, 3:2 with round ends, and its full name, the year and make, small, over the model. The chosen tab and the chosen car are black. The bar is 56px tall, the whole width on a phone and 480px on a wide screen; a car is 64px tall, 72px on a wide screen. Why it is this way: `docs/decisions/home-whose-tabs.md` | Home |
 | **Part card** | Photo first, then price and title | Anywhere a part is for sale |

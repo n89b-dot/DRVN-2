@@ -34,7 +34,7 @@ Audi's 80, 90, 100, 200, 4000, 5000 and V8 look like mistakes and aren't: they a
 
 | Where | Today | With this work |
 |---|---|---|
-| Marketplace, "Choose a vehicle" | Make and Model fields | The picker, with a year. A make alone is enough |
+| Marketplace, "Select your car" | Make and Model fields | The picker, with a year. A make alone is enough |
 | Front door, "What do you drive?" | Make and Model fields | The picker, with no year field; a year typed with the car goes along |
 | Garage, Add a car | Year, Make and Model fields, or a VIN, or typed | The picker, with a year. The VIN stays and fills it in |
 | Sign-up, "What do you drive?" | The same fields as Garage | The same picker as Garage |

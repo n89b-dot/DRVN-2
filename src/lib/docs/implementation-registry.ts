@@ -605,7 +605,7 @@ export const IMPLEMENTATION_REGISTRY: Initiative[] = [
       "One ordering helper replacing four different sorts, and one banner helper choosing from photos that already exist. Null stays the ordinary state: with no main car every surface falls back to newest-first, which is what they all did before.",
     dependsOn: ["vehicle-catalog"],
     uxRules: [
-      "Offered, never applied: the marketplace shows 'Parts for my {car}' as a one-tap choice and an explicit or URL-supplied vehicle always wins.",
+      "Offered, never applied: the marketplace's front shows the member's cars as one-tap choices and an explicit or URL-supplied vehicle always wins.",
       "A cleared vehicle filter stays cleared — clearing is an answer, not an absence.",
       "The banner never borrows a private car's cover, main car or not.",
       "No banner is a fine outcome. A plain header beats a stretched placeholder, and neither is a setup step.",
