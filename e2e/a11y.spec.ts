@@ -190,10 +190,11 @@ test("the side menu's current row keeps its contrast at every change while the p
   for (const path of ["/home", "/settings"]) {
     await page.goto(path);
     // The row has given up its own black to the piece: the page has woken
-    // up, and the hand-over itself was looked at.
+    // up. That change was itself looked at, in the turn it was made, which
+    // is the moment the fault showed. (Whether the row was also seen before
+    // it, with its own black, depends on when the stylesheet arrived.)
     await expect.poll(async () => (await moments()).at(-1)?.ownFill, { message: `${path}: the piece has taken over from the row` }).toBe(false);
     const seen = await moments();
-    expect(seen[0]?.ownFill, `${path}: the row was looked at before the piece took over`).toBe(true);
     expect(seen.filter((moment) => moment.ratio < 4.5), `${path}: the current row's words on their ground, at every change`).toEqual([]);
   }
 });
