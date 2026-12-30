@@ -284,6 +284,27 @@ for (const width of [360, 390]) {
   });
 }
 
+for (const width of [320, 360, 375, 390]) {
+  test(`the front on a phone: "Choose your car" is one line, and the photo stays in its card, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/marketplace");
+    const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "See the parts for your car", exact: true }) });
+    const choose = card.getByRole("button", { name: "Choose your car", exact: true });
+    await expect(choose).toBeVisible();
+    const lines = await choose.evaluate((el) => {
+      const words = document.createRange();
+      words.selectNodeContents(el);
+      return new Set(Array.from(words.getClientRects(), (line) => Math.round(line.top))).size;
+    });
+    expect(lines, "one line").toBe(1);
+    expect(Math.round((await choose.boundingBox())!.height)).toBe(40);
+    const [whole, photo] = [(await card.boundingBox())!, (await card.locator("img").boundingBox())!];
+    expect(photo.width).toBeGreaterThan(0);
+    expect(photo.x + photo.width).toBeLessThanOrEqual(whole.x + whole.width + 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), "nothing off the side").toBeLessThanOrEqual(0);
+  });
+}
+
 test("the front: six categories, and a price range narrows Just listed where it stands (M-1)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/marketplace");
