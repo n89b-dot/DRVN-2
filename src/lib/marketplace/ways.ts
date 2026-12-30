@@ -12,11 +12,11 @@ import { readCents } from "@/lib/money";
  * They are the `way` in the address (state.ts), so a theme is saved, shared
  * and narrowed like any other filter.
  */
-type Theme = { label: string; subcategory: string; /** Any of these words, in either case. */ title: string };
+type Theme = { label: string; subcategory: string; /** Any of these, in either case, and only as whole words (\m to \M): a brake booster is not a boost part. */ title: string };
 
 export const THEMES = {
-  boost: { label: "Making boost", subcategory: "turbo", title: "turbo|intercooler|downpipe|wastegate|blow-?off|boost" },
-  lights: { label: "Brighter nights", subcategory: "headlights", title: "head ?lights?|tail ?lights?|fog ?lights?|\\mbulbs?\\M" },
+  boost: { label: "Making boost", subcategory: "turbo", title: "\\m((bi|twin)?turbos?|turbocharge(d|rs?)|intercoolers?|downpipes?|wastegates?|blow-?off|boost)\\M" },
+  lights: { label: "Brighter nights", subcategory: "headlights", title: "\\m((head|tail|fog) ?lights?|bulbs?)\\M" },
 } as const satisfies Record<string, Theme>;
 export type ThemeKey = keyof typeof THEMES;
 

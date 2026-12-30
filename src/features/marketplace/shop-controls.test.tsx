@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import fs from "node:fs";
 import path from "node:path";
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: push, ref
 const askNarrow = vi.fn();
 vi.mock("@/components/ui/narrow", async (real) => ({ ...(await real<object>()), askNarrow: (href: string) => askNarrow(href) }));
 
-import type { ListingFilters } from "@/lib/marketplace/state";
+import { normalizeMarketplaceState, type ListingFilters } from "@/lib/marketplace/state";
 
 import { ShopControls } from "./shop-controls";
 
@@ -26,7 +26,8 @@ beforeEach(() => {
   HTMLElement.prototype.hidePopover = vi.fn();
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: phone && query.includes("max-width"), media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ makes: [], models: [], cars: [], year: null })));
-  push.mockClear();
+  push.mockReset();
+  askNarrow.mockClear();
   phone = true;
   host = document.createElement("div");
   document.body.appendChild(host);
@@ -109,5 +110,105 @@ describe("the wide screen's row (M-3)", () => {
     await press(button(host.querySelector(".shop__pills")!, "Select your car"));
     expect(document.querySelectorAll('[role="combobox"]')).toHaveLength(1);
     expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+  });
+});
+
+/** The page as the browser has it: a choice navigates and the page comes back
+ *  for the new address. Another path is another page, drawn anew. */
+function Page({ at }: { at: string }) {
+  const [address, setAddress] = useState(at);
+  push.mockImplementation((href: string) => setAddress(href));
+  const url = new URL(address, "http://drvn.test");
+  const [, , category, subcategory] = url.pathname.split("/");
+  const filters = normalizeMarketplaceState({ ...Object.fromEntries(url.searchParams), category, subcategory });
+  return <ShopControls key={url.pathname} filters={filters} garage={[{ id: "g", vehicle: "5-6", vyear: "2024", make: "Volkswagen", model: "Golf R", photo: null, focal: null }]} picked={null} signedIn offered={{ brands: ["Brembo"], places: ["Austin, TX"], conditions: ["new", "used"] }} empty={Promise.resolve([])} />;
+}
+/** Enter on a control, as a browser does it: the key, then the click. */
+const enter = async (el: HTMLElement | null | undefined) => act(async () => {
+  el!.focus();
+  expect(document.activeElement).toBe(el);
+  el!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  el!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+});
+
+describe("the keyboard's place through a choice", () => {
+  const name = (el: Element | null) => el?.getAttribute("aria-label") ?? words(el);
+  const pills = () => host.querySelector<HTMLElement>(".shop__pills")!;
+  const x = (within: Element, label: string) => within.querySelector<HTMLElement>(`a[aria-label="${label}"]`);
+
+  it.each([
+    ["Brand", "Brembo", "Brand: Brembo. Change", "Clear brand"],
+    ["Ships from", "Austin, TX", "Ships from: Austin, TX. Change", "Clear ships from"],
+    // Another page: its row of pills is a new one.
+    ["Part type", "Turbos & Superchargers", "Part type: Turbos & Superchargers. Change", "Clear part type"],
+    ["Select your car", "2024 Volkswagen Golf R", "Car: 2024 Volkswagen Golf R. Change", "Clear the car"],
+  ])("wide: %s, chosen and then cleared, keeps the focus on its pill", async (pill, choice, chosen, clear) => {
+    phone = false;
+    await act(async () => root.render(<Page at="/marketplace/performance" />));
+    await enter(button(pills(), pill));
+    await enter(button(host.querySelector('[role="dialog"]')!, choice));
+    expect(pills().contains(document.activeElement)).toBe(true);
+    expect(name(document.activeElement)).toBe(chosen);
+    await enter(x(pills(), clear));
+    expect(pills().contains(document.activeElement)).toBe(true);
+    expect(name(document.activeElement)).toBe(pill);
+  });
+
+  it("wide: choosing a category, whose pill is then Part type, leaves the focus there", async () => {
+    phone = false;
+    await act(async () => root.render(<Page at="/marketplace?sort=newest" />));
+    await enter(button(pills(), "Category"));
+    await enter(button(host.querySelector('[role="dialog"]')!, "Engine"));
+    expect(document.activeElement).toBe(button(pills(), "Part type"));
+  });
+
+  it("wide: a condition is chosen with its panel open, and × gives the focus to the pill", async () => {
+    phone = false;
+    await act(async () => root.render(<Page at="/marketplace/performance?condition=used" />));
+    await enter(x(pills(), "Clear condition"));
+    expect(name(document.activeElement)).toBe("Condition");
+  });
+
+  it("phone: the car's sheet gives the focus back to the car's pill as it is now drawn", async () => {
+    await act(async () => root.render(<Page at="/marketplace/performance" />));
+    await enter(button(onPhone(), "Select your car"));
+    await enter(button(document.querySelector('[role="dialog"]')!, "2024 Volkswagen Golf R"));
+    expect(onPhone().contains(document.activeElement)).toBe(true);
+    expect(name(document.activeElement)).toBe("Car: 2024 Volkswagen Golf R. Change");
+  });
+
+  it("phone: a chip let go gives the focus to the pill that opens its filters", async () => {
+    await act(async () => root.render(<Page at="/marketplace/performance?condition=used" />));
+    await enter(x(onPhone(), "Remove filter: Used"));
+    expect(document.activeElement).toBe(button(onPhone(), "Filters"));
+  });
+
+  it("does not take the focus back once something else has been pressed", async () => {
+    phone = false;
+    await act(async () => root.render(<Page at="/marketplace/performance" />));
+    await enter(button(pills(), "Brand"));
+    await enter(button(host.querySelector('[role="dialog"]')!, "Brembo"));
+    await act(async () => {
+      document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      (document.activeElement as HTMLElement).blur();
+    });
+    await act(async () => root.render(<Page at="/marketplace/performance" />));
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("a typed price (M-3)", () => {
+  it("says when it is more than any part can cost, and asks for nothing", async () => {
+    phone = false;
+    await draw({ category: "performance" });
+    await press(button(host.querySelector(".shop__pills")!, "Price"));
+    const max = host.querySelector<HTMLInputElement>('input[name="max"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(max, "99999999");
+      max.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => { max.form!.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true })); });
+    expect(words(host.querySelector(".popover"))).toContain("A price can't be that high.");
+    expect(push).not.toHaveBeenCalled();
   });
 });

@@ -287,7 +287,7 @@ for (const width of [360, 390]) {
 test("the front: six categories, and a price range narrows Just listed where it stands (M-1)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/marketplace");
-  await expect(page.getByRole("heading", { level: 2, name: "See the parts that fit your car", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "See the parts for your car", exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "Categories", exact: true }).getByRole("link")).toHaveCount(6);
   await expect(page.getByRole("link", { name: "See all parts", exact: true })).toHaveAttribute("href", "/marketplace?sort=newest");
   const range = page.getByRole("group", { name: "Price", exact: true }).getByRole("button", { name: "$100–$500", exact: true });

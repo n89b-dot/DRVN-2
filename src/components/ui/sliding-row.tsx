@@ -54,6 +54,8 @@ export function SlidingRow({
     const el = row.current;
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
+    // The Ruler goes, held or not: nothing else gives the row its stops back.
+    if (max <= 1) el.style.scrollSnapType = "";
     setAt(max > 1 ? Math.min(1, Math.max(0, el.scrollLeft / max)) : null);
   }, []);
 
@@ -67,6 +69,7 @@ export function SlidingRow({
       watch.disconnect();
       el.removeEventListener("scroll", measure);
       window.clearTimeout(timer.current);
+      el.style.scrollSnapType = "";
     };
   }, [measure, ruler]);
 

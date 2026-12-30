@@ -14,12 +14,13 @@
 | The title | The category's name, whatever part type is chosen |
 | Choosing a car | Never a sliding control. Offered, never applied |
 | Rows that slide | The next card is plainly cut by the edge. At most one Ruler needle in view |
+| The front card's words | "See the parts for your car", under the label "Your car". Never "that fit": choosing a car also finds parts that only came off the same model, and a page claims no more fit than a listing's own fitment shows |
 | Counts | None on a control. How many parts there are is said once a car is chosen |
 
 ## How it is built
 
 - **Every state is an address.** The front is `/marketplace` with nothing but a car. Anything else is the list, so taking the last filter off a list leaves `?sort=newest`, not the front (`isFront` and `listHref` in `src/lib/marketplace/state.ts`).
-- **One new value, `way`.** Making boost and Brighter nights are not one filter: they are a part type, or a word in the seller's own title. They are kept in one short list (`src/lib/marketplace/ways.ts`) and are saved, shared and alerted on like any filter.
+- **One new value, `way`.** Making boost and Brighter nights are not one filter: they are a part type, or a whole word in the seller's own title ("boost", never "booster"). They are kept in one short list (`src/lib/marketplace/ways.ts`) and are saved, shared and alerted on like any filter.
 - **One read answers most of the front**: the newest 100 parts, for everyone or for the car. Only what those leave out is asked for (`src/lib/marketplace/front.ts`).
 - **The notes and the three ways are fixed content**, in `src/features/marketplace/front-notes.ts` and `ways.ts`.
 

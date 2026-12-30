@@ -29,6 +29,8 @@ export const CATEGORY_REDIRECTS: Readonly<Record<string, string>> = {
   tires: "wheels-tires",
   tyres: "wheels-tires",
 };
+/** The highest price a part can have, and so a filter can ask for. */
+export const MOST_CENTS = 2147483647;
 export const REFINEMENT_KEYS = ["condition", "brand", "min", "max", "location", "fit", "ymin", "ymax", "way"] as const;
 
 /** One URL vocabulary for controls, category destinations and saved links. */
@@ -56,7 +58,7 @@ export function normalizeMarketplaceState(raw: RawMarketplaceParams): ListingFil
     // Typed in the filter, so read as every typed amount is ("1,250",
     // "$500"), and kept as plain dollars ("1250").
     const cents = readCents(value(key));
-    if (cents !== null && cents <= 2147483647) state[key] = String(cents / 100);
+    if (cents !== null && cents <= MOST_CENTS) state[key] = String(cents / 100);
   }
   if (state.min && state.max && Number(state.min) > Number(state.max)) {
     delete state.min;

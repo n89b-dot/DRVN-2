@@ -37,9 +37,22 @@ describe("More ways to shop (M-1)", () => {
     expect(inTheme("lights", { subcategory: "exterior", title: "Bulbous arch flares" })).toBe(false);
   });
 
-  it("asks the database for the same words", () => {
-    expect(themeFilter("boost")).toMatch(/^subcategory\.eq\.turbo,title\.imatch\."turbo\|intercooler/);
-    expect(themeFilter("lights")).toContain("\\\\mbulbs?\\\\M");
+  it("takes a title's words whole: a brake booster is not a boost part", () => {
+    const boost = (title: string) => inTheme("boost", { subcategory: "pads-rotors", title });
+    for (const title of ["Brake booster", "Booster seat", "Turbofan wheel covers"]) expect(boost(title), title).toBe(false);
+    for (const title of ["Boost gauge", "Twin-turbo kit", "N54 twinturbo manifolds", "Turbochargers, pair", "Turbos", "Downpipes", "Blow-off valve", "Blowoff valve", "Wastegate 38mm", "Intercoolers"]) expect(boost(title), title).toBe(true);
+    const lights = (title: string) => inTheme("lights", { subcategory: "engine", title });
+    for (const title of ["Ported cylinder head lightweight valves", "Detail light kit"]) expect(lights(title), title).toBe(false);
+    for (const title of ["Head lights", "Headlight", "Tail light, left", "Fog lights", "H7 bulbs"]) expect(lights(title), title).toBe(true);
+  });
+
+  it("asks the database for the same words, whole", () => {
+    for (const key of ["boost", "lights"] as const) {
+      const [type, title] = themeFilter(key).split(",title.imatch.");
+      expect(type).toBe(`subcategory.eq.${key === "boost" ? "turbo" : "headlights"}`);
+      // One quoted value; the word edges are round all of it, not one word.
+      expect(title).toMatch(/^"\\\\m\(.*\)\\\\M"$/);
+    }
   });
 
   it("is a fixed set of three, and every part type on the front exists once", () => {

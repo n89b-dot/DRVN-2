@@ -3,6 +3,7 @@
 import { Suspense, use, type ReactNode } from "react";
 
 import { ActiveFilterChip, Button, FilterGroup, FilterPopover, Icon, OptionList, PlainSelect, SectionLabel, TextLink } from "@/components/ui";
+import { returnFocusTo } from "@/components/ui/popover";
 import type { ListingFilters } from "@/lib/marketplace/state";
 import { conditionLabel, getCategory } from "@/lib/marketplace/taxonomy";
 import { isTheme, priceWords, THEMES } from "@/lib/marketplace/ways";
@@ -128,6 +129,8 @@ export function ShopControls({
     </FilterPopover>
   );
 
+  /** Goes, and leaves the focus on the pill of this name: what was pressed won't be there. */
+  const goTo = (pill: string, changes: ListingFilters) => { returnFocusTo(pill); go(changes); };
   /** Part type inside a category; the categories themselves with none open. */
   const typePill = (phone: boolean) =>
     category ? (
@@ -155,7 +158,7 @@ export function ShopControls({
       <FilterPopover name="Category" label="Categories" width="wide" across=".shop__bar">
         {({ close, sheet }) => (
           <Known empty={empty}>
-            {(none) => <CategoryIndex shown={shown} empty={none} phone={sheet} hrefFor={hrefFor} onChoose={(to) => { close(); go(to); }} />}
+            {(none) => <CategoryIndex shown={shown} empty={none} phone={sheet} hrefFor={hrefFor} onChoose={(to) => { close(); goTo("Part type", to); }} />}
           </Known>
         )}
       </FilterPopover>
@@ -169,12 +172,15 @@ export function ShopControls({
       <option value="price_desc">Price: high to low</option>
     </PlainSelect>
   );
-  const chip = (key: FilterKey) => (
-    <ActiveFilterChip key={key} href={hrefFor(NONE[key])} label={`Remove filter: ${words[key]}`} onClear={() => go(NONE[key])}>
+  // A chip or Clear is gone once pressed: the focus goes to the pill that
+  // opens those filters, or to the row's first filter on a wide screen.
+  const typeName = category ? "Part type" : "Categories";
+  const chip = (key: FilterKey, pill: string) => (
+    <ActiveFilterChip key={key} href={hrefFor(NONE[key])} label={`Remove filter: ${words[key]}`} onClear={() => goTo(pill, NONE[key])}>
       {words[key]}
     </ActiveFilterChip>
   );
-  const clearAll = (type || set.length > 0) && <TextLink press onClick={() => go(off)}>Clear</TextLink>;
+  const clearAll = (pill: string) => (type || set.length > 0) && <TextLink press onClick={() => goTo(pill, off)}>Clear</TextLink>;
 
   return (
     <>
@@ -196,8 +202,8 @@ export function ShopControls({
           <FilterPopover name="Ships from" width="s" value={words.location} clear={words.location ? clear(NONE.location, "Clear ships from") : undefined}>
             {({ close }) => <PlaceChoices shown={shown} set={(to) => { close(); go(to); }} places={offered.places} />}
           </FilterPopover>
-          {set.filter((key) => key === "way" || key === "years").map(chip)}
-          {clearAll}
+          {set.filter((key) => key === "way" || key === "years").map((key) => chip(key, typeName))}
+          {clearAll(typeName)}
         </div>
         <div className="shop__end">
           {save}
@@ -225,15 +231,15 @@ export function ShopControls({
           {typePill(true)}
           {sort("ml-auto")}
         </FilterGroup>
-        {clearAll && (
+        {(type || set.length > 0) && (
           <div className="shop__chips filterchips" role="group" aria-label="Active filters">
             {type && (
-              <ActiveFilterChip href={hrefFor({ subcategory: undefined })} label={`Remove filter: ${type.label}`} onClear={() => go({ subcategory: undefined })}>
+              <ActiveFilterChip href={hrefFor({ subcategory: undefined })} label={`Remove filter: ${type.label}`} onClear={() => goTo(typeName, { subcategory: undefined })}>
                 {type.label}
               </ActiveFilterChip>
             )}
-            {set.map(chip)}
-            {clearAll}
+            {set.map((key) => chip(key, "Filters"))}
+            {clearAll("Filters")}
           </div>
         )}
       </div>

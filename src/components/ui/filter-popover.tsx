@@ -6,13 +6,13 @@ import { cx } from "@/lib/format";
 
 import { FilterButton } from "./filters";
 import { Icon } from "./icons";
-import { Popover, type PopoverMenu } from "./popover";
+import { Popover, returnFocusTo, type PopoverMenu } from "./popover";
 
 /**
  * One filter as one pill: its name with a chevron while nothing is chosen,
  * then black with what was chosen and a × that lets it go. Pressing it opens
  * its choices (Popover): a panel under it on a wide screen, the bottom sheet
- * on a phone.
+ * on a phone. After a choice or the ×, focus is on the pill as then drawn.
  *
  * `clear` is what makes the black pill end in a ×. With `chosen` and no
  * `clear` the pill keeps its name and turns black (the phone's Part type and
@@ -60,6 +60,7 @@ export function FilterPopover({
 }) {
   const { valueLabel, valueFor = name, ...rest } = popover;
   const said = valueLabel ?? (typeof value === "string" ? value : undefined);
+  const x = clear?.onClear && { ...clear, onClear: () => { returnFocusTo(label); clear.onClear?.(); } };
   return (
     <Popover
       {...rest}
@@ -67,7 +68,7 @@ export function FilterPopover({
       className={className}
       opener={(opener) =>
         value != null && clear ? (
-          <FilterButton selected clear={clear} icon={icon} className={pillClassName} aria-label={`${valueFor}: ${said}. Change`} {...opener}>
+          <FilterButton selected clear={x ?? clear} icon={icon} className={pillClassName} aria-label={`${valueFor}: ${said}. Change`} {...opener}>
             {value}
           </FilterButton>
         ) : (

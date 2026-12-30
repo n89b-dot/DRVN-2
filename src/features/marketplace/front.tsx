@@ -88,8 +88,8 @@ export function MarketplaceFront({ front, filters, garage, picked, viewerId }: {
                   </span>
                   <Media src={photo ?? undefined} alt="" className="waycard__pic" sizes="(max-width: 900px) 72px, 160px" fallback="part" />
                   <span className="waycard__foot">
-                    <span>From <b>{formatPrice(fromCents)}</b></span>
-                    <Icon name="arrow-right" />
+                    {fromCents !== null && <span>From <b>{formatPrice(fromCents)}</b></span>}
+                    <Icon name="arrow-right" className="ml-auto h-5 w-5" />
                   </span>
                 </TileLink>
               </li>

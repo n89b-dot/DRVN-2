@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 
 import { FieldError, FilterButton, FilterGroup, OptionList, PlainInput, Pressable } from "@/components/ui";
-import type { ListingFilters } from "@/lib/marketplace/state";
+import { MOST_CENTS, type ListingFilters } from "@/lib/marketplace/state";
 import { CONDITIONS } from "@/lib/marketplace/taxonomy";
 import { PRICE_RANGES } from "@/lib/marketplace/ways";
 import { readCents, whyNotMoney } from "@/lib/money";
@@ -60,7 +60,8 @@ export function PriceChoices({ shown, set }: Choices) {
     event?.preventDefault();
     const why = whyNotMoney(typed.min) ?? whyNotMoney(typed.max);
     const [low, high] = [readCents(typed.min), readCents(typed.max)];
-    const wrong = why ?? (low !== null && high !== null && low > high ? "Maximum price must be at least the minimum price." : null);
+    const tooHigh = Math.max(low ?? 0, high ?? 0) > MOST_CENTS ? "A price can't be that high." : null;
+    const wrong = why ?? tooHigh ?? (low !== null && high !== null && low > high ? "Maximum price must be at least the minimum price." : null);
     setError(wrong);
     if (wrong) return;
     const next = { min: low === null ? undefined : String(low / 100), max: high === null ? undefined : String(high / 100) };

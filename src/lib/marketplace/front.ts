@@ -42,7 +42,7 @@ const TYPES = FRONT_TYPES.flatMap((slug) =>
 );
 
 export type FrontType = { slug: string; category: string; label: string; photo: string | null };
-export type FrontWay = { way: Way; photo: string | null; fromCents: number };
+export type FrontWay = { way: Way; photo: string | null; /** Null when the lowest price couldn't be read: it is then not said. */ fromCents: number | null };
 export type FrontShelf = { range: PriceRange | null; parts: ListingCardData[] };
 export type Front =
   | { status: "error"; errorReference: string }
@@ -104,6 +104,7 @@ async function askWhichAreEmpty(client: Client, car: ListingFilters, keys: strin
   const answers = await Promise.all(keys.map(async (key) => {
     const [category, subcategory] = key.split("/");
     const { data, error } = await client.rpc("marketplace_count", { ...carArgs(car), p_category: category, p_subcategory: subcategory ?? "", p_cap: 1 });
+    if (error) reportError("[marketplace] whether a car has parts in a category failed", { key, code: error.code, message: error.message });
     // Unknown is not empty: the choice stays open.
     return !error && Number(data) === 0 ? key : null;
   }));
@@ -156,8 +157,14 @@ export async function readFront(
   const complete = pool.length < POOL;
   const gaps = frontGaps(pool, complete);
 
-  // A gap that can't be read is left as the newest parts have it.
-  const rows = async (query: PromiseLike<{ data: Row[] | null; error: unknown }>): Promise<Row[]> => (await query).data ?? [];
+  // Null when it couldn't be read, which is not the same as none: the gap is
+  // then left as the newest parts have it.
+  const rows = async <R>(what: string, query: PromiseLike<{ data: R[] | null; error: { code?: string; message: string } | null }>): Promise<R[] | null> => {
+    const { data, error } = await query;
+    if (!error) return data ?? [];
+    reportError("[marketplace] part of the front failed", { what, code: error.code, message: error.message });
+    return null;
+  };
   const wayRows = (way: Way, cheapest: boolean) => {
     if (!("way" in way.filter)) {
       const max = readCents(way.filter.max) ?? undefined;
@@ -169,15 +176,19 @@ export async function readFront(
     return cheapest ? query.order("price_cents").limit(1) : query.order("published_at", { ascending: false }).limit(SHELF);
   };
   const [ranges, types, ways, empty, count] = await Promise.all([
-    Promise.all(gaps.ranges.map(async (range) => [range, await rows(newest(client, car, SHELF, cents(range)))] as const)),
-    Promise.all(gaps.types.map(async (type) => [type.slug, await rows(newest(client, car, TRIES, { p_subcategory: type.slug }))] as const)),
+    Promise.all(gaps.ranges.map(async (range) => [range, await rows(range.label, newest(client, car, SHELF, cents(range)))] as const)),
+    Promise.all(gaps.types.map(async (type) => [type.slug, await rows(type.slug, newest(client, car, TRIES, { p_subcategory: type.slug }))] as const)),
     Promise.all(gaps.ways.map(async (way) => {
-      const [some, low] = await Promise.all([wayRows(way, false), wayRows(way, true)]);
-      return [way.key, { parts: some.data ?? [], low: low.data?.[0]?.price_cents }] as const;
+      const [parts, low] = await Promise.all([
+        rows<{ id: string; price_cents: number }>(way.name, wayRows(way, false)),
+        rows<{ id: string; price_cents: number }>(`${way.name}, lowest price`, wayRows(way, true)),
+      ]);
+      return [way.key, { parts, low: low?.[0]?.price_cents ?? null }] as const;
     })),
     forCar ? emptyFor(client, car, pool, complete, CATEGORIES.map((c) => c.slug)) : Promise.resolve([]),
     forCar && !complete ? client.rpc("marketplace_count", { ...carArgs(car), p_cap: COUNT_CAP + 1 }) : null,
   ]);
+  if (count?.error) reportError("[marketplace] part of the front failed", { what: "count", code: count.error.code, message: count.error.message });
 
   // Just listed, and each price range that has a part.
   const askedRanges = new Map(ranges);
@@ -193,7 +204,7 @@ export async function readFront(
   const wayParts = WAYS.map((way) => {
     const asked = askedWays.get(way.key);
     const parts: { id: string; price_cents: number }[] = asked?.parts ?? pool.filter((part) => inWay(way, part));
-    return { way, parts, low: asked?.low ?? Math.min(...parts.map((part) => part.price_cents)) };
+    return { way, parts, low: asked ? asked.low : Math.min(...parts.map((part) => part.price_cents)) };
   }).filter(({ way, parts }) => parts.length >= way.least);
 
   const wanted = [...new Set([...typeRows.flatMap(({ parts }) => parts), ...wayParts.flatMap(({ parts }) => parts.slice(0, TRIES * 2))].map((part) => part.id))];
@@ -201,18 +212,20 @@ export async function readFront(
   const [garage, selection] = await Promise.all([context.garage, context.selection]);
   const [covers, cards] = await Promise.all([
     wanted.length
-      ? client.from("listing_images").select("*").in("listing_id", wanted).eq("position", 0).limit(wanted.length)
-      : Promise.resolve({ data: [] }),
+      ? rows("photos", client.from("listing_images").select("*").in("listing_id", wanted).eq("position", 0).limit(wanted.length))
+      : [],
     decorateListings(viewer, onShelves, car, viewerId, garage, selection),
   ]);
-  const photos = new Map((covers.data ?? []).map((image) => [image.listing_id, image.url]));
+  const photos = new Map((covers ?? []).map((image) => [image.listing_id, image.url]));
   const cardById = new Map(cards.map((card) => [card.id, card]));
   const shown = new Set<string>();
 
+  // Past the newest parts and not counted: at least as many as they are.
+  const total = count && !count.error ? Number(count.data) : pool.length;
   return {
     status: "success",
-    total: !forCar ? null : count ? Math.min(Number(count.data ?? pool.length), COUNT_CAP) : pool.length,
-    totalIsCapped: Boolean(count && Number(count.data) > COUNT_CAP),
+    total: forCar ? Math.min(total, COUNT_CAP) : null,
+    totalIsCapped: total > COUNT_CAP || Boolean(count?.error),
     empty,
     types: typeRows.map(({ type, parts }) => ({ ...type, photo: pickPhoto(parts, photos, new Set()) })),
     ways: wayParts.map(({ way, parts, low }) => ({ way, fromCents: low, photo: pickPhoto(parts, photos, shown) })),

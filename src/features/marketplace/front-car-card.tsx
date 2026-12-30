@@ -48,9 +48,9 @@ export function FrontCarCard({ filters, garage, picked, signedIn, total, totalIs
   return (
     <article className="promo promo--lead">
       <div className="promo__head">
-        <p className="promo__label">{car ? "Shopping for" : "Fit"}</p>
+        <p className="promo__label">{car ? "Shopping for" : "Your car"}</p>
         <h2 className="promo__h">
-          {!car ? "See the parts that fit your car" : none ? `Nothing for ${car.whose} yet` : `${(total ?? 0).toLocaleString("en-US")}${totalIsCapped ? "+" : ""} ${single ? "part" : "parts"} for ${car.whose}`}
+          {!car ? "See the parts for your car" : none ? `Nothing for ${car.whose} yet` : `${(total ?? 0).toLocaleString("en-US")}${totalIsCapped ? "+" : ""} ${single ? "part" : "parts"} for ${car.whose}`}
         </h2>
         {car ? none && <p className="promo__p">Parts arrive as owners release them from their builds.</p>
           : garage.length === 0 && <p className="promo__p">Tell us what you drive and the page narrows to parts sellers list for it.</p>}

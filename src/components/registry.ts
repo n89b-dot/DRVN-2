@@ -1404,7 +1404,7 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     description: "A control that opens a few choices: a panel floating under it on a wide screen, so what it changes stays in view, and the bottom sheet on a phone (900px and down). One set of choices, drawn once, starting afresh at each opening. `width` is s 304, m 344, l 384 (a list of cars, wider with the car picker open) or `wide`, as wide as the bar `across` names. `footer` is the sheet's one footer.",
     use: "The car's menu on the Marketplace's front card, opened from a button of its own.",
     avoid: "A pill that names a filter (FilterPopover, which is this with the pill drawn), a list of things to do (Menu), a question to answer before going on (Dialog).",
-    a11y: "A dialog named by `label`. Escape closes it and goes back to the opener; so does a press outside. In the browser's top layer, never taller than the room it has.",
+    a11y: "A dialog named by `label`. Escape and a choice put the focus on the opener as it is drawn next, on a new page too (`returnFocusTo`); a press outside only closes it. In the browser's top layer, never taller than the room it has.",
     responsive: "Panel from 901px; bottom sheet below. Crossing between them closes it.",
     variants: ["s", "m", "l", "wide", "footer"],
     cssRecipe: ".popover",

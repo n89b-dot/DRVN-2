@@ -1960,12 +1960,6 @@ a.cartbtn:hover {
     gap: 16px;
     margin-bottom: 16px;
   }
-  .front__none {
-    padding: 24px 0;
-    font-size: var(--text-small);
-    line-height: var(--text-small--line-height);
-    color: var(--ink-2);
-  }
   /* Just listed is one line of the grid: five, or four where the fifth would
      start another line; two across it is four. */
   @container partgrid (max-width: 1039px) {

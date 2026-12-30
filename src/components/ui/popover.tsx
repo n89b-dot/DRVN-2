@@ -19,6 +19,34 @@ function Choices({ menu, children }: { menu: PopoverMenu; children: (menu: Popov
   return children(menu);
 }
 
+/** The control focus goes back to, once the page a choice asked for is drawn. */
+let owed: { label: string; from: HTMLElement | null; until: number } | null = null;
+let listens = false;
+const letGo = () => { owed = null; };
+
+/**
+ * Keeps the keyboard's place through a choice. Choosing or clearing redraws
+ * the control that was pressed (a pill gains its ×, or loses it), and may
+ * bring in another page with a control of its own; the focused element goes
+ * with it. The Popover of this `label` then takes the focus, as it is drawn
+ * next, unless the person has pressed something since or focus is elsewhere.
+ * `from` is the Popover it happened in, which comes before others of the name.
+ */
+export function returnFocusTo(label: string, from: HTMLElement | null = null) {
+  if (!listens) {
+    document.addEventListener("pointerdown", letGo, true);
+    document.addEventListener("keydown", letGo, true);
+    listens = true;
+  }
+  owed = { label, from, until: Date.now() + 10_000 };
+}
+
+/** Nothing usable has the focus: it was on something now gone, or closed. */
+const focusLost = () => {
+  const on = document.activeElement;
+  return !on || on === document.body || Boolean(on.closest("[inert]"));
+};
+
 /**
  * One control that opens a few choices: a floating panel under it on a wide
  * screen, so what it changes stays in view, and the bottom sheet on a phone
@@ -31,7 +59,8 @@ function Choices({ menu, children }: { menu: PopoverMenu; children: (menu: Popov
  * The choices start afresh each time it opens. It closes on a press outside,
  * on Escape (focus goes back to the opener) and when the window crosses
  * between the two layouts; the choices close it themselves with `close` when
- * one press is the whole answer. The panel is in the browser's top layer and
+ * one press is the whole answer, and focus is then on the opener as it is
+ * drawn next (`returnFocusTo`). The panel is in the browser's top layer and
  * no taller than the screen has room for, scrolling inside itself.
  *
  * For a pill that names a filter, use FilterPopover, which is this with the
@@ -67,9 +96,16 @@ export function Popover({
   // Each opening is a new set of choices; the sheet's stay while it leaves,
   // and none are drawn for a sheet that was never opened.
   const [times, setTimes] = useState(0);
-  const focusOpener = useCallback(() => root.current?.querySelector<HTMLElement>('[aria-haspopup="dialog"]')?.focus(), []);
+  const focusOpener = useCallback(() => root.current?.querySelector<HTMLElement>('[aria-haspopup="dialog"]')?.focus({ preventScroll: true }), []);
   const { open, setOpen } = usePopover({ root, trigger: root, panel, across: width === "wide" ? across : undefined, onEscape: focusOpener });
   const shown = open || sheet;
+
+  // After every drawing, this one's own or a page's that replaced it.
+  useEffect(() => {
+    if (owed?.label !== label || Date.now() > owed.until || !focusLost()) return;
+    if (owed.from?.isConnected && owed.from !== root.current) return;
+    focusOpener();
+  });
 
   useEffect(() => {
     if (!shown) return;
@@ -97,8 +133,9 @@ export function Popover({
       setOpen(true);
     }
   };
-  const inPanel: PopoverMenu = { sheet: false, close: () => { setOpen(false); focusOpener(); } };
-  const inSheet: PopoverMenu = { sheet: true, close: () => setSheet(false) };
+  const inPanel: PopoverMenu = { sheet: false, close: () => { returnFocusTo(label, root.current); setOpen(false); focusOpener(); } };
+  const leaveSheet = () => { returnFocusTo(label, root.current); setSheet(false); };
+  const inSheet: PopoverMenu = { sheet: true, close: leaveSheet };
 
   return (
     <div ref={root} className={cx("popover-at", className)}>
@@ -109,7 +146,7 @@ export function Popover({
         </div>
       )}
       {times > 0 && (
-        <BottomSheet open={sheet} onClose={() => setSheet(false)} label={label} title={label}>
+        <BottomSheet open={sheet} onClose={leaveSheet} label={label} title={label}>
           <div key={times} className="popover__sheet">
             <Choices menu={inSheet}>{children}</Choices>
           </div>

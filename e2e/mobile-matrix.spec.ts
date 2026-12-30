@@ -77,7 +77,7 @@ for (const tier of PHONE_TIERS) {
       await page.goto("/marketplace");
       await assertNoHorizontalOverflow(page);
       await expect(page.getByRole("main").getByRole("search").getByLabel(/search parts/i)).toBeVisible();
-      await expect(page.getByRole("heading", { level: 2, name: "See the parts that fit your car", exact: true })).toBeInViewport();
+      await expect(page.getByRole("heading", { level: 2, name: "See the parts for your car", exact: true })).toBeInViewport();
       const categories = page.getByRole("list", { name: "Categories", exact: true }).getByRole("link");
       await expect(categories).toHaveCount(6);
       for (const box of await categories.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(40);
