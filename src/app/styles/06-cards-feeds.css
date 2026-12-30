@@ -479,19 +479,7 @@ a.cartbtn:hover {
   .fbtn:hover {
     background: var(--canvas-3);
   }
-  /* A choice with nothing behind it (Home's kinds and part types with no
-     part for what is chosen, as the drawing): dimmed to its 36%, its grey
-     kept under the pointer and still when pressed. It can be focused, so a
-     row of them scrolls by keyboard. An inactive control is outside WCAG's
-     contrast minimum (1.4.3); it says it is unavailable. */
-  .fbtn[aria-disabled="true"] {
-    opacity: 0.36;
-    cursor: default;
-  }
-  .fbtn[aria-disabled="true"]:hover {
-    background: var(--canvas-2);
-  }
-  .fbtn:not([aria-disabled="true"]):active {
+  .fbtn:active {
     transform: scale(var(--press-scale));
     transition-duration: var(--t-press);
   }
@@ -1673,7 +1661,9 @@ a.cartbtn:hover {
      start, so a pill's ring is never cut; not at its end, which is the
      screen's edge (the rows run to it): room there would widen the page,
      and the row's own end room is inside its scroller. Keyboard focus
-     arriving mid-way opens it, and lands its pills, at once. */
+     arriving mid-way opens it, and lands its pills, at once: finished,
+     never taken away, or the row would open again from nothing as focus
+     leaves it, and the press that took focus would miss what it was on. */
   .wallbar__fold {
     display: grid;
     grid-template-rows: 1fr;
@@ -1681,7 +1671,8 @@ a.cartbtn:hover {
   }
   .wallbar__fold:focus-within,
   .wallbar__fold:focus-within .filters--deal > .fbtn {
-    animation: none;
+    animation-duration: 0s;
+    animation-delay: 0s;
   }
   .wallbar__clip {
     min-height: 0;

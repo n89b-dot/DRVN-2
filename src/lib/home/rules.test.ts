@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  kindLit,
-  unlitParts,
-  withKindsOf,
   previewSentence,
   previewFrom,
   arrangePreview,
@@ -349,6 +346,26 @@ describe("Home: the end of the wall (H-20)", () => {
     expect(said(end.said)).toBe("[That is every part] for sale right now.");
     expect(end.wider).toEqual([{ href: "/marketplace", label: "Search and filter in Marketplace" }]);
   });
+
+  it("with no part on the wall the first way is one step wider and keeps the car, or Following", () => {
+    const ways = (over: Partial<WallState>, what: string) =>
+      wallEnd(state(over), { what, car: over.whose?.startsWith("car:") ? "2003 BMW M3" : null, empty: true }).wider.map((way) => [way.label, way.state && wallHref(way.state)]);
+    expect(ways({ whose: "car:m3", cat: "engine", sub: "transmission" }, "Transmission")).toEqual([
+      ["See all Engine", "/home?whose=car%3Am3&cat=engine"],
+      ["See Transmission for every car", "/home?cat=engine&sub=transmission"],
+    ]);
+    expect(ways({ whose: "car:m3", cat: "engine" }, "Engine")).toEqual([
+      ["Everything for this car", "/home?whose=car%3Am3"],
+      ["See Engine for every car", "/home?cat=engine"],
+    ]);
+    expect(ways({ whose: "following", cat: "engine" }, "Engine")).toEqual([
+      ["Everything from them", "/home?whose=following"],
+      ["See Engine from everyone", "/home?cat=engine"],
+    ]);
+    // On all parts, never to the Marketplace's own empty list.
+    expect(ways({ cat: "engine", sub: "transmission" }, "Transmission")).toEqual([["See all Engine", "/home?cat=engine"]]);
+    expect(ways({ cat: "engine" }, "Engine")).toEqual([["See all parts", "/home"]]);
+  });
 });
 
 describe("Home: a kind in the sentence is one word (round 9)", () => {
@@ -453,39 +470,5 @@ describe("Home: a preview at the tap, from the cards on screen (plan: narrows in
     const kind = previewSentence(engine, cars);
     expect(words(kind)).toBe(words(wallSentence({ state: engine, car: null, categoryLabel: "Engine", subLabel: null, count: null, empty: false })));
     expect(words(previewSentence({ whose: "following", cat: null, sub: null }, []))).toMatch(/sellers you follow/);
-  });
-});
-
-describe("Home: which kinds can be pressed (the drawing dims the empty ones)", () => {
-  it("lit when present, when chosen, or when not known", () => {
-    const present = { kinds: ["engine"], subs: ["engine/turbo"] };
-    expect(kindLit(present, false, "engine")).toBe(true);
-    expect(kindLit(present, false, "wheels-tires")).toBe(false);
-    expect(kindLit(present, true, "wheels-tires")).toBe(true);
-    expect(kindLit(present, false, "engine", "turbo")).toBe(true);
-    expect(kindLit(present, false, "engine", "intake")).toBe(false);
-    expect(kindLit(null, false, "wheels-tires")).toBe(true);
-  });
-
-  it("a part on the wall lights its kind, whatever the copy says; not known stays not known", () => {
-    expect(withKindsOf({ kinds: ["engine"], subs: [] }, [{ category: "wheels-tires", subcategory: "wheels" }, { category: "engine", subcategory: null }, {}])).toEqual({
-      kinds: ["engine", "wheels-tires"],
-      subs: ["wheels-tires/wheels"],
-    });
-    expect(withKindsOf(null, [{ category: "engine" }])).toBeNull();
-  });
-
-  it("names only the parts that would light something, so a wall already lit says nothing", () => {
-    const known = { kinds: ["engine"], subs: ["engine/turbo"] };
-    const cards = [
-      { id: "lit", category: "engine", subcategory: "turbo" },
-      { id: "no type", category: "engine", subcategory: null },
-      { id: "type", category: "engine", subcategory: "intake" },
-      { id: "kind", category: "wheels-tires", subcategory: null },
-      { id: "neither" },
-    ];
-    expect(unlitParts(known, cards).map((c) => c.id)).toEqual(["type", "kind"]);
-    expect(unlitParts(withKindsOf(known, cards), cards)).toEqual([]);
-    expect(unlitParts(null, cards)).toEqual([]);
   });
 });

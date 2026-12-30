@@ -158,21 +158,12 @@ const inPlace = (act?: () => void) =>
     act();
   });
 
-/** An unavailable choice is a link that opens nothing, in a new tab either. */
-const opensNothing = (event: MouseEvent) => event.preventDefault();
-
 /**
  * Link-mode filter chip — for server-rendered, URL-backed refinement (the
  * DRVN default: every filter state is a shareable address).
- *
- * `unavailable`: a choice known to have nothing behind it. It is dimmed, says
- * it is unavailable and does nothing when pressed, but it can still be
- * reached: a row of them scrolls by keyboard, and one that dims under the
- * member's focus keeps it (it stays the same link).
  */
 export function FilterLink({
   selected = false,
-  unavailable = false,
   count,
   live,
   className,
@@ -180,8 +171,6 @@ export function FilterLink({
   ...rest
 }: {
   selected?: boolean;
-  /** Known to have nothing behind it: dimmed, reachable, does nothing. */
-  unavailable?: boolean;
   count?: number | null;
   live?: boolean;
   className?: string;
@@ -192,7 +181,6 @@ export function FilterLink({
       className={cx("fbtn", selected && "is-on", className)}
       aria-current={selected ? "true" : undefined}
       {...rest}
-      {...(unavailable && { "aria-disabled": true, onClick: opensNothing, onAuxClick: opensNothing })}
     >
       {children}
       <Count count={count} live={live} />

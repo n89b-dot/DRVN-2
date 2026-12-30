@@ -240,45 +240,6 @@ export function historyMode(from: WallState, to: WallState): "push" | "replace" 
   return depth(from) === depth(to) ? "replace" : "push";
 }
 
-/**
- * The kinds and part types the wall has any part of, for what is chosen
- * (the drawing dims the rest). `subs` names a part type as "kind/type". Null
- * when it is not known (not read, or the read failed): every choice is lit,
- * as a read that failed is never drawn as empty.
- */
-export type KindsPresent = { kinds: readonly string[]; subs: readonly string[] } | null;
-
-/** Whether a kind (or, with `sub`, a part type) can be pressed. The one
- *  chosen always can, so the member can always leave it the same way. */
-export function kindLit(present: KindsPresent, chosen: boolean, cat: string, sub?: string): boolean {
-  if (chosen || !present) return true;
-  return sub === undefined ? present.kinds.includes(cat) : present.subs.includes(`${cat}/${sub}`);
-}
-
-type Kinded = { category?: string | null; subcategory?: string | null };
-
-/** A part on the wall is proof of its kind, whatever a copy a minute old
- *  says. It only ever lights: a kind with no card here stays as it was. */
-export function withKindsOf(known: KindsPresent, cards: readonly Kinded[]): KindsPresent {
-  if (!known) return null;
-  const kinds = new Set(known.kinds);
-  const subs = new Set(known.subs);
-  for (const { category, subcategory } of cards) {
-    if (!category) continue;
-    kinds.add(category);
-    if (subcategory) subs.add(`${category}/${subcategory}`);
-  }
-  return { kinds: [...kinds], subs: [...subs] };
-}
-
-/** The parts whose kind or part type would be dimmed as things are known. */
-export function unlitParts<T extends Kinded>(known: KindsPresent, cards: readonly T[]): T[] {
-  return cards.filter(
-    ({ category, subcategory }) =>
-      category && !(kindLit(known, false, category) && (!subcategory || kindLit(known, false, category, subcategory)))
-  );
-}
-
 // ── A preview at the tap (docs/plans/2026-12-home-narrows-in-place.md) ─────
 
 /** At most a page of cards is shown as a preview. */
@@ -555,29 +516,42 @@ export type Wider = { label: string } & ({ state: WallState; href?: never } | { 
  * The first way is the next thing to press (black); the rest
  * are outlined. With nothing narrowed by whose, the way wider is the
  * Marketplace, where a part can be searched for and filtered.
+ *
+ * With nothing on the wall the way on goes one step wider at a time and
+ * keeps whose it is: the whole category, then everything for this car (or
+ * from the sellers followed, or for sale). What was chosen for every car, or
+ * from everyone, comes second.
  */
 export function wallEnd(
   state: WallState,
-  { what, car }: { /** The part type's full name, else the kind's. */ what: string | null; car: string | null }
+  { what, car, empty = false }: { /** The part type's full name, else the kind's. */ what: string | null; car: string | null; /** No part on the wall. */ empty?: boolean }
 ): { said: SaidPiece[]; wider: Wider[] } {
   const inWhat: SaidPiece[] = what ? [{ text: ` in ${what}` }] : [];
   if (state.whose !== "all") {
     const forCar = state.whose.startsWith("car:");
     const whom = forCar && car ? ` shown for your ${car}.` : " from the sellers you follow.";
-    const wider: Wider[] = [
-      { state: { ...state, whose: "all" }, label: what ? `See ${what} ${forCar ? "for every car" : "from everyone"}` : "See all parts" },
-    ];
-    if (state.cat) wider.push({ state: { ...state, cat: null, sub: null }, label: forCar ? "Everything for this car" : "Everything from them" });
+    const everyone: Wider = { state: { ...state, whose: "all" }, label: what ? `See ${what} ${forCar ? "for every car" : "from everyone"}` : "See all parts" };
+    const wider: Wider[] = empty && state.cat ? [oneWider(state, state.cat), everyone] : [everyone];
+    if (state.cat && !empty) wider.push({ state: { ...state, cat: null, sub: null }, label: forCar ? "Everything for this car" : "Everything from them" });
     return { said: joined([{ text: "That is everything", strong: true }, ...inWhat, { text: whom }]), wider };
   }
   if (state.cat) {
     const wider: Wider[] = [];
-    if (state.sub) wider.push({ state: { ...state, sub: null }, label: "Every part type" });
-    wider.push({ href: categoryHref({}, state.cat, state.sub ?? undefined), label: "Open in Marketplace" });
+    if (empty) wider.push(oneWider(state, state.cat));
+    else if (state.sub) wider.push({ state: { ...state, sub: null }, label: "Every part type" });
+    // Not to the same empty list again.
+    if (!empty) wider.push({ href: categoryHref({}, state.cat, state.sub ?? undefined), label: "Open in Marketplace" });
     return { said: joined([{ text: "That is everything", strong: true }, ...inWhat, { text: "." }]), wider };
   }
   return {
     said: [{ text: "That is every part", strong: true }, { text: " for sale right now." }],
     wider: [{ href: marketplaceHref({}), label: "Search and filter in Marketplace" }],
   };
+}
+
+/** One step wider from an empty wall, for the same car, sellers or shop. */
+function oneWider(state: WallState, cat: string): Wider {
+  if (state.sub) return { state: { ...state, sub: null }, label: `See all ${KIND_SHORT[cat] ?? getCategory(cat)?.label ?? "parts"}` };
+  const label = state.whose.startsWith("car:") ? "Everything for this car" : state.whose === "following" ? "Everything from them" : "See all parts";
+  return { state: { ...state, cat: null, sub: null }, label };
 }

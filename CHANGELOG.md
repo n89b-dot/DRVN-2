@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-30 — Every category on Home can always be pressed
+
+Neil's ruling of 30 December: "Yes, Home too", after the same ruling for the Marketplace. Why: `docs/decisions/search-page-shop-front.md`.
+- **Before.** Home dimmed a category or subcategory with no part in the whole shop, or from the sellers you follow, and pressing it did nothing.
+- **Now.** None is ever dimmed. One with no parts opens an empty wall that says so.
+- **The empty wall's way out.** Its first button used to drop the car, or Following. It now goes one step wider and keeps it: the whole category, then everything for the car or from the sellers. The same choice for every car, or from everyone, is second. On All parts it no longer offers the Marketplace's own empty list.
+- **The first press after a part type now lands.** The row of part types opened again from nothing as it lost focus, so everything under it jumped 40px mid-press, and the press on a button or a part missed. This was already so before today.
+- **One read fewer** each time Home opens or a choice is made on it. The `HOME_CAR_KINDS` setting, off unless switched on, is gone.
+- **No database change.** `home_shop_kinds`, `home_seller_kinds` and `home_car_kinds` are left in the database with nothing calling them.
+
 ## 2026-12-29 — The Marketplace opens as a shop front, with one row of controls on every list
 
 Neil's ruling of 29 December (option E of the Search page drawings). Why: `docs/decisions/search-page-shop-front.md`.

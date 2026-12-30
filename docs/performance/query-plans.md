@@ -112,6 +112,8 @@ Where the old read was already a short walk, the new one is one to two milliseco
 
 ## Which kinds have a part, at two million parts (19 December 2026)
 
+> **No longer used, since 30 December 2026.** Home dims nothing now (PRD H-15), so none of these reads is made and `HOME_CAR_KINDS` is gone. The three functions are still in the database, and the script still times them.
+
 Home's bar is to dim the categories and part types with nothing in them. The numbers here are for four candidate reads, checked against the plain answer and then timed through a real PostgREST. `scripts/perf/home-kinds.sh` now does the same for the three reads that were built; the candidates and the script that timed them are in git history (3c192708).
 
 **Read with every number here:** one 8 GB Mac that was swapping, with no network between PostgREST and the database; the database's VM had 2 CPUs and 3 GB. Nothing is cold, as the checks read the same pages first. Medians of five. Every timed answer matched the plain one. 36 kinds and part types were asked about; six have no part in the seed.

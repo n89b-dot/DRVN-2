@@ -32,15 +32,3 @@ export const WithCount: Example = {
     </FilterGroup>
   ),
 };
-
-export const Unavailable: Example = {
-  name: "Nothing behind it: dimmed, can be reached, does nothing",
-  render: () => (
-    <FilterGroup label="Kind">
-      <FilterLink href="#engine">Engine</FilterLink>
-      <FilterLink href="#interior" unavailable>
-        Interior
-      </FilterLink>
-    </FilterGroup>
-  ),
-};
