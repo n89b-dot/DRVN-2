@@ -82,7 +82,10 @@ test("result totals, Category and Part type preserve the search and budget (M-3)
 
 test("the phone's one Filters sheet applies as it is pressed; Reset, the chips and Clear take it off (M-3)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
-  await page.goto(`/marketplace/engine?${query}&min=100&max=500`);
+  // Used comes with the address. The sheet offers the conditions parts are
+  // listed in, from totals that can be a minute and a half behind the parts
+  // this file has just made; one already chosen is always offered.
+  await page.goto(`/marketplace/engine?${query}&min=100&max=500&condition=used`);
   const opener = page.getByRole("button", { name: "Filters", exact: true });
   await opener.click();
   const sheet = page.getByRole("dialog", { name: "Filters", exact: true });
@@ -92,8 +95,8 @@ test("the phone's one Filters sheet applies as it is pressed; Reset, the chips a
   await sheet.getByLabel("Maximum price", { exact: true }).fill("110");
   await sheet.getByLabel("Maximum price", { exact: true }).press("Enter");
   await expect(page).toHaveURL(/max=110/);
-  await sheet.getByRole("button", { name: "Used", exact: true }).click();
-  await expect(page).toHaveURL(/condition=used/);
+  await expect(sheet.getByRole("button", { name: "Used", exact: true })).toHaveAttribute("aria-pressed", "true");
+  expect(new URL(page.url()).searchParams.get("condition")).toBe("used");
   await sheet.getByRole("button", { name: "Show parts", exact: true }).click();
   await expect(sheet).toBeHidden();
   await expect(opener).toBeFocused();
