@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-30 — The black piece under a chosen row is there at once when less movement is asked for
+
+Found after the check run on main for "Every category on Home can always be pressed" failed once on an accessibility test and passed when run again.
+- **Before.** For a person whose device asks for less movement, the black piece under the chosen row (the side menu, tabs, filter pills) took one frame to appear each time a page woke up. Its row had already given up its own black, so for that frame the chosen words were light on the light page: a flicker on every page load.
+- **Why the test failed.** The browser tests always ask for less movement. The accessibility scan read the colours in that moment and reported "Home" at 1.11 to 1.
+- **Now.** The piece is placed at once. A row that each page draws again (the Selling sections) also starts in place with less movement asked for, where it used to stay at the old place for a frame.
+- **Nothing changes with movement on,** or once a page is at rest.
+- **A new browser test** looks at the side menu's current row at every change while the page wakes up, so it does not depend on timing.
+- **No database change.**
+
 ## 2026-12-30 — Every category on Home can always be pressed
 
 Neil's ruling of 30 December: "Yes, Home too", after the same ruling for the Marketplace. Why: `docs/decisions/search-page-shop-front.md`.
