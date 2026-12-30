@@ -8,6 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: push, refresh: vi.fn() }) }));
 
+const askNarrow = vi.fn();
+vi.mock("@/components/ui/narrow", async (real) => ({ ...(await real<object>()), askNarrow: (href: string) => askNarrow(href) }));
+
 import type { ListingFilters } from "@/lib/marketplace/state";
 
 import { ShopControls } from "./shop-controls";
@@ -46,6 +49,14 @@ const button = (within: Element, name: string) => [...within.querySelectorAll("b
 const row = () => [...onPhone().querySelector(".filters--tools")!.querySelectorAll("button, select")].map((el) => (el instanceof HTMLSelectElement ? el.getAttribute("aria-label") : words(el)));
 
 describe("the phone's controls (M-3)", () => {
+  it("tell the parts to wait before they go, for a choice made in code", async () => {
+    await draw({ category: "performance" });
+    const sort = onPhone().querySelector<HTMLSelectElement>("select")!;
+    await act(async () => { sort.value = "price_asc"; sort.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(askNarrow).toHaveBeenCalledExactlyOnceWith("/marketplace/performance?sort=price_asc");
+    expect(askNarrow.mock.invocationCallOrder[0]).toBeLessThan(push.mock.invocationCallOrder[0]);
+  });
+
   it("are the car's own pill, then one row that never changes: Filters, Part type, the sort", async () => {
     await draw({ category: "performance" });
     expect(words(onPhone().querySelector(".shop__car"))).toBe("Select your car");

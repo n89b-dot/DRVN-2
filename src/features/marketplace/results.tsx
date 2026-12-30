@@ -138,10 +138,10 @@ export function MarketplaceResults({ page, filters, car, isLoggedIn, viewerId, s
     <div role="status" aria-live="polite" aria-atomic="true">
       {words ? (
         <Statement as="div" size="xs" className="shop__said">
-          <h2 className="inline"><Said words={words}>
+          <h2 className="mr-2 inline"><Said words={words}>
             {car ? (total ? <><span className="shop__n">{count}</span>{parts.slice(count.length)}<strong>{car.whose}</strong></> : <>Nothing for <strong>{car.whose}</strong> yet</>) : <strong>{search}</strong>}
           </Said></h2>
-          {search && <>{" "}<TextLink press href={listHref(filters, { q: undefined })} className="ml-2 text-small">Clear search</TextLink></>}
+          {search && <>{" "}<TextLink press href={listHref(filters, { q: undefined })} className="text-small tracking-normal">Clear search</TextLink></>}
         </Statement>
       ) : (
         <h2 className="sr-only">Parts for sale</h2>

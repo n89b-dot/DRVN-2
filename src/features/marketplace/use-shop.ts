@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 
+import { askNarrow } from "@/components/ui/narrow";
 import { isFront, listHref, marketplaceHref, normalizeMarketplaceState, type ListingFilters } from "@/lib/marketplace/state";
 
 export type GoTo = (changes: ListingFilters, options?: { replace?: boolean }) => void;
@@ -24,6 +25,7 @@ export function useShop(filters: ListingFilters, { onFront = false }: { onFront?
   };
   const go: GoTo = (changes, { replace = false } = {}) => {
     const href = hrefFor(changes);
+    askNarrow(href);
     startTransition(() => {
       setShown(next(changes));
       router[replace ? "replace" : "push"](href, { scroll: false });

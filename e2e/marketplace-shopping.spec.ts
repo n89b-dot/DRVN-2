@@ -73,7 +73,7 @@ test("guest exact identifier, complete card facts, detail and source-build retur
   await page.goto(path);
   // No vehicle chosen, so the head is words, not a count (6.1 ruling 1):
   // how many is the cards themselves.
-  await expect(page.getByRole("heading", { level: 2, name: new RegExp(`^“MKT${stamp}A” in `) })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: `“MKT${stamp}A”`, exact: true })).toBeVisible();
   await expect(partCards(page)).toHaveCount(1);
   const card = partCards(page).first();
   await expect(card.getByText(primaryTitle, { exact: true })).toBeVisible();
