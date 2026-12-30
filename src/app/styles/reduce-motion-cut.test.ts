@@ -42,6 +42,23 @@ describe("reduce motion cuts every CSS movement (DESIGN.md, Movement)", () => {
     },
   );
 
+  // The rule above makes every change a 0.01ms transition, and a transition
+  // holds its starting value until the next frame. The chosen piece is 0 by 0
+  // and hidden before it is placed, so it must not transition until it is
+  // live: for that frame its row, which has given up its own black, would
+  // show light words on the light ground (CI run 52809778353).
+  it("the chosen piece is placed without a transition, and only a live piece moves", () => {
+    const rule = (selector: string) => {
+      const at = all.indexOf(`  ${selector} {`);
+      expect(at, selector).toBeGreaterThan(-1);
+      return all.slice(at, all.indexOf("}", at));
+    };
+    expect(rule(".chosen-piece")).toMatch(/\n\s*transition: none;/);
+    expect(rule(".chosen-piece.is-live")).toMatch(/transition:\s*transform var\(--t-slide\)/);
+    // Nothing unlayered gives the piece a transition back.
+    expect(motion).not.toMatch(/\.chosen-piece[^{]*\{[^}]*transition(?!-duration|-delay)/);
+  });
+
   // Give on rows and toggles, Roll and the Stepper's tick are transitions.
   it.each([
     [".convrow", "scale var(--t-press-back)"],

@@ -107,6 +107,25 @@ describe("ChosenPiece remembered across pages (round 9)", () => {
     expect(piece.classList.contains("is-live")).toBe(true);
   });
 
+  it("with less movement the next page's piece is under its pill at once, with no slide", () => {
+    sizes(false);
+    let now = 3_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    window.matchMedia = (() => ({ matches: true, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    try {
+      drawRemembered(0);
+      act(() => root?.unmount());
+      root = null;
+      now += 400;
+      const piece = drawRemembered(2);
+      expect(piece.classList.contains("is-live")).toBe(false);
+      expect(piece.style.transform).toBe("translate(200px, 0px)");
+      expect(piece.parentElement!.classList.contains("has-piece")).toBe(true);
+    } finally {
+      delete (window as { matchMedia?: unknown }).matchMedia;
+    }
+  });
+
   it("a later visit starts still", () => {
     sizes(false);
     let now = 2_000_000;

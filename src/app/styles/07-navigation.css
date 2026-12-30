@@ -17,6 +17,13 @@
     background: var(--ink);
     pointer-events: none;
     visibility: hidden;
+    /* Placed at once; only a live piece moves. With less movement asked
+       for, every change on every element is a 0.01ms transition
+       (10-unlayered-motion.css), and a transition holds its starting value
+       until the next frame. The piece stayed 0 by 0 and hidden for that
+       frame, after its row had given up its own black, so the chosen words
+       stood light on the light ground. */
+    transition: none;
   }
   .has-piece > .chosen-piece {
     visibility: visible;

@@ -136,6 +136,68 @@ test("authenticated account, settings and garage dialog meet automated WCAG A/AA
   await expect(trigger).toBeFocused();
 });
 
+/**
+ * The side menu's black piece is placed by script when the page wakes up, and
+ * its row then gives up its own black. With less movement asked for, the
+ * piece used to take a frame to get its size, and for that frame the row's
+ * light words stood on the light page: one drawn frame for a person, and for
+ * as long as the page stayed busy for a scan, which is how CI run 52809778353
+ * read 1.11:1 on /home's "Home". Every change to the page is looked at as it
+ * is made, in the same turn, so this does not depend on when anything arrives.
+ */
+test("the side menu's current row keeps its contrast at every change while the page wakes up", async ({ page }) => {
+  type Moment = { ownFill: boolean; ratio: number };
+  await signUp(page, makeUser("a11y-rail", Date.now()));
+  await page.addInitScript(() => {
+    const seen: { ownFill: boolean; ratio: number }[] = [];
+    (window as unknown as { __railMoments: typeof seen }).__railMoments = seen;
+    const parts = (colour: string) => {
+      const m = colour.match(/^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/);
+      return m ? { rgb: [Number(m[1]), Number(m[2]), Number(m[3])], alpha: Number(m[4] ?? 1) } : null;
+    };
+    const luminance = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const look = () => {
+      // The menu, its current row, the row's words, and the piece: the
+      // menu's own first child, drawn for no one to read.
+      const rail = document.querySelector<HTMLElement>('aside[aria-label="Sections"]');
+      const row = rail?.querySelector<HTMLElement>('nav > a[aria-current="page"]');
+      const label = row?.querySelector<HTMLElement>(":scope > span:not([aria-hidden])");
+      const piece = row?.parentElement?.querySelector<HTMLElement>(':scope > span[aria-hidden="true"]:first-child');
+      if (!rail || !row || !label) return;
+      const words = label.getBoundingClientRect();
+      const under = piece?.getBoundingClientRect();
+      const pieceIsUnder =
+        !!piece && !!under && getComputedStyle(piece).visibility === "visible" &&
+        under.left <= words.left && under.right >= words.right && under.top <= words.top && under.bottom >= words.bottom;
+      // What the words stand on: the row's own fill, else the piece under
+      // them, else the menu's ground.
+      const own = parts(getComputedStyle(row).backgroundColor);
+      const fills = [own, pieceIsUnder ? parts(getComputedStyle(piece!).backgroundColor) : null, parts(getComputedStyle(rail).backgroundColor)];
+      const ground = fills.find((fill) => fill && fill.alpha === 1);
+      const ink = parts(getComputedStyle(label).color);
+      if (!ground || !ink) return;
+      const [a, b] = [luminance(ink.rgb), luminance(ground.rgb)];
+      const moment = { ownFill: own?.alpha === 1, ratio: Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100 };
+      const last = seen[seen.length - 1];
+      if (!last || last.ownFill !== moment.ownFill || last.ratio !== moment.ratio) seen.push(moment);
+    };
+    new MutationObserver(look).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "aria-current"] });
+  });
+  const moments = () => page.evaluate(() => (window as unknown as { __railMoments: Moment[] }).__railMoments);
+  for (const path of ["/home", "/settings"]) {
+    await page.goto(path);
+    // The row has given up its own black to the piece: the page has woken
+    // up, and the hand-over itself was looked at.
+    await expect.poll(async () => (await moments()).at(-1)?.ownFill, { message: `${path}: the piece has taken over from the row` }).toBe(false);
+    const seen = await moments();
+    expect(seen[0]?.ownFill, `${path}: the row was looked at before the piece took over`).toBe(true);
+    expect(seen.filter((moment) => moment.ratio < 4.5), `${path}: the current row's words on their ground, at every change`).toEqual([]);
+  }
+});
+
 test("authenticated cart and checkout meet automated WCAG A/AA at desktop and 400% reflow width", async ({ page }) => {
   const listing = await createDiscoveryFixture();
   const user = makeUser("a11y-checkout", Date.now());

@@ -38,7 +38,8 @@ const REMEMBER_MS = 6000;
  * With no chosen sibling, or more than one (a row of toggles), it stands down
  * and each chosen sibling draws its own black, as it does before this runs.
  * It is decoration only: hidden from assistive technology and never under the
- * pointer. Reduced movement makes the slide a cut (the stylesheet).
+ * pointer. Reduced movement makes the slide a cut (the stylesheet), and a
+ * remembered row then starts in place.
  *
  * `remember` names a row that each page draws afresh (the Selling sections),
  * so the piece starts where it stood on the page before and slides on.
@@ -134,7 +135,11 @@ export function ChosenPiece({ remember, dealFrom }: { remember?: string; dealFro
         if (row.scrollWidth > row.clientWidth && (to.x < row.scrollLeft || to.x + to.w > row.scrollLeft + row.clientWidth)) {
           row.scrollTo({ left: to.x - (row.clientWidth - to.w) / 2, behavior: "instant" });
         }
-        const from = remember ? lastPlace.get(remember) : undefined;
+        // With less movement asked for the piece starts where it belongs.
+        // A slide would be cut to 0.01ms, which still leaves the piece at
+        // the old place for a frame, under no one, while the chosen words
+        // are already light.
+        const from = remember && !still ? lastPlace.get(remember) : undefined;
         if (from && Date.now() - from.at < REMEMBER_MS) {
           setPlace(piece, from);
           // Read once so the browser takes the old place before the slide begins.
