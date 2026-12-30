@@ -475,8 +475,15 @@ it("pages a theme to its last part, past where its count stops (M-1)", async () 
   expect(await themed(0, 1)).toEqual([0, false, 0, false]);
 });
 
+it("invents no total on a theme's page past its end (M-1)", async () => {
+  expect(await themed(12, 3)).toEqual([0, false, 12, false]);
+  // Past where the count stops, it is still a floor.
+  expect(await themed(1009, 60)).toEqual([0, false, 1000, true]);
+});
+
 it("says a theme's count that failed is at least the parts seen, and reports it", async () => {
   expect(await themed(60, 1, { count: true })).toEqual([24, true, 24, true]);
   expect(reportError).toHaveBeenCalledWith("[marketplace] theme count failed", expect.objectContaining({ code: "57014" }));
   expect(await themed(20, 1, { count: true })).toEqual([20, false, 20, false]);
+  expect(await themed(0, 1, { count: true })).toEqual([0, false, 0, false]);
 });

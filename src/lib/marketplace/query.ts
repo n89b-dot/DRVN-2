@@ -545,11 +545,12 @@ async function fetchTheme(supabase: SupabaseClient<Database>, filters: ListingFi
     return { status: "error", errorReference, results: [], total: null, page, pageSize: PAGE_SIZE, hasMore: false };
   }
   if (counted.error) reportError("[marketplace] theme count failed", { code: counted.error.code, message: counted.error.message });
-  const seen = from + listings.length;
+  // A page past the end has no parts, so it says nothing about how many there are.
+  const seen = listings.length ? from + listings.length : 0;
   const upTo = counted.error ? 0 : (counted.data ?? []).length;
-  // The last page knows the total itself. Before it, a count that stopped at
+  // The last page knows the total itself, as does an empty first page. Before it, a count that stopped at
   // the cap, or failed, is a floor: "1,000+".
-  const last = listings.length > 0 && !hasMore;
+  const last = !hasMore && (listings.length > 0 || page === 1);
   const total = last ? seen : Math.max(upTo, seen);
   const totalIsCapped = !last && (Boolean(counted.error) || upTo >= SEARCH_CAP);
   return {
