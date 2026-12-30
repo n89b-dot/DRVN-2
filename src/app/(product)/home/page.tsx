@@ -62,7 +62,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <form action="/marketplace" role="search" data-parts-search className="wallsearch">
         <SuggestingSearchField label="Search parts" placeholder="Search parts" endpoint="/api/search/suggest" />
       </form>
-      <WallProvider state={state} cars={wall.cars} kinds={wall.kinds}>
+      <WallProvider state={state} cars={wall.cars}>
         <header className="wallhead">
           <WallSentence
             said={
@@ -119,7 +119,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             initialCards={wall.cards}
             initialCursor={wall.cursor}
             initialIncomplete={wall.incomplete}
-            end={wallEnd(state, { what: kind.sub ?? kind.label, car: car ? carTitle(car) : null })}
+            end={wallEnd(state, { what: kind.sub ?? kind.label, car: car ? carTitle(car) : null, empty })}
             carNamed={Boolean(car)}
           />
         )}

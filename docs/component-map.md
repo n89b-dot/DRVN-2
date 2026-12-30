@@ -358,7 +358,7 @@ Menus, tabs, filters, steps and pages of results.
 
 ### FilterLink
 
-- **Job:** GET filter as a link. `unavailable` dims a choice known to have nothing behind it: it can be reached, and does nothing.
+- **Job:** GET filter as a link.
 - **Use it for:** Stateless filters; the part types in the Marketplace's Category menu; Home's categories, where the page answers a plain press itself and the address works before its script is ready.
 - **Built from:** no other shared component
 - **Used by:** pages `/`, `/admin`, `/admin/audit`, `/admin/cases`, `/admin/disputes`, `/admin/listings`, `/admin/orders`, `/admin/products`, `/admin/reports`, `/admin/users`, `/garage`, `/home`, `/listings`, `/messages`, `/notifications`, `/offers`, `/orders`, `/saved`; also `src/features/marketplace/category-index.tsx`, `src/features/store/store-panel.tsx`

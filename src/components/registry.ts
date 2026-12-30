@@ -1482,9 +1482,8 @@ export const COMPONENT_REGISTRY: RegistryEntry[] = [
     layer: "primitive",
     category: "navigation",
     status: "active",
-    description: "GET filter as a link. `unavailable` dims a choice known to have nothing behind it: it can be reached, and does nothing.",
+    description: "GET filter as a link.",
     use: "Stateless filters; the part types in the Marketplace's Category menu; Home's categories, where the page answers a plain press itself and the address works before its script is ready.",
-    variants: ["unavailable"],
     cssRecipe: ".fbtn",
   },
   {

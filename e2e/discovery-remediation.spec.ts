@@ -1311,8 +1311,8 @@ test("home wall: taps build on each other, and Back from a part keeps your place
         is_public: false,
       })
       .throwOnError();
-    // One part, older than the thirty, in each other kind the steps press: a
-    // kind with none is dimmed (H-15).
+    // One part, older than the thirty, in each other kind the steps press, so
+    // each has a wall with a part on it.
     await admin
       .from("listings")
       .insert(

@@ -22,6 +22,8 @@
 
 So a member can now meet an empty list with a car chosen. It says where there is nothing and for which car ("Nothing in Engine for an Alfa Romeo Giulia yet"), or "No match in Engine for…" when a search or a filter is on. The car stays, and the one button goes a step wider each time: the filters off, the whole category, every part for the car, and only then every part.
 
+**Home too** (Neil, 30 December 2026: "Yes, Home too"). Home dimmed a category or subcategory that was known to have no part, a ruling of 18 December that followed the drawing. That is gone: each one can always be pressed, on All parts, My cars and Following. The empty wall already said what there is none of; its first button now goes one step wider and keeps the car, or Following ("See all Engine", then "Everything for this car"), and the same choice for every car, or from everyone, comes second.
+
 ## How it is built
 
 - **Every state is an address.** The front is `/marketplace` with nothing but a car. Anything else is the list, so taking the last filter off a list leaves `?sort=newest`, not the front (`isFront` and `listHref` in `src/lib/marketplace/state.ts`).
