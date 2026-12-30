@@ -41,8 +41,12 @@
 
 - The tiles' photos are then one read, and the cards in Just listed are filled in as every list's are.
 - **These reads are shared for a minute** by everybody asking for the same front, except "All my cars", which is each member's own question. A signed-in member's cards (their saves, likes and fit) are read for them each time.
-- **Making boost and Brighter nights are the dear part.** No column holds a theme, so they match a pattern against the title, or the part type, through `marketplace_browse_rows`. That is four of the six reads above; a theme's own list adds a count that stops at 1,000. **The pattern is not measured at volume.**
+- **Making boost and Brighter nights are the dear part.** No column holds a theme, so they match a pattern against the title, or the part type, through `marketplace_browse_rows`. That is four of the six reads above; a theme's own list adds a count, asked for beside its page, that stops at 1,000. One part more than a page says whether there is a next page, so the parts past 1,000 can still be reached. **The pattern is not measured at volume.**
 - **What the tests hold.** `src/lib/marketplace/front.test.ts`: only what the newest parts leave out is asked for. `src/lib/supabase/public-cache.test.ts`: `marketplace_browse_rows` may be shared. `supabase/tests/browse_rows_search_once_guard.sql`: a browse with no words never runs the text search. `marketplace_pages_guard.sql` and `marketplace_fit_walk_guard.sql`: `marketplace_page` returns the right parts. No test covers the front's total number of reads, or the query plan of a theme.
+
+## A known limit
+
+**A part type with nothing for the car can sometimes be pressed** (M-13 says it can't). It needs a chosen car with 100 or more parts for sale, and the Categories menu, which is there while no category is open. The menu then knows which of the six categories are empty, but not which of their part types: pressing an empty one opens a list that says there is nothing yet. Inside a category its own part types are right, and with fewer than 100 parts all of them are. An exact answer needs a new grouped read in the database, which is Neil's call.
 
 ## What it ends
 

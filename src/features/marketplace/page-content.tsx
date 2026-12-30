@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { Alert, Foot, Icon, PageFrame, SkeletonCardGrid, Statement, TextLink } from "@/components/ui";
 import { agentStepOpen } from "@/lib/agent/beta";
@@ -12,8 +13,9 @@ import { emptyForCar, readFront } from "@/lib/marketplace/front";
 import { liveBrands } from "@/lib/marketplace/live-brands";
 import { livePlaces } from "@/lib/marketplace/live-places";
 import { fetchListings } from "@/lib/marketplace/query";
-import { carState, CATEGORY_REDIRECTS, hasMarketplaceSearch, isFront, listHref, marketplaceHref, marketplacePath, normalizeMarketplaceState, type RawMarketplaceParams } from "@/lib/marketplace/state";
+import { carState, CATEGORY_REDIRECTS, hasMarketplaceSearch, isFront, listHref, marketplaceHref, marketplacePath, normalizeMarketplaceState, type ListingFilters, type RawMarketplaceParams } from "@/lib/marketplace/state";
 import { getCategory } from "@/lib/marketplace/taxonomy";
+import type { Database } from "@/lib/database.types";
 import { getPageClient, getPublicPageClient, getViewer } from "@/lib/supabase/page-context";
 import { createPublicClient } from "@/lib/supabase/public";
 import { resolveVehicleFilter } from "@/lib/vehicles/catalog";
@@ -26,6 +28,42 @@ import { SaveSearchButton } from "./save-search-button";
 import { SentenceFilters } from "./sentence-filters";
 import { shopCar, type GarageChoice } from "./shop-car";
 import { ShopControls } from "./shop-controls";
+
+/** A list's reads, all started at once: its page of parts, the choices its
+ *  filters offer, and what the car has nothing in. */
+function readList(supabase: SupabaseClient<Database>, filters: ListingFilters, viewerId: string | undefined, { garage, selection }: Pick<NonNullable<Parameters<typeof fetchListings>[3]>, "garage" | "selection">) {
+  // Counts are the same for every shopper, so they come through a one-minute
+  // cache instead of being grouped on every view.
+  const countsClient = createPublicClient({ maxAge: 60, kinds: ["listings"] });
+  // Read only where it is used: an unfiltered view's total.
+  const categoryCounts = () => Promise.resolve(countsClient.rpc("marketplace_category_counts")).then(categoryResult => categoryResult.error ? undefined : (categoryResult.data ?? []).reduce<Record<string, number>>((counts, row) => {
+    counts[row.category] = (counts[row.category] ?? 0) + Number(row.total);
+    if (row.subcategory) counts[`${row.category}/${row.subcategory}`] = Number(row.total);
+    counts.all = (counts.all ?? 0) + Number(row.total);
+    return counts;
+  }, {}));
+  // An unfiltered view's total is one of the category counts already being
+  // read, so the page of parts is fetched without counting them a second
+  // time — at volume the count costs far more than the page.
+  const totalKey = filters.subcategory && filters.category ? `${filters.category}/${filters.subcategory}` : filters.category ?? "all";
+  const page = fetchListings(supabase, filters, viewerId, {
+    garage,
+    selection,
+    ...(hasMarketplaceSearch(filters) ? {} : { total: categoryCounts().then((counts) => (counts ? counts[totalKey] ?? 0 : undefined)) }),
+  });
+  // The condition choices offered are the ones with parts in them: a filter
+  // whose options always return nothing is worse than no option. Read from
+  // the totals table (migration 20261011120000) — every condition in use,
+  // where sampling the first 1,000 parts could miss a rare one; before that
+  // migration, the sample.
+  const conditions = Promise.resolve(countsClient.from("marketplace_facet_counts").select("key").eq("facet", "condition"))
+    .then(async ({ data, error }) => {
+      if (!error) return (data ?? []).map(row => row.key);
+      const sample = await countsClient.rpc("marketplace_browse_rows", {}).select("condition").limit(1000);
+      return sample.error ? undefined : [...new Set((sample.data ?? []).flatMap(row => row.condition ? [row.condition] : []))];
+    });
+  return { page, conditions, places: livePlaces(), empty: emptyForCar(supabase, filters) };
+}
 
 /**
  * Every Marketplace route: with nothing chosen (or only a car) the front,
@@ -83,9 +121,6 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
 
   // M-6's facet: the brands that actually have parts live, so the field
   // suggests what exists rather than a hardcoded list that goes stale.
-  // Both counts are the same for every shopper, so they come through a
-  // one-minute cache instead of being grouped on every view.
-  const countsClient = createPublicClient({ maxAge: 60, kinds: ["listings"] });
   const front = !missing && isFront(filters);
   const brandPromise = front ? Promise.resolve([]) : liveBrands();
   // A typed brand is asked for in the spelling parts are listed under:
@@ -95,6 +130,11 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
   if (filters.brand) {
     filters = { ...filters, brand: brandForFilter(filters.brand, (await brandPromise).map((row) => row.brand)) };
   }
+  // What the page is made of is asked for before the garage and the car's
+  // name are waited for: those only name the car and mark the cards.
+  const forCards = { garage: garagePromise, selection: vehiclePromise };
+  const frontPromise = front ? readFront(supabase, filters, user?.id, forCards) : null;
+  const list = frontPromise ? null : readList(supabase, filters, user?.id, forCards);
   const [vehicle, cars] = await Promise.all([vehiclePromise, garagePromise]);
   const garage: GarageChoice[] = cars.flatMap((car) => car.catalog_make_id ? [{
     id: car.id,
@@ -108,14 +148,14 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
   const picked = vehicle && filters.vehicle ? { vehicle: filters.vehicle, make: vehicle.make, model: vehicle.model } : null;
   const foot = <Foot left="DRVN — marketplace" right={<><Link href={listHref({})}>All parts</Link><span aria-hidden="true"> · </span><Link href="/terms">Shopping policies</Link></>} />;
 
-  if (front) {
+  if (!list) {
     return (
       <PageFrame className="pt-1 min-[901px]:pt-6">
         <h1 className="sr-only">Marketplace</h1>
         <PhoneSearch filters={filters} />
         <Suspense fallback={<FrontSkeleton />}>
-          {readFront(supabase, filters, user?.id, { garage: garagePromise, selection: vehiclePromise }).then((read) => (
-            <MarketplaceFront front={read} filters={filters} garage={garage} picked={picked} viewerId={user?.id ?? null} />
+          {frontPromise?.then((read) => (
+            <MarketplaceFront front={read} filters={filters} garage={garage} owned={cars.length} picked={picked} viewerId={user?.id ?? null} resumeSave={raw.action === "save_search"} />
           ))}
         </Suspense>
         {foot}
@@ -123,34 +163,7 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
     );
   }
 
-  // Read only where it is used: an unfiltered view's total.
-  const categoryCounts = () => Promise.resolve(countsClient.rpc("marketplace_category_counts")).then(categoryResult => categoryResult.error ? undefined : (categoryResult.data ?? []).reduce<Record<string, number>>((counts, row) => {
-    counts[row.category] = (counts[row.category] ?? 0) + Number(row.total);
-    if (row.subcategory) counts[`${row.category}/${row.subcategory}`] = Number(row.total);
-    counts.all = (counts.all ?? 0) + Number(row.total);
-    return counts;
-  }, {}));
-  // An unfiltered view's total is one of the category counts already being
-  // read, so the page of parts is fetched without counting them a second
-  // time — at volume the count costs far more than the page.
-  const totalKey = filters.subcategory && filters.category ? `${filters.category}/${filters.subcategory}` : filters.category ?? "all";
-  const pagePromise = fetchListings(supabase, filters, user?.id, {
-    garage: garagePromise,
-    selection: vehiclePromise,
-    ...(hasMarketplaceSearch(filters) ? {} : { total: categoryCounts().then((counts) => (counts ? counts[totalKey] ?? 0 : undefined)) }),
-  });
-  // The condition choices offered are the ones with parts in them: a filter
-  // whose options always return nothing is worse than no option. Read from
-  // the totals table (migration 20261011120000) — every condition in use,
-  // where sampling the first 1,000 parts could miss a rare one; before that
-  // migration, the sample.
-  const conditionPromise = Promise.resolve(countsClient.from("marketplace_facet_counts").select("key").eq("facet", "condition"))
-    .then(async ({ data, error }) => {
-      if (!error) return (data ?? []).map(row => row.key);
-      const sample = await countsClient.rpc("marketplace_browse_rows", {}).select("condition").limit(1000);
-      return sample.error ? undefined : [...new Set((sample.data ?? []).flatMap(row => row.condition ? [row.condition] : []))];
-    });
-  const [brands, conditions, places] = await Promise.all([brandPromise, conditionPromise, livePlaces()]);
+  const [brands, conditions, places] = await Promise.all([brandPromise, list.conditions, list.places]);
   const params = Object.fromEntries(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
   // On the bar wide, and under the parts on a phone: never both on screen.
   const save = hasMarketplaceSearch(filters) || category
@@ -175,17 +188,18 @@ export async function MarketplacePageContent({ raw, categorySlug, subcategorySlu
       <ShopControls
         filters={filters}
         garage={garage}
+        owned={cars.length}
         picked={picked}
         signedIn={Boolean(user)}
         offered={{ brands: brands.map((row) => row.brand).sort((a, b) => a.localeCompare(b)), places, conditions }}
-        empty={emptyForCar(supabase, filters)}
+        empty={list.empty}
         save={save}
       />
       {/* A4: a search that reads like a sentence can become filters (signed in, model on). */}
       {user && sentenceSearch && <SentenceFilters sentence={filters.q!} />}
       <section id="parts" className="shop__parts" aria-label="Marketplace results">
         <Suspense key={marketplaceHref(filters)} fallback={<SkeletonCardGrid label="Loading parts" cards={8} dense />}>
-          {pagePromise.then(page => (
+          {list.page.then(page => (
             <MarketplaceResults page={page} filters={filters} car={shopCar(filters, garage, picked)} isLoggedIn={Boolean(user)} viewerId={user?.id ?? null} save={save} />
           ))}
         </Suspense>

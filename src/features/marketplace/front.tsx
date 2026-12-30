@@ -18,13 +18,17 @@ import { MarketplaceViewEvent } from "./view-events";
  * the newest parts last. With a car chosen the same page is about that car.
  * Sections with nothing to show are left out, never drawn empty.
  */
-export function MarketplaceFront({ front, filters, garage, picked, viewerId }: {
+export function MarketplaceFront({ front, filters, garage, owned, picked, viewerId, resumeSave = false }: {
   front: Front;
   /** The address: nothing, or the car. */
   filters: ListingFilters;
   garage: GarageChoice[];
+  /** Every car in the garage, the ones not in the catalogue too. */
+  owned: number;
   picked: PickedCar | null;
   viewerId: string | null;
+  /** Back from signing in to save this search. */
+  resumeSave?: boolean;
 }) {
   const signedIn = Boolean(viewerId);
   if (front.status === "error") return <MarketplaceRetrievalError reference={front.errorReference} />;
@@ -34,7 +38,7 @@ export function MarketplaceFront({ front, filters, garage, picked, viewerId }: {
       <section aria-label="From DRVN">
         <SlidingRow className="promos" ruler={false}>
           <li>
-            <FrontCarCard filters={filters} garage={garage} picked={picked} signedIn={signedIn} total={front.total} totalIsCapped={front.totalIsCapped} />
+            <FrontCarCard filters={filters} garage={garage} owned={owned} picked={picked} signedIn={signedIn} resumeSave={resumeSave} total={front.total} totalIsCapped={front.totalIsCapped} />
           </li>
           {FRONT_NOTES.map((note) => (
             <li key={note.label}>

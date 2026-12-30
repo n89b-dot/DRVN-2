@@ -687,7 +687,7 @@ Fields, choices, and the save row under a form.
 
 ### OptionList
 
-- **Job:** A list to pick one from: a round mark and a name on each row, the chosen one filled. `find` puts a field over it that narrows it as you type; an `unavailable` row is dimmed, reachable and does nothing. A long list scrolls inside itself.
+- **Job:** A list to pick one from: a round mark and a name on each row, the chosen one filled. `find` puts a field over it that narrows it as you type, capitals and accents ignored; an `unavailable` row is dimmed, reachable and does nothing. A long list scrolls inside itself.
 - **Use it for:** Inside a FilterPopover or a sheet: brands, places, a category's part types.
 - **Not for:** A handful of choices (FilterGroup), a field in a form that is sent (Select, ChoiceGroup), choosing a car (CarPicker).
 - **Built from:** [Icon](#icon), [Pressable](#pressable), [SearchField](#searchfield)

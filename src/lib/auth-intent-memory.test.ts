@@ -39,6 +39,13 @@ describe("remembered sign-in intent", () => {
     expect(takeAuthIntent("like", "/listings/p1", REMEMBERED_INTENT_TTL_MS + 1)).toBe(false);
   });
 
+  it("is for one search, not every search on the page", () => {
+    rememberAuthIntent("save_search", "/marketplace/engine?q=turbo", 0);
+    expect(takeAuthIntent("save_search", "/marketplace/engine?q=exhaust", 10)).toBe(false);
+    expect(takeAuthIntent("save_search", "/marketplace/engine", 10)).toBe(false);
+    expect(takeAuthIntent("save_search", "/marketplace/engine?q=turbo", 10)).toBe(true);
+  });
+
   it("takes the action off the address", () => {
     window.history.replaceState(null, "", "/listings/p1?from=x&action=save");
     clearActionFromAddress("save", "/listings/p1?from=x");

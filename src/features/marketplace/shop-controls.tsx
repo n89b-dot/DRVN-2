@@ -81,6 +81,7 @@ function OneStep({ go, children }: { go: GoTo; children: (set: (changes: Listing
 export function ShopControls({
   filters,
   garage,
+  owned,
   picked,
   signedIn,
   offered,
@@ -89,6 +90,8 @@ export function ShopControls({
 }: {
   filters: ListingFilters;
   garage: GarageChoice[];
+  /** Every car in the garage, the ones not in the catalogue too. */
+  owned: number;
   /** What the address's car is called, when it is in the catalogue. */
   picked: PickedCar | null;
   signedIn: boolean;
@@ -124,7 +127,7 @@ export function ShopControls({
       clear={car ? clear({ vehicle: undefined, vyear: undefined, fit: undefined }, "Clear the car") : undefined}
     >
       {({ close, sheet }) => (
-        <CarMenu shown={shown} garage={garage} picked={picked} signedIn={signedIn} phone={sheet} onChoose={(to) => { close(); go(to); }} />
+        <CarMenu shown={shown} garage={garage} owned={owned} picked={picked} signedIn={signedIn} phone={sheet} onChoose={(to) => { close(); go(to); }} />
       )}
     </FilterPopover>
   );

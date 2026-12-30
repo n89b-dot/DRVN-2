@@ -45,13 +45,18 @@ function CarRow({ picture, small, big, chosen, expanded, onPress }: {
 export function CarMenu({
   shown,
   garage,
+  owned,
   picked,
   signedIn,
   phone,
   onChoose,
 }: {
   shown: ListingFilters;
+  /** The member's cars that are in the catalogue: one of these can be chosen. */
   garage: readonly GarageChoice[];
+  /** Every car in the garage. "All my cars" matches the ones not in the
+   *  catalogue too, by the make and model written for them. */
+  owned: number;
   picked: PickedCar | null;
   signedIn: boolean;
   /** In the phone's sheet. */
@@ -82,7 +87,7 @@ export function CarMenu({
           />
         );
       })}
-      {garage.length > 1 && (
+      {owned > 1 && (
         <CarRow picture={<Icon name="garage" />} big="All my cars" chosen={shown.fit === "1"} onPress={() => onChoose({ vehicle: undefined, vyear: undefined, fit: "1" })} />
       )}
       {(!empty || other) && (

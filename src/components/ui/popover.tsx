@@ -57,7 +57,7 @@ const focusLost = () => {
  *   </Popover>
  *
  * The choices start afresh each time it opens. It closes on a press outside,
- * on Escape (focus goes back to the opener) and when the window crosses
+ * when Tab leaves it and its opener, on Escape (focus goes back to the opener) and when the window crosses
  * between the two layouts; the choices close it themselves with `close` when
  * one press is the whole answer, and focus is then on the opener as it is
  * drawn next (`returnFocusTo`). The panel is in the browser's top layer and

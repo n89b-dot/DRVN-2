@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { AuthIntentDialog, FieldError, HiddenField, Icon, Pressable, TextLink } from "@/components/ui";
 
+import { clearActionFromAddress, takeAuthIntent } from "@/lib/auth-intent";
 import { marketplaceHref } from "@/lib/marketplace/state";
 import type { SavedSearchState } from "./saved-search-actions";
 
@@ -22,6 +23,9 @@ export function SaveSearchButton({
   /** The current marketplace filter state (q, category, min…), empties omitted. */
   params: Record<string, string>;
   signedIn: boolean;
+  /** The address says this visitor was signing in to save this search. It is
+   *  saved only if this browser also remembers them pressing Save for it: a
+   *  link somebody else wrote saves nothing. */
   resume?: boolean;
   /** On the front's car card, where it is the card's own button and says
    *  "Save this search". */
@@ -33,23 +37,19 @@ export function SaveSearchButton({
   const formRef = useRef<HTMLFormElement>(null);
   const resumed = useRef(false);
   const [askAuth, setAskAuth] = useState(false);
+  const href = marketplaceHref(params);
   useEffect(() => {
     // The page may hold a copy for the phone and one for wider screens; only
     // the one on screen saves, so a search returned to is saved once.
     const form = formRef.current;
-    if (signedIn && resume && !resumed.current && form && form.getClientRects().length > 0) { resumed.current = true; form.requestSubmit(); }
-  }, [signedIn, resume]);
-  useEffect(() => {
-    if (!resume || !state.ok) return;
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("action") === "save_search") {
-      url.searchParams.delete("action");
-      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-    }
-  }, [resume, state.ok]);
+    if (!signedIn || !resume || resumed.current || !form || form.getClientRects().length === 0) return;
+    resumed.current = true;
+    clearActionFromAddress("save_search", href);
+    if (takeAuthIntent("save_search", href)) form.requestSubmit();
+  }, [signedIn, resume, href]);
   if (Object.keys(params).length === 0) return null;
   const words = onCarCard ? "Save this search" : "Save search";
-  if (!signedIn) return <>{onCarCard ? <Pressable className="promo__btn" onClick={() => setAskAuth(true)}>{words}</Pressable> : <TextLink onClick={() => setAskAuth(true)} press>{words}</TextLink>}<AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="save_search" returnPath={marketplaceHref(params)} /></>;
+  if (!signedIn) return <>{onCarCard ? <Pressable className="promo__btn" onClick={() => setAskAuth(true)}>{words}</Pressable> : <TextLink onClick={() => setAskAuth(true)} press>{words}</TextLink>}<AuthIntentDialog open={askAuth} onClose={() => setAskAuth(false)} intent="save_search" returnPath={href} /></>;
 
   return (
     <form ref={formRef} className="inline-flex items-center gap-2" onSubmit={event => {

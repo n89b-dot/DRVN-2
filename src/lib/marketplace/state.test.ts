@@ -29,8 +29,16 @@ describe("marketplace shopping state", () => {
   });
 
   it("takes the filters off and leaves the search, the category and the car", () => {
-    const cleared = withoutFilters({ ...selected, way: "boost", fit: "1" });
-    expect(marketplaceHref(cleared)).toBe("/marketplace/brakes-suspension/coilovers?q=coilovers&fit=1&vehicle=1-2&sort=price_asc");
+    const cleared = withoutFilters({ ...selected, way: "boost" });
+    expect(marketplaceHref(cleared)).toBe("/marketplace/brakes-suspension/coilovers?q=coilovers&vehicle=1-2&sort=price_asc");
+    expect(withoutFilters({ fit: "1", way: "boost" }).fit).toBe("1");
+  });
+
+  it("reads one car or all of them, never both: the car named wins", () => {
+    expect(normalizeMarketplaceState({ fit: "1", vehicle: "1-2", vyear: "2018" })).toEqual({ vehicle: "1-2", vyear: "2018" });
+    expect(normalizeMarketplaceState({ fit: "1" })).toEqual({ fit: "1" });
+    // A car that is not one is no car, so all of them still stands.
+    expect(normalizeMarketplaceState({ fit: "1", vehicle: "bmw" })).toEqual({ fit: "1" });
   });
 
   it("reads a theme only when it is one", () => {
@@ -67,11 +75,12 @@ describe("an old /explore address opens the Marketplace (PRD 2026-12 N-6)", () =
 
   it("carries the search and the filters both pages understood, the category as a path", () => {
     const href = new URL(
-      exploreRedirectHref({ q: "coilovers", vehicle: "1-2", category: "brakes-suspension", condition: "used", min: "100", max: "500", fit: "1" }),
+      exploreRedirectHref({ q: "coilovers", vehicle: "1-2", category: "brakes-suspension", condition: "used", min: "100", max: "500" }),
       "https://drvn.test",
     );
     expect(href.pathname).toBe("/marketplace/brakes-suspension");
-    expect(Object.fromEntries(href.searchParams)).toEqual({ q: "coilovers", vehicle: "1-2", condition: "used", min: "100", max: "500", fit: "1" });
+    expect(Object.fromEntries(href.searchParams)).toEqual({ q: "coilovers", vehicle: "1-2", condition: "used", min: "100", max: "500" });
+    expect(exploreRedirectHref({ q: "coilovers", fit: "1" })).toBe("/marketplace?q=coilovers&fit=1");
   });
 
   it("drops the tab, the builders view, the page and everything else Explore alone read", () => {

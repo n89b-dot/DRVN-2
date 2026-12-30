@@ -384,12 +384,7 @@ export async function fetchListings(
 ): Promise<ListingPage> {
   const started = performance.now();
   filters = normalizeMarketplaceState(filters);
-  // A theme (ways.ts) matches a part type or words in the title, which
-  // marketplace_page has no argument for: those rows are read by the
-  // browse function, filtered there, and counted no further than a search.
-  if (isTheme(filters.way)) {
-    return fetchListingsByOffset(supabase, filters, viewerId, { ...context, total: context?.total ?? countTheme(supabase, filters) });
-  }
+  if (isTheme(filters.way)) return fetchTheme(supabase, filters, viewerId, context);
   const sort = parseSort(filters.sort);
   const page = parsePage(filters.page);
   const after = decodePosition(filters.after, sort);
@@ -515,11 +510,57 @@ export async function fetchListings(
   };
 }
 
-/** How many parts a theme holds, up to SEARCH_CAP: that many ids and no more
- *  are read. Undefined when it can't be read, and the page then counts. */
-async function countTheme(supabase: SupabaseClient<Database>, filters: ListingFilters): Promise<number | undefined> {
-  const { data, error } = await listingRowsQuery(supabase, filters, undefined, { count: false, idsOnly: true }).limit(SEARCH_CAP);
-  return error ? undefined : (data ?? []).length;
+/**
+ * A page of a theme (ways.ts). It matches a part type or words in the title,
+ * which marketplace_page has no argument for, so the browse function reads
+ * the rows and they are filtered there.
+ *
+ * The page and the count are asked for together. The count stops at
+ * SEARCH_CAP ids; whether there is a next page is said by one part more than
+ * a page, never by the count, so the parts past the cap can still be reached.
+ */
+async function fetchTheme(supabase: SupabaseClient<Database>, filters: ListingFilters, viewerId?: string, context?: PageContext): Promise<ListingPage> {
+  const started = performance.now();
+  const sort = parseSort(filters.sort);
+  const page = parsePage(filters.page);
+  const from = (page - 1) * PAGE_SIZE;
+  const rows = listingRowsQuery(supabase, filters, undefined, { count: false });
+  const ordered = sort === "newest" ? rows.order("published_at", { ascending: false }) : rows.order("price_cents", { ascending: sort === "price_asc" });
+  const [read, counted, garage, selection] = await Promise.all([
+    ordered.order("id").range(from, from + PAGE_SIZE),
+    listingRowsQuery(supabase, filters, undefined, { count: false, idsOnly: true }).limit(SEARCH_CAP),
+    context?.garage ?? (viewerId
+      ? Promise.resolve(supabase.from("cars").select("make, model, year").eq("owner_id", viewerId)).then(({ data }) => data ?? [])
+      : Promise.resolve([] as GarageCar[])),
+    context?.selection ?? (filters.vehicle ? resolveVehicleFilter(filters.vehicle) : Promise.resolve(null)),
+  ]);
+  const listings = (read.data ?? []).slice(0, PAGE_SIZE);
+  const hasMore = (read.data ?? []).length > PAGE_SIZE;
+  // An empty page past the first can't say "none" without the count.
+  const error = read.error ?? (page > 1 && !listings.length ? counted.error : null);
+  console.info("[marketplace:retrieval]", { outcome: error ? "error" : listings.length ? "success" : "zero", theme: filters.way, duration_ms: Math.round(performance.now() - started), page });
+  if (error) {
+    const errorReference = crypto.randomUUID();
+    reportError("[marketplace] listing query failed", { reference: errorReference, code: error.code, message: error.message });
+    return { status: "error", errorReference, results: [], total: null, page, pageSize: PAGE_SIZE, hasMore: false };
+  }
+  if (counted.error) reportError("[marketplace] theme count failed", { code: counted.error.code, message: counted.error.message });
+  const seen = from + listings.length;
+  const upTo = counted.error ? 0 : (counted.data ?? []).length;
+  // The last page knows the total itself. Before it, a count that stopped at
+  // the cap, or failed, is a floor: "1,000+".
+  const last = listings.length > 0 && !hasMore;
+  const total = last ? seen : Math.max(upTo, seen);
+  const totalIsCapped = !last && (Boolean(counted.error) || upTo >= SEARCH_CAP);
+  return {
+    status: "success",
+    results: listings.length ? await decorateListings(supabase, listings, filters, viewerId, garage, selection) : [],
+    total,
+    ...(totalIsCapped ? { totalIsCapped, totalCap: total } : {}),
+    page,
+    pageSize: PAGE_SIZE,
+    hasMore,
+  };
 }
 
 /** The original path: skip to the page, count every match. Kept for a
@@ -528,12 +569,11 @@ async function fetchListingsByOffset(
   supabase: SupabaseClient<Database>,
   filters: ListingFilters,
   viewerId?: string,
-  context?: Partial<PageContext>
+  context?: PageContext
 ): Promise<ListingPage> {
   const started = performance.now();
   filters = normalizeMarketplaceState(filters);
   const searchTruncated = false;
-  const themed = isTheme(filters.way);
   const sort = parseSort(filters.sort);
   const page = parsePage(filters.page);
   const from = (page - 1) * PAGE_SIZE;
@@ -587,7 +627,6 @@ async function fetchListingsByOffset(
     status: "success",
     results,
     total,
-    ...(themed && total >= SEARCH_CAP ? { totalIsCapped: true, totalCap: SEARCH_CAP } : {}),
     searchTruncated,
     page,
     pageSize: PAGE_SIZE,

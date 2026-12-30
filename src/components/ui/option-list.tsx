@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { foldText } from "@/lib/fold-text";
 import { cx } from "@/lib/format";
 
 import { SearchField } from "./finder";
@@ -23,7 +24,8 @@ export type Option = {
  * FilterGroup.
  *
  * A long list scrolls inside itself. `find` puts a field over it that
- * narrows it as you type.
+ * narrows it as you type, whatever the capitals and accents: "ohlins" finds
+ * Öhlins.
  */
 export function OptionList({
   label,
@@ -42,8 +44,8 @@ export function OptionList({
   find?: string;
 }) {
   const [typed, setTyped] = useState("");
-  const wanted = typed.trim().toLowerCase();
-  const shown = wanted ? options.filter((option) => option.label.toLowerCase().includes(wanted)) : options;
+  const wanted = foldText(typed);
+  const shown = wanted ? options.filter((option) => foldText(option.label).includes(wanted)) : options;
   return (
     <div className="optlist">
       {find && <SearchField label={find} name="find" placeholder={find} clear="text" onSearch={setTyped} className="optlist__find" />}

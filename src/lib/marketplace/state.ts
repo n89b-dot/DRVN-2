@@ -64,8 +64,9 @@ export function normalizeMarketplaceState(raw: RawMarketplaceParams): ListingFil
     delete state.min;
     delete state.max;
   }
-  if (value("fit") === "1") state.fit = "1";
   if (/^[1-9]\d{0,9}(?:-[1-9]\d{0,9})?$/.test(value("vehicle"))) state.vehicle = value("vehicle");
+  // One car, or every car in the garage: never both. The one named wins.
+  else if (value("fit") === "1") state.fit = "1";
   if (state.vehicle && /^\d{4}$/.test(value("vyear")) && Number(value("vyear")) >= 1900 && Number(value("vyear")) <= new Date().getFullYear() + 1) state.vyear = value("vyear");
   for (const key of ["ymin", "ymax"] as const) {
     if (/^\d{4}$/.test(value(key))) state[key] = value(key);

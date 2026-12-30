@@ -13,6 +13,9 @@ vi.mock("@/components/ui/narrow", async (real) => ({ ...(await real<object>()), 
 
 import { normalizeMarketplaceState, type ListingFilters } from "@/lib/marketplace/state";
 
+import { OptionList } from "@/components/ui";
+
+import { CarMenu } from "./car-menu";
 import { ShopControls } from "./shop-controls";
 
 let host: HTMLDivElement;
@@ -41,7 +44,7 @@ afterEach(() => {
 
 const alfa = { vehicle: "7-9", make: "Alfa Romeo", model: "Giulia Quadrifoglio" };
 const draw = async (filters: ListingFilters) => act(async () => root.render(
-  <ShopControls filters={filters} garage={[]} picked={alfa} signedIn={false} offered={{ brands: ["Brembo"], places: ["Austin, TX"], conditions: ["new", "used"] }} empty={Promise.resolve([])} />,
+  <ShopControls filters={filters} garage={[]} owned={0} picked={alfa} signedIn={false} offered={{ brands: ["Brembo"], places: ["Austin, TX"], conditions: ["new", "used"] }} empty={Promise.resolve([])} />,
 ));
 const onPhone = () => host.querySelector<HTMLElement>(".shop__phone")!;
 const words = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, " ").trim();
@@ -121,7 +124,7 @@ function Page({ at }: { at: string }) {
   const url = new URL(address, "http://drvn.test");
   const [, , category, subcategory] = url.pathname.split("/");
   const filters = normalizeMarketplaceState({ ...Object.fromEntries(url.searchParams), category, subcategory });
-  return <ShopControls key={url.pathname} filters={filters} garage={[{ id: "g", vehicle: "5-6", vyear: "2024", make: "Volkswagen", model: "Golf R", photo: null, focal: null }]} picked={null} signedIn offered={{ brands: ["Brembo"], places: ["Austin, TX"], conditions: ["new", "used"] }} empty={Promise.resolve([])} />;
+  return <ShopControls key={url.pathname} filters={filters} garage={[{ id: "g", vehicle: "5-6", vyear: "2024", make: "Volkswagen", model: "Golf R", photo: null, focal: null }]} owned={1} picked={null} signedIn offered={{ brands: ["Brembo"], places: ["Austin, TX"], conditions: ["new", "used"] }} empty={Promise.resolve([])} />;
 }
 /** Enter on a control, as a browser does it: the key, then the click. */
 const enter = async (el: HTMLElement | null | undefined) => act(async () => {
@@ -194,6 +197,72 @@ describe("the keyboard's place through a choice", () => {
     });
     await act(async () => root.render(<Page at="/marketplace/performance" />));
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("one panel at a time, by keyboard", () => {
+  const pills = () => host.querySelector<HTMLElement>(".shop__pills")!;
+  const panels = () => [...host.querySelectorAll('[role="dialog"]')].map((el) => el.getAttribute("aria-label"));
+  /** Where Tab takes the focus, as the browser reports it. */
+  const tabTo = async (el: HTMLElement | null | undefined) => act(async () => { el!.focus(); expect(document.activeElement).toBe(el); });
+
+  it("closes a panel when the focus goes to another pill, and keeps it inside the panel and on its own pill", async () => {
+    phone = false;
+    await draw({ category: "performance", condition: "used" });
+    const condition = pills().querySelector<HTMLElement>('[aria-label="Condition: Used. Change"]');
+    await enter(condition);
+    expect(panels()).toEqual(["Condition"]);
+    await tabTo(host.querySelector<HTMLElement>('[role="dialog"] button'));
+    await tabTo(pills().querySelector<HTMLElement>('a[aria-label="Clear condition"]'));
+    await tabTo(condition);
+    expect(panels()).toEqual(["Condition"]);
+    await tabTo(button(pills(), "Brand"));
+    expect(panels()).toEqual([]);
+    await enter(button(pills(), "Brand"));
+    expect(panels()).toEqual(["Brand"]);
+    await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    expect(panels()).toEqual([]);
+    expect(document.activeElement).toBe(button(pills(), "Brand"));
+  });
+
+  it("stays open while the car picker's own list has the focus", async () => {
+    phone = false;
+    await draw({ category: "performance" });
+    await enter(button(pills(), "Select your car"));
+    await tabTo(host.querySelector<HTMLElement>('[role="dialog"] .carpick input'));
+    expect(panels()).toEqual(["Shopping for"]);
+  });
+});
+
+describe("finding a brand in the list", () => {
+  it("ignores accents, capitals and a doubled space", async () => {
+    phone = false;
+    await act(async () => root.render(<OptionList label="Brand" find="Find a brand" value="" onChoose={() => {}} options={["Öhlins", "KW Suspension", "Brembo"].map((label) => ({ value: label, label }))} />));
+    const field = host.querySelector<HTMLInputElement>("input")!;
+    const find = async (typed: string) => {
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, typed);
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      return [...host.querySelectorAll(".optlist__name")].map(words);
+    };
+    expect(await find("ohlins")).toEqual(["Öhlins"]);
+    expect(await find("ÖHL")).toEqual(["Öhlins"]);
+    expect(await find("kw  susp")).toEqual(["KW Suspension"]);
+    expect(await find("bilstein")).toEqual([]);
+  });
+});
+
+describe("All my cars", () => {
+  const golf = { id: "g", vehicle: "5-6", vyear: "2024", make: "Volkswagen", model: "Golf R", photo: null, focal: null };
+  const menu = async (garage: (typeof golf)[], owned: number) => {
+    await act(async () => root.render(<CarMenu shown={{}} garage={garage} owned={owned} picked={null} signedIn phone={false} onChoose={() => {}} />));
+    return [...host.querySelectorAll(".carrow")].map(words);
+  };
+
+  it("is offered with more than one car, one of them not in the catalogue", async () => {
+    expect(await menu([golf], 2)).toEqual(["Any car", "2024 Volkswagen Golf R", "All my cars", "Another car"]);
+    expect(await menu([golf], 1)).toEqual(["Any car", "2024 Volkswagen Golf R", "Another car"]);
   });
 });
 

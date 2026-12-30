@@ -6,8 +6,9 @@ import { useEffect, useState, type RefObject } from "react";
  * Opening and closing one floating panel, shared by Popover and Menu
  * so the behaviour is written once.
  *
- * - Closes on a press outside `root` and on Escape (`onEscape` runs first,
- *   for a caller that returns focus).
+ * - Closes on a press outside `root`, when the keyboard's focus goes to
+ *   something outside it (so two are never open), and on Escape (`onEscape`
+ *   runs first, for a caller that returns focus).
  * - Places the panel under its trigger while it is open, through scroll and
  *   resize: inside the screen, and no taller than the screen leaves below it
  *   (the panel then scrolls inside itself). A panel marked
@@ -66,6 +67,9 @@ export function usePopover({
     const onDown = (event: PointerEvent) => {
       if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
     };
+    const onFocus = (event: FocusEvent) => {
+      if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
+    };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       onEscape?.();
@@ -76,9 +80,11 @@ export function usePopover({
     // option) can unmount its target during the same event, and a bubble-
     // phase check would then see "outside" and wrongly close the panel.
     document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("focusin", onFocus);
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("focusin", onFocus);
       document.removeEventListener("keydown", onKey);
     };
   }, [open, root, onEscape]);

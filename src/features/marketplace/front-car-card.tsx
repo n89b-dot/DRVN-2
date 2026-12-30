@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { Media, Popover, Pressable } from "@/components/ui";
-import type { ListingFilters } from "@/lib/marketplace/state";
+import { marketplaceHref, type ListingFilters } from "@/lib/marketplace/state";
 
 import { CarMenu } from "./car-menu";
 import { CAR_CARD_PHOTO } from "./front-notes";
@@ -20,11 +20,15 @@ const OFFERED = 3;
  * With a car chosen it says how many parts there are for it, beside that
  * car's own photo.
  */
-export function FrontCarCard({ filters, garage, picked, signedIn, total, totalIsCapped }: {
+export function FrontCarCard({ filters, garage, owned, picked, signedIn, resumeSave, total, totalIsCapped }: {
   filters: ListingFilters;
   garage: GarageChoice[];
+  /** Every car in the garage, the ones not in the catalogue too. */
+  owned: number;
   picked: PickedCar | null;
   signedIn: boolean;
+  /** Back from signing in to save this search. */
+  resumeSave: boolean;
   /** Parts for the car chosen; null with none chosen. */
   total: number | null;
   totalIsCapped: boolean;
@@ -39,7 +43,7 @@ export function FrontCarCard({ filters, garage, picked, signedIn, total, totalIs
       opener={(opener) => <Pressable className={className} {...opener}>{words}</Pressable>}
     >
       {({ close, sheet }) => (
-        <CarMenu shown={filters} garage={garage} picked={picked} signedIn={signedIn} phone={sheet} onChoose={(to) => { close(); go(to); }} />
+        <CarMenu shown={filters} garage={garage} owned={owned} picked={picked} signedIn={signedIn} phone={sheet} onChoose={(to) => { close(); go(to); }} />
       )}
     </Popover>
   );
@@ -53,12 +57,12 @@ export function FrontCarCard({ filters, garage, picked, signedIn, total, totalIs
           {!car ? "See the parts for your car" : none ? `Nothing for ${car.whose} yet` : `${(total ?? 0).toLocaleString("en-US")}${totalIsCapped ? "+" : ""} ${single ? "part" : "parts"} for ${car.whose}`}
         </h2>
         {car ? none && <p className="promo__p">Parts arrive as owners release them from their builds.</p>
-          : garage.length === 0 && <p className="promo__p">Tell us what you drive and the page narrows to parts sellers list for it.</p>}
+          : garage.length === 0 && <p className="promo__p">Tell us what you drive and the page narrows to parts for it.</p>}
       </div>
       <div className="promo__act">
         {car ? (
           <>
-            {none ? <SaveSearchButton params={saved} signedIn={signedIn} onCarCard /> : <Link href={hrefFor({ sort: "newest" })} className="promo__btn">{single ? "See it" : "See them"}</Link>}
+            {none ? <SaveSearchButton key={marketplaceHref(filters)} params={saved} signedIn={signedIn} resume={resumeSave} onCarCard /> : <Link href={hrefFor({ sort: "newest" })} className="promo__btn">{single ? "See it" : "See them"}</Link>}
             {menu("Change car", "promo__link")}
           </>
         ) : garage.length === 0 ? menu("Choose your car", "promo__btn") : (
